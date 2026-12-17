@@ -347,7 +347,7 @@
     }
 
     /* Морфинг в «Парящую капсулу» при прокрутке на ПК (все кнопки строго внутри капсулы!) */
-    @media (min-width: 769px) {
+    @media (min-width: 961px) {
       .site-header.quantum-header.is-scrolled {
         background: transparent;
         border-bottom-color: transparent;
@@ -391,8 +391,8 @@
       }
     }
 
-    /* Если экран планшетный/ноутбучный (769px - 1020px), компактнее отступы ссылок */
-    @media (min-width: 769px) and (max-width: 1020px) {
+    /* Если экран планшетный/ноутбучный (961px - 1020px), компактнее отступы ссылок */
+    @media (min-width: 961px) and (max-width: 1020px) {
       .site-header.quantum-header .nav-link {
         padding: 6px 8px;
         font-size: 0.8rem;
@@ -402,57 +402,13 @@
       }
     }
 
-    /* === 3. HERO СЕКЦИЯ (С ПЕЧАТНОЙ МАШИНКОЙ НА ВСЕХ УСТРОЙСТВАХ) === */
-    .programs-hero {
-      text-align: center;
-      padding: 45px 20px 32px;
-      position: relative;
-      z-index: 10;
-    }
-
-    .hero-title {
-      font-size: clamp(1.85rem, 4.5vw, 3rem);
-      font-weight: 800;
-      color: #0f172a;
-      margin-bottom: 18px;
-      line-height: 1.2;
-      min-height: 2.6em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .hero-lead {
-      color: #475569;
-      max-width: 720px;
-      margin: 0 auto;
-      font-size: 1.05rem;
-      line-height: 1.6;
-      background: rgba(255,255,255,0.68);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      padding: 15px 25px;
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.7);
-      box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.04);
-    }
-
-    /* Мигающий курсор печатной машинки (работает и на ПК, и на мобильных) */
-    .cursor-blink {
-      display: inline-block;
-      width: 4px;
-      height: 1.05em;
-      background: #2563eb;
-      margin-left: 5px;
-      animation: blinkCursor 0.9s steps(2, start) infinite !important;
-      vertical-align: middle;
-      border-radius: 2px;
-    }
-    @keyframes blinkCursor {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0; }
-    }
+    .programs-hero { text-align:center; padding: 28px 0; }
+    .hero-title { font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.15;letter-spacing:-.03em;margin:0 0 18px }
+    .eb-picks {display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+    .eb-picks a {padding:12px 16px;border:1px solid #d5deed;background:white;border-radius:12px;color:#1c468f;font-weight:700;text-decoration:none}
+    .eb-picks a:first-child{background:#ffdf86;color:#412d0d;border-color:#ffc644}
+    .eb-picks a:hover{text-decoration:underline}
+    @media(max-width:540px){.eb-picks a:first-child{flex-basis:100%}.eb-picks a{flex:1}}
 
     /* === 4. ПАНЕЛЬ УПРАВЛЕНИЯ === */
     .control-panel {
@@ -828,15 +784,13 @@
     .to-top-btn:hover { background: #2563eb; color: #ffffff; border-color: #2563eb; transform: translateY(-3px); }
 
     /* =========================================
-       МОБИЛЬНАЯ АДАПТАЦИЯ (<= 768px)
+       МОБИЛЬНАЯ АДАПТАЦИЯ (<= 960px)
        ========================================= */
-    @media (max-width: 768px) {
+    @media (max-width: 960px) {
       body.masterpiece-theme { padding-bottom: calc(74px + var(--safe-bottom)); }
       .mobile-bottom-nav { display: flex; }
       .to-top-btn { bottom: calc(84px + var(--safe-bottom)); right: 16px; }
       .programs-grid { grid-template-columns: 1fr; gap: 20px; }
-      .hero-title { font-size: 1.85rem; min-height: 2.5em; align-items: center; }
-      .hero-lead { font-size: 0.96rem; padding: 14px 16px; }
       .control-panel { padding: 16px; border-radius: 20px; }
 
       /* Компактная однострочная шапка на смартфонах (~54px) */
@@ -880,16 +834,20 @@
       }
     }
 
-    /* === 7. ДОСТУПНОСТЬ: сохраняем мигание курсора печатной машинки === */
+    /* === 7. ДОСТУПНОСТЬ === */
     @media (prefers-reduced-motion: reduce) {
       body.masterpiece-theme { animation: none !important; background-size: 100% 100% !important; }
       .system-status-pulse { animation: none !important; }
-      .cursor-blink { animation: blinkCursor 0.9s steps(2, start) infinite !important; }
       .control-panel,
       body.js-loaded .control-panel { animation: none !important; opacity: 1 !important; transform: none !important; }
       .program-card,
       body.js-loaded .program-card { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; }
     }
+  </style>
+  <script defer src="assets/eb/progress.js"></script>
+  <style>
+    #qAppDropdown{max-width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 94px);overflow-y:auto}
+    @media(max-width:960px){.site-header.quantum-header .main-nav{display:none!important}}
   </style>
 </head>
 <body class="masterpiece-theme">
@@ -948,7 +906,9 @@
               <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/UAV_Threat_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🚁 Тест: Угроза атаки БПЛА</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/GO_ChS_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>📢 Тест: ГО и ЧС</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚡ Тест: Электробезопасность</span><span>➔</span></a>
+              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚡ Электробезопасность · I группа</span><span>➔</span></a>
+              <a href="el-group-2-materials.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · II группа</span><span>➔</span></a>
+              <a href="el-group-3.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · III группа</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/hygiene-training/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧼 Тест: Санминимум</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/mentoring-quiz/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🛎️ Тест: Наставничество</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/conflict-management/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧠 Тест: Управление конфликтами</span><span>➔</span></a>
@@ -1032,19 +992,13 @@
   <main id="main-content" class="site-main">
     <div class="container">
 
-      <!--
-        БЛОК: Заголовок с эффектом печатной машинки (#typing-text).
-        ЗА ЧТО ОТВЕЧАЕТ: Посимвольная печать фразы «Реестр программ обучения» на ПК и смартфонах.
-        ПОЧЕМУ РАБОТАЕТ НА МОБИЛЬНЫХ: Изначально span пустой (текст хранится в data-text),
-        поэтому смартфон не показывает готовую фразу заранее, а печатает ее буква за буквой.
-      -->
       <div class="programs-hero">
-        <h1 class="hero-title" aria-label="Реестр программ обучения">
-          <span id="typing-text" data-text="Реестр программ обучения" aria-hidden="true"></span><span class="cursor-blink" aria-hidden="true"></span>
-        </h1>
-        <p class="hero-lead">
-          Реестр актуальных программ обучения. Выберите направление, соответствующее вашим должностным обязанностям, или продолжите чтение с сохраненной страницы.
-        </p>
+        <h1 class="hero-title">Каталог программ</h1>
+        <nav class="eb-picks" aria-label="Быстрый доступ к электробезопасности">
+          <a href="course-electrical-safety.html">⚡ Электробезопасность →</a>
+          <a href="el-group-2-materials.html">II группа</a>
+          <a href="el-group-3.html">III группа</a>
+        </nav>
       </div>
 
       <div class="control-panel">
@@ -1171,25 +1125,26 @@
           </div>
         </article>
 
-        <article class="program-card" data-cat="el" data-storage-key="el_group1_pdf_page" data-keywords="ток напряжение электробезопасность группа допуска 903н потэу">
+        <article class="program-card" data-cat="el" data-storage-key="el_group1_pdf_page" data-keywords="ток напряжение электробезопасность группа допуска 903н потэу 2 группа 3 группа ii группа iii группа электробезопасность 2 электробезопасность 3 до 1000">
           <div class="card-content">
             <div class="card-top">
               <div class="card-icon" style="background: #fefce8; color: #ca8a04;" aria-hidden="true">⚡</div>
               <div class="card-tags-right">
                 <span class="status-tag">Приказ № 903н</span>
-                <span class="telemetry-pill">📖 Стр. 1</span>
+                <span class="telemetry-pill">До 1000 В</span>
               </div>
             </div>
             <h3 class="card-title">Электробезопасность</h3>
-            <div class="visual-progress"><div class="visual-progress-bar" style="width: 0%"></div></div>
+            <div class="visual-progress" hidden><div class="visual-progress-bar"></div></div>
             <p class="card-desc">
-              Подготовка к проверке знаний для присвоения I, II, III, IV и V групп допуска. ПОТЭУ.
+              Инструктаж для I группы. Обучение и тесты для II и III групп до 1000 В. По 50 вопросов, до трёх ошибок.
             </p>
             <div class="card-actions-row">
               <a href="course-electrical-safety.html" class="card-btn">
-                <span class="card-btn-label">Перейти к обучению</span> <span aria-hidden="true">➔</span>
+                <span class="card-btn-label">Выбрать группу</span> <span aria-hidden="true">➔</span>
               </a>
-              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="card-test-quick" title="Перейти сразу к итоговому тесту">🎯 Тест</a>
+              <a href="el-group-2-materials.html" class="card-test-quick" aria-label="Обучение, II группа">II</a>
+              <a href="el-group-3.html" class="card-test-quick" aria-label="Обучение, III группа">III</a>
             </div>
           </div>
         </article>
@@ -1415,37 +1370,13 @@
       window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
     });
 
-    /*
-     * ======================================================================
-     * 2. ЭФФЕКТ ПЕЧАТНОЙ МАШИНКИ В HERO (РАБОТАЕТ НА ВСЕХ СМАРТФОНАХ И ПК)
-     * ЗА ЧТО ОТВЕЧАЕТ: Посимвольный вывод заголовка «Реестр программ обучения».
-     * ПОЧЕМУ НЕ ПРОПУСКАЕТСЯ НА ТЕЛЕФОНАХ: Текст берется из атрибута data-text
-     * изначально пустого тега #typing-text и запускается независимо от флага
-     * энергосбережения prefers-reduced-motion.
-     * ======================================================================
-     */
-    const typingEl = document.getElementById('typing-text');
-    if (typingEl) {
-      const heroText = typingEl.getAttribute('data-text') || "Реестр программ обучения";
-      typingEl.textContent = "";
-      let charIdx = 0;
-      const typeStep = () => {
-        if (charIdx < heroText.length) {
-          typingEl.textContent += heroText.charAt(charIdx);
-          charIdx++;
-          setTimeout(typeStep, 50);
-        }
-      };
-      setTimeout(typeStep, 180);
-    }
-
     // === 3. ШАПКА QUANTUM COMMAND BAR V2.0 (Магнитная капсула, Лаунчер, Паспорт СДО) ===
     const qNavList = document.getElementById('qNavList');
     const qNavGlider = document.getElementById('qNavGlider');
     const qNavLinks = qNavList ? Array.from(qNavList.querySelectorAll('.nav-link')) : [];
 
     function moveNavGlider(targetLink) {
-      if (!qNavGlider || !targetLink || window.innerWidth <= 768) {
+      if (!qNavGlider || !targetLink || window.innerWidth <= 960) {
         if (qNavGlider) qNavGlider.style.opacity = '0';
         return;
       }
@@ -1535,7 +1466,9 @@
       programCards.forEach((card, index) => {
         const key = card.getAttribute('data-storage-key');
         const altKey = card.getAttribute('data-alt-key');
-        const savedPage = readSavedPage(key, altKey);
+        const electrical = card.dataset.cat === 'el';
+        const started = electrical && (typeof ebProgress !== "undefined" && ebProgress.started());
+        const savedPage = started ? 1 : readSavedPage(key, altKey);
 
         const titleText = card.querySelector('.card-title')?.textContent.trim() || 'Курс';
         const iconText = card.querySelector('.card-icon')?.textContent.trim() || '📘';
@@ -1547,12 +1480,12 @@
         if (savedPage !== null && savedPage >= 1) {
           startedCoursesCount++;
           card.classList.add('is-started');
-          if (pillEl) pillEl.textContent = `📖 Стр. ${savedPage}`;
+          if (pillEl) pillEl.textContent = started ? "В работе" : `📖 Стр. ${savedPage}`;
           if (barEl) {
             const estimatedPct = savedPage === 1 ? 18 : Math.min(95, 15 + savedPage * 7);
             barEl.style.width = `${estimatedPct}%`;
           }
-          if (btnLabelEl && savedPage > 1) {
+          if (!electrical && btnLabelEl && savedPage > 1) {
             btnLabelEl.textContent = `Продолжить (Стр. ${savedPage})`;
           }
         } else {
@@ -1567,7 +1500,7 @@
               <span class="q-pass-item-title">${titleText}</span>
             </div>
             <span class="q-pass-item-status ${savedPage ? 'in-progress' : ''}">
-              ${savedPage ? `Стр. ${savedPage}` : 'Не начат'}
+              ${started ? "Начато" : savedPage ? `Стр. ${savedPage}` : 'Не начат'}
             </span>
           </a>
         `);
@@ -1756,8 +1689,12 @@
       { title: 'Итоговый тест: Действия при угрозе БПЛА', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/UAV_Threat_Test/' },
       { title: 'ГО и защита от чрезвычайных ситуаций', tag: 'ФЗ № 28', icon: '📢', url: 'course-gochs.html' },
       { title: 'Итоговый тест: ГО и ЧС', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/GO_ChS_Test/' },
-      { title: 'Электробезопасность (I–V группы)', tag: 'Приказ № 903н', icon: '⚡', url: 'course-electrical-safety.html' },
-      { title: 'Итоговый тест: Электробезопасность', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Electrical_Safety_Test/' },
+      { title: 'Электробезопасность (I–III группы)', tag: 'Приказ № 903н', icon: '⚡', url: 'course-electrical-safety.html' },
+      { title: 'Тест по электробезопасности · I группа', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Electrical_Safety_Test/' },
+      { title: 'Электробезопасность · II группа (2 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-2-materials.html' },
+      { title: 'Электробезопасность · III группа (3 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-3.html' },
+      { title: 'Тест по электробезопасности · II группа (2 группа)', tag: '50 вопросов', icon: '🎯', url: 'el-group-2-materials.html#test' },
+      { title: 'Тест по электробезопасности · III группа (3 группа)', tag: '50 вопросов', icon: '🎯', url: 'el-group-3.html#test' },
       { title: 'Гигиеническое обучение (Санминимум)', tag: 'СанПиН', icon: '🧼', url: 'course-hygiene.html' },
       { title: 'Итоговый тест: Гигиеническое обучение', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/hygiene-training/' },
       { title: 'Наставничество и адаптация', tag: 'Сервис', icon: '🛎️', url: 'course-mentorship.html' },

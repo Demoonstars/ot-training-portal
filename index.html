@@ -1309,7 +1309,7 @@
       .header-meta { display: none; }
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 960px) {
       body.masterpiece-theme { padding-bottom: calc(74px + var(--safe-bottom)); }
       .mobile-bottom-nav { display: flex; }
       .to-top-btn { bottom: calc(84px + var(--safe-bottom)); right: 16px; }
@@ -1420,6 +1420,18 @@
       }
     }
   </style>
+  <script defer src="assets/eb/progress.js"></script>
+  <style>
+    .eb-shortcut{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:22px}
+    .eb-shortcut a{font-size:15px;display:inline-flex;align-items:center;min-height:44px;background:white;color:#1c468f;font-weight:750;padding:9px 14px;border:1px solid #d5deed;border-radius:12px;text-decoration:none}
+    .eb-shortcut a:first-child{background:#ffdf86;color:#412d0d;border-color:#ffc644}
+    .eb-shortcut a:hover{text-decoration:underline}
+    @media(max-width:550px){.eb-shortcut a{justify-content:center;flex:1}.eb-shortcut a:first-child{flex-basis:100%}}
+  </style>
+  <style>
+    #qAppDropdown{max-width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 94px);overflow-y:auto}
+    @media(max-width:960px){.site-header.quantum-header .main-nav{display:none!important}}
+  </style>
 </head>
 <body class="masterpiece-theme">
 
@@ -1485,7 +1497,9 @@
               <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/UAV_Threat_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🚁 Тест: Угроза атаки БПЛА</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/GO_ChS_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>📢 Тест: ГО и ЧС</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚡ Тест: Электробезопасность</span><span>➔</span></a>
+              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚡ Электробезопасность · I группа</span><span>➔</span></a>
+              <a href="el-group-2-materials.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · II группа</span><span>➔</span></a>
+              <a href="el-group-3.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · III группа</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/hygiene-training/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧼 Тест: Санминимум</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/mentoring-quiz/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🛎️ Тест: Наставничество</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/conflict-management/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧠 Тест: Управление конфликтами</span><span>➔</span></a>
@@ -1498,7 +1512,7 @@
         </a>
         <div>
           <div class="site-title-mini">СДО</div>
-          <p class="site-subtitle-mini">Система дистанционного обучения и проверки знаний</p>
+          <p class="site-subtitle-mini">Портал обучения и ОТ</p>
         </div>
 
         <!-- Контекстный радар текущей секции при скролле (Desktop) -->
@@ -1510,7 +1524,6 @@
 
       <div class="header-meta">
         <span id="current-date">Загрузка...</span>
-        <span style="display:flex; align-items:center;"><span class="system-status-pulse" aria-hidden="true"></span> Online</span>
       </div>
 
       <nav class="main-nav" aria-label="Основная навигация">
@@ -1600,19 +1613,24 @@
 
               <h1 class="welcome-title"><span id="greeting-text" class="greeting-highlight">Добрый день</span>, коллега!</h1>
               <p class="welcome-text">
-                Добро пожаловать в единую систему управления обучением. Портал предназначен для автоматизации процессов инструктажа и проверки знания требований охраны труда в соответствии с <strong>Постановлением № 2464</strong>.
+                Выберите программу, изучите материалы и проверьте знания. К начатым занятиям можно вернуться в этом браузере.
               </p>
 
               <div class="hero-actions-row">
                 <a href="programs.html" class="btn-magic">
-                  <span>Перейти в реестр программ</span>
+                  <span>Каталог программ</span>
                   <span aria-hidden="true">➔</span>
                 </a>
                 <button type="button" class="btn-quick-search" id="openSearchBtn" aria-label="Открыть быстрый поиск курса">
                   <span aria-hidden="true">🔍</span>
-                  <span>Быстрый поиск курса</span>
+                  <span>Найти курс</span>
                   <span class="kbd-badge" aria-hidden="true">Ctrl + K</span>
                 </button>
+              </div>
+              <div class="eb-shortcut">
+                <a href="course-electrical-safety.html">⚡ Электробезопасность →</a>
+                <a href="el-group-2-materials.html">II группа</a>
+                <a href="el-group-3.html">III группа</a>
               </div>
             </div>
           </div>
@@ -2171,10 +2189,10 @@
         icon: '⚡', 
         bg: '#fefce8', 
         url: 'course-electrical-safety.html', 
-        testUrl: 'https://demoonstars.github.io/Electrical_Safety_Test/', 
-        testExternal: true, 
-        page: savedProgress.el1,
-        roles: ['tech'] 
+        testUrl: 'course-electrical-safety.html#groups',
+        testExternal: false,
+        page: (typeof ebProgress !== "undefined" && ebProgress.started()) ? 1 : savedProgress.el1,
+        roles: ['tech']
       },
       { 
         title: 'Гигиеническое обучение', 
@@ -2251,7 +2269,7 @@
                 <span class="q-pass-item-title">${c.title}</span>
               </div>
               <span class="q-pass-item-status ${hasPage ? 'in-progress' : ''}">
-                ${hasPage ? `Стр. ${p}` : 'Не начат'}
+                ${c.url === "course-electrical-safety.html" && (typeof ebProgress !== "undefined" && ebProgress.started()) ? "Начато" : hasPage ? `Стр. ${p}` : 'Не начат'}
               </span>
             </a>
           `;
@@ -3122,8 +3140,12 @@
       { title: 'Итоговый тест: Действия при угрозе БПЛА', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/UAV_Threat_Test/' },
       { title: 'ГО и защита от чрезвычайных ситуаций', tag: 'ФЗ № 28', icon: '📢', url: 'course-gochs.html' },
       { title: 'Итоговый тест: ГО и ЧС', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/GO_ChS_Test/' },
-      { title: 'Электробезопасность (I–V группы)', tag: 'Приказ № 903н', icon: '⚡', url: 'course-electrical-safety.html' },
-      { title: 'Итоговый тест: Электробезопасность', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Electrical_Safety_Test/' },
+      { title: 'Электробезопасность (I–III группы)', tag: 'Приказ № 903н', icon: '⚡', url: 'course-electrical-safety.html' },
+      { title: 'Тест по электробезопасности · I группа', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Electrical_Safety_Test/' },
+      { title: 'Электробезопасность · II группа (2 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-2-materials.html' },
+      { title: 'Электробезопасность · III группа (3 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-3.html' },
+      { title: 'Тест по электробезопасности · II группа (2 группа)', tag: '50 вопросов', icon: '🎯', url: 'el-group-2-materials.html#test' },
+      { title: 'Тест по электробезопасности · III группа (3 группа)', tag: '50 вопросов', icon: '🎯', url: 'el-group-3.html#test' },
       { title: 'Гигиеническое обучение (Санминимум)', tag: 'СанПиН', icon: '🧼', url: 'course-hygiene.html' },
       { title: 'Итоговый тест: Гигиеническое обучение', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/hygiene-training/' },
       { title: 'Наставничество и адаптация', tag: 'Сервис', icon: '🛎️', url: 'course-mentorship.html' },

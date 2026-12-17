@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 200" fill="none">
+<defs>
+ <linearGradient id="side" x2="1" y2="1"><stop stop-color="#6781aa"/><stop offset="1" stop-color="#234374"/></linearGradient>
+ <linearGradient id="door" x2=".8" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#afcaef"/></linearGradient>
+ <g id="switch"><rect width="19" height="42" rx="2" fill="#dce8f8"/><rect x="2" y="10" width="15" height="22" rx="2" fill="#667d9e"/><rect x="1" y="18" width="17" height="11" rx="2" fill="#20375a"/><path d="M2 19h15" stroke="#4b86ed" stroke-width="4"/><circle cx="9.5" cy="5" r="2" fill="#7e98ba"/><circle cx="9.5" cy="37" r="2" fill="#7e98ba"/></g>
+</defs>
+<ellipse cx="134" cy="179" rx="94" ry="10" fill="#1347a0" opacity=".15"/>
+<path d="M39 32L78 11 199 23 163 47Z" fill="#92b6e8"/><path d="M163 47L199 23V155L163 181Z" fill="url(#side)"/>
+<g transform="matrix(1 .12 0 1 39 32)">
+ <rect width="125" height="134" rx="4" fill="#dceafb"/><rect x="7" y="7" width="111" height="120" rx="3" fill="#223955"/>
+ <path d="M23 7v14m21-14v14m21-14v14M23 58v18m21-18v18m21-18v18M23 108v19m21-19v19m21-19v19" stroke="#e86144" stroke-width="5"/>
+ <path d="M12 38h101M12 94h101" stroke="#6b90b9" stroke-width="13"/>
+ <use href="#switch" x="14" y="19"/><use href="#switch" x="34" y="19"/><use href="#switch" x="54" y="19"/><use href="#switch" x="74" y="19"/><use href="#switch" x="94" y="19"/><use href="#switch" x="14" y="73"/><use href="#switch" x="34" y="73"/><use href="#switch" x="54" y="73"/><use href="#switch" x="74" y="73"/><use href="#switch" x="94" y="73"/>
+</g>
+<path d="M162 49l68-20v132l-68 20z" fill="#6f94c7"/>
+<g transform="matrix(.71 -.21 0 1 157 47)">
+ <rect width="96" height="132" rx="3" fill="url(#door)"/><rect x="6" y="6" width="84" height="120" rx="2" stroke="#8ba9dc" stroke-width="2"/>
+ <path d="M46 30L15 86h62Z" stroke="#192e4a" stroke-linejoin="round" stroke-width="4" fill="#ffcb32"/>
+ <path d="M53 43L35 64h12l-6 15 18-21H47Z" fill="#122849"/>
+ <path d="M23 102h46M23 109h46" stroke="#7e9bc6" stroke-width="4"/>
+ <rect x="80" y="51" width="6" height="25" rx="3" fill="#2d4767"/>
+</g></svg>
