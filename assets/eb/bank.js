@@ -13,9 +13,21 @@ const academy = (() => {
     }
     return a;
   }
+  // Учебные минимумы портала. Добираем остальные вопросы из всей оставшейся базы.
   function createExam() {
-    const order=shuffle(bank.map(q=>q.id)).slice(0,50);
+    const selected=new Set();
+    function take(topics,count){
+      const pool=bank.filter(q=>topics.includes(q.topic)&&!selected.has(q.id));
+      for(const q of shuffle(pool).slice(0,count))selected.add(q.id);
+    }
+    for(const topic of [5,6,7,8,9,37])take([topic],1);
+    take([5,6,7,8,9],1);
+    take([28,30,32,33],4);
+    take([38,39],2);
+    take([14,15,17],3);
+    const rest=shuffle(bank.map(q=>q.id).filter(id=>!selected.has(id)));
+    const order=shuffle([...selected,...rest.slice(0,50-selected.size)]);
     return {order,variants:order.map(id=>shuffle(bank[id].options.map((_,i)=>i))),answers:[]};
   }
-  return {topics, bank, createExam};
+  return {topics, bank, createExam, shuffle};
 })();

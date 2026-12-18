@@ -131,3 +131,49 @@ test('Старая попытка II группы не проверяется н
   assert.equal(state.exam,null);
   assert.equal(state.done.length,2);
 });
+
+test('II группа · минимумы по критичным темам без повторов',()=>{
+  for(let n=0;n<1000;n++){
+    const {order}=academy.createExam();
+    const topics=order.map(i=>academy.bank[i].topic);
+    assert.equal(order.length,50);
+    assert.equal(new Set(order).size,50);
+    for(const i of [5,6,7,8,9,37])assert.ok(topics.includes(i));
+    for(const [ids,min] of [[[5,6,7,8,9],6],[[28,30,32,33],4],[[14,15,17],3],[[38,39],2]]){
+      assert.ok(topics.filter(t=>ids.includes(t)).length>=min);
+    }
+  }
+});
+
+test('II группа · тренировка не наследует журнал, зачёт не подтверждает доставку',()=>{
+  const storage=new Map(),badge={dataset:{ebStatus:'2'}},events={};
+  const progress=vm.runInNewContext(source('assets/eb/progress.js')+'\nebProgress',{
+    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
+    document:{querySelectorAll:()=>[badge]},
+    window:{addEventListener:(k,fn)=>{events[k]=fn}}
+  });
+  const practice=academy.createExam(),exam=academy.createExam();
+  practice.answers=practice.order.map((_,i)=>+(i<4));
+  exam.answers=exam.order.map((_,i)=>+(i<3));
+  Object.assign(exam,{id:'EB2-'+'f'.repeat(32),owner:'b'.repeat(64),start:2,end:3,agreed:1});
+  progress.save(2,{practice,exam});events.pageshow();
+  assert.match(badge.textContent,/Зачёт 47\/50 · Запись не подтверждена/);
+  assert.match(badge.textContent,/Тренировка · Незачёт 46\/50/);
+  assert.equal(progress.read(2).practice.id,undefined);
+  exam.sent=true;progress.save(2,{practice,exam});events.storage();
+  assert.match(badge.textContent,/Запись подтверждена/);
+  progress.save(2,{practice:exam,exam});
+  assert.equal(progress.read(2).practice,null);
+});
+
+test('II группа · поиск по ситуации, схемы и отсутствие спорного пособия',()=>{
+  const ui=vm.runInNewContext(source('assets/eb/lessons.js')+'\nebLessons');
+  assert.equal(ui.suggest('что делать если ударило током')[0],4);
+  assert.equal(ui.suggest('шаговое напряжение')[0],42);
+  assert.equal(ui.suggest('узо')[0],15);
+  for(let i=0;i<5;i++){
+    assert.ok(ui.graphic(i));
+    assert.match(ui.caseStudy(i),/data-choice/);
+  }
+  for(const name of ['course','academy','lessons'])assert.doesNotMatch(source('assets/eb/'+name+'.js'),/Electrical(?: |%20)safety(?: |%20)group(?: |%20)2\.pdf/);
+});

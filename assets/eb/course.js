@@ -49,7 +49,6 @@
       <a target="_blank" rel="noopener noreferrer" href="https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/serdechno-legochnaya-reanimaciya-slr_3">МЧС · Сердечно-лёгочная реанимация ↗</a>
       <a target="_blank" rel="noopener noreferrer" href="https://docs.cntd.ru/document/1200193070">ГОСТ Р 50571.4.41-2022 · Защита от поражения током ↗</a>
       <a target="_blank" rel="noopener noreferrer" href="https://openstax.org/books/physics/pages/19-1-ohms-law">OpenStax · Закон Ома (на английском) ↗</a>
-      ${group === 2 ? '<a href="assets/Electrical%20safety%20group%202.pdf" target="_blank" rel="noopener noreferrer">Дополнительное пособие портала · PDF, 129 стр. ↗</a><p>Для нормативных требований сверяйтесь с действующими приказами.</p>' : ''}
     </details>`;
   }
 
