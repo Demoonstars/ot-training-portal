@@ -25,7 +25,18 @@ const ebProgress = (() => {
             const count = typeof questions2 === 'undefined' ? v?.length : questions2[run.order[i]].options.length;
             return [3,4,5].includes(count) && permutation(v,count) &&
               (i >= run.answers.length || index(run.answers[i],count));
-          })) state.exam=run;
+          })) {
+        const {order,variants,answers,id,owner,start,end,agreed,sent}=run;
+        const exam={order,variants,answers};
+        if(id===undefined) state.exam=exam;
+        else if(typeof id==='string' && /^EB2-[a-f0-9]{32}$/.test(id) &&
+          typeof owner==='string' && /^[a-f0-9]{64}$/.test(owner) &&
+          [agreed,start].every(t=>Number.isSafeInteger(t) && t>0 && t<=8640000000000000) &&
+          agreed<=start && (answers.length<size || (Number.isSafeInteger(end) && start<=end && end<=8640000000000000))) {
+          state.exam={...exam,id,owner,start,agreed};
+          if(answers.length===size) Object.assign(state.exam,{end,sent:sent===true});
+        }
+      }
       return state;
     }
     if (permutation(run?.order, size) && Array.isArray(run.variants) &&

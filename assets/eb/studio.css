@@ -1,0 +1,106 @@
+
+.eb-page{background:linear-gradient(180deg,#eaf1fa 0,#f6f8fc 720px);min-height:100vh}
+.eb{--navy:#10263e;--accent:#ffd05c;--blue:#1256a8;--line:#dae3ed}
+.eb .paper,.eb .banner{box-shadow:0 10px 32px #1c3e6709}
+.eb .power{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 86% 54%,#215488,transparent 50%),linear-gradient(112deg,#0b203b,#103960);color:white;border-color:#153960;padding:clamp(23px,3.8vw,48px)}
+.eb .power:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#9ee4ff38 1px,transparent 1.5px) 0 0/19px 19px;mask-image:linear-gradient(90deg,transparent 30%,black)}
+.eb .power:after{content:"";position:absolute;bottom:0;left:8%;width:30%;height:4px;background:linear-gradient(90deg,#ffce54,#65e1ce);border-radius:8px}
+.eb .power .over{color:#8eecda;letter-spacing:.14em}
+.eb .power p{color:#dbe9f7;max-width:570px}
+.eb .power h1{font-size:clamp(28px,4.2vw,48px);font-weight:740;line-height:1.13}
+.eb .power h1 em{font-style:normal;color:var(--accent)}
+.eb .power img{width:37%;max-width:395px;filter:drop-shadow(0 20px 20px #041e3966)}
+.eb .power .actions a:not(.btn){color:#ecf7ff;padding:10px}
+.eb .power .alt{background:#ffffff14;border-color:#ffffff61;color:white}
+.eb .chapter{margin-top:5px}
+.eb .chapter summary,.eb .concept summary{display:flex;align-items:flex-start;gap:12px;list-style:none}
+.eb .chapter summary::-webkit-details-marker,.eb .concept summary::-webkit-details-marker{display:none}
+.eb .chapter summary:before,.eb .concept summary:before{content:'+';display:grid;place-items:center;flex:none;width:24px;height:24px;background:#eaf1f9;color:#1256a8;border-radius:8px;font-size:19px;line-height:1.1}
+.eb details[open]>summary:before{transform:rotate(45deg);background:#144779;color:white}
+.eb .refs[open]>summary:before{content:none}
+.eb .chapter small{margin-left:auto;white-space:nowrap}
+.eb .row{border-radius:4px;padding-right:6px;transition:background .18s,padding .18s}
+.eb .row:hover{background:#f1f6fc;padding-left:9px;text-decoration:none}
+.eb .lesson p{font-size:18px;line-height:1.72}
+.eb .lesson .case{border-left:4px solid #ffc13a}
+.eb .related{margin:18px 0;padding:2px 20px 18px;border-radius:16px;background:#f3f7fc}
+.eb .related .row{font-size:16px}
+.eb .reading h1{line-height:1.22}
+.eb .onboarding p{font-size:16px}
+.eb .onboarding label:not(.field){background:#f3f8ff;align-items:flex-start;font-weight:600}
+.eb .onboarding input[type=checkbox]{margin-top:3px}
+.eb .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 15px}
+.eb .field{display:grid;gap:8px;font-size:14px;color:#334864;font-weight:650;align-content:end;border:0;padding:0;min-width:0;margin:0}
+.eb .field:nth-child(-n+2){grid-column:1/-1}
+.eb .field input{width:100%;border-radius:12px;height:50px;border:1px solid #b1c2d5;font-weight:400;line-height:1.35;font-family:inherit;font-size:16px;min-width:0;padding:9px 13px;background:white;color:#182f4a}
+.eb #form-error{color:#9e321b;font-weight:600}
+.eb .quiz .over,.eb .onboarding .over{color:#11635b}
+.eb .quiz label{position:relative;align-items:flex-start;gap:12px;line-height:1.53}
+.eb .quiz input{order:3;margin:3px 0 0 auto}
+.eb .quiz .letter{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;flex-shrink:0;background:#e9f1fb;color:#23486d;font-size:14px}
+.eb .quiz label:has(:checked) .letter{background:#1256a8;color:white}
+.eb .quiz-end{position:sticky;bottom:0;background:white;justify-content:space-between;padding:10px 0;z-index:1;box-shadow:0 -10px 12px #fff}
+.eb .quiz-end button{margin:0}
+.eb .outcome{isolation:isolate;position:relative;overflow:hidden;padding:32px 18px;color:white;background:radial-gradient(ellipse at 50% 0,#207c76,transparent 72%),#0a3347;border-radius:20px;text-align:center}
+.eb .outcome.repeat{background:linear-gradient(145deg,#193955,#133158)}
+.eb .outcome .over{color:#cbf5f4}
+.eb .outcome p{color:#f3f9ff;max-width:490px;margin:12px auto 18px}
+.eb .outcome .medal{display:grid;place-items:center;background:linear-gradient(125deg,#fff1ad,#ffb32f);color:#152f4c;box-shadow:0 0 0 5px #fff5cd38,0 0 0 11px #ffe09e19,0 6px 21px #102e4c4a;font-size:44px;font-weight:900;width:76px;height:76px;margin:10px auto 30px;border-radius:50%}
+.eb .repeat .medal{background:#def1ff}
+.eb .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.eb .stats b{font-size:14px;border:1px solid #d5faff40;background:#fff1;border-radius:9px;padding:7px 10px}
+.eb .receipt{background:#fff5da;padding:19px;border-radius:15px;margin-top:18px}
+.eb .receipt.recorded{background:#e6f8f2;color:#10534b}
+.eb .receipt small{display:block;margin:7px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.eb .receipt p{margin:11px 0}
+.eb .receipt .actions{margin-top:11px}
+.eb .receipt .link{margin-left:auto}
+.eb .sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+@media(min-width:801px) and (max-width:1080px){.eb .power img{width:28%}.eb .power .actions{gap:7px}.eb .power .btn{font-size:15px;padding-inline:12px}}
+@media(max-width:800px){.eb .power img{display:block;position:absolute;right:9px;top:8px;width:25%;z-index:-1}.eb .power h1{font-size:clamp(24px,4vw,36px)}.eb .power p{max-width:76%}.eb .power .over{max-width:71%}.eb .power{padding:26px}}
+@media(max-width:575px){
+ .eb .power{padding:22px 18px}
+ .eb .power img{width:103px;top:52px;right:5px}
+ .eb .power .over{max-width:100%;font-size:10px}
+ .eb .power h1{font-size:clamp(20px,5.9vw,29px);line-height:1.17}
+ .eb .power h1 em{font-size:1.55em}
+ .eb .power p{max-width:none;margin:24px 0 17px;font-size:15px}
+ .eb .power .actions{justify-content:center;gap:7px}
+ .eb .power .actions a:not(.btn){padding:6px}
+ .eb .lesson p{font-size:16px}
+ .eb .fields{grid-template-columns:minmax(0,1fr);gap:14px}
+ .eb .receipt .link{margin:0}
+ .eb .quiz label{font-size:16px;padding:12px;gap:9px}
+ .eb .quiz .letter{display:none}
+ .eb .quiz-end{gap:0;justify-content:center;padding-bottom:0}
+ .eb .quiz-end .link{font-size:14px;min-height:40px}
+ .eb .result .outcome h1{font-size:24px}
+ .eb .outcome .stats b{font-size:12px}
+ .eb .outcome{padding:24px 12px}
+}
+@media(max-width:390px){.eb .power img{width:80px;top:61px}.eb .power h1{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){
+ .eb .power img{animation:substation 6s ease-in-out infinite}
+ .eb .chapter summary:before,.eb .concept summary:before{transition:transform .24s}
+ .eb .chapter[open] .row,.eb .concept[open] p,.eb .onboarding,.eb .quiz,.eb .outcome{animation:eb-in .24s ease-out}
+ .eb .quiz label{transition:background .18s,border-color .18s,box-shadow .18s}
+ .eb .quiz label:has(:checked){box-shadow:0 5px 16px #10457712}
+ .eb .medal{animation:medal .67s cubic-bezier(.15,.83,.3,1.3)}
+ .eb .rescue::before{animation:pulse 3s ease-in-out infinite}
+ @keyframes substation{50%{transform:translateY(-7px) rotate(1deg)}}
+ @keyframes medal{from{transform:scale(.3) rotate(-24deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+ @keyframes pulse{50%{transform:scale(1.13)}}
+}
+.eb .wires div{display:grid;grid-template-columns:clamp(54px,19%,132px) 2.4em 1fr;gap:10px;align-items:center;margin-top:16px;font-size:clamp(14px,2vw,17px)}
+.eb .wires i{--stripes:repeating-linear-gradient(90deg,#087047 0 7px,#ffe251 7px 14px);background:#55bdf8;border-radius:4px;height:16px;box-shadow:inset 0 -3px 4px #0e375835,inset 0 3px 4px #fff5}
+.eb .wires i.pe{background:var(--stripes)}
+.eb .wires i.pen{background:linear-gradient(to right,transparent 23%,#55bdf8 23% 77%,transparent 77%),var(--stripes)}
+.eb .print-details{display:none}
+@media print{
+ .eb .print-details{display:block}
+ .eb-page header,.eb-page .trail,.eb footer,.eb .result>a,.eb .result .actions,.eb .related,.eb .result .concept,.eb .result h2,.eb .result .note,.eb .sparks,.eb .medal{display:none!important}
+ .eb .result *,.eb-page{background:white!important;color:black!important;box-shadow:none!important}
+ .eb .result .paper{padding:0;border:0}
+ .eb .result .receipt{border:1px solid #aaa}
+ .eb .result:after{content:'Результат самопроверки. Не заменяет протокол комиссии и не присваивает группу по электробезопасности.';display:block;font-size:12px;margin:20px 0}
+}
