@@ -7,11 +7,27 @@ const ebProgress = (() => {
     new Set(a).size === n && a.every(i => index(i, n));
 
   function read(group) {
-    const data = JSON.parse(localStorage.getItem(key(group)) || '{}');
+    const current = Number(group) === 2 && localStorage.getItem(key(group) + ':pdf');
+    const data = JSON.parse(current || localStorage.getItem(key(group)) || '{}');
+    const limit = current ? 43 : 5;
     const state = { done: [], lesson: 0, exam: null };
-    if (Array.isArray(data?.done)) state.done = [...new Set(data.done.filter(n => index(n, 5)))];
-    if (index(data?.lesson, 5)) state.lesson = data.lesson;
+    if (Array.isArray(data?.done)) state.done = [...new Set(data.done.filter(n => index(n, limit)))];
+    if (index(data?.lesson, limit)) state.lesson = data.lesson;
     const run = data?.exam;
+    if (Number(group) === 2) {
+      // v1 хранит задания из другой базы. Сохраняем отметки чтения, не переносим чужие ключи.
+      state.saved = Array.isArray(data?.saved) ? [...new Set(data.saved.filter(n => index(n,limit)))] : [];
+      if (current && Array.isArray(run?.order) && run.order.length === size &&
+          new Set(run.order).size === size && run.order.every(id => index(id,121)) &&
+          Array.isArray(run.variants) && run.variants.length === size &&
+          Array.isArray(run.answers) && run.answers.length <= size &&
+          run.variants.every((v,i) => {
+            const count = typeof questions2 === 'undefined' ? v?.length : questions2[run.order[i]].options.length;
+            return [3,4,5].includes(count) && permutation(v,count) &&
+              (i >= run.answers.length || index(run.answers[i],count));
+          })) state.exam=run;
+      return state;
+    }
     if (permutation(run?.order, size) && Array.isArray(run.variants) &&
         run.variants.length === size && run.variants.every(a => permutation(a, 3)) &&
         Array.isArray(run.answers) && run.answers.length <= size && run.answers.every(i => index(i, 3))) {
@@ -32,7 +48,7 @@ const ebProgress = (() => {
         node.textContent = exam ? count === size
           ? (score(exam) >= size - 3 ? 'Сдано' : 'Не сдано') + ' · ' + score(exam) + ' из ' + size
           : 'Тест · ' + count + ' из ' + size
-          : done.length ? 'Изучено тем · ' + done.length + ' из 5' : node.dataset.default;
+          : done.length ? 'Изучено тем · ' + done.length + (Number(node.dataset.ebStatus) === 2 ? ' из 43' : ' из 5') : node.dataset.default;
       } catch { node.textContent = node.dataset.default; }
     });
   }
@@ -46,5 +62,5 @@ const ebProgress = (() => {
       });
     } catch { return false; }
   }
-  return {read, score, started, save(group, state) { localStorage.setItem(key(group), JSON.stringify(state)); }};
+  return {read, score, started, save(group, state) { localStorage.setItem(key(group) + (Number(group) === 2 ? ':pdf' : ''), JSON.stringify(state)); }};
 })();
