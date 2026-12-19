@@ -41,6 +41,7 @@ const ebProgress = (() => {
         }
         return null;
       }
+      if(Number.isSafeInteger(data?.reviewAt)&&data.reviewAt>0&&data.reviewAt<8640000000000000)state.reviewAt=data.reviewAt;
       state.exam=attempt(run);
       const practice=attempt(data?.practice);
       state.practice=practice?.id?null:practice;
@@ -61,15 +62,13 @@ const ebProgress = (() => {
   function update() {
     document.querySelectorAll('[data-eb-status]').forEach(node => {
       try {
-        const {exam, done, practice} = read(node.dataset.ebStatus);
-        if(Number(node.dataset.ebStatus)===2 && (exam||practice)){
-          const describe=(r,label)=>label+' · '+(r.answers.length<size
-            ? r.answers.length+' из 50'
-            : (score(r)>=47?'Зачёт':'Незачёт')+' '+score(r)+'/50');
-          node.textContent=[
-            exam && (exam.id?describe(exam,'Тест')+(exam.answers.length<size?'':exam.sent?' · Запись подтверждена':' · Запись не подтверждена'):describe(exam,'Локально')),
-            practice && describe(practice,'Тренировка')
-          ].filter(Boolean).join(' / ');
+        const data=read(node.dataset.ebStatus);
+        const {done,practice}=data;
+        const exam=Number(node.dataset.ebStatus)===2?null:data.exam;
+        if(Number(node.dataset.ebStatus)===2 && practice){
+          node.textContent='Тренировка · '+(practice.answers.length<size
+            ? practice.answers.length+' из 50'
+            : (score(practice)>=47?'Зачёт':'Незачёт')+' '+score(practice)+'/50');
           return;
         }
         const count = exam?.answers.length;
@@ -86,9 +85,23 @@ const ebProgress = (() => {
     try {
       return [2,3].some(group => {
         const {exam, practice, done, lesson} = read(group);
-        return exam || practice || done.length || lesson;
+        return (group===3&&exam) || practice || done.length || lesson;
       });
     } catch { return false; }
   }
-  return {read, score, started, save(group, state) { localStorage.setItem(key(group) + (Number(group) === 2 ? ':pdf' : ''), JSON.stringify(state)); }};
+  // Запись только после чтения последнего состояния внутри блокировки.
+  // Устаревший ответ, сброс или перезапуск не заменяют более новую попытку.
+  function updateCourse(expected,mutate){
+    const commit=()=>{
+      const next=read(2);
+      if(expected!==undefined&&JSON.stringify(next.practice)!==expected)return null;
+      mutate(next);
+      localStorage.setItem(key(2)+':pdf',JSON.stringify(next));
+      return next;
+    };
+    return globalThis.navigator?.locks?.request
+      ? navigator.locks.request(key(2),commit)
+      : Promise.resolve().then(commit);
+  }
+  return {read, score, started, updateCourse, save(group, state) { localStorage.setItem(key(group) + (Number(group) === 2 ? ':pdf' : ''), JSON.stringify(state)); }};
 })();

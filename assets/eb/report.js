@@ -1,7 +1,8 @@
 'use strict';
 // В постоянное хранилище попадает только состояние попытки. Анкета живёт в памяти страницы.
 const ebReport=(()=>{
-  const url='https://script.google.com/macros/s/AKfycbyzZkLieX62KUqxQy04mjVDcMlXAPjpV1Gd9RhakBsRHEK83s5H277nIy4_n9zQuLky/exec';
+  // Публичная версия не загружает этот модуль. Адрес журнала удалён.
+  const url=null;
   const version='EB2-2026.12', consent='PD-2026.12.18';
   const fields=[
     ['fullName','Фамилия, имя, отчество (при наличии)',3],
@@ -29,6 +30,7 @@ const ebReport=(()=>{
       responses,...Object.fromEntries(fields.map(([name])=>[name,person[name]]))};
   }
   async function submit(r,person){
+    if(!url)throw Error('Reporting disabled');
     if(await fingerprint(r.id,person)!==r.owner)throw Error('Participant mismatch');
     const ctrl=new AbortController();
     const timeout=setTimeout(()=>ctrl.abort(),30000);

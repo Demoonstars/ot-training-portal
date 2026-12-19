@@ -10,7 +10,10 @@ const ebShow=(()=>{
     host.prepend(c);
     const ctx=c.getContext('2d');
     if(!ctx){c.remove();return;}
-    const ratio=Math.min(devicePixelRatio,2);
+    const light=innerWidth<760||navigator.connection?.saveData||navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
+    const ratio=light?1:Math.min(devicePixelRatio,1.5);
+    const count=light?22:48;
+    let last=0;
     const w=c.clientWidth,h=c.clientHeight;
     c.width=w*ratio;c.height=h*ratio;
     ctx.scale(ratio,ratio);
@@ -18,14 +21,17 @@ const ebShow=(()=>{
     const sparks=[];
     let frame, start=performance.now();
     const bursts=[[0,.18,.29],[370,.82,.34],[820,.49,.21],[1490,.27,.25],[1930,.76,.19]];
+    if(light)bursts.length=3;
     function paint(now){
-      if(!c.isConnected||document.hidden||now-start>4400){cancel();return;}
+      if(!c.isConnected||document.hidden||now-start>(light?2600:4400)){cancel();return;}
+      if(light&&now-last<32){frame=requestAnimationFrame(paint);return;}
+      last=now;
       const t=now-start;
       ctx.clearRect(0,0,w,h);
       while(bursts.length&&bursts[0][0]<=t){
         const [,x,y]=bursts.shift();
-        for(let i=0;i<62;i++){
-          const a=Math.PI*2*i/62, speed=40+Math.random()*Math.min(230,w*.27);
+        for(let i=0;i<count;i++){
+          const a=Math.PI*2*i/count, speed=40+Math.random()*Math.min(230,w*.27);
           sparks.push({x:x*w,y:y*h,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-34,
             color:colors[i%colors.length],life:1.1+Math.random()*.95,born:t,angle:a});
         }

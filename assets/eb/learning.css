@@ -35,20 +35,10 @@
 .eb .response[aria-pressed=true]{border-color:#007460;color:#065345;background:#ddf6ee}
 .eb .response.miss{border-color:#b6572a;color:#7a2c0f;background:#ffebde}
 .eb .feedback:not(:empty){margin-top:14px;line-height:1.55;font-weight:600}
-.eb .limits,.eb .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.eb .limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .eb .limits>div{background:#e6f8f2;color:#10534b;padding:18px;border-radius:16px}
 .eb .limits>div+div{background:#fff1df;color:#6b3910}
 .eb .limits b{display:block;line-height:1.35;margin-bottom:10px}
-.eb .choice{display:flex;flex-direction:column;align-items:flex-start;border-radius:18px;border:1px solid #cddbe9;padding:clamp(16px,2vw,25px);background:#f6f9fc}
-.eb .choice.local{background:linear-gradient(145deg,#102744,#144c75);color:white;border-color:#184976}
-.eb .choice h2{margin-top:0;font-size:23px}
-.eb .choice p{font-size:16px;flex:1}
-.eb .choice.local p{color:#e3effa}
-.eb .local .over{color:#98f3df}
-.eb .local .link{color:white}
-.eb .choice strong{margin-bottom:16px;font-size:15px}
-.eb .choice .actions{width:100%;display:grid}
-.eb .choice.local .dark{background:#ffcf56;color:#10243f}
 @media(min-width:801px) and (max-width:1060px){
  .eb .rail a{flex-direction:column;align-items:flex-start;gap:8px}
 }
@@ -60,7 +50,7 @@
  .eb .rail svg{width:21px}
  .eb .rail a:last-child{grid-column:1/-1}
  .eb .rail small{margin-bottom:3px}
- .eb .choices,.eb .limits{grid-template-columns:1fr}
+ .eb .limits{grid-template-columns:1fr}
 }
 @media(max-width:560px){
  .eb .clearance,.eb .clearance tbody,.eb .clearance caption,.eb .clearance tr,.eb .clearance td,.eb .clearance th{display:block}

@@ -9,7 +9,7 @@ function setup(fetch){
   const files=['group2','library','questions2','bank','progress','report'];
   const source=files.map(file=>readFileSync(join(__dirname,'..','assets','eb',file+'.js'),'utf8')).join('\n');
   const storage=new Map();
-  return vm.runInNewContext(source+'\n;({academy,questions2,ebReport,ebProgress})',{
+  return vm.runInNewContext(source.replace('const url=null;', "const url='https://example.invalid/mock';")+'\n;({academy,questions2,ebReport,ebProgress})',{
     crypto:webcrypto,TextEncoder,AbortController,setTimeout,clearTimeout,fetch,
     window:{addEventListener(){}},
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}

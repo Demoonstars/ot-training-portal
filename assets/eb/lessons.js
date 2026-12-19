@@ -81,7 +81,14 @@ const ebLessons=(()=>{
       choice.setAttribute('aria-pressed',String(choice===button));
       choice.classList.toggle('miss',choice===button&&!correct);
     }
-    box.querySelector('.feedback').textContent=correct?'Верно. '+cases[i][4]:'Попробуйте ещё раз. '+cases[i][5];
+    const traps=[
+      'Похожее оборудование создаёт ощущение, что прежнего допуска достаточно. Но на новом участке границы работ могут отличаться.',
+      'Проверять дыхание нужно лишь после устранения угрозы. Без искр провод всё ещё может быть под напряжением.',
+      'Предел 50 В для особо опасного помещения легко перепутать с пределом 12 В для особо неблагоприятных условий.',
+      'Ожидание кажется безопасным, пока питание отключено. При его восстановлении возможен неожиданный пуск.',
+      'Поиск пульса кажется дополнительной проверкой. При отсутствии сознания и нормального дыхания он задерживает начало СЛР.'
+    ];
+    box.querySelector('.feedback').textContent=(correct?'Верно. '+cases[i][4]:'Попробуйте ещё раз. '+cases[i][5])+' '+traps[i];
   }
   function cite(i,n){
     const item=sources[i]?.[n];
@@ -100,7 +107,7 @@ const ebLessons=(()=>{
   function zone(){
     return `<figure class="scheme incident">
       <div class="scene">
-        <img src="assets/eb/fallen-line.webp" width="1672" height="941" alt="Оборванный провод лежит на мокрой дороге у линии электропередачи. Искр нет.">
+        <img loading="lazy" decoding="async" srcset="assets/eb/line-small.webp 720w, assets/eb/fallen-line.webp 1672w" sizes="(max-width:760px) 90vw, 726px" src="assets/eb/fallen-line.webp" width="1672" height="941" alt="Оборванный провод лежит на мокрой дороге у линии электропередачи. Искр нет.">
         <span>Обрыв линии</span>
       </div>
       <figcaption>Провод на земле</figcaption>
@@ -135,7 +142,7 @@ const ebLessons=(()=>{
   function devices(){
     return `<figure class="scheme devices">
       <div class="scene">
-        <img loading="lazy" src="assets/eb/switchboard.webp" width="1672" height="941" alt="Учебная иллюстрация трёх модульных аппаратов на DIN-рейке.">
+        <img loading="lazy" decoding="async" srcset="assets/eb/board-small.webp 720w, assets/eb/switchboard.webp 1672w" sizes="(max-width:760px) 90vw, 726px" src="assets/eb/switchboard.webp" width="1672" height="941" alt="Учебная иллюстрация трёх модульных аппаратов на DIN-рейке.">
         <span>Защита цепи</span>
       </div>
       <figcaption>Что сработает?</figcaption>
@@ -162,14 +169,17 @@ const ebLessons=(()=>{
     return '';
   }
   const intents=[
-    [/ударил\S* ток|током удар|электротравм|пораж\S* (?:электрическим )?ток|бь[её]т ток/,[4,42,6,8]],
-    [/оборва|обрыв провод|упал провод|провод (лежит|упал)|шагов\S* напряжен/,[42,1,37]],
+    [/(?:шибанул|ударил|стукнул|долбанул|дернул|тряхнул|щиплет|бьет)[а-я]* (?:электрическим )?ток(?:ом)?(?: |$)|током (?:удар|шибан|тряхн)|электротравм|пораж[а-я]* (?:электрическим )?ток/,[4,42,6,8]],
+    [/оборван[а-я]* (?:провод|кабел)|обрыв (?:провод|лини)|упал провод|провод (лежит|упал)|шагов[а-я]* напр[яе]жен/,[42,1,37]],
     [/не дыш|нет дыхан|реанимац|^слр$|массаж сердц/,[8,4,6]],
     [/без сознания|потерял сознание/,[6,9,8]],
-    [/узо|дифавтомат|выбил\S* автомат|утечк/,[15,14,1]],
+    [/(?:^| )узо(?: |$)|дифавтомат|выбил[а-я]* автомат|утечк/,[15,14,1]],
     [/кровотеч|остановить кровь/,[7,6]],
     [/дрел|болгарк|сверлен/,[3,2,38]]
   ];
-  const suggest=query=>intents.find(([re])=>re.test(query))?.[1]||[];
+  function suggest(query){
+    const words=query.toLowerCase().replaceAll('ё','е').replace(/[^а-я0-9]+/g,' ').trim();
+    return intents.find(([re])=>re.test(words))?.[1]||[];
+  }
   return {route,rule,caseStudy,respond,cite,context,graphic,devices,updateDevice,suggest};
 })();

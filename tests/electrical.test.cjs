@@ -13,7 +13,10 @@ for (const [index, page] of pages.entries()) {
   const group = index + 2;
   test('Материалы и варианты ответов группы ' + group, () => {
     const file = 'assets/eb/group' + group + '.js';
-    assert.ok(source(page).includes(file));
+    if(group===2){
+      assert.ok(source('assets/eb/academy.js').includes("'group2'"));
+      assert.ok(!source(page).includes(file));
+    }else assert.ok(source(page).includes(file));
     const lessons = vm.runInNewContext(source(file) + '\nlessons');
     assert.equal(lessons.length, 5);
     for (const lesson of lessons) {
@@ -145,7 +148,7 @@ test('II группа · минимумы по критичным темам б�
   }
 });
 
-test('II группа · тренировка не наследует журнал, зачёт не подтверждает доставку',()=>{
+test('II группа · старые именные результаты не попадают в карточку тренировки',()=>{
   const storage=new Map(),badge={dataset:{ebStatus:'2'}},events={};
   const progress=vm.runInNewContext(source('assets/eb/progress.js')+'\nebProgress',{
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
@@ -157,11 +160,11 @@ test('II группа · тренировка не наследует журна
   exam.answers=exam.order.map((_,i)=>+(i<3));
   Object.assign(exam,{id:'EB2-'+'f'.repeat(32),owner:'b'.repeat(64),start:2,end:3,agreed:1});
   progress.save(2,{practice,exam});events.pageshow();
-  assert.match(badge.textContent,/Зачёт 47\/50 · Запись не подтверждена/);
+  assert.doesNotMatch(badge.textContent,/47\/50|Запись/);
   assert.match(badge.textContent,/Тренировка · Незачёт 46\/50/);
   assert.equal(progress.read(2).practice.id,undefined);
   exam.sent=true;progress.save(2,{practice,exam});events.storage();
-  assert.match(badge.textContent,/Запись подтверждена/);
+  assert.doesNotMatch(badge.textContent,/47\/50|Запись/);
   progress.save(2,{practice:exam,exam});
   assert.equal(progress.read(2).practice,null);
 });
@@ -171,9 +174,47 @@ test('II группа · поиск по ситуации, схемы и отс�
   assert.equal(ui.suggest('что делать если ударило током')[0],4);
   assert.equal(ui.suggest('шаговое напряжение')[0],42);
   assert.equal(ui.suggest('узо')[0],15);
+  assert.equal(ui.suggest('меня шибануло током')[0],4);
+  assert.equal(ui.suggest('шаговое напрежение')[0],42);
+  assert.equal(ui.suggest('кузов грузовика').length,0);
+  assert.equal(ui.suggest('абвгд').length,0);
   for(let i=0;i<5;i++){
     assert.ok(ui.graphic(i));
     assert.match(ui.caseStudy(i),/data-choice/);
   }
   for(const name of ['course','academy','lessons'])assert.doesNotMatch(source('assets/eb/'+name+'.js'),/Electrical(?: |%20)safety(?: |%20)group(?: |%20)2\.pdf/);
+});
+
+test('II группа · устаревшие ответы, перезапуск, удаление и правки учебника из другой вкладки',async()=>{
+  storage.clear();
+  const run=academy.createExam();
+  run.answers=[0,1,0];
+  ebProgress.save(2,{practice:run});
+  const first=JSON.stringify(ebProgress.read(2).practice);
+  const second=await ebProgress.updateCourse(first,s=>s.practice.answers.push(1,0));
+  assert.equal(second.practice.answers.length,5);
+  for(const mutate of [s=>s.practice.answers.push(1),s=>{s.practice=null;},s=>{s.practice=academy.createExam();}]){
+    assert.equal(await ebProgress.updateCourse(first,mutate),null);
+  }
+  await ebProgress.updateCourse(undefined,s=>s.saved.push(2));
+  await ebProgress.updateCourse(undefined,s=>s.done.push(4));
+  const result=ebProgress.read(2);
+  assert.equal(result.practice.answers.length,5);
+  assert.equal(result.saved[0],2);assert.equal(result.done[0],4);
+  await ebProgress.updateCourse(JSON.stringify(result.practice),s=>{s.practice=null;});
+  assert.equal(await ebProgress.updateCourse(first,s=>{s.practice=run;}),null);
+  assert.equal(ebProgress.read(2).practice,null);
+});
+
+test('II группа · компактный каталог соответствует всем темам, отправка из курса отключена',()=>{
+  const shell=source(pages[0]),ui=source('assets/eb/academy.js');
+  const models=vm.runInNewContext(source('assets/eb/catalog.js')+'\nebCatalog');
+  assert.equal(JSON.stringify(models),JSON.stringify(academy.topics.map(({section,title})=>({section,title}))));
+  assert.match(shell,/connect-src 'none'/);
+  assert.doesNotMatch(shell+ui,/report\.js|script\.google|ebReport|fetch\(|sendBeacon|id="profile"/);
+  assert.doesNotMatch(source('assets/eb/report.js'),/script\.google/);
+  const coach=vm.runInNewContext(source('assets/eb/mentor.js')+'\nebMentor');
+  assert.equal(coach.before(4).split('data-case=').length-1,2);
+  assert.match(coach.after(4),/data-case=/);
+  for(const f of ['board-small','line-small','field-540','field-1080'])assert.ok(existsSync(join(root,'assets/eb/'+f+'.webp')));
 });
