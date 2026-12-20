@@ -59,6 +59,7 @@ const ebMentor=(()=>{
       option.setAttribute('aria-pressed',String(option===button));
       option.classList.toggle('miss',option===button&&!ok);
     }
+    box.dataset.correct=String(ok);
     const result=box.querySelector('.explain');
     result.classList.toggle('again',!ok);
     result.innerHTML=`<b>${ok?'Верное решение':'Остановитесь и проверьте условие'}</b><p>${ok?why:trap}</p>
@@ -68,9 +69,9 @@ const ebMentor=(()=>{
   function before(i){
     if(i===4)return `<div class="field-case">
       <img src="assets/eb/line-small.webp" width="720" height="405" alt="На мокрой дороге лежит оборванный провод.">
-      <div class="stop"><b>Стойте. Не приближайтесь.</b><span>Граница опасности на глаз не видна. Предупредите людей и звоните 112 из безопасного места.</span></div></div>
-      <h2>Что изменилось между двумя ситуациями?</h2>
-      <p>Сначала решите, безопасно ли подойти. Затем выберите действие. Здесь можно пробовать несколько раз, оценка не выставляется.</p>
+      <div class="stop"><small>Иллюстрация к ситуации</small><b>Стойте. Не приближайтесь.</b><span>Граница опасности на глаз не видна. Предупредите людей и звоните 112 из безопасного места.</span></div></div>
+      <h2>Безопасно ли подойти?</h2>
+      <p>Сравните две ситуации. Выберите действие и проверьте себя.</p>
       ${exercise(0,'01 / 02')}${exercise(1,'02 / 02')}
       <div class="contrast"><b>Решающий признак — безопасность места</b>На дороге угроза сохраняется. В мастерской её уже устранили, поэтому можно перейти к осмотру и оказанию помощи.</div>
       ${link('372952/f002825645c84a651180e58ed2ef07d95d32a468','№ 903н · пп. 3.7–3.8')}`;
@@ -90,18 +91,20 @@ const ebMentor=(()=>{
     if(id===undefined)return '';
     return exercise(id,'Закрепление')+(i===4?`<a class="row" href="#lesson-9">Другой случай · редкие вздохи <span>→</span></a>`:'');
   }
-  function reminder(due){
-    if(!due)return '';
-    const when=Date.now()>=due?'Пора повторить':('Повторите '+new Date(due).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}));
-    return `<a class="recall" href="#recall"><span><strong>${when} · электротравма</strong>Две новые ситуации без подсказок до выбора ответа</span><b>→</b></a>`;
+  function index(i){
+    // Статическая разметка учебника. Не вставляем её в DOM и не загружаем картинки.
+    const html=before(i)+after(i);
+    const notes=Array.from(html.matchAll(/data-case="(\d+)"/g),m=>cases[Number(m[1])].slice(4).join(' '));
+    return html.replace(/<[^>]*>/g,' ')+' '+notes.join(' ');
   }
-  function recall(){
+  function recall(status){
     return `<div class="reading"><a href="#materials">← К учебнику</a><article class="paper lesson">
       <div class="over">Повторение · II группа до 1000 В</div><h1>Можно ли подойти?</h1>
       <p>Проверьте себя на новых примерах. После каждого выбора прочитайте объяснение. Балл тренировки не изменится.</p>
+      <div id="weekly" role="status">${status}</div>
       ${exercise(8,'01 / 02')}${exercise(9,'02 / 02')}
       <div class="actions"><a class="btn" href="#lesson-5">Вернуться к правилу</a><a href="#test">Тренировка</a></div>
     </article></div>`;
   }
-  return {before,after,choose,reminder,recall};
+  return {before,after,index,choose,recall};
 })();

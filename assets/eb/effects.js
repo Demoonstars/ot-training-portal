@@ -20,10 +20,9 @@ const ebShow=(()=>{
     const colors=['#ffc43c','#7efde2','#ff9368','#f4faff','#82baff','#ffd365'];
     const sparks=[];
     let frame, start=performance.now();
-    const bursts=[[0,.18,.29],[370,.82,.34],[820,.49,.21],[1490,.27,.25],[1930,.76,.19]];
-    if(light)bursts.length=3;
+    const bursts=[[0,.5,.52]];
     function paint(now){
-      if(!c.isConnected||document.hidden||now-start>(light?2600:4400)){cancel();return;}
+      if(!c.isConnected||document.hidden||now-start>1450){cancel();return;}
       if(light&&now-last<32){frame=requestAnimationFrame(paint);return;}
       last=now;
       const t=now-start;
@@ -33,7 +32,7 @@ const ebShow=(()=>{
         for(let i=0;i<count;i++){
           const a=Math.PI*2*i/count, speed=40+Math.random()*Math.min(230,w*.27);
           sparks.push({x:x*w,y:y*h,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-34,
-            color:colors[i%colors.length],life:1.1+Math.random()*.95,born:t,angle:a});
+            color:colors[i%colors.length],life:.85+Math.random()*.58,born:t,angle:a});
         }
       }
       for(const p of sparks){
@@ -42,7 +41,7 @@ const ebShow=(()=>{
         const f=1-Math.exp(-age*1.6);
         ctx.save();
         ctx.globalAlpha=Math.max(0,1-Math.pow(age/p.life,2));
-        ctx.translate(p.x+p.vx*f,p.y+p.vy*f+age*age*79);
+        ctx.translate(p.x+p.vx*f,p.y+p.vy*f+age*age*36);
         ctx.rotate(p.angle+age*4);
         ctx.fillStyle=p.color;
         ctx.fillRect(-3,-1,age<.2?10:6,2.7);

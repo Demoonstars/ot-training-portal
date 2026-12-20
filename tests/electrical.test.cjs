@@ -44,7 +44,7 @@ test('Ссылки на обе группы и локальные файлы', (
       }
     }
     for (const [, path] of html.matchAll(/(?:src|href)="(assets\/eb\/[^"]+)"/g)) {
-      assert.ok(existsSync(join(root, path)), path);
+      assert.ok(existsSync(join(root, path.split('?')[0])), path);
     }
     for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(js);
   }
@@ -178,6 +178,8 @@ test('II группа · поиск по ситуации, схемы и отс�
   assert.equal(ui.suggest('шаговое напрежение')[0],42);
   assert.equal(ui.suggest('кузов грузовика').length,0);
   assert.equal(ui.suggest('абвгд').length,0);
+  assert.equal(ui.suggest('первая помошь')[0],6);
+  assert.equal(ui.suggest('кабельные линии')[0],38);
   for(let i=0;i<5;i++){
     assert.ok(ui.graphic(i));
     assert.match(ui.caseStudy(i),/data-choice/);

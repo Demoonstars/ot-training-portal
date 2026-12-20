@@ -2,6 +2,9 @@
 const ebLessons=(()=>{
   const path='https://www.consultant.ru/document/cons_doc_LAW_';
   const pages={
+    check:'374368/a1302ea11ef6033c3013c436f73113240266becc',
+    double:'374368/b513d5eb431eaded8fef1653f3eaff7c59aa011c',
+    brief:'374368/04410330a415f2578558d657d3082929b10be8cf',
     personnel:'374368', consumer:'428583', safety:'372952', aidRules:'477698',
     ohm:'https://openstax.org/books/physics/pages/19-1-ohms-law',
     pue:'https://ips-energo.ru/upload/NTD/pue_7_izd.pdf',
@@ -54,19 +57,6 @@ const ebLessons=(()=>{
       'Позвать на помощь, дать конкретному человеку задание вызвать скорую и принести АНД. Если вы один, используйте громкую связь при вызове.',
       'Пока есть риск поражения током, не приближайтесь. Когда место безопасно, при отсутствии сознания и нормального дыхания не откладывайте СЛР ради поиска пульса.','first','№ 220н · приложение 2, пп. 1–4']
   ];
-  const paths=[
-    'M5 4h14v16H5z M9 9l2 2 4-4 M9 16h6',
-    'M12 3 2 20h20Z M12 9v4 M12 16v.2',
-    'M14 4a5 5 0 0 0-5 7l-6 6a2.8 2.8 0 1 0 4 4l6-6a6 6 0 0 0 7-7l-4 4-4-4 4-4Z',
-    'M8 3v5 M16 3v5 M5 8h14v3a7 7 0 0 1-14 0z M12 18v4',
-    'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z'
-  ];
-  const icon=i=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
-  function route(done){
-    const next=cases.findIndex((_,i)=>!done.includes(i));
-    return `<section class="track"><div class="split"><h2>Пять шагов для старта</h2><strong>${cases.filter((_,i)=>done.includes(i)).length} из 5</strong></div>
-      <div class="rail">${cases.map(([title],i)=>`<a href="#lesson-${i+1}" class="${done.includes(i)?'finished':next===i?'current':''}"><span>${icon(i)}</span><div><small>${done.includes(i)?'✓ Изучено':'Шаг 0'+(i+1)}</small>${title}</div></a>`).join('')}</div></section>`;
-  }
   function caseStudy(i){
     const [,prompt,choices,,can,stop,ref,clause]=cases[i];
     return `<section class="situation"><div class="over">Самопроверка · шаг ${i+1} из 5</div>
@@ -94,16 +84,21 @@ const ebLessons=(()=>{
     const item=sources[i]?.[n];
     return item?link(...item):'';
   }
-  function rule(i,source){
+  function reference(source){
+    const ref={'№ 796 · п. 47':'check','№ 796 · п. 61':'check','№ 796 · п. 66':'double','№ 796 · п. 87':'brief'};
+    return ref[source]?link(ref[source],source):source;
+  }
+  function rule(i,source,question=''){
+    if(i===21&&question.startsWith('Перерыв оперативного'))return link('double','№ 796 · п. 66');
+    if(i===22&&/комисси/.test(question))return link('check','№ 796 · п. 61');
+    if(i===22&&/перевели|нарушение|семь месяцев/.test(question))return link('check','№ 796 · п. 47');
+    if(i===24)return link('brief',source);
     if(i===8)return link('first','№ 220н · приложение 2, п. 4.1')+' · '+link('cpr','МЧС · СЛР');
     const ref={5:'aidRules',11:'ohm',29:'distance',31:'permit',32:'teams',33:'members',
       34:'isolation',35:'voltage',36:'ground',37:'distance',39:'toolTable',40:'toolTable',41:'pue'};
     const key=ref[i]||(i<=9?'first':i<=20?'pue':i<=24?'personnel':i<=27?'consumer':'safety');
     return link(key,i===10?source.split(' · ')[1]:source.split(' · ')[0]);
   }
-  const extra=i=>[26,27,34,35,36,41].includes(i);
-  const tag='<small class="info-tag">Справочно</small>';
-  const context=(i,text)=>extra(i)||/выше (1000 В|1 кВ)|3[–-]35 кВ|специальн\S* работ|оперативн\S* переключени/.test(text)?tag:'';
   function zone(){
     return `<figure class="scheme incident">
       <div class="scene">
@@ -145,7 +140,7 @@ const ebLessons=(()=>{
         <img loading="lazy" decoding="async" srcset="assets/eb/board-small.webp 720w, assets/eb/switchboard.webp 1672w" sizes="(max-width:760px) 90vw, 726px" src="assets/eb/switchboard.webp" width="1672" height="941" alt="Учебная иллюстрация трёх модульных аппаратов на DIN-рейке.">
         <span>Защита цепи</span>
       </div>
-      <figcaption>Что сработает?</figcaption>
+      <figcaption>Что сработает?</figcaption><p>Какой аппарат реагирует в обоих случаях? Сравните две ситуации и найдите его по подписи.</p>
       <div class="switches">${events.map(([title],i)=>`<button type="button" aria-pressed="${i===0}" data-event="${i}">${title}</button>`).join('')}</div>
       <div class="units">${['Автомат','УЗО (ВДТ)','Дифавтомат'].map(name=>`<div><b>${name}</b><small></small></div>`).join('')}</div>
       <p role="status"></p><small>Показаны типовые функции. УЗО здесь — выключатель дифференциального тока без встроенной защиты от сверхтока. Вид аппарата определяют по маркировке и паспорту. Иллюстрация условная.</small></figure>`;
@@ -157,7 +152,7 @@ const ebLessons=(()=>{
       el.classList.toggle('on',on);
       el.querySelector('small').textContent=on?'✓ Есть защита':'Нет функции';
     });
-    figure.querySelector('p').textContent=events[n][1];
+    figure.querySelector('[role=status]').textContent=events[n][1];
   }
   function graphic(i){
     if(i===1||i===42)return zone();
@@ -169,6 +164,8 @@ const ebLessons=(()=>{
     return '';
   }
   const intents=[
+    [/(?:^| )перв[а-я]* (?:медицинск[а-я]* )?помо[шщ][а-я]*(?: |$)/,[6,4,8]],
+    [/(?:^| )кабельн[а-я]* лини[а-я]*(?: |$)/,[38]],
     [/(?:шибанул|ударил|стукнул|долбанул|дернул|тряхнул|щиплет|бьет)[а-я]* (?:электрическим )?ток(?:ом)?(?: |$)|током (?:удар|шибан|тряхн)|электротравм|пораж[а-я]* (?:электрическим )?ток/,[4,42,6,8]],
     [/оборван[а-я]* (?:провод|кабел)|обрыв (?:провод|лини)|упал провод|провод (лежит|упал)|шагов[а-я]* напр[яе]жен/,[42,1,37]],
     [/не дыш|нет дыхан|реанимац|^слр$|массаж сердц/,[8,4,6]],
@@ -181,5 +178,5 @@ const ebLessons=(()=>{
     const words=query.toLowerCase().replaceAll('ё','е').replace(/[^а-я0-9]+/g,' ').trim();
     return intents.find(([re])=>re.test(words))?.[1]||[];
   }
-  return {route,rule,caseStudy,respond,cite,context,graphic,devices,updateDevice,suggest};
+  return {reference,rule,caseStudy,respond,cite,graphic,devices,updateDevice,suggest};
 })();

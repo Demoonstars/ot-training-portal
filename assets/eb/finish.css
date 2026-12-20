@@ -1,0 +1,144 @@
+/* Обложка. Декор загружается только в зимнем режиме. */
+.eb .season{position:absolute;z-index:2;right:19px;bottom:18px;display:flex;align-items:center;gap:8px;cursor:pointer;font:650 13px/1 system-ui;color:white;background:#091e30ed;border:1px solid #ffffff69;border-radius:26px;min-height:44px;padding:8px 13px}
+.eb .season i{width:26px;padding:3px;border-radius:20px;background:#627685}
+.eb .season i:after{content:'';display:block;width:10px;height:10px;border-radius:50%;background:white}
+.eb .season[aria-pressed=true] i{background:#75e4d7}
+.eb .season[aria-pressed=true] i:after{margin-left:auto;background:#082a39}
+.eb .season[aria-pressed=true] .glyph{color:#97f9fc}
+.eb .season[aria-pressed=true]+.frost{position:absolute;inset:0;pointer-events:none;background:url(winter.svg) center top/100% auto no-repeat,radial-gradient(ellipse at 38% -25%,#fdb14e38,transparent 52%)}
+.eb .cover-copy{position:relative}
+.eb .cover h1,.eb .reading h1{font-weight:730;letter-spacing:-.036em}
+.eb .cover h1{font-size:clamp(28px,4.27vw,52px)}
+.eb .over{font-weight:720}
+.eb .cover-copy p{letter-spacing:.002em}
+.eb .btn[data-action=star]{color:#145473}
+.eb .steps-nav a:focus-visible{outline-offset:6px}
+.eb .eyebrow{letter-spacing:.11em}
+.eb .cover .actions .alt{background:linear-gradient(135deg,#26465b,#102c3e);border-color:#81a2b9;color:#fff}
+.eb .cover .alt .glyph{color:#95f0e2}
+.eb .glyph{flex:none}
+.eb .btn,.eb .shortcuts a{gap:9px}
+.eb-page .brand span,.eb .btn:not(.dark,.alt,.link),.eb .quiz-end .dark:enabled,.eb .rail .current span{background:linear-gradient(165deg,#ffe897,#ffca4c 60%,#ffb931);color:#322608;box-shadow:inset 0 1px #fff9,inset 0 -2px #b464103b,0 3px 6px #05192914}
+.eb .btn.dark:not(:disabled):not(.quiz-end *){background:linear-gradient(115deg,#12475a,#0a2b46);color:white}
+.eb .btn.link[data-action=clear-practice]{color:#894428}
+.eb .shortcuts{gap:5px;justify-content:space-between}
+.eb .shortcuts :is(a,button.btn.link){padding:10px 15px;border-radius:10px}
+.eb .shortcuts .glyph{color:#087970}
+.eb :is(.track,.catalog) .split strong,.eb .reading .split>b,.eb .chapter summary small{background:#e3edf5;color:#264866;font-size:13px;border-radius:20px;padding:5px 11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.eb .rail a{position:relative;overflow:hidden;box-shadow:0 3px 5px #0e294007}
+.eb .rail span{background:linear-gradient(140deg,#f6fcff,#d6e9ef);box-shadow:inset 0 0 0 1px #17496517}
+.eb .rail .current{background:radial-gradient(ellipse at 100% 0,#146575,transparent 82%),#082b42;border-color:#153e51}
+.eb .rail .current:after{content:'';position:absolute;right:-3px;bottom:0;background:repeating-linear-gradient(115deg,#ffd05c 0 4px,transparent 4px 8px);width:29px;height:10px}
+.eb .rail .finished{border-color:#a6d6cc;background:#f8fffc}
+.eb .rail .finished span{background:#d7f6ec}
+.eb .rail svg{stroke-width:1.75}
+.eb .dashboard aside section.compass{display:block}
+.eb .paper,.eb .awards{box-shadow:0 5px 14px #153d6306}
+.eb :is(.catalog,.lesson,.quiz,.test-intro,.result>.paper){border-top:3px solid #2d7280}
+.eb .test-intro .scheme{background:radial-gradient(ellipse at 85% 4%,#176170,transparent 65%),#0b2a42}
+.eb .test-intro figcaption{display:flex;align-items:center;gap:12px}
+.eb .test-intro figcaption:after{content:'';flex:1;height:1px;background:linear-gradient(to right,#89e9de99,transparent)}
+.eb .test-intro .metrics b{font-size:clamp(25px,4vw,36px);line-height:1.15;font-variant-numeric:tabular-nums}
+.eb .test-intro .metrics b+b{border-left:1px solid #ffffff36}
+.eb .test-intro .metrics small{margin-top:7px}
+.eb .quiz .letter,.eb .exercise .response span{border-radius:8px;background:#e8eff4;color:#244a61}
+.eb .quiz label:has(:checked),.eb .exercise .response[aria-pressed=true]{box-shadow:inset 3px 0 currentColor}
+.eb .quiz label:has(:checked){color:#09594e}
+.eb .response[aria-pressed=true] span{background:#056553;color:white}
+.eb .response.miss[aria-pressed=true] span{background:#96480e}
+.eb .quiz label:has(:focus-visible),.eb :is(summary,.season,.queries button,.response,.steps-nav a):focus-visible{outline:3px solid #2067b2;outline-offset:3px}
+.eb .season:focus-visible{outline-color:white}
+.eb .steps-nav a{min-width:40px;min-height:40px}
+.eb .steps-nav a[aria-current=step]{box-shadow:0 0 0 3px white,0 0 0 5px #197d7b}
+.eb .stop small{color:#b4d7e5;font-size:12px}
+.eb .steps-nav,.eb .row{scroll-margin:90px}
+.eb .concept,.eb .chapter,.eb .scope,.eb .btn,.eb summary,.eb .rail a,.eb .response,.eb .exercise button{scroll-margin-block:85px 100px}
+.eb #weekly{padding:15px 18px;font-weight:650;font-size:15px;background:#e0f5ef;color:#08483f;border-radius:13px}
+.eb [data-action=star]{color:#12516f;background:#e0edf4;border-radius:12px;padding:9px 14px}
+.eb .reading .steps-nav a,.eb .queries button,.eb .btn,.eb .season,.eb .response,.eb .rail a{touch-action:manipulation}
+.eb .btn:active:enabled,.eb a.btn:active,.eb .rail a:active{transform:translateY(1px);box-shadow:inset 0 2px 6px #041e3626}
+.eb .btn:disabled{box-shadow:none;cursor:not-allowed}
+.eb .awards{background:white;border:1px solid var(--line);border-radius:15px}
+.eb .awards summary,.eb .awards summary span,.eb .pin,.eb .ribbon{display:flex;align-items:center;gap:12px}
+.eb .awards summary{padding:11px 20px;list-style:none;justify-content:space-between;color:#143653;font-weight:750}
+.eb .awards summary:after{content:'';width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 2px 5px 0}
+.eb .awards[open] summary:after{transform:rotate(225deg);margin-bottom:-5px}
+.eb .awards summary small{color:#526782}
+.eb .awards summary .pins{gap:7px;margin-left:auto}
+.eb .pins .badge{width:34px;height:35px}
+.eb .awards>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(223px,100%),1fr));gap:10px;padding:10px 15px}
+.eb .pin,.eb .ribbon{padding:14px;border:1px solid #dce7ef;background:#f7fafc;border-radius:13px;font-size:15px;line-height:1.3}
+.eb .pin small,.eb .ribbon small{display:block;margin-top:4px;color:#425870;font-size:13px}
+.eb .awards p{font-size:14px;margin:6px 20px 14px}
+.eb .pin.earned,.eb .ribbon{border-color:#b3dfdb;background:linear-gradient(110deg,#ddf6f2,#f8fbff)}
+.eb .pin.earned small{color:#065947}
+.eb .badge{display:block;flex:none;width:52px;height:54px}
+.eb .ribbon{margin-top:16px;padding:11px 16px}
+.eb .ribbon small{margin:0 0 4px;letter-spacing:.06em;text-transform:uppercase;font-size:11px;font-weight:750}
+.eb .result .outcome .medal{background:none;box-shadow:none;width:86px;height:89px;margin:0 auto 13px;animation:none}
+.eb .outcome .sparks{height:124px;z-index:-1}
+.eb .medal .badge{width:100%;height:auto}
+.eb .outcome.pass{background:radial-gradient(ellipse at 50% 0,#1b7776,transparent 70%),#082e42}
+.eb .outcome .stats b{border:1px solid #ffffff29}
+.eb .next-week .btn{width:100%;margin-top:16px}
+@media(hover:hover){
+ .eb .shortcuts :is(a,button.btn.link):hover,.eb [data-action=star]:hover,.eb .row:hover{background:#e6f4f6;text-decoration:none}
+ .eb .season:hover{border-color:#8fefe2}
+ .eb .rail a:hover{box-shadow:0 6px 15px #07294515}
+}
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){
+ .eb .frost{animation:light-on 1.25s ease-out}
+ @keyframes light-on{from{opacity:0}to{opacity:1}}
+}
+@media(max-width:940px){
+ .eb .shortcuts :is(a,button.btn.link){padding-inline:6px}
+}
+@media(max-width:760px){
+ .eb .season{inset:10px auto auto 10px;padding:8px 10px;gap:6px}
+ .eb .season[aria-pressed=true]+.frost{background-size:140% auto,cover;background-position:top right}
+ .eb .quiz-end{position:static;box-shadow:none;padding-block:6px}
+ .eb .cover h1{font-size:clamp(21px,6.6vw,38px)}
+ .eb .cover .btn,.eb .shortcuts :is(a,button.btn.link){gap:6px}
+ .eb .cover .btn .glyph{width:16px}
+ .eb .shortcuts :is(a,button.btn.link){justify-content:start;padding:9px 6px;min-height:44px}
+ .eb .shortcuts{grid-template-columns:1fr 1.14fr;gap:0}
+ .eb .track h2{font-size:17px}
+ .eb .track .split{gap:4px}
+ .eb .track .split strong{font-size:12px;padding:4px 7px}
+ .eb .awards summary{padding:11px 12px;font-size:14px;gap:7px}
+ .eb .awards summary span:first-child{display:block;line-height:1.3}
+ .eb .awards summary small{display:block;margin-top:3px}
+ .eb .awards summary .pins{gap:2px}
+ .eb .pins .badge{width:30px}
+ .eb .outcome .sparks{height:98px}
+ .eb .result .outcome .medal{width:65px;height:67px}
+ .eb .lesson .field-case img{height:clamp(115px,34vw,194px);object-fit:cover;object-position:50% 70%}
+ .eb .lesson .field-case{margin-top:12px}
+ .eb .lesson .steps-nav{margin:16px 0}
+ .eb .lesson .stop{gap:4px;padding:13px 15px}
+ .eb .lesson .stop b{font-size:19px}
+ .eb .lesson .stop span{line-height:1.38}
+ .eb .lesson .field-case+h2{margin:16px 0 6px}
+ .eb .lesson .field-case+h2+p{margin:0;font-size:15px}
+ .eb .lesson .field-case~.exercise{margin-top:12px}
+ .eb .reading .split{gap:6px}
+}
+@media(max-width:360px){
+ .eb .test-intro .metrics b+b{border:0}
+ .eb .test-intro .metrics b{display:flex;align-items:center;gap:14px;text-align:left}
+ .eb .test-intro .metrics small{margin:0}
+}
+@media(max-width:370px){
+ .eb .cover .alt .glyph,.eb .shortcuts .glyph{display:none}
+ .eb .shortcuts :is(a,button.btn.link){justify-content:center;padding-inline:0}
+ .eb .steps-nav a{min-width:32px;min-height:32px}
+ .eb .pins .badge{width:25px}
+ .eb .cover .btn{padding-inline:3px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ .eb *{animation:none!important;transition:none!important}
+ .eb .btn:hover,.eb .rail a:hover,.eb .response:hover{transform:none}
+}
+@media print{
+ .eb .glyph,.eb .awards,.eb .season,.eb .frost,.eb .next-week,.eb .ribbon,.eb .badge,.eb .review-box{display:none!important}
+}

@@ -42,9 +42,15 @@ const ebProgress = (() => {
         return null;
       }
       if(Number.isSafeInteger(data?.reviewAt)&&data.reviewAt>0&&data.reviewAt<8640000000000000)state.reviewAt=data.reviewAt;
+      if(Number.isSafeInteger(data?.reviewDone)&&data.reviewDone>0&&data.reviewDone<8640000000000000)
+        state.reviewDone=data.reviewDone;
+      if(data?.winterReview===true)state.winterReview=true;
+      if(data?.perfect===true)state.perfect=true;
+      if(data?.corrected===true)state.corrected=true;
       state.exam=attempt(run);
       const practice=attempt(data?.practice);
       state.practice=practice?.id?null:practice;
+      if(state.practice?.answers.length===size && score(state.practice)===size)state.perfect=true;
       return state;
     }
     if (permutation(run?.order, size) && Array.isArray(run.variants) &&

@@ -36,11 +36,19 @@ async function run(){
     });
     const first=await context.newPage(),second=await context.newPage();
     await first.goto(course);
-    for(const [text,lesson] of [['меня шибануло током',5],['шаговое напрежение',43]]){
+    for(const [text,lesson] of [['меня шибануло током',5],['шаговое напрежение',43],['первая помошь',7],['кабельные линии',39]]){
       await first.fill('#find',text);
       await first.waitForSelector('.suggest a:first-of-type[href="#lesson-'+lesson+'"]');
     }
+    await first.fill('#find','абвгдж');
+    await first.waitForSelector('#list p:has-text("Подходящих тем нет")');
     await first.goto(course+'#lesson-5');
+    for(let i=1;i<=5;i++){
+      const step=first.getByRole('link',{name:new RegExp('^Шаг '+i+'[.]')});
+      assert.equal(await step.textContent(),String(i));
+      await step.focus();
+      assert.equal(await step.evaluate(el=>document.activeElement===el),true);
+    }
     await first.click('[data-action=done]');
     await first.waitForURL(/lesson-6/);
     await first.goto(course+'#materials');
@@ -50,6 +58,23 @@ async function run(){
     await first.click('.recall');
     await first.waitForSelector('[data-case="9"]');
     assert.equal(await first.locator('.exercise').count(),2);
+    const choose=(id,n)=>first.click('[data-case="'+id+'"] [data-scenario="'+n+'"]');
+    await choose(8,0);await choose(9,1);
+    assert.ok(await first.evaluate(k=>JSON.parse(localStorage.getItem(k)).reviewAt>Date.now(),key));
+    await first.clock.setFixedTime(new Date(Date.now()+8*86400000));
+    await first.goto(course+'#materials');
+    await first.click('.recall:has-text("Пора повторить")');
+    await choose(8,1);await choose(9,1);
+    await first.waitForSelector('#weekly:has-text("1 из 2")');
+    await choose(8,0);
+    await first.waitForSelector('#weekly:has-text("Повторение пройдено")');
+    await first.reload();
+    await first.waitForSelector('#weekly:has-text("Повторение пройдено")');
+    await first.goto(course+'#materials');
+    await first.waitForSelector('.recall:has-text("Повторение пройдено")');
+    assert.equal(await first.locator('.recall:has-text("Пора повторить")').count(),0);
+    const repeat=await first.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    assert.ok(repeat.reviewDone&&!repeat.reviewAt);
     await first.goto(course+'#test');
     await first.click('[data-action=practice]');
     await advance(first,0,3);
