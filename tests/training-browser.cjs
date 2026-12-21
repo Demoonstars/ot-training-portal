@@ -35,6 +35,20 @@ async function run(){
       return route.fulfill({path:file});
     });
     const first=await context.newPage(),second=await context.newPage();
+    await first.goto(base+'course-electrical-safety.html');
+    await first.click('.group-two .enter');
+    await first.waitForSelector('.rail');
+    assert.equal(first.url(),course);
+    const season=first.locator('.season');
+    if(await season.getAttribute('aria-pressed')==='false')await season.click();
+    assert.equal(await first.locator('.let-snow:visible').count(),0);
+    await first.click('.rail a:first-child');
+    await first.click('.outline summary');
+    await first.click('.outline button:first-of-type');
+    await first.click('.type-control');
+    await first.reload();
+    await first.waitForSelector('.type-control[aria-pressed=true]');
+    await first.click('.type-control');
     await first.goto(course);
     for(const [text,lesson] of [['меня шибануло током',5],['шаговое напрежение',43],['первая помошь',7],['кабельные линии',39]]){
       await first.fill('#find',text);
@@ -78,6 +92,9 @@ async function run(){
     await first.goto(course+'#test');
     await first.click('[data-action=practice]');
     await advance(first,0,3);
+    await first.click('.pause');
+    await first.click('[href="#training"]');
+    await first.waitForSelector('.quiz-track progress[value="3"][max="50"]');
     await second.goto(course+'#training');
     await advance(second,3,5);
     await first.waitForSelector('.conflict');

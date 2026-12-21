@@ -1,32 +1,3 @@
-/* Обложка. Декор загружается только в зимнем режиме. */
-.eb .season{position:absolute;z-index:2;right:19px;bottom:18px;display:flex;align-items:center;gap:8px;cursor:pointer;font:650 13px/1 system-ui;color:white;background:#091e30ed;border:1px solid #ffffff69;border-radius:26px;min-height:44px;padding:8px 13px}
-.eb .season i{width:26px;padding:3px;border-radius:20px;background:#627685}
-.eb .season i:after{content:'';display:block;width:10px;height:10px;border-radius:50%;background:white}
-.eb .season[aria-pressed=true] i{background:#75e4d7}
-.eb .season[aria-pressed=true] i:after{margin-left:auto;background:#082a39}
-.eb .season[aria-pressed=true] .glyph{color:#97f9fc}
-.eb .frost{display:none}
-.eb .season[aria-pressed=true]+.frost{display:block;position:absolute;inset:0 0 auto;z-index:1;aspect-ratio:3;pointer-events:none;background:url(fir-1440.webp) top center/100% auto no-repeat}
-.eb .frost i{position:absolute;background:radial-gradient(closest-side,#fffbe9 0%,#ffedb99c 20%,#ffa33947 52%,transparent);width:5.7%;aspect-ratio:1;transform:translate(-50%,-50%);opacity:.52}
-.eb .frost i:nth-child(1){left:11.8%;top:26.8%}
-.eb .frost i:nth-child(2){left:29.2%;top:10%;animation-delay:.19s}
-.eb .frost i:nth-child(3){left:39.6%;top:12%;animation-delay:.34s}
-.eb .frost i:nth-child(4){left:54.2%;top:14.5%;animation-delay:.49s}
-.eb .frost i:nth-child(5){left:66.3%;top:13%;animation-delay:.64s}
-.eb .frost i:nth-child(6){left:73.3%;top:11.5%;animation-delay:.8s}
-.eb .frost i:nth-child(7){left:89.3%;top:12%;animation-delay:.96s}
-@media(prefers-reduced-motion:no-preference){
- .eb .frost i{animation:warm 1.65s both}
- @keyframes warm{0%{opacity:0}32%{opacity:1}100%{opacity:.52}}
-}
-@media(min-width:761px){
- .eb .season[aria-pressed=true]~.cover-copy{width:78%;padding:10.7% 0 4.5% 13.5%}
- .eb .season[aria-pressed=true]~.cover-copy .eyebrow{margin-left:5%}
- .eb .season[aria-pressed=true]~.cover-copy h1{font-size:clamp(28px,3.98vw,48px)}
- .eb .season[aria-pressed=true]~picture{left:36%}
- .eb .season[aria-pressed=true]~picture img{object-position:55% 0}
- .eb .season[aria-pressed=true]~picture:after{background:linear-gradient(90deg,#061924,rgba(6,25,36,.87) 20%,transparent 66%)}
-}
 .eb .cover-copy{position:relative}
 .eb .cover h1,.eb .reading h1{font-weight:730;letter-spacing:-.036em}
 .eb .cover h1{font-size:clamp(28px,4.27vw,52px)}
@@ -104,22 +75,14 @@
 .eb .next-week .btn{width:100%;margin-top:16px}
 @media(hover:hover){
  .eb .shortcuts :is(a,button.btn.link):hover,.eb [data-action=star]:hover,.eb .row:hover{background:#e6f4f6;text-decoration:none}
- .eb .season:hover{border-color:#8fefe2}
  .eb .rail a:hover{box-shadow:0 6px 15px #07294515}
 }
 @media(min-width:761px) and (prefers-reduced-motion:no-preference){
- .eb .frost{animation:light-on 1.25s ease-out}
- @keyframes light-on{from{opacity:0}to{opacity:1}}
 }
 @media(max-width:940px){
  .eb .shortcuts :is(a,button.btn.link){padding-inline:6px}
 }
 @media(max-width:760px){
- .eb .season{inset:clamp(70px,18vw,110px) 9px auto auto;padding:6px 9px;gap:5px}
- .eb .season span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- .eb .season[aria-pressed=true]+.frost{background-image:url(fir-640.webp)}
- .eb .season[aria-pressed=true]~picture{top:12px}
- .eb .season[aria-pressed=true]~.cover-copy{padding-top:clamp(128px,31vw,175px)}
  .eb .quiz-end{position:static;box-shadow:none;padding-block:6px}
  .eb .cover h1{font-size:clamp(21px,6.6vw,38px)}
  .eb .cover .btn,.eb .shortcuts :is(a,button.btn.link){gap:6px}

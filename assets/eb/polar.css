@@ -1,0 +1,55 @@
+@font-face{font-family:Onest;src:url(onest-latin.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:Onest;src:url(onest-cyrillic.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+:root{--surface:#f3f6fa;--ice:#e7f2f8;--deep:#0b2138;--ink-blue:#143653;--arctic:#00766b;--gold:#ffce55;--type:Onest,"Segoe UI",system-ui,sans-serif;--sheet:min(1180px,93%);--lift:0 6px 22px #11375808;--keyline:#dce5ed}
+body.polar-hub,body.eb-page,.eb-page main.eb{font-family:var(--type);color:var(--deep);background:var(--surface)}
+body :is(button,input,select),.eb-page .eb :is(.btn,input,.response,button){font-family:var(--type)}
+body .polar-logo{display:inline-flex;align-items:center;gap:9px;color:var(--deep);font:850 23px/1 var(--type);letter-spacing:-.05em;text-decoration:none}
+body .polar-logo:hover{text-decoration:none}
+body .season{position:static;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;border-radius:22px;border:1px solid var(--keyline);background:#f7f9fc;color:#455e73;font:620 14px/1 var(--type);cursor:pointer}
+body .season[hidden]{display:none}
+body .season i{width:26px;height:16px;padding:3px;background:#647889;border-radius:15px}
+body .season i:after{content:'';display:block;width:10px;height:10px;border-radius:50%;background:white}
+body .season[aria-pressed=true]{background:#e5f4fc;border-color:#cfe4f1;color:#135879}
+body .season[aria-pressed=true] i{background:#08759c}
+body .season[aria-pressed=true] i:after{margin-left:auto}
+body :is(.polar-logo,.season):focus-visible,#groups a:focus-visible{outline:3px solid #087ab9;outline-offset:3px}
+.sky{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;background:#061924;color:white}
+.sky:before,.snow-air,.snow-air:before,.snow-air:after{position:absolute;inset:0;pointer-events:none}
+.sky:before{content:'';background:linear-gradient(90deg,#061924 37%,transparent 77%),url(field-1080.webp) right 17%/64% auto no-repeat;z-index:-1}
+.winter .sky:before{background:url(horizon-1680.webp) right top/cover no-repeat}
+.winter .sky.globe:before{background-image:url(globe-1540.webp);background-position:82% center}
+.snow-air{overflow:hidden;z-index:-1;display:none}
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){
+ .winter:not(.light-device) .sky .snow-air{display:block}
+ .snow-air:before,.snow-air:after{content:'';inset:-60px 0 0;background:radial-gradient(circle at 54px 25px,#fff 1px,transparent 1.8px),radial-gradient(circle at 165px 79px,#e6f4ff 1px,transparent 1.5px),radial-gradient(circle at 96px 160px,#fff8 .75px,transparent 1.5px);background-size:218px 180px;animation:night-sky 4.3s ease-out both}
+ .snow-air:after{background-size:295px 212px;animation-duration:3.2s}
+ @keyframes night-sky{0%{opacity:0;transform:translate(7px,-24px)}25%{opacity:.52}100%{opacity:0;transform:translate(-9px,56px)}}
+}
+html.save-data{--type:"Segoe UI",system-ui,sans-serif}
+@media(min-width:961px){
+ .save-data.winter .sky:before{background-image:url(horizon-900.webp)}
+ .save-data.winter .sky.globe:before{background-image:url(globe-896.webp)}
+}
+@media(max-width:960px){
+ body .season span{display:none}
+ body .season{padding-inline:10px}
+ .sky:before{background-image:linear-gradient(90deg,#061924 32%,transparent 82%),url(field-540.webp)}
+ .winter .sky:before{background-image:url(horizon-900.webp)}
+ .winter .sky.globe:before{background-image:url(globe-896.webp)}
+}
+@media(max-width:760px){
+ .sky{border-radius:20px}
+ .sky:before{background:linear-gradient(0deg,#061924,transparent 75%),url(field-540.webp) right 15%/cover;bottom:auto;height:220px}
+ .winter .sky:before{height:clamp(170px,50vw,260px);background-image:linear-gradient(0deg,#031931,transparent 45%),url(horizon-900.webp);background-position:85% top}
+ .winter .sky{background:#031931}
+ .winter .sky.globe:before{background-image:linear-gradient(0deg,#011629,transparent 24%),url(globe-896.webp);background-position:91% center}
+ .winter .sky.globe{background:#011629}
+}
+@media(max-width:420px){
+ body .season{padding:9px;min-width:44px}
+ body .season i{display:none}
+ body .season[aria-pressed=true]{background:#0b486a;color:white}
+ body .polar-logo{font-size:19px;gap:5px}
+ body .polar-logo svg{width:32px;height:32px}
+}
+@media print{body .season,.snow-air{display:none}}

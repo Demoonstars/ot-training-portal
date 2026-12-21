@@ -42,7 +42,7 @@
       const el=document.createElement('script');
       el.onload=resolve;
       el.onerror=()=>{scripts.delete(name);el.remove();reject(Error(name));};
-      el.src='assets/eb/'+name+'.js?v=261221b';
+      el.src='assets/eb/'+name+'.js?v=261221c';
       document.head.append(el);
     }));
     return scripts.get(name);
@@ -82,8 +82,12 @@
   function unavailable(){
     display(`<div class="reading">${back}<div class="paper"><h1>Материал не загрузился</h1><p>Проверьте соединение и попробуйте ещё раз. Сохранённые ответы остаются в браузере.</p>${action('reload','Повторить','dark')}</div></div>`);
   }
+  try{document.documentElement.classList.toggle('large-reading',localStorage.getItem('ot-training:eb:large')==='1');}catch{}
+  let readingObserver;
   function display(html) {
     // Только содержимое курса. Локальные данные участвуют через проверенные индексы.
+    readingObserver?.disconnect();
+    readingObserver=null;
     ebShow.stop();
     view.innerHTML=html;
     ebFinish.decorate(view);
@@ -132,13 +136,15 @@
     const run=state.practice;
     const learned=state.done.length;
     display(`<div class="dashboard">
-      <section class="cover">
-        ${ebFinish.season()}
-        <picture><source media="(max-width: 760px)" srcset="assets/eb/field-540.webp">
-        <img src="assets/eb/field-1080.webp" fetchpriority="high" alt="" width="1080" height="720"></picture>
-        <div class="cover-copy"><div class="eyebrow">До 1000 В &nbsp; / &nbsp; II группа</div>
+      <section class="cover sky globe">
+        <div class="snow-air" aria-hidden="true"></div>
+        <button type="button" class="let-snow" data-action="snow" aria-label="Встряхнуть снежный шар" title="Встряхнуть снежный шар">
+          <span class="drift" aria-hidden="true"></span>
+          <span class="shake-hint">✧ Встряхнуть шар</span>
+        </button>
+        <div class="cover-copy"><div class="eyebrow">II группа <span>до 1000 В</span></div>
           <h1>Электробезопасность</h1>
-          <p>5 базовых шагов · 43 темы всего<br>Тренировка из 50 случайных вопросов</p>
+          <p>${learned?`Изучено тем · ${learned} из 43`:'Пять шагов от основ до теста.'}<br>${run?(done(run)?`Последний результат · ${ebProgress.score(run)} из 50`:`Отвечено · ${run.answers.length} из 50`):'43 темы и 151 задание с объяснениями.'}</p>
           <div class="actions"><a class="btn" href="${lessonLink(next??0)}">${next===undefined?'Повторить основы':next===0?'Начать с нуля':'Продолжить · шаг '+(next+1)} →</a>
           <a class="btn alt" href="${run?'#training':'#test'}">${run?(done(run)?'Мой результат':'Продолжить тест'):'Тренировка'}</a></div>
         </div>
@@ -231,13 +237,47 @@
       box.focus();
     });
   }
+  // Содержание выводится по реальным заголовкам. При смене урока отключаем наблюдение.
+  function indexLesson(){
+    const article=view.querySelector('article.lesson');
+    const targets=[...article.querySelectorAll(':scope>h1,:scope>h2,:scope>.case,:scope>.situation,:scope>.related')];
+    const nav=document.createElement('details');
+    nav.className='outline';
+    nav.open=matchMedia('(min-width:1060px)').matches;
+    nav.innerHTML='<summary>В этом уроке</summary>';
+    const links=new Map();
+    for(const node of targets){
+      const b=document.createElement('button');
+      b.type='button';
+      b.textContent=node.matches('h1')?'Начало урока':node.matches('.case')?'На практике':node.matches('.situation')?'Самопроверка':node.matches('.related')?'Закрепить материал':node.textContent.trim();
+      b.onclick=()=>{
+        if(!matchMedia('(min-width:1060px)').matches)nav.open=false;
+        node.tabIndex=-1;
+        node.focus({preventScroll:true});
+        node.scrollIntoView({block:'start'});
+      };
+      links.set(node,b);nav.append(b);
+    }
+    view.querySelector('.tools').after(nav);
+    if('IntersectionObserver' in window){
+      readingObserver=new IntersectionObserver(entries=>{
+        for(const e of entries)if(e.isIntersecting){
+          nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+          links.get(e.target).setAttribute('aria-current','location');
+        }
+      },{rootMargin:'-60px 0px -'+Math.floor(innerHeight*.45)+'px 0px'});
+      targets.forEach(node=>readingObserver.observe(node));
+    }
+  }
   let earnedSteps=false;
   function lesson(i){
     const u=topics[i], next=i+1<topics.length?lessonLink(i+1):'#test';
     state.lesson=i;
     change(s=>{s.lesson=i;});
-    display(`<div class="reading"><div class="split">${back}${action('star',state.saved.includes(i)?'★ В закладках':'☆ В закладки','link')}</div>
-      <article class="paper lesson"><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема ${i+1} из 43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:progress(i+1,topics.length)}
+    display(`<div class="reading reader"><div class="split tools">${back}
+      <button type="button" data-action="text-size" class="type-control" aria-label="Увеличенный текст урока" title="Увеличенный текст урока" aria-pressed="${document.documentElement.classList.contains('large-reading')}">Аа</button>
+      ${action('star',state.saved.includes(i)?'★ В закладках':'☆ В закладки','link')}</div>
+      <article class="paper lesson"><span class="step-art art-${Math.min(i,5)}" aria-hidden="true"></span><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема ${i+1} из 43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:progress(i+1,topics.length)}
       ${earnedSteps?ebFinish.ribbon(0):''}
       ${topicsBank[i].length?action('worked','К разборам заданий · '+topicsBank[i].length+' ↓','link'):''}
       ${ebMentor.before(i)}
@@ -259,6 +299,7 @@
       <div class="actions pager"><a class="btn dark" href="#test">Тест · 50 вопросов</a>
       ${action('done',state.done.includes(i)?'Изучено ✓ · дальше':'Изучено · дальше →','')}</div>
       <div class="split pager">${i?`<a href="${lessonLink(i-1)}">← Назад</a>`:back}<a href="${next}">${topics[i+1]?.title||label} →</a></div></article>${sources()}</div>`);
+    indexLesson();
     earnedSteps=false;
     if(filter.trim()&&i===38&&ebMentor.index(i).toLowerCase().includes(norm(filter))) {
       const section=view.querySelector('details.scope');
@@ -313,18 +354,23 @@
   const notice='47 из 50 — порог тренировки на портале. Результат не заменяет протокол комиссии и не присваивает группу.';
   function intro(){
     const r=state.practice;
-    display(`<div class="reading">${back}<section class="paper test-intro">
+    display(`<div class="reading modes-page">${back}<section class="paper test-intro">
+      <div class="brief"><div>
       <div class="over">II группа · до 1000 В</div>
       <h1>Тренировка</h1>
-      <p>Анонимно, без отправки результатов. Можно сделать перерыв и продолжить в этом браузере.</p>
+      <p>Анонимно, без отправки результатов. Продолжить можно в этом браузере.</p></div>
       <figure class="scheme"><figcaption>Условия зачёта</figcaption><div class="metrics">
-        <b>50<small>вопросов</small></b><b>47<small>верных для зачёта</small></b><b>3<small>ошибки максимум</small></b></div></figure>
-      <p class="note">${notice}</p>
+        <b>50<small>вопросов</small></b><b>47<small>верных для зачёта</small></b><b>3<small>ошибки максимум</small></b></div></figure></div>
+      <p class="note">Результат тренировки не заменяет протокол комиссии и не присваивает группу.</p>
       ${r?`<div class="case"><b>${r.order.some(id=>id>=121)?'Смешанный тест':'Тест по перечню'}</b><br>${done(r)?`Верных ответов · ${ebProgress.score(r)} из 50`:`Сохранено ответов · ${r.answers.length} из 50`}
         <div class="actions"><a class="btn dark" href="#training">${done(r)?'Результат и разбор':'Продолжить'} →</a>${action('clear-practice','Удалить тренировку','link')}</div></div>`:''}
-      <div class="over">По перечню · 50 из 121</div>
-      <div class="actions">${action('practice',r?'Новый тест по перечню':'Начать тренировку →',r?'alt':'')}</div>
-      <div class="plus"><strong>С рабочими ситуациями</strong><p>40 вопросов по перечню и 10 из 30 авторских задач. Тот же порог зачёта.</p>${action('mixed','Начать смешанный тест','alt')}</div>
+      <h2>Выберите формат</h2>
+      <div class="modes">
+        <section><div class="mode-art list-art" aria-hidden="true"></div><h3>По перечню</h3><p>50 случайных вопросов из 121 для проверки знания правил.</p>
+        ${action('practice',r?'Новый тест по перечню':'Начать тренировку →',r?'alt':'')}</section>
+        <section><div class="mode-art case-art" aria-hidden="true"></div><h3>С рабочими ситуациями</h3><p>40 вопросов по перечню и 10 из 30 задач о работе на объекте.</p>
+        ${action('mixed','Начать смешанный тест','alt')}</section>
+      </div>
       <a href="#coach">Занятия по 5 вопросов с объяснениями →</a>
       <p>Один ответ на вопрос. Время не ограничено. Разбор откроется после всех 50 ответов.</p>
       <details class="concept"><summary>Как выбираются вопросы из 121</summary>
@@ -339,10 +385,11 @@
     const i=r.answers.length;
     const q=bank[r.order[i]];
     display(`<div class="reading"><div class="split"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из 50</b></div>
-      <form class="paper quiz" aria-labelledby="prompt"><div class="over">${q.applied?'Рабочая ситуация':'Выберите один ответ'}</div>
-      ${progress(i,50)}<h1 id="prompt">${q.title}</h1>
+      <form class="paper quiz" aria-labelledby="prompt"><div class="quiz-status"><div class="over">${q.applied?'Рабочая ситуация':'Выберите один ответ'}</div>
+      <div class="quiz-track">${progress(i,50)}<span aria-hidden="true"></span></div></div><h1 id="prompt">${q.title}</h1>
       ${r.variants[i].map((v,index)=>`<label><b class="letter">${"АБВГД"[index]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
-      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Ответить и продолжить →'}</button>${action('cancel','Отменить попытку','link')}</div>
+      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Ответить и продолжить →'}</button><a href="#test" class="pause">Сделать перерыв</a></div>
+      <details class="stop-run"><summary>Управление попыткой</summary>Ответы сохраняются в этом браузере, если хранилище доступно. ${action('cancel','Отменить попытку','link')}</details>
       </form></div>`);
     const form=view.querySelector('form');
     form.onchange=()=>{form.querySelector('button').disabled=!form.elements.answer.value;};
@@ -425,11 +472,12 @@
     const mistakes=[...new Set(entries.filter(x=>x.a).map(x=>x.q.topic))];
     display(`<div class="reading result">${back}<section class="paper">
     <div class="outcome ${passed?'pass':'repeat'}">
-      <div class="medal" aria-hidden="true">${ebFinish.badge(passed?(score===50?1:4):5)}</div>
+      <div class="medal" aria-hidden="true">${ebFinish.badge(passed?4:5)}</div>
       <div class="over">${r.order.some(id=>bank[id].applied)?'Смешанный тест':'Тренировка'} · II группа · до 1000 В</div>
       <h1>${passed?'Зачёт':'Не зачтено'} · ${score} из 50</h1>
-      <p>${passed?(score===50?'Без единой ошибки! Вы ответили верно на все 50 вопросов.':'Поздравляем! Тренировка зачтена.'):'До зачёта не хватило верных ответов. Разберите ошибки и попробуйте ещё раз.'}</p>
+      <p>${passed?(score===50?'Без единой ошибки! Вы ответили верно на все 50 вопросов.':'Поздравляем! Тренировка зачтена.'):(score===46?'До зачёта не хватило одного верного ответа. Разберите ошибки и попробуйте ещё раз.':'Разберите ошибки и попробуйте ещё раз. Для зачёта нужно 47 верных ответов.')}</p>
       <div class="stats"><b>${score*2}% верно</b><b>Ошибок · ${50-score}</b><b>Допускается · 3</b></div>
+      <div class="quiz-track complete" aria-hidden="true">${progress(50,50)}</div>
     </div>
     ${score===50?ebFinish.ribbon(1)+`<div class="next-week">${state.reviewAt?ebFinish.reminder(state):action('schedule','Вернуться через неделю','')}</div>`:''}
     ${total?`<button type="button" class="btn discuss" data-action="mistakes">Разобрать ${total} ${plural} ↓</button>`:''}
@@ -464,7 +512,7 @@
         if(s.reviewAt!==due||Date.now()<due)return;
         s.reviewDone=Date.now();
         delete s.reviewAt;
-        if(ebFinish.winterDate())s.winterReview=true;
+        if(ebWinter.winterDate())s.winterReview=true;
       });
       if(status.isConnected)status.innerHTML=ebFinish.weekly(state);
       return;
@@ -482,7 +530,21 @@
     const button=e.target.closest('button[data-action]');
     if(!button)return;
     const cmd=button.dataset.action,i=Number(location.hash.split('-')[1])-1;
-    if(cmd==='season')return ebFinish.toggle(button);
+    if(cmd==='snow'){
+      const flakes=button.querySelector('.drift');
+      if(!flakes.getAnimations?.().some(a=>a.playState==='running')){
+        const fresh=flakes.cloneNode();
+        fresh.classList.add('fall');
+        flakes.replaceWith(fresh);
+      }
+      return;
+    }
+    if(cmd==='text-size'){
+      const large=document.documentElement.classList.toggle('large-reading');
+      button.setAttribute('aria-pressed',String(large));
+      try{localStorage.setItem('ot-training:eb:large',large?'1':'0');}catch{}
+      return;
+    }
     if(cmd==='schedule'){
       await change(schedule,JSON.stringify(state.practice));
       if(button.isConnected){

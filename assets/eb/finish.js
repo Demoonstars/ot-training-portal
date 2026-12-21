@@ -1,18 +1,10 @@
 'use strict';
 const ebFinish=(()=>{
   const steps=['Допуск','Опасная зона','Инструмент','Перед пуском','Первая помощь'];
-  const paths=[
-    'M5 4h14v16H5z M9 9l2 2 4-4 M9 16h6',
-    'M12 3 2 20h20Z M12 9v4 M12 16v.2',
-    'M14 4a5 5 0 0 0-5 7l-6 6a2.8 2.8 0 1 0 4 4l6-6a6 6 0 0 0 7-7l-4 4-4-4 4-4Z',
-    'M8 3v5 M16 3v5 M5 8h14v3a7 7 0 0 1-14 0z M12 18v4',
-    'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z'
-  ];
-  const icon=i=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
   function route(done){
     const next=steps.findIndex((_,i)=>!done.includes(i));
     return `<section class="track"><div class="split"><h2>Пять шагов для старта</h2><strong>${steps.filter((_,i)=>done.includes(i)).length} из 5 шагов</strong></div>
-      <div class="rail">${steps.map((title,i)=>`<a href="#lesson-${i+1}" class="${done.includes(i)?'finished':next===i?'current':''}"><span>${icon(i)}</span><div><small>${done.includes(i)?'✓ Изучено':'Шаг 0'+(i+1)}</small>${title}</div></a>`).join('')}</div></section>`;
+      <div class="rail">${steps.map((title,i)=>`<a href="#lesson-${i+1}" class="${done.includes(i)?'finished':next===i?'current':''}"><span class="step-art art-${i}" aria-hidden="true"></span><div><small>${done.includes(i)?'✓ Изучено':'Шаг 0'+(i+1)}</small>${title}</div></a>`).join('')}</div></section>`;
   }
   const extra=i=>[26,27,34,35,36,41].includes(i);
   const tag='<small class="info-tag">Справочно</small>';
@@ -52,37 +44,10 @@ const ebFinish=(()=>{
       el.insertAdjacentHTML('afterbegin',glyph(el.dataset.action||(el.closest('.cover')?'practice':'guide')));
     }
   }
-  // Никаких запросов к серверу. Сезон по местной дате, выбор пользователя приоритетнее.
-  const key='ot-training:eb:2:winter';
-  function winterDate(){
-    const d=new Date(),md=100*(d.getMonth()+1)+d.getDate();
-    return md>=1220||md<=115;
-  }
-  let winter=winterDate();
-  try{const v=localStorage.getItem(key);if(v==='1'||v==='0')winter=v==='1';}catch{}
-  function toggle(button){
-    winter=!winter;
-    button.setAttribute('aria-pressed',String(winter));
-    try{localStorage.setItem(key,winter?'1':'0');}catch{}
-  }
-  function season(){
-    return `<button type="button" class="season" aria-label="Зима · зимнее оформление" title="Зимнее оформление" aria-pressed="${winter}" data-action="season">${glyph('snow')}<span>Зима</span><i></i></button><div class="frost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
-  }
   const names=['Пять шагов безопасности','Свет без ошибок','Работа над ошибками','Знания закреплены'];
   const goals=['Отметьте все пять базовых шагов.','Ответьте верно на все 50 вопросов.','Верно решите все ошибки за один повтор.','Решите обе задачи после наступления срока.'];
-  const marks=[lines.snow,'M14 1 4 14h7l-1 9 10-13h-7z','M5 9a8 8 0 1 1 0 7M4 4v6h6M9 13l3 3 5-6',lines.schedule,'M4 12l5 5L20 6','M4 9a9 9 0 1 1 0 7M4 3v7h7'];
   function badge(i,earned=true){
-    const colors=['#4ce6dc','#ffd66a','#93baff','#ab99ff','#6bf0c4','#9ed2ed'];
-    const face=i===0?'M32 4 56 13V31Q54 50 32 61 10 50 8 31V13Z':i===2?'M17 5H47L62 32 47 59H17L2 32Z':'M32 3a29 29 0 1 1 0 58 29 29 0 1 1 0-58';
-    return `<svg class="badge" aria-hidden="true" width="64" height="64" viewBox="0 0 64 66" color="${earned?colors[i]:'#a8bdcd'}">
-      <path d="${face}" fill="#071e34" transform="translate(0 3)"/>
-      <path d="${face}" fill="currentColor" stroke="#fff" stroke-width=".8"/>
-      <path d="${face}" transform="translate(3.2 3.2) scale(.9)" fill="#112d46" stroke="#061d30"/>
-      <path d="${face}" transform="translate(6.4 6.4) scale(.8)" fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1 3"/>
-      <path d="M12 24Q22 0 49 17L15 40Z" fill="#fff" opacity=".08"/>
-      <path transform="translate(13 12) scale(1.58)" d="${marks[i]}" fill="${i===1?'currentColor':'none'}" stroke="currentColor" stroke-width="${i===0?1.5:2}" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M28 54l4-2 4 2-4 2Z" fill="currentColor"/>
-      ${earned?'<path fill="white" d="M49 1l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/>':''}</svg>`;
+    return `<span class="badge enamel coin-${i}${earned?'':' locked'}" aria-hidden="true"></span>`;
   }
   const title=(i,snow)=>i===3&&snow?'Закрепил зимой':names[i];
   const ribbon=(i,snow)=>`<div class="ribbon">${badge(i)}<div><small>Достижение</small><b>${title(i,snow)}</b></div></div>`;
@@ -92,5 +57,5 @@ const ebFinish=(()=>{
       <div>${got.map((on,i)=>`<div class="pin ${on?'earned':''}">${badge(i,!!on)}<div><strong>${title(i,s.winterReview)}</strong><small>${on?'Получено':goals[i]}</small></div></div>`).join('')}</div>
       <p>Достижения хранятся в этом браузере. Они не влияют на балл тренировки.</p></details>`;
   }
-  return {route,context,season,toggle,winterDate,badge,awards,ribbon,weekly,reminder,decorate};
+  return {route,context,badge,awards,ribbon,weekly,reminder,decorate};
 })();

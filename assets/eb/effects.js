@@ -12,7 +12,7 @@ const ebShow=(()=>{
     if(!ctx){c.remove();return;}
     const light=innerWidth<760||navigator.connection?.saveData||navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4;
     const ratio=light?1:Math.min(devicePixelRatio,1.5);
-    const count=light?22:48;
+    const count=light?14:32;
     let last=0;
     const w=c.clientWidth,h=c.clientHeight;
     c.width=w*ratio;c.height=h*ratio;
@@ -20,7 +20,7 @@ const ebShow=(()=>{
     const colors=['#ffc43c','#7efde2','#ff9368','#f4faff','#82baff','#ffd365'];
     const sparks=[];
     let frame, start=performance.now();
-    const bursts=[[0,.5,.52]];
+    const bursts=[[0,.22,.52],[light?240:170,.78,.40]];
     function paint(now){
       if(!c.isConnected||document.hidden||now-start>1450){cancel();return;}
       if(light&&now-last<32){frame=requestAnimationFrame(paint);return;}

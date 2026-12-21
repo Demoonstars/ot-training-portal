@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#081d32">
+  <script src="assets/eb/polar.js?v=261221c"></script>
   <title>Электробезопасность · II группа | Портал обучения</title>
   <meta name="description" content="Подготовка на II группу до 1000 В. 43 темы, первая помощь и проверка знаний. 121 вопрос и 30 рабочих ситуаций с разбором.">
   <link rel="canonical" href="https://demoonstars.github.io/ot-training-portal/el-group-2-materials.html">
@@ -14,21 +16,25 @@
   <link rel="stylesheet" href="assets/eb/studio.css">
   <link rel="stylesheet" href="assets/eb/learning.css">
   <link rel="stylesheet" href="assets/eb/mentor.css">
-  <script defer src="assets/eb/progress.js?v=261221b"></script>
+  <script defer src="assets/eb/progress.js?v=261221c"></script>
   <script defer src="assets/eb/catalog.js"></script>
-  <script defer src="assets/eb/effects.js?v=261221b"></script>
-  <link rel="stylesheet" href="assets/eb/finish.css?v=261221b">
-  <script defer src="assets/eb/finish.js?v=261221b"></script>
-  <script defer src="assets/eb/academy.js?v=261221b"></script>
+  <script defer src="assets/eb/effects.js?v=261221c"></script>
+  <link rel="stylesheet" href="assets/eb/finish.css?v=261221c">
+  <script defer src="assets/eb/finish.js?v=261221c"></script>
+  <script defer src="assets/eb/academy.js?v=261221c"></script>
+  <link rel="stylesheet" href="assets/eb/polar.css?v=261221c">
+  <link rel="stylesheet" href="assets/eb/inside.css?v=261221c">
 </head>
 <body class="eb-page" data-group="2">
   <header><nav aria-label="Навигация по порталу">
-    <a class="brand" href="index.html"><span aria-hidden="true">ϟ</span> Главная</a>
-    <a href="programs.html">Каталог</a>
-    <a href="course-electrical-safety.html">Выбор группы</a>
+<a href="index.html" class="polar-logo" aria-label="СДО · На главную"><svg aria-hidden="true" viewBox="0 0 32 32" width="38" height="38"><rect x="1" y="1" width="30" height="30" rx="9" fill="#ffcc55"/><path d="M17 4 7 18h8l-1 10 11-15h-9z" fill="#0c253e"/></svg><span>СДО</span></a>
+    <a class="home" href="index.html">Главная</a>
+    <a class="catalog-link" href="programs.html">Каталог<span> программ</span></a>
+    <a class="groups-link" href="course-electrical-safety.html">Выбор группы</a>
+    <button class="season" type="button" aria-label="Зимнее оформление" title="Зимнее оформление" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 1v22M9 4l3 3 3-3M9 20l3-3 3 3M2.5 6.5l19 11M3 10.5l4-1-1-4M18 18.5l-1-4 4-1M2.5 17.5l19-11M6 18.5l1-4-4-1M21 10.5l-4-1 1-4"/></svg><span>Зима</span><i></i></button>
   </nav></header>
   <main class="eb">
-    <div class="trail"><a href="#materials">Электробезопасность · II группа</a><a class="aid-link" href="#lesson-7">Первая помощь</a></div>
+    <div class="trail"><a href="#materials"><span class="crumb-full">Электробезопасность<span aria-hidden="true"> / </span></span>II группа</a><a class="aid-link" href="#lesson-7">Первая помощь</a></div>
     <p id="storage-warning" role="status" hidden>Хранилище браузера недоступно. Прогресс сохранится только до закрытия или обновления страницы.</p>
     <div id="view"><noscript>Для интерактивного обучения включите JavaScript. <a href="course-electrical-safety.html">К разделу</a></noscript></div>
     <footer>Самоподготовка для персонала потребителей. Результат не присваивает группу и не заменяет проверку знаний, практику или допуск работодателя.</footer>

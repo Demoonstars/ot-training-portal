@@ -5,7 +5,7 @@
   <title>СДО | Электробезопасность (Приказ № 903н ПОТЭУ)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Обучение по электробезопасности по Приказу Минтруда № 903н (ПОТЭУ) и Приказу Минэнерго № 811 (ПТЭЭП). Инструктаж на I группу, подготовка на II–III группы допуска и интерактивный тренажёр.">
-  <meta name="theme-color" content="#eab308">
+  <meta name="theme-color" content="#081d32">
 
   <!-- Favicon (SVG data URI) -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
@@ -50,10 +50,7 @@
   </script>
 
   <link rel="stylesheet" href="assets/style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merriweather:ital,wght@1,700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-
+  <script src="assets/eb/polar.js?v=261221c"></script>
   <style>
     :root {
       --primary: #ca8a04;
@@ -124,14 +121,8 @@
       transform: translateY(0);
       transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .js-loaded .reveal-up {
-      opacity: 0;
-      transform: translateY(24px);
-    }
-    .js-loaded .reveal-up.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
+
+
 
     /* === 2. ГЛОБАЛЬНЫЕ УТИЛИТЫ === */
     button, a, [role="button"], .q-cmd-btn, .q-passport-btn, .q-app-btn,
@@ -805,10 +796,6 @@
         animation: none !important;
         background-size: 100% 100% !important;
       }
-      .js-loaded .reveal-up {
-        opacity: 1 !important;
-        transform: none !important;
-      }
     }
   </style>
   <script defer src="assets/eb/progress.js?v=261221"></script>
@@ -817,8 +804,10 @@
     #qAppDropdown{max-width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 94px);overflow-y:auto}
     @media(max-width:960px){.site-header.quantum-header .main-nav{display:none!important}}
   </style>
+  <link rel="stylesheet" href="assets/eb/polar.css?v=261221c">
+  <link rel="stylesheet" href="assets/eb/programs.css?v=261221c">
 </head>
-<body class="masterpiece-theme">
+<body class="masterpiece-theme polar-hub">
 
 <div class="scroll-progress-bar" id="scrollProgress" aria-hidden="true"></div>
 <a class="skip-link" href="#main-content">Перейти к контенту</a>
@@ -862,41 +851,26 @@
             </div>
             <span class="q-dropdown-label">Прямой переход к итоговым тестам</span>
             <div class="q-tests-Sublist">
-              <a href="https://demoonstars.github.io/Test_OT_b/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🛡️ Тест: Охрана труда (Вводный)</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/Test_OT_Programm_A/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚖️ Тест: ОТ Программа А</span><span>➔</span></a>
+              <a href="https://demoonstars.github.io/Test_OT_b/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>Тест: Охрана труда (Вводный)</span><span>➔</span></a>
+              <a href="https://demoonstars.github.io/Test_OT_Programm_A/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>§ Тест: ОТ Программа А</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/Test_-_-_b/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🔥 Тест: Пожарная безопасность</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/UAV_Threat_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🚁 Тест: Угроза атаки БПЛА</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/GO_ChS_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>📢 Тест: ГО и ЧС</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚡ Электробезопасность · I группа</span><span>➔</span></a>
-              <a href="el-group-2-materials.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · II группа</span><span>➔</span></a>
-              <a href="el-group-3.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · III группа</span><span>➔</span></a>
+              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>Электробезопасность · I группа</span><span>➔</span></a>
+              <a href="el-group-2-materials.html#test" class="q-test-quick-link"><span>Электробезопасность · II группа</span><span>➔</span></a>
+              <a href="el-group-3.html#test" class="q-test-quick-link"><span>Электробезопасность · III группа</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/hygiene-training/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧼 Тест: Санминимум</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/mentoring-quiz/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🛎️ Тест: Наставничество</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/conflict-management/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧠 Тест: Управление конфликтами</span><span>➔</span></a>
             </div>
           </div>
         </div>
-        <a href="index.html" class="brand-logo" title="На главную СДО">
-          <img src="assets/Филин от.png" alt="Логотип СДО" width="42" height="42" style="width: 100%; height: 100%; object-fit: contain;" decoding="async">
-        </a>
-        <div>
-          <div class="site-title-mini">СДО</div>
-          <p class="site-subtitle-mini">Портал обучения и ОТ</p>
-        </div>
-        <div class="q-context-radar has-context" id="qContextRadar" aria-live="polite">
-          <span class="q-radar-dot" aria-hidden="true"></span>
-          <span class="q-radar-section" id="qRadarText">⚡ Электробезопасность</span>
-        </div>
+        <a href="index.html" class="polar-logo" aria-label="СДО · На главную"><svg aria-hidden="true" viewBox="0 0 32 32" width="38" height="38"><rect x="1" y="1" width="30" height="30" rx="9" fill="#ffcc55"/><path d="M17 4 7 18h8l-1 10 11-15h-9z" fill="#0c253e"/></svg><span>СДО</span></a>
       </div>
-
-      <div class="header-meta">
-        <span id="current-date">Загрузка...</span>
-      </div>
-
       <nav class="main-nav" aria-label="Основная навигация">
         <ul class="nav-list" id="qNavList">
-          <span class="q-nav-glider" id="qNavGlider" aria-hidden="true"></span>
+
           <li><a href="index.html" class="nav-link">Главная</a></li>
           <li><a href="programs.html" class="nav-link nav-link-active active">Каталог программ</a></li>
           <li><a href="instructions.html" class="nav-link">Инструкции</a></li>
@@ -904,10 +878,9 @@
         </ul>
       </nav>
 
-      <div class="q-header-actions">
+      <div class="q-header-actions"><button class="season" type="button" aria-label="Зимнее оформление" title="Зимнее оформление" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M12 1v22M9 4l3 3 3-3M9 20l3-3 3 3M2.5 6.5l19 11M3 10.5l4-1-1-4M18 18.5l-1-4 4-1M2.5 17.5l19-11M6 18.5l1-4-4-1M21 10.5l-4-1 1-4"/></svg><span>Зима</span><i></i></button>
         <button type="button" class="q-cmd-btn" id="qHeaderSearchBtn" title="Быстрый поиск курса или теста (Ctrl + K)" aria-label="Открыть быстрый поиск">
-          <span aria-hidden="true">🔍</span>
-          <span class="q-cmd-kbd" aria-hidden="true">Ctrl+K</span>
+          <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         </button>
         <div class="q-passport-wrap">
           <button type="button" class="q-passport-btn" id="qPassportBtn" aria-expanded="false" aria-haspopup="true" title="Цифровой паспорт обучения сотрудника" aria-label="Открыть цифровой паспорт обучения">
@@ -927,8 +900,7 @@
           </div>
         </div>
         <button type="button" class="q-cmd-btn q-cmd-sos" id="qHeaderSosBtn" title="Экстренная памятка ЧС и БПЛА (112)" aria-label="Открыть экстренную памятку ЧС">
-          <span aria-hidden="true">🚨</span>
-          <span class="q-cmd-label-desktop">112</span>
+          <span aria-hidden="true">✚</span><span class="q-cmd-label-desktop">112</span>
         </button>
       </div>
     </div>
@@ -937,76 +909,64 @@
   <main id="main-content" class="site-main">
     <div class="container">
 
-      <nav class="breadcrumbs" aria-label="Хлебные крошки" style="margin-bottom: 20px; font-size: 0.9rem; color: #64748b;">
-        <a href="programs.html" style="color: inherit; text-decoration: none; transition: 0.2s;">← Каталог программ</a>
-        <span style="margin: 0 8px; opacity: 0.5;" aria-hidden="true">/</span>
-        <span style="color: #0f172a; font-weight: 600;" aria-current="page">Электробезопасность</span>
-      </nav>
-
-      <section class="eb" id="groups" data-radar-title="Электробезопасность">
-        <div class="over">Подготовка к проверке знаний · до 1000 В</div>
-        <h1>Электробезопасность</h1>
-        <p>Выберите программу. Для зачёта нужно не менее 47 из 50 верных ответов. Можно допустить три ошибки.</p>
-        <div class="paths">
-            <article class="paper basic">
-              <div class="art">
-                <div class="over">Основы</div>
-                <h2>II группа</h2>
-                <span data-eb-status="2" data-default="43 темы · 151 задание">43 темы · 151 задание</span>
-                <img src="assets/eb/meter.svg" alt="">
-              </div>
-              <div class="path-body">
-                <p>Первая помощь, оборудование и безопасность работ. 121 вопрос и 30 рабочих ситуаций. Занятия по 5 вопросов и тренировки по 50.</p>
-                <small>Стаж с предыдущей группой не требуется</small>
-                <div class="actions">
-                  <a class="btn" href="el-group-2-materials.html" aria-label="Обучение, II группа">Обучение →</a>
-                  <a class="btn alt" href="el-group-2-materials.html#test" aria-label="Тест, II группа">Тест · 50</a>
-                </div>
-              </div>
-            </article>
-            <article class="paper advanced">
-              <div class="art">
-                <div class="over">До 1000 В</div>
-                <h2>III группа</h2>
-                <span data-eb-status="3" data-default="5 тем · 50 вопросов">5 тем · 50 вопросов</span>
-                <img src="assets/eb/panel.svg" alt="">
-              </div>
-              <div class="path-body">
-                <p>Как подготовить рабочее место, проверить отсутствие напряжения и организовать надзор за бригадой.</p>
-                <small>С 18 лет · нужен стаж со II группой</small>
-                <div class="actions">
-                  <a class="btn" href="el-group-3.html" aria-label="Обучение, III группа">Обучение →</a>
-                  <a class="btn alt" href="el-group-3.html#test" aria-label="Тест, III группа">Тест · 50</a>
-                </div>
-              </div>
-            </article>
+      <section id="groups" aria-labelledby="program-title">
+        <div class="sky panorama">
+          <div class="snow-air" aria-hidden="true"></div>
+          <div class="sky-copy">
+            <a href="programs.html" class="sky-path">← Каталог программ</a>
+            <h1 id="program-title">Электробезопасность</h1>
+            <p>Подготовка к проверке знаний и разбор<br> рабочих ситуаций.</p>
+            <a class="lab-jump" href="#poteu-trainer">Тренажёр ПОТЭУ <span aria-hidden="true">↓</span></a>
+          </div>
         </div>
-        <div class="other">
-          <div><a href="el-group-1.html" id="elGroup1StartBtn"><span id="elGroup1BtnLabel">I группа · пройти инструктаж</span> →</a>
-          <span>Для неэлектротехнического персонала по перечню работодателя</span></div>
-          <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer">Тест для I группы ↗</a>
+        <div class="choose"><h2>Выберите группу</h2><a href="el-group-2-materials.html#lesson-7"><span aria-hidden="true">✚</span> Первая помощь</a></div>
+        <div class="programs">
+          <article class="program group-one">
+            <div class="equipment" aria-hidden="true"></div><div class="level">Инструктаж</div>
+            <h3>I группа</h3>
+            <div class="scope-line" id="elGroup1BtnLabel">15 ситуаций</div>
+            <p>Для неэлектротехнического персонала по перечню работодателя.</p>
+            <div class="entry"><a class="enter" href="el-group-1.html" id="elGroup1StartBtn">Инструктаж <span>→</span></a>
+            <a class="exam-link" href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" aria-label="Тест для I группы в новой вкладке">Тест ↗</a></div>
+          </article>
+          <article class="program group-two">
+            <div class="equipment" aria-hidden="true"></div><div class="level">До 1000 В</div>
+            <h3>II группа</h3>
+            <div class="scope-line" data-eb-status="2" data-default="43 темы · 151 задание">43 темы · 151 задание</div>
+            <p>Пять шагов для старта, первая помощь и защита от тока.</p>
+            <div class="entry"><a class="enter" href="el-group-2-materials.html" aria-label="Обучение, II группа">Обучение <span>→</span></a>
+            <a class="exam-link" href="el-group-2-materials.html#test" aria-label="Тест, II группа">Тест · 50</a></div>
+          </article>
+          <article class="program group-three">
+            <div class="equipment" aria-hidden="true"></div><div class="level">До 1000 В</div>
+            <h3>III группа</h3>
+            <div class="scope-line" data-eb-status="3" data-default="5 тем · 50 вопросов">5 тем · 50 вопросов</div>
+            <p>Подготовка и надзор за бригадой. С 18 лет, нужен стаж со II группой.</p>
+            <div class="entry"><a class="enter" href="el-group-3.html" aria-label="Обучение, III группа">Обучение <span>→</span></a>
+            <a class="exam-link" href="el-group-3.html#test" aria-label="Тест, III группа">Тест · 50</a></div>
+          </article>
         </div>
-        <p class="note">Здесь можно подготовиться самостоятельно. Учебный тест не присваивает группу и не заменяет обязательное обучение и проверку знаний. Программ IV и V групп на портале пока нет.</p>
+        <p class="fineprint">Зачёт в тренировках II и III групп — от 47 верных ответов из 50. Результат учебного теста не присваивает группу и не заменяет проверку знаний.</p>
       </section>
       <div class="course-layout">
         <div class="course-content">
-          <section class="poteu-sim-card reveal-up" id="poteu-trainer" data-radar-title="🛡️ Тренажёр ПОТЭУ" aria-label="Интерактивный тренажёр по электробезопасности">
+          <section class="poteu-sim-card" id="poteu-trainer" data-radar-title="Тренажёр ПОТЭУ" aria-label="Интерактивный тренажёр по электробезопасности">
             <div class="poteu-header-row">
               <div>
-                <span class="hero-badge" style="background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: rgba(250, 204, 21, 0.35); margin-bottom: 6px;">🛡️ Интерактивный тренажёр ПОТЭУ (Приказ № 903н)</span>
+                <span class="hero-badge" style="background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: rgba(250, 204, 21, 0.35); margin-bottom: 6px;">Практикум · Приказ № 903н</span>
                 <h2 style="font-size: 1.45rem; font-weight: 900; color: #ffffff; margin: 0;">Подготовка рабочего места со снятием напряжения</h2>
               </div>
               <button type="button" class="poteu-reset-btn" id="poteuResetBtn">↻ Сбросить порядок</button>
             </div>
 
             <div class="poteu-status-banner" id="poteuStatusBanner" aria-live="polite">
-              <span id="poteuStatusText">⚡ <strong>Задача:</strong> Выберите 6 этапов по п. 16.1 ПОТЭУ для обычной местной подготовки (шаг 1 из 6).</span>
+              <span id="poteuStatusText">Расположите шесть мер в порядке выполнения по п. 16.1 для обычной местной подготовки.</span>
               <span style="font-family: 'JetBrains Mono', monospace; font-weight: 800; color: #fde047;" id="poteuProgressCounter">0 / 6</span>
             </div>
 
             <div class="poteu-steps-list" id="poteuStepsList" role="group" aria-label="Технические мероприятия ПОТЭУ">
               <button type="button" class="poteu-step-btn" data-step-order="4">
-                <span>🔍 Проверить отсутствие напряжения на токоведущих частях указателем напряжения</span>
+                <span>Проверить отсутствие напряжения на токоведущих частях указателем напряжения</span>
                 <span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="1">
@@ -1014,11 +974,11 @@
                 <span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="5">
-                <span>⛓️ Установить заземление (включить заземляющие ножи или переносные заземления)</span>
+                <span>Установить заземление (включить заземляющие ножи или переносные заземления)</span>
                 <span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="3">
-                <span>🚫 Вывесить запрещающие плакаты на приводах и ключах («Не включать! Работают люди»)</span>
+                <span>Вывесить запрещающие плакаты на приводах и ключах («Не включать! Работают люди»)</span>
                 <span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="6">
@@ -1033,13 +993,13 @@
 
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 18px;">
               <div style="font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #fde047; margin-bottom: 10px;">
-                📏 Радар допустимых расстояний до токоведущих частей (Таблица № 1 ПОТЭУ) и Шаговое напряжение:
+                Допустимые расстояния · таблица 1 и пункт 3.7
               </div>
               <div class="volt-tabs" id="voltTabs" role="group" aria-label="Классы напряжения">
-                <button type="button" class="volt-tab-btn active" data-volt="step" aria-pressed="true">👣 Шаговое напряжение (Провод на земле)</button>
-                <button type="button" class="volt-tab-btn" data-volt="v1" aria-pressed="false">⚡ 1 – 35 кВ</button>
-                <button type="button" class="volt-tab-btn" data-volt="v110" aria-pressed="false">🗼 110 кВ</button>
-                <button type="button" class="volt-tab-btn" data-volt="v220" aria-pressed="false">🏭 220 кВ</button>
+                <button type="button" class="volt-tab-btn active" data-volt="step" aria-pressed="true">Провод на земле</button>
+                <button type="button" class="volt-tab-btn" data-volt="v1" aria-pressed="false">1–35 кВ</button>
+                <button type="button" class="volt-tab-btn" data-volt="v110" aria-pressed="false">110 кВ</button>
+                <button type="button" class="volt-tab-btn" data-volt="v220" aria-pressed="false">220 кВ</button>
               </div>
               <div class="volt-info-box" aria-live="polite">
                 <div>
@@ -1055,12 +1015,12 @@
 
         </div>
 
-        <aside class="course-sidebar reveal-up">
+        <aside class="course-sidebar">
 
-          <h4 class="npa-title"><span aria-hidden="true">⚖️</span> Нормативная база</h4>
+          <h4 class="npa-title"><span aria-hidden="true">§</span> Нормативная база</h4>
 
           <a href="https://www.consultant.ru/document/cons_doc_LAW_372952/" target="_blank" rel="noopener noreferrer" class="npa-link">
-            <span class="npa-icon" aria-hidden="true">📜</span>
+            <span class="npa-icon" aria-hidden="true">01</span>
             <div>
               <div style="font-weight: 700;">Приказ Минтруда России №903н</div>
               <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Правила по охране труда при эксплуатации электроустановок (ПОТЭУ)</div>
@@ -1068,14 +1028,14 @@
           </a>
 
           <a href="https://www.consultant.ru/document/cons_doc_LAW_428583/" target="_blank" rel="noopener noreferrer" class="npa-link">
-            <span class="npa-icon" aria-hidden="true">🔧</span>
+            <span class="npa-icon" aria-hidden="true">02</span>
             <div>
               <div style="font-weight: 700;">Приказ Минэнерго РФ №811</div>
               <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Правила технической эксплуатации электроустановок потребителей (ПТЭЭП)</div>
             </div>
           </a>
 
-          <a class="npa-link" href="https://www.consultant.ru/document/cons_doc_LAW_477698/" target="_blank" rel="noopener noreferrer">Приказ Минздрава № 220н · Первая помощь ↗</a>
+          <a class="npa-link" href="https://www.consultant.ru/document/cons_doc_LAW_477698/" target="_blank" rel="noopener noreferrer"><span class="npa-icon" aria-hidden="true">03</span><div><div style="font-weight:700">Приказ Минздрава № 220н</div><div style="font-size:0.75rem;color:#64748b;margin-top:2px">Порядок оказания первой помощи</div></div></a>
 
         </aside>
 
@@ -1098,19 +1058,19 @@
 
 <nav class="mobile-bottom-nav" aria-label="Мобильная навигация">
   <a href="index.html" class="mob-nav-item">
-    <span class="mob-icon" aria-hidden="true">🏠</span><span>Главная</span>
+    <span class="mob-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></span><span>Главная</span>
   </a>
   <a href="programs.html" class="mob-nav-item active">
-    <span class="mob-icon" aria-hidden="true">📚</span><span>Курсы</span>
+    <span class="mob-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4Q8 3 12 6Q16 3 21 4V20Q16 19 12 22Q8 19 3 20ZM12 6V22"/></svg></span><span>Курсы</span>
   </a>
   <button type="button" class="mob-nav-item" id="mobSearchBtn" aria-label="Открыть поиск">
-    <span class="mob-icon" aria-hidden="true">🔍</span><span>Поиск</span>
+    <span class="mob-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/></svg></span><span>Поиск</span>
   </button>
   <a href="instructions.html" class="mob-nav-item">
-    <span class="mob-icon" aria-hidden="true">📋</span><span>Инструкции</span>
+    <span class="mob-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5H5V21H19V5H16M8 3H16V7H8ZM8 12H16M8 16H13"/></svg></span><span>Инструкции</span>
   </a>
   <button type="button" class="mob-nav-item sos-mob" id="mobSosBtn" aria-label="Открыть экстренную памятку ЧС и 112">
-    <span class="mob-icon" aria-hidden="true">🚨</span><span>ЧС / 112</span>
+    <span class="mob-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H16V8H21V16H16V21H8V16H3V8H8Z"/></svg></span><span>ЧС / 112</span>
   </button>
 </nav>
 
@@ -1159,21 +1119,8 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", function() {
-    document.body.classList.add('js-loaded');
+
     const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-    /* === 1. ДАТА === */
-    const now = new Date();
-    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-    const dateStr = now.toLocaleDateString('ru-RU', dateOptions);
-    const dateEl = document.getElementById('current-date');
-    if (dateEl) dateEl.textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
-
-    /* === 2. REVEAL === */
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
-    }, { threshold: 0.08 });
-    document.querySelectorAll('.reveal-up').forEach((el) => observer.observe(el));
 
     /* === 3. СКРОЛЛ И КАПСУЛА ШАПКИ === */
     const scrollProgress = document.getElementById('scrollProgress');
@@ -1189,45 +1136,6 @@
 
     if (toTopBtn) toTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' }));
 
-
-    /* === 5. NAV GLIDER & RADAR === */
-    const qNavList = document.getElementById('qNavList');
-    const qNavGlider = document.getElementById('qNavGlider');
-    const qNavLinks = qNavList ? Array.from(qNavList.querySelectorAll('.nav-link')) : [];
-
-    function moveNavGlider(targetLink) {
-      if (!qNavGlider || !targetLink || window.innerWidth <= 960) {
-        if (qNavGlider) qNavGlider.style.opacity = '0';
-        return;
-      }
-      const listRect = qNavList.getBoundingClientRect();
-      const linkRect = targetLink.getBoundingClientRect();
-      qNavGlider.style.width = `${linkRect.width}px`;
-      qNavGlider.style.transform = `translateX(${linkRect.left - listRect.left}px)`;
-      qNavGlider.style.opacity = '1';
-    }
-    const activeNavLink = qNavList?.querySelector('.nav-link.active') || qNavLinks[1] || qNavLinks[0];
-    if (activeNavLink) setTimeout(() => moveNavGlider(activeNavLink), 100);
-    qNavLinks.forEach(link => {
-      link.addEventListener('mouseenter', () => moveNavGlider(link));
-      link.addEventListener('focus', () => moveNavGlider(link));
-    });
-    qNavList?.addEventListener('mouseleave', () => moveNavGlider(activeNavLink));
-    window.addEventListener('resize', () => moveNavGlider(activeNavLink), { passive: true });
-
-    const radarText = document.getElementById('qRadarText');
-    const radarSections = document.querySelectorAll('[data-radar-title]');
-    if (radarText && radarSections.length > 0) {
-      const radarObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            const title = entry.target.getAttribute('data-radar-title');
-            if (title) radarText.textContent = title;
-          }
-        });
-      }, { rootMargin: '-25% 0px -55% 0px', threshold: 0.05 });
-      radarSections.forEach(sec => radarObserver.observe(sec));
-    }
 
     /* === 6. HEADER POPOVERS & ПАСПОРТ СДО === */
     const qAppBtn = document.getElementById('qAppBtn');
@@ -1263,7 +1171,7 @@
     }
 
     const firstPage = readStorageKey('el_group1_pdf_page');
-    if (firstPage > 1) document.getElementById('elGroup1BtnLabel').textContent = 'I группа · продолжить со стр. ' + firstPage;
+    if (firstPage > 1) document.getElementById('elGroup1BtnLabel').textContent = 'Продолжить со стр. ' + firstPage;
 
     const passportCourses = [
       { title: 'Охрана труда (Комплекс)', icon: '🛡️', url: 'course-ot.html', page: readStorageKey('program_a_pdf_page') || readStorageKey('ot_intro_pdf_page') },
@@ -1354,11 +1262,11 @@
           if (currentExpectedStep > 6) {
             poteuStatusBanner?.classList.add('status-ok');
             if (poteuStatusText) {
-              poteuStatusText.innerHTML = '✅ <strong>Безупречно!</strong> Все 6 технических мероприятий п. 16.1 ПОТЭУ выполнены в строгом порядке. Упражнение завершено.';
+              poteuStatusText.innerHTML = '<strong>Верно!</strong> Все 6 технических мероприятий п. 16.1 ПОТЭУ выполнены в строгом порядке. Упражнение завершено.';
             }
           } else {
             if (poteuStatusText) {
-              poteuStatusText.innerHTML = `👍 <strong>Верно!</strong> Шаг ${stepOrder} выполнен. Теперь выберите мероприятие <strong>№ ${currentExpectedStep} из 6</strong>.`;
+              poteuStatusText.innerHTML = `<strong>Верно!</strong> Шаг ${stepOrder} выполнен. Теперь выберите мероприятие <strong>№ ${currentExpectedStep} из 6</strong>.`;
             }
           }
         } else {
@@ -1366,7 +1274,7 @@
           btn.classList.add('step-wrong');
           poteuStatusBanner?.classList.add('status-error');
           if (poteuStatusText) {
-            poteuStatusText.innerHTML = `⛔ <strong>Опасное нарушение последовательности ПОТЭУ!</strong> Нельзя выполнять это действие до шага № ${currentExpectedStep}. Попробуйте ещё раз.`;
+            poteuStatusText.innerHTML = `<strong>Проверьте порядок.</strong> Нельзя выполнять это действие до шага № ${currentExpectedStep}. Попробуйте ещё раз.`;
           }
         }
       });
@@ -1382,7 +1290,7 @@
       poteuStatusBanner?.classList.remove('status-error', 'status-ok');
       if (poteuProgressCounter) poteuProgressCounter.textContent = '0 / 6';
       if (poteuStatusText) {
-        poteuStatusText.innerHTML = '⚡ <strong>Задача:</strong> Выберите 6 этапов по п. 16.1 ПОТЭУ для обычной местной подготовки (шаг 1 из 6).';
+        poteuStatusText.innerHTML = 'Расположите шесть мер в порядке выполнения по п. 16.1 для обычной местной подготовки.';
       }
     });
 
