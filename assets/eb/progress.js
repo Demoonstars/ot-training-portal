@@ -16,14 +16,16 @@ const ebProgress = (() => {
     const run = data?.exam;
     if (Number(group) === 2) {
       // v1 хранит задания из другой базы. Сохраняем отметки чтения, не переносим чужие ключи.
+      // Отдельно от результатов теста сохраняем последнее решение каждого учебного задания.
+      state.cards=Array.isArray(data?.cards)?data.cards.slice(0,151).map(n=>n===1||n===2?n:0):[];
       state.saved = Array.isArray(data?.saved) ? [...new Set(data.saved.filter(n => index(n,limit)))] : [];
       function attempt(run){
         if (current && Array.isArray(run?.order) && run.order.length === size &&
-            new Set(run.order).size === size && run.order.every(id => index(id,121)) &&
+            new Set(run.order).size === size && run.order.every(id => index(id,151)) &&
             Array.isArray(run.variants) && run.variants.length === size &&
             Array.isArray(run.answers) && run.answers.length <= size &&
             run.variants.every((v,i) => {
-              const count = typeof questions2 === 'undefined' ? v?.length : questions2[run.order[i]].options.length;
+              const count = typeof questions2 === 'undefined' ? v?.length : (questions2[run.order[i]]||cases2[run.order[i]-questions2.length]).options.length;
               return [3,4,5].includes(count) && permutation(v,count) &&
                 (i >= run.answers.length || index(run.answers[i],count));
             })) {

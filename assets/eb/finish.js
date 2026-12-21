@@ -66,7 +66,7 @@ const ebFinish=(()=>{
     try{localStorage.setItem(key,winter?'1':'0');}catch{}
   }
   function season(){
-    return `<button type="button" class="season" aria-label="Зима · зимнее оформление" title="Зимнее оформление" aria-pressed="${winter}" data-action="season">${glyph('snow')}<span>Зима</span><i></i></button><div class="frost" aria-hidden="true"></div>`;
+    return `<button type="button" class="season" aria-label="Зима · зимнее оформление" title="Зимнее оформление" aria-pressed="${winter}" data-action="season">${glyph('snow')}<span>Зима</span><i></i></button><div class="frost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`;
   }
   const names=['Пять шагов безопасности','Свет без ошибок','Работа над ошибками','Знания закреплены'];
   const goals=['Отметьте все пять базовых шагов.','Ответьте верно на все 50 вопросов.','Верно решите все ошибки за один повтор.','Решите обе задачи после наступления срока.'];

@@ -5,7 +5,28 @@
 .eb .season[aria-pressed=true] i{background:#75e4d7}
 .eb .season[aria-pressed=true] i:after{margin-left:auto;background:#082a39}
 .eb .season[aria-pressed=true] .glyph{color:#97f9fc}
-.eb .season[aria-pressed=true]+.frost{position:absolute;inset:0;pointer-events:none;background:url(winter.svg) center top/100% auto no-repeat,radial-gradient(ellipse at 38% -25%,#fdb14e38,transparent 52%)}
+.eb .frost{display:none}
+.eb .season[aria-pressed=true]+.frost{display:block;position:absolute;inset:0 0 auto;z-index:1;aspect-ratio:3;pointer-events:none;background:url(fir-1440.webp) top center/100% auto no-repeat}
+.eb .frost i{position:absolute;background:radial-gradient(closest-side,#fffbe9 0%,#ffedb99c 20%,#ffa33947 52%,transparent);width:5.7%;aspect-ratio:1;transform:translate(-50%,-50%);opacity:.52}
+.eb .frost i:nth-child(1){left:11.8%;top:26.8%}
+.eb .frost i:nth-child(2){left:29.2%;top:10%;animation-delay:.19s}
+.eb .frost i:nth-child(3){left:39.6%;top:12%;animation-delay:.34s}
+.eb .frost i:nth-child(4){left:54.2%;top:14.5%;animation-delay:.49s}
+.eb .frost i:nth-child(5){left:66.3%;top:13%;animation-delay:.64s}
+.eb .frost i:nth-child(6){left:73.3%;top:11.5%;animation-delay:.8s}
+.eb .frost i:nth-child(7){left:89.3%;top:12%;animation-delay:.96s}
+@media(prefers-reduced-motion:no-preference){
+ .eb .frost i{animation:warm 1.65s both}
+ @keyframes warm{0%{opacity:0}32%{opacity:1}100%{opacity:.52}}
+}
+@media(min-width:761px){
+ .eb .season[aria-pressed=true]~.cover-copy{width:78%;padding:10.7% 0 4.5% 13.5%}
+ .eb .season[aria-pressed=true]~.cover-copy .eyebrow{margin-left:5%}
+ .eb .season[aria-pressed=true]~.cover-copy h1{font-size:clamp(28px,3.98vw,48px)}
+ .eb .season[aria-pressed=true]~picture{left:36%}
+ .eb .season[aria-pressed=true]~picture img{object-position:55% 0}
+ .eb .season[aria-pressed=true]~picture:after{background:linear-gradient(90deg,#061924,rgba(6,25,36,.87) 20%,transparent 66%)}
+}
 .eb .cover-copy{position:relative}
 .eb .cover h1,.eb .reading h1{font-weight:730;letter-spacing:-.036em}
 .eb .cover h1{font-size:clamp(28px,4.27vw,52px)}
@@ -94,8 +115,11 @@
  .eb .shortcuts :is(a,button.btn.link){padding-inline:6px}
 }
 @media(max-width:760px){
- .eb .season{inset:10px auto auto 10px;padding:8px 10px;gap:6px}
- .eb .season[aria-pressed=true]+.frost{background-size:140% auto,cover;background-position:top right}
+ .eb .season{inset:clamp(70px,18vw,110px) 9px auto auto;padding:6px 9px;gap:5px}
+ .eb .season span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .eb .season[aria-pressed=true]+.frost{background-image:url(fir-640.webp)}
+ .eb .season[aria-pressed=true]~picture{top:12px}
+ .eb .season[aria-pressed=true]~.cover-copy{padding-top:clamp(128px,31vw,175px)}
  .eb .quiz-end{position:static;box-shadow:none;padding-block:6px}
  .eb .cover h1{font-size:clamp(21px,6.6vw,38px)}
  .eb .cover .btn,.eb .shortcuts :is(a,button.btn.link){gap:6px}
@@ -141,4 +165,54 @@
 }
 @media print{
  .eb .glyph,.eb .awards,.eb .season,.eb .frost,.eb .next-week,.eb .ribbon,.eb .badge,.eb .review-box{display:none!important}
+}
+/* Практика с объяснениями */
+.eb .coach-link,.eb .coach-meter{background:radial-gradient(ellipse at 92% 20%,#176467,transparent 58%),linear-gradient(110deg,#0b243d,#0c4055);color:white;border-radius:17px}
+.eb .coach-link{display:flex;align-items:center;gap:15px;margin-bottom:16px;padding:17px 22px}
+.eb .coach-link:hover{text-decoration:none;box-shadow:inset 0 0 0 2px #249b98}
+.eb .coach-link strong{font-size:19px;letter-spacing:-.02em}
+.eb .coach-link small{display:block;color:#ceebf3;font-weight:450;font-size:15px}
+.eb .coach-link b{margin-left:auto;color:#ffd565;font-size:24px}
+.eb .coach-icon{display:grid;place-items:center;flex:none;width:50px;height:50px;background:#ffffff0d;color:#81f1dc;border-radius:13px;border:1px solid #ffffff3b}
+.eb .coach-meter{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px;padding:22px;gap:5px}
+.eb .coach-meter progress{margin:8px 0}
+.eb .coach-meter strong{font-size:34px;color:#ffda76;line-height:1.2}
+.eb .coach-meter small{font-size:16px;color:white}
+.eb .pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr));gap:10px;margin-bottom:22px}
+.eb .pick button,.eb .plus{border:1px solid #c9dde3;border-radius:15px;color:#13374a;background:linear-gradient(135deg,#fff,#edf6fa);text-align:left;padding:17px;font:inherit}
+.eb .pick button{cursor:pointer;min-height:84px;position:relative;padding-right:30px}
+.eb .pick button:after{content:'›';position:absolute;top:calc(50% - 20px);right:13px;font-size:25px}
+.eb .pick button:first-child{background:linear-gradient(145deg,#ffe6a5,#ffc457);border-color:#e0a539}
+.eb .pick button:enabled:hover{border-color:#077261;box-shadow:inset 0 0 0 1px #077261}
+.eb .pick button:disabled{opacity:.6;cursor:default}
+.eb .pick small{display:block;margin-top:5px}
+.eb .pick progress{height:5px;margin:10px 0 0;display:block}
+.eb .pick progress::-webkit-progress-bar{background:#15395320}
+.eb .pick progress::-webkit-progress-value{background:#067569}
+.eb .clue{background:#fff5da;border:1px solid #f3d9a1;color:#664311;border-radius:12px;padding:0 15px}
+.eb .clue summary{padding:11px 0;font-size:15px}
+.eb .clue p{color:#513911;font-size:16px;margin:0 0 15px}
+.eb .test-intro .case .actions{margin-top:12px}
+.eb .coach .paper h1{font-size:clamp(19px,3vw,26px);line-height:1.32}
+.eb .coach .response{display:flex;align-items:start;gap:10px;font-size:16px;font-weight:500;line-height:1.45;text-align:left;scroll-margin-block:82px}
+.eb .coach .response span{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:#153b52;color:white;font-size:14px;font-weight:700}
+.eb .coach .response{width:100%;margin:12px 0;border-radius:13px;padding:14px;background:white;color:#16344d}
+.eb .coach .response:disabled{opacity:1;cursor:default}
+.eb .coach .response.right{background:#ddf6ee;color:#065345;border-color:#228771}
+.eb .coach .response.miss{background:#ffebde;color:#7a2c0f;border-color:#bf7244}
+.eb .instant,.eb .plus{padding:18px;margin-block:19px;background:#eef7f7;border-radius:15px;scroll-margin-block:86px 15px}
+.eb .instant h2{color:#086257;font-size:20px;margin:0 0 9px}
+.eb .instant small{display:block;margin-bottom:18px;color:#405a6b}
+.eb .plus p{font-size:16px;margin:6px 0 12px}
+.eb .plus .btn{width:100%}
+.eb .related a.btn{margin:12px 0}
+@media(max-width:620px){
+ .eb .coach-link{gap:11px;padding:14px}
+ .eb .coach-link strong{font-size:16px}
+ .eb .coach-link small{font-size:13px;line-height:1.4;margin-top:3px}
+ .eb .coach-icon{width:39px;height:43px}
+ .eb .coach .response{padding:12px}
+ .eb .coach-meter{padding:15px}
+ .eb .pick button{min-height:63px;padding-block:12px}
+ .eb .pick small{margin-top:0}
 }

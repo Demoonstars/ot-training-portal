@@ -14,7 +14,8 @@
 
   function sources() {
     return `<details class="refs"><summary>Документы и дополнительные материалы</summary>
-      <p>Материалы для сверки · 17 декабря 2026 года. Номера пунктов без указания приказа относятся к Правилам № 903н.</p>
+      <p>Для II группы до 1000 В использованы позиции основной части раздела V с обеими отметками по напряжению и группе. Специальные разделы по отдельным видам оборудования требуют отдельной подготовки. Номера пунктов без указания приказа относятся к Правилам № 903н.</p>
+      <a target="_blank" rel="noopener noreferrer" href="https://bazanpa.ru/rostekhnadzor-perechen-ot10082026-h7217878/">Перечень от 10.08.2026 · полная таблица по группам ↗</a>
       ${references.map(([id, title]) => `<a target="_blank" rel="noopener noreferrer" href="https://www.consultant.ru/document/cons_doc_LAW_${id}/">${title} ↗</a>`).join('')}
       <a target="_blank" rel="noopener noreferrer" href="https://82.mchs.gov.ru/deyatelnost/poleznaya-informaciya/rekomendacii-naseleniyu/esli-vy-obnaruzhili-oborvannye-elektricheskie-provoda">МЧС · Оборванные провода ↗</a>
       <a target="_blank" rel="noopener noreferrer" href="https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/serdechno-legochnaya-reanimaciya-slr_3">МЧС · Сердечно-лёгочная реанимация ↗</a>
@@ -33,7 +34,7 @@
   const indices=topics.map((_,i)=>i);
   const lessonLink=i=>'#lesson-'+(i+1);
   const back='<a href="#materials">← Все темы</a>';
-  let state={lesson:0,done:[],saved:[],practice:null};
+  let state={lesson:0,done:[],saved:[],cards:[],practice:null};
   let filter='',bookmarks=false,offline=false,searchTimer;
   const scripts=new Map();
   function script(name){
@@ -41,7 +42,7 @@
       const el=document.createElement('script');
       el.onload=resolve;
       el.onerror=()=>{scripts.delete(name);el.remove();reject(Error(name));};
-      el.src='assets/eb/'+name+'.js?v=261220';
+      el.src='assets/eb/'+name+'.js?v=261221';
       document.head.append(el);
     }));
     return scripts.get(name);
@@ -144,11 +145,14 @@
       </section>
       <div class="shortcuts">
         ${action('catalog','Все 43 темы','link')}${action('search','Найти в учебнике','link')}
-        <a href="#guide">Разборы · 121</a>
+        <a href="#guide">Разборы · 151</a>
         ${action('saved-list','Мои закладки','link')}
       </div>
       ${ebFinish.reminder(state)}
       ${ebFinish.route(state.done)}
+      <a class="coach-link" href="#coach">
+        <span class="coach-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9 16 3 29 9 16 15Z M3 15l13 6 13-6 M3 21l13 7 13-7"/></svg></span>
+        <span><strong>Пять вопросов за раз</strong><small>${state.cards.some(Boolean)?'Верно · '+state.cards.filter(x=>x===1).length+' из 151':'Выберите тему и сразу разберите ответ'}</small></span><b>→</b></a>
       ${ebFinish.awards(state)}
       <div class="columns"><section class="paper catalog">
         <div class="split"><h2>Учебник</h2><strong>${learned} из 43</strong></div>
@@ -165,7 +169,7 @@
           <a class="row" href="#lesson-16">Сравнение защитных аппаратов<span>›</span></a>
         </section>
         <section class="paper training-tile"><div class="over">Без анкеты и отправки</div><h2>${run?(done(run)?'Ваш результат':'Тренировка начата'):'Проверьте себя'}</h2>
-          <p>${run?(done(run)?ebProgress.score(run)+' верных из 50':'Сохранено ответов · '+run.answers.length+' из 50'):'50 вопросов из 121. Для зачёта нужно не менее 47 верных ответов.'}</p>
+          <p>${run?(done(run)?ebProgress.score(run)+' верных из 50':'Сохранено ответов · '+run.answers.length+' из 50'):'121 вопрос и 30 рабочих ситуаций. Для зачёта нужно не менее 47 верных ответов.'}</p>
           <a class="btn" href="${run?'#training':'#test'}">${run?(done(run)?'Посмотреть разбор':'Продолжить'):'К тренировке'} →</a></section>
         <p class="note">Закладки, изученные темы и последняя тренировка сохраняются в этом браузере.</p></aside>
       </div>${sources()}</div>`);
@@ -214,7 +218,7 @@
       ${i<5?ebLessons.caseStudy(i):''}
       ${ebMentor.after(i)}
       ${i===4?'<p class="note">Отметьте урок изученным. В учебнике появится ссылка на две новые ситуации для повторения через неделю. Дата сохраняется только в браузере.</p>':''}
-      ${topicsBank[i].length?`<section class="related"><h2>Разбор вопросов из теста</h2>${topicsBank[i].map(noteLink).join('')}</section>`:''}
+      ${i<5||topicsBank[i].length?`<section class="related"><h2>Закрепите материал</h2><a class="btn alt" href="#coach-${i+1}">${i<5?'Пять вопросов по шагу':'Проверить себя по теме'} →</a>${topicsBank[i].map(noteLink).join('')}</section>`:''}
       <div class="actions pager"><a class="btn dark" href="#test">Тест · 50 вопросов</a>
       ${action('done',state.done.includes(i)?'Изучено ✓ · дальше':'Изучено · дальше →','')}</div>
       <div class="split pager">${i?`<a href="${lessonLink(i-1)}">← Назад</a>`:back}<a href="${next}">${topics[i+1]?.title||label} →</a></div></article>${sources()}</div>`);
@@ -226,14 +230,15 @@
   }
 
 
+  const origin=q=>q.applied?'Рабочая ситуация':`По перечню · ${q.source.split(' · ')[0]} · вопрос ${q.number}`;
   function noteLink(q) {
-    return `<a class="row" href="#note-${q.id+1}">${q.heading}<span>›</span></a>`;
+    return `<a class="row" href="#note-${q.id+1}">${q.heading}${q.applied?' <small class="info-tag">Ситуация</small>':''}<span>›</span></a>`;
   }
   function guide(){
     const refs=[...new Set(bank.map(q=>q.source.split(' · ')[0]))];
     display(`<div class="reading">${back}<section class="paper"><div class="over">Справочник · ${bank.length} разборов</div>
       <h1>Что проверяют в тесте</h1>
-      <p>Откройте нужный документ, выберите вопрос и разберите, какие слова в условии меняют ответ.</p>
+      <p>121 вопрос по перечню Ростехнадзора и 30 авторских ситуаций. Номер из перечня указан внутри блока соответствующего документа в разделе V. Формулировки адаптированы для обучения.</p>
       ${refs.map(ref=>{
         const items=bank.filter(q=>q.source.startsWith(ref+' · ')).sort((a,b)=>a.heading.localeCompare(b.heading,'ru'));
         const title=({ '№ 796':'Работа с персоналом', '№ 903н':'Охрана труда', '№ 811':'Эксплуатация у потребителей', '№ 1070':'Станции и сети', 'ПУЭ':'Устройство электроустановок', '№ 220н':'Первая помощь' })[ref];
@@ -246,7 +251,7 @@
     const list=topicsBank[q.topic];
     const next=list[list.indexOf(q)+1];
     display(`<div class="reading"><div class="split"><a href="#guide">← Справочник</a>${done(state.practice)?'<a href="#test">Мои результаты →</a>':back}</div>
-      <article class="paper"><div class="over">${ebLessons.reference(q.source)}</div><h1>${q.heading}</h1>
+      <article class="paper"><div class="over">${origin(q)}</div><small>${ebLessons.reference(q.source)}</small><h1>${q.heading}</h1>
       <p>${q.title}</p>
       <div class="case"><b>Как рассуждать</b><p>${q.explanation}</p></div>
       <details class="concept" open><summary>Верная формулировка</summary><strong>${q.options[0]}</strong></details>
@@ -254,14 +259,14 @@
       ${next?`<a href="#note-${next.id+1}">Следующий разбор →</a>`:'<a href="#guide">Все разборы →</a>'}</div></article></div>`);
   }
 
-  async function startPractice(){
+  async function startPractice(mixed=false){
     const r=state.practice;
     if(r&&!done(r)&&!confirm('Начать заново? Ответы предыдущей тренировки будут потеряны.'))return;
     const expected=JSON.stringify(r);
     const hash=location.hash;
     try{await material();}catch{return unavailable();}
     if(hash!==location.hash)return;
-    const run=academy.createExam();
+    const run=academy.createExam(mixed);
     if(!await change(s=>{s.practice=run;},expected))return;
     if(location.hash==='#training')question();
     else location.hash='training';
@@ -272,17 +277,19 @@
     display(`<div class="reading">${back}<section class="paper test-intro">
       <div class="over">II группа · до 1000 В</div>
       <h1>Тренировка</h1>
-      <p>Без анкеты и отправки результатов. Можно остановиться и продолжить в этом браузере.</p>
+      <p>Анонимно, без отправки результатов. Можно сделать перерыв и продолжить в этом браузере.</p>
       <figure class="scheme"><figcaption>Условия зачёта</figcaption><div class="metrics">
         <b>50<small>вопросов</small></b><b>47<small>верных для зачёта</small></b><b>3<small>ошибки максимум</small></b></div></figure>
       <p class="note">${notice}</p>
-      ${r?`<div class="case">${done(r)?`Верных ответов · ${ebProgress.score(r)} из 50`:`Сохранено ответов · ${r.answers.length} из 50`}</div>`:''}
-      <div class="actions">${r?`<a class="btn dark" href="#training">${done(r)?'Результат и разбор':'Продолжить'} →</a>`:''}
-        ${action('practice',r?'Начать заново':'Начать тренировку →',r?'alt':'')}
-        ${r?action('clear-practice','Удалить тренировку','link'):''}</div>
+      ${r?`<div class="case"><b>${r.order.some(id=>id>=121)?'Смешанный тест':'Тест по перечню'}</b><br>${done(r)?`Верных ответов · ${ebProgress.score(r)} из 50`:`Сохранено ответов · ${r.answers.length} из 50`}
+        <div class="actions"><a class="btn dark" href="#training">${done(r)?'Результат и разбор':'Продолжить'} →</a>${action('clear-practice','Удалить тренировку','link')}</div></div>`:''}
+      <div class="over">По перечню · 50 из 121</div>
+      <div class="actions">${action('practice',r?'Новый тест по перечню':'Начать тренировку →',r?'alt':'')}</div>
+      <div class="plus"><strong>С рабочими ситуациями</strong><p>40 вопросов по перечню и 10 из 30 авторских задач. Тот же порог зачёта.</p>${action('mixed','Начать смешанный тест','alt')}</div>
+      <a href="#coach">Занятия по 5 вопросов с объяснениями →</a>
       <p>Один ответ на вопрос. Время не ограничено. Разбор откроется после всех 50 ответов.</p>
       <details class="concept"><summary>Как выбираются вопросы из 121</summary>
-      <p>Минимум 6 вопросов по первой помощи, 4 по организации работ, 3 по защите в сети, 2 по инструменту и освещению и 1 по безопасности на месте. Ещё 34 выбираются случайно из оставшихся. Повторов нет. Порядок вопросов и ответов перемешивается.</p></details>
+      <p>Минимум 6 вопросов по первой помощи, 4 по организации работ, 3 по защите в сети, 2 по инструменту и освещению и 1 по безопасности на месте. В обычной тренировке ещё 34 выбираются случайно из оставшихся. В смешанной к этим 16 добавляются 24 вопроса по перечню и 10 авторских задач. Повторов нет. Порядок вопросов и ответов перемешивается.</p></details>
       <a href="#guide">Все разборы →</a></section></div>`);
   }
   function question(){
@@ -293,7 +300,7 @@
     const i=r.answers.length;
     const q=bank[r.order[i]];
     display(`<div class="reading"><div class="split"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из 50</b></div>
-      <form class="paper quiz" aria-labelledby="prompt"><div class="over">Выберите один ответ</div>
+      <form class="paper quiz" aria-labelledby="prompt"><div class="over">${q.applied?'Рабочая ситуация':'Выберите один ответ'}</div>
       ${progress(i,50)}<h1 id="prompt">${q.title}</h1>
       ${r.variants[i].map((v,index)=>`<label><b class="letter">${"АБВГД"[index]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
       <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Ответить и продолжить →'}</button>${action('cancel','Отменить попытку','link')}</div>
@@ -373,14 +380,14 @@
     const score=ebProgress.score(r);
     const entries=r.order.map((id,i)=>({q:bank[id],i,a:r.answers[i]})).sort((a,b)=>Number(a.a===0)-Number(b.a===0));
     const passed=score>=47;
-    const critical=entries.filter(({a,q})=>a&&[7,8,13,29,80,89,103,104].includes(q.id));
+    const critical=entries.filter(({a,q})=>a&&[7,8,13,29,80,89,103,104,121,122,123,124,125,126,128].includes(q.id));
     const total=50-score;
     const plural=total%10===1&&total!==11?'ошибку':[2,3,4].includes(total%10)&&![12,13,14].includes(total)?'ошибки':'ошибок';
     const mistakes=[...new Set(entries.filter(x=>x.a).map(x=>x.q.topic))];
     display(`<div class="reading result">${back}<section class="paper">
     <div class="outcome ${passed?'pass':'repeat'}">
       <div class="medal" aria-hidden="true">${ebFinish.badge(passed?(score===50?1:4):5)}</div>
-      <div class="over">Тренировка · II группа · до 1000 В</div>
+      <div class="over">${r.order.some(id=>bank[id].applied)?'Смешанный тест':'Тренировка'} · II группа · до 1000 В</div>
       <h1>${passed?'Зачёт':'Не зачтено'} · ${score} из 50</h1>
       <p>${passed?(score===50?'Без единой ошибки! Вы ответили верно на все 50 вопросов.':'Поздравляем! Тренировка зачтена.'):'До зачёта не хватило верных ответов. Разберите ошибки и попробуйте ещё раз.'}</p>
       <div class="stats"><b>${score*2}% верно</b><b>Ошибок · ${50-score}</b><b>Допускается · 3</b></div>
@@ -491,7 +498,7 @@
       });
       if(button.isConnected)location.hash=i+1<topics.length?lessonLink(i+1):'#test';
     }
-    if(cmd==='practice')return startPractice();
+    if(cmd==='practice'||cmd==='mixed')return startPractice(cmd==='mixed');
     if(cmd==='clear-practice'||cmd==='cancel'){
       if(!confirm('Удалить тренировку на этом устройстве?'))return;
       if(!await change(s=>{s.practice=null;},JSON.stringify(state.practice)))return;
@@ -516,12 +523,18 @@
     }
     if(['#test','#consent','#profile','#exam'].includes(hash)||hash.startsWith('#practice-'))return intro();
     const match=/^#(lesson|note)-(\d+)$/.exec(hash);
-    if(match||hash==='#training'||hash==='#guide'){
+    const coach=/^#coach(?:-(\d+))?$/.exec(hash);
+    if(match||coach||hash==='#training'||hash==='#guide'){
       if(!bank.length){
         view.innerHTML='<p role="status">Загружаем учебный материал…</p>';
         try{await material();}catch{if(hash===location.hash)unavailable();return;}
         if(hash!==location.hash)return;
         load();
+      }
+      if(coach){
+        try{await script('coach');}catch{if(hash===location.hash)unavailable();return;}
+        if(hash===location.hash)ebCoach({display,view,state,change,origin,topic:Number(coach[1])-1});
+        return;
       }
       if(hash==='#guide')return guide();
       if(hash==='#training')return question();

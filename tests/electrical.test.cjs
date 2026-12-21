@@ -220,3 +220,35 @@ test('II группа · компактный каталог соответст�
   assert.match(coach.after(4),/data-case=/);
   for(const f of ['board-small','line-small','field-540','field-1080'])assert.ok(existsSync(join(root,'assets/eb/'+f+'.webp')));
 });
+
+test('II группа · позиции перечня и учебные ситуации разделены',()=>{
+  const base=academy.bank.filter(q=>!q.applied),tasks=academy.bank.filter(q=>q.applied);
+  assert.equal(base.length,121);
+  assert.ok(base.every(q=>Number.isInteger(q.number)&&q.number>0));
+  assert.equal(new Set(base.map(q=>q.source.split(' · ')[0]+' '+q.number)).size,121);
+  assert.equal(tasks.length,30);
+  assert.equal(new Set(academy.bank.map(q=>q.title)).size,151);
+  for(const q of tasks){
+    assert.ok(academy.topics[q.topic]&&q.explanation.length>=80&&q.source);
+    assert.equal(new Set(q.options).size,3);
+  }
+});
+test('II группа · 40 вопросов и 10 задач, сохранение и граница зачёта',()=>{
+  const seen=new Set();
+  for(let n=0;n<200;n++){
+    const run=academy.createExam(true);
+    assert.equal(new Set(run.order).size,50);
+    const cases=run.order.filter(id=>academy.bank[id].applied);
+    assert.equal(cases.length,10);
+    cases.forEach(id=>seen.add(id));
+    run.answers=run.order.map((_,i)=>i<3?1:0);
+    ebProgress.save(2,{practice:run,cards:[1,2,-1,88]});
+    const state=ebProgress.read(2);
+    assert.deepEqual([...state.cards],[1,2,0,0]);
+    assert.deepEqual(state.practice,run);
+    assert.equal(ebProgress.score(state.practice),47);
+    state.practice.answers[3]=1;
+    assert.equal(ebProgress.score(state.practice),46);
+  }
+  assert.equal(seen.size,30);
+});
