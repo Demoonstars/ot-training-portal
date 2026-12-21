@@ -42,10 +42,25 @@
       const el=document.createElement('script');
       el.onload=resolve;
       el.onerror=()=>{scripts.delete(name);el.remove();reject(Error(name));};
-      el.src='assets/eb/'+name+'.js?v=261221d';
+      el.src='assets/eb/'+name+'.js?v='+(name==='lessons'||name==='cable'?'261222a':'261221d');
       document.head.append(el);
     }));
     return scripts.get(name);
+  }
+  let unmountCable,cableStyle;
+  function showCable(host){
+    if(!cableStyle)cableStyle=new Promise((resolve,reject)=>{
+      const css=document.createElement('link');
+      css.rel='stylesheet';
+      css.href='assets/eb/cable.css?v=261222a';
+      css.onload=resolve;
+      css.onerror=()=>{css.remove();cableStyle=null;reject(Error('cable.css'));};
+      document.head.append(css);
+    });
+    const text=host.textContent;
+    Promise.all([script('cable'),cableStyle]).then(()=>{
+      if(host.isConnected)unmountCable=ebCable(host);
+    }).catch(()=>{host.textContent=text;});
   }
   async function material(){
     if(bank.length)return;
@@ -88,6 +103,7 @@
     // Только содержимое курса. Локальные данные участвуют через проверенные индексы.
     readingObserver?.disconnect();
     readingObserver=null;
+    unmountCable?.();unmountCable=null;
     ebShow.stop();
     view.innerHTML=html;
     ebFinish.decorate(view);
@@ -138,7 +154,7 @@
     display(`<div class="dashboard">
       <section class="cover sky globe">
         <div class="snow-air" aria-hidden="true"></div>
-        <button type="button" class="let-snow" aria-label="Встряхнуть снежный шар" title="Встряхнуть снежный шар">
+        <button type="button" class="let-snow" aria-label="Встряхнуть снежный шар" title="Нажмите или проведите по шару влево или вправо">
           <span class="shake-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5Q0 11 5 17M19 5Q24 11 19 17M8 16a6.5 6.5 0 1 1 8 0l2 4H6zM8 16h8M12 7v5M9.5 9.5h5"/></svg>Встряхнуть шар</span>
         </button>
         <div class="cover-copy"><div class="eyebrow">II группа <span>до 1000 В</span></div>
@@ -171,6 +187,7 @@
           <h2>${resume?'Последняя тема':'С чего начать'}</h2>
           <a class="row" href="${lessonLink(state.lesson)}">${topics[state.lesson].title}<span>›</span></a>
           <a class="row" href="#lesson-5">Практикум по электротравме<span>›</span></a>
+          <a class="row cable-link" href="#lesson-15">Кабель в разрезе<span>›</span></a>
           <a class="row" href="#lesson-16">Сравнение защитных аппаратов<span>›</span></a>
         </section>
         <section class="paper training-tile"><div class="over">Без анкеты и отправки</div><h2>${run?(done(run)?'Ваш результат':'Тренировка начата'):'Проверьте себя'}</h2>
@@ -302,6 +319,8 @@
       ${action('done',state.done.includes(i)?'Изучено ✓ · дальше':'Изучено · дальше →','')}</div>
       <div class="split pager">${i?`<a href="${lessonLink(i-1)}">← Назад</a>`:back}<a href="${next}">${topics[i+1]?.title||label} →</a></div></article>${sources()}</div>`);
     indexLesson();
+    const cable=view.querySelector('.cable');
+    if(cable)showCable(cable);
     earnedSteps=false;
     if(filter.trim()&&i===38&&ebMentor.index(i).toLowerCase().includes(norm(filter))) {
       const section=view.querySelector('details.scope');
@@ -475,14 +494,20 @@
     const mistakes=[...new Set(entries.filter(x=>x.a).map(x=>x.q.topic))];
     display(`<div class="reading result">${back}<section class="paper">
     <div class="outcome ${passed?'pass':'repeat'}">
-      <div class="medal">${ebFinish.badge(passed?4:5)}${passed?`
-        <button type="button" class="replay" aria-label="Повторить салют" title="Повторить салют"><span aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg>
-        </span></button>`:''}</div>
-      <div class="over">${r.order.some(id=>bank[id].applied)?'Смешанный тест':'Тренировка'} · II группа · до 1000&nbsp;В</div>
-      <h1>${passed?'Зачёт':'Не зачтено'} · ${score} из 50</h1>
-      <p>${passed?(score===50?'Без единой ошибки! Вы ответили верно на все 50 вопросов.':'Поздравляем! Тренировка зачтена.'):(score===46?'До зачёта не хватило одного верного ответа. Разберите ошибки и попробуйте ещё раз.':'Разберите ошибки и попробуйте ещё раз. Для зачёта нужно 47 верных ответов.')}</p>
-      <div class="stats"><b>${score*2}% верно</b><b>Ошибок · ${50-score}</b><b>Допускается · 3</b></div>
+      <div class="outcome-copy">
+        <div class="over">${r.order.some(id=>bank[id].applied)?'Смешанный тест':'Тренировка'} · II группа · до 1000&nbsp;В</div>
+        <h1>${passed?'Зачёт':'Не зачтено'}<span> · </span><b>${score} из 50</b></h1>
+        <p>${passed?(score===50?'Без единой ошибки! Вы ответили верно на все 50 вопросов.':'Поздравляем! Тренировка зачтена.'):(score===46?'До зачёта не хватило одного верного ответа. Разберите ошибки и попробуйте ещё раз.':'Разберите ошибки и попробуйте ещё раз. Для зачёта нужно 47 верных ответов.')}</p>
+        <div class="stats"><b>${score*2}% верно</b><b>Ошибок · ${total}</b><b>Допускается · 3</b></div>
+      </div>
+      ${passed?`<div class="spark-stage">
+        <div class="medal">
+          <div class="medallion">${ebFinish.badge(4)}</div>
+          <button type="button" class="replay" aria-label="Повторить салют" title="Повторить салют"><span aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg>
+          </span></button>
+        </div>
+      </div>`:`<div class="medal">${ebFinish.badge(5)}</div>`}
       <div class="quiz-track complete" aria-hidden="true">${progress(50,50)}</div>
     </div>
     ${score===50?ebFinish.ribbon(1)+`<div class="next-week">${state.reviewAt?ebFinish.reminder(state):action('schedule','Вернуться через неделю','')}</div>`:''}
@@ -502,7 +527,7 @@
       <a href="#note-${q.id+1}">Повторить · ${q.heading} →</a></details>`).join('')}
     </section></div>`);
     if(mistakes.length)review(view.querySelector('.review-box'),entries,JSON.stringify(r));
-    if(passed)ebShow.result(view.querySelector('.outcome'),fresh);
+    if(passed)ebShow.result(view.querySelector('.spark-stage'),fresh);
   }
   view.addEventListener('click',async e=>{
     const scenario=e.target.closest('[data-scenario]');

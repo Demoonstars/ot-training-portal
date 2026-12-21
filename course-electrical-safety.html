@@ -51,7 +51,8 @@
 
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/eb/polar.js?v=261221d"></script>
-  <script defer src="assets/eb/aurora.js?v=261221d"></script>
+  <script defer src="assets/eb/aurora.js?v=261222a"></script>
+  <script defer src="assets/eb/station.js?v=261222a"></script>
   <style>
     :root {
       --primary: #ca8a04;
@@ -371,183 +372,7 @@
       align-items: start;
     }
 
-
-    /* ======================================================================
-       7. ПРОФИЛЬНЫЙ ТРЕНАЖЁР «ЩИТ ПОТЭУ: 6 ТЕХНИЧЕСКИХ МЕРОПРИЯТИЙ И РАДАР НАПРЯЖЕНИЯ»
-       ====================================================================== */
-    .poteu-sim-card {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #ffffff;
-      border-radius: 26px;
-      padding: clamp(22px, 3.5vw, 32px);
-      margin-bottom: 36px;
-      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.3);
-      border: 1px solid rgba(250, 204, 21, 0.25);
-    }
-
-    .poteu-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .poteu-status-banner {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-left: 4px solid #facc15;
-      border-radius: 14px;
-      padding: 13px 16px;
-      margin-bottom: 18px;
-      font-size: 0.88rem;
-      line-height: 1.5;
-      color: #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .poteu-status-banner.status-error {
-      background: rgba(225, 29, 72, 0.2);
-      border-color: rgba(244, 63, 94, 0.45);
-      border-left-color: #f43f5e;
-      color: #ffe4e6;
-    }
-    .poteu-status-banner.status-ok {
-      background: rgba(16, 185, 129, 0.18);
-      border-color: rgba(52, 211, 153, 0.45);
-      border-left-color: #10b981;
-      color: #d1fae5;
-    }
-
-    .poteu-steps-list {
-      display: grid;
-      gap: 10px;
-      margin-bottom: 24px;
-    }
-
-    .poteu-step-btn {
-      width: 100%;
-      padding: 13px 16px;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(15, 23, 42, 0.75);
-      color: #f8fafc;
-      font-family: inherit;
-      font-size: 0.88rem;
-      font-weight: 700;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      transition: all 0.2s ease;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .poteu-step-btn:hover:not(.step-done) {
-        border-color: #facc15;
-        background: rgba(30, 41, 59, 0.95);
-        transform: translateX(3px);
-      }
-    }
-    .poteu-step-btn.step-done {
-      background: rgba(16, 185, 129, 0.2);
-      border-color: #10b981;
-      color: #a7f3d0;
-      cursor: default;
-    }
-    .poteu-step-btn.step-wrong {
-      background: rgba(225, 29, 72, 0.28);
-      border-color: #f43f5e;
-      color: #fecdd3;
-    }
-    .poteu-step-badge {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.74rem;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #facc15;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .poteu-step-btn.step-done .poteu-step-badge {
-      background: #10b981;
-      color: #0f172a;
-      font-weight: 800;
-    }
-
-    .poteu-reset-btn {
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.08);
-      color: #f8fafc;
-      font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .poteu-reset-btn:hover { background: rgba(255, 255, 255, 0.18); }
-    }
-
-    /* Вкладки безопасных расстояний ПОТЭУ */
-    .volt-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding: 6px;
-      background: rgba(2, 6, 23, 0.55);
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      margin-bottom: 14px;
-    }
-    .volt-tab-btn {
-      flex: 1 1 auto;
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: none;
-      background: transparent;
-      color: #cbd5e1;
-      font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .volt-tab-btn.active {
-      background: #eab308;
-      color: #0f172a;
-      font-weight: 800;
-    }
-    .volt-info-box {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 16px;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 16px;
-      align-items: center;
-    }
-    .volt-distance-pill {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 1.35rem;
-      font-weight: 900;
-      padding: 12px 18px;
-      border-radius: 14px;
-      background: rgba(250, 204, 21, 0.16);
-      border: 1px solid rgba(250, 204, 21, 0.4);
-      color: #fde047;
-      text-align: center;
-      white-space: nowrap;
-    }
+    /* Практикум оформлен в assets/eb/programs.css. */
 
     /* === 8. SIDEBAR === */
     .course-sidebar {
@@ -743,7 +568,7 @@
     @media (max-width: 900px) {
       .course-layout { grid-template-columns: 1fr; }
       .course-sidebar { position: relative; top: 0; margin-bottom: 30px; }
-      .volt-info-box { grid-template-columns: 1fr; }
+
     }
 
     @media (max-width: 960px) {
@@ -806,7 +631,7 @@
     @media(max-width:960px){.site-header.quantum-header .main-nav{display:none!important}}
   </style>
   <link rel="stylesheet" href="assets/eb/polar.css?v=261221d">
-  <link rel="stylesheet" href="assets/eb/programs.css?v=261221d">
+  <link rel="stylesheet" href="assets/eb/programs.css?v=261222a">
 </head>
 <body class="masterpiece-theme polar-hub">
 
@@ -920,7 +745,7 @@
             <a class="lab-jump" href="#poteu-trainer">Тренажёр ПОТЭУ <span aria-hidden="true">↓</span></a>
           </div>
         </div>
-        <div class="choose"><h2>Выберите группу</h2><a href="el-group-2-materials.html#lesson-7"><span aria-hidden="true">✚</span> Первая помощь</a></div>
+        <div id="choose-group" class="choose"><h2>Выберите группу</h2><a href="el-group-2-materials.html#lesson-7"><span aria-hidden="true">✚</span> Первая помощь</a></div>
         <div class="programs">
           <article class="program group-one">
             <div class="equipment" aria-hidden="true"></div><div class="level">Инструктаж</div>
@@ -954,64 +779,64 @@
           <section class="poteu-sim-card" id="poteu-trainer" data-radar-title="Тренажёр ПОТЭУ" aria-label="Интерактивный тренажёр по электробезопасности">
             <div class="poteu-header-row">
               <div>
-                <span class="hero-badge" style="background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: rgba(250, 204, 21, 0.35); margin-bottom: 6px;">Практикум · Приказ № 903н</span>
-                <h2 style="font-size: 1.45rem; font-weight: 900; color: #ffffff; margin: 0;">Подготовка рабочего места со снятием напряжения</h2>
+                <a class="lab-rule" href="https://www.consultant.ru/document/cons_doc_LAW_372952/8f7693a6cd4335315f77bfc4797bc7c78c2c6e79/" target="_blank" rel="noopener noreferrer">Практикум · Приказ № 903н, п. 16.1 ↗</a>
+                <h2>Подготовка рабочего места со снятием напряжения</h2>
               </div>
-              <button type="button" class="poteu-reset-btn" id="poteuResetBtn">↻ Сбросить порядок</button>
+              <button type="button" class="poteu-reset-btn" id="poteuResetBtn"><span aria-hidden="true">↻</span> Заново</button>
             </div>
-
-            <div class="poteu-status-banner" id="poteuStatusBanner" aria-live="polite">
-              <span id="poteuStatusText">Расположите шесть мер в порядке выполнения по п. 16.1 для обычной местной подготовки.</span>
-              <span style="font-family: 'JetBrains Mono', monospace; font-weight: 800; color: #fde047;" id="poteuProgressCounter">0 / 6</span>
+            <div class="step-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="poteu-status-banner" id="poteuStatusBanner" role="status" aria-atomic="true">
+              <span id="poteuProgressCounter">0 / 6</span>
+              <span id="poteuStatusText">С чего начать? Выберите первое действие, затем следующее. Здесь разбираем обычную местную подготовку.</span>
             </div>
-
-            <div class="poteu-steps-list" id="poteuStepsList" role="group" aria-label="Технические мероприятия ПОТЭУ">
+            <div class="poteu-steps-list" id="poteuStepsList" role="group" aria-label="Шесть технических мероприятий">
               <button type="button" class="poteu-step-btn" data-step-order="4">
-                <span>Проверить отсутствие напряжения на токоведущих частях указателем напряжения</span>
-                <span class="poteu-step-badge">Выбрать</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v14H7zM10 6h4v4h-4zM10 14h4M12 17v4"/></svg>
+                <span>Проверить указателем отсутствие напряжения на токоведущих частях</span><span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="1">
-                <span>Выполнить необходимые отключения и отсоединения</span>
-                <span class="poteu-step-badge">Выбрать</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16h3m14 0h3M8 14l9-9M8 16a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0m11 0a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0"/></svg>
+                <span>Выполнить необходимые отключения и (или) отсоединения</span><span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="5">
-                <span>Установить заземление (включить заземляющие ножи или переносные заземления)</span>
-                <span class="poteu-step-badge">Выбрать</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M3 13h18M6 17h12M9 21h6"/></svg>
+                <span>Установить заземление на токоведущих частях (заземляющие ножи или переносные заземления)</span><span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="3">
-                <span>Вывесить запрещающие плакаты на приводах и ключах («Не включать! Работают люди»)</span>
-                <span class="poteu-step-badge">Выбрать</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v13H3zM6 8l6-6 6 6M8 14h8"/></svg>
+                <span>Вывесить запрещающие плакаты на приводах и ключах управления</span><span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="6">
-                <span>Вывесить «Заземлено», при необходимости поставить ограждения, разместить предупреждающие и предписывающие плакаты</span>
-                <span class="poteu-step-badge">Выбрать</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20v7H2zM5 15v6m14-6v6M4 13l3-3m3 3 3-3m3 3 3-3"/></svg>
+                <span>Вывесить «Заземлено», при необходимости оградить рабочее место и оставшиеся под напряжением части, разместить предупреждающие и предписывающие плакаты</span><span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="2">
-                <span>Исключить ошибочное и самопроизвольное включение аппаратов</span>
-                <span class="poteu-step-badge">Выбрать</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+                <span>Исключить подачу напряжения при ошибочном или самопроизвольном включении аппаратов</span><span class="poteu-step-badge">Выбрать</span>
               </button>
             </div>
-
-            <div style="border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 18px;">
-              <div style="font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #fde047; margin-bottom: 10px;">
-                Допустимые расстояния · таблица 1 и пункт 3.7
-              </div>
-              <div class="volt-tabs" id="voltTabs" role="group" aria-label="Классы напряжения">
+            <div class="lab-foot">
+              <a href="el-group-2-materials.html#lesson-35">Разобрать порядок в уроке →</a>
+              <button type="button" class="poteu-reset-btn" id="poteuRepeat" hidden>Повторить вразброс</button>
+            </div>
+            <section class="volt-panel" aria-labelledby="voltHeading">
+              <a class="lab-rule" href="https://www.consultant.ru/document/cons_doc_LAW_372952/f002825645c84a651180e58ed2ef07d95d32a468/" target="_blank" rel="noopener noreferrer">Приказ № 903н · Таблица 1 и п. 3.7 ↗</a>
+              <h2 id="voltHeading">Допустимые расстояния</h2>
+              <div class="volt-tabs" id="voltTabs" role="group" aria-label="Ситуация или класс напряжения">
                 <button type="button" class="volt-tab-btn active" data-volt="step" aria-pressed="true">Провод на земле</button>
                 <button type="button" class="volt-tab-btn" data-volt="v1" aria-pressed="false">1–35 кВ</button>
                 <button type="button" class="volt-tab-btn" data-volt="v110" aria-pressed="false">110 кВ</button>
                 <button type="button" class="volt-tab-btn" data-volt="v220" aria-pressed="false">220 кВ</button>
               </div>
-              <div class="volt-info-box" aria-live="polite">
-                <div>
-                  <h3 style="font-size: 1.05rem; font-weight: 800; color: #ffffff; margin: 0 0 6px;" id="voltTitle">Замыкание на землю · 3–35 кВ</h3>
-                  <p style="font-size: 0.86rem; color: #cbd5e1; line-height: 1.5; margin: 0;" id="voltDesc">
-                    По п. 3.7 особые ограничения действуют ближе 8 м на ВЛ и в ОРУ, ближе 4 м в ЗРУ. Не приближайтесь к проводу. Из опасной зоны выходите мелкими скользящими шагами, держа стопы вместе. Из безопасного места звоните 112.
-                  </p>
+              <div class="volt-info-box" aria-live="polite" aria-atomic="true">
+                <h3 id="voltTitle">Замыкание на землю · 3–35 кВ</h3>
+                <p id="voltDesc">Не приближайтесь к проводу. Если уже находитесь в опасной зоне, выходите мелкими скользящими шагами, держа стопы вместе. Предупредите окружающих. Из безопасного места звоните 112. Значения из п. 3.7 обозначают границы особых ограничений для персонала, а не разрешение подойти.</p>
+                <div class="volt-metrics">
+                  <div><strong id="voltPill">8 м</strong><span>На воздушной линии и в открытом распределительном устройстве</span></div>
+                  <div><strong id="voltOther">4 м</strong><span>В закрытом распределительном устройстве</span></div>
                 </div>
-                <div class="volt-distance-pill" id="voltPill">8 / 4 м</div>
               </div>
-            </div>
+            </section>
           </section>
 
         </div>
@@ -1218,126 +1043,7 @@
     renderDigitalPassport();
 
 
-    /* ======================================================================
-       8. ЛОГИКА ПРОФИЛЬНОГО ТРЕНАЖЁРА ПОТЭУ (6 ШАГОВ + РАДАР НАПРЯЖЕНИЯ)
-       ====================================================================== */
-    let elAudioCtx = null;
-    function playElBeep(ok = true) {
-      try {
-        if (!elAudioCtx) elAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (elAudioCtx.state === 'suspended') elAudioCtx.resume();
-        const osc = elAudioCtx.createOscillator();
-        const gain = elAudioCtx.createGain();
-        osc.type = ok ? 'sine' : 'sawtooth';
-        osc.frequency.setValueAtTime(ok ? 780 : 180, elAudioCtx.currentTime);
-        gain.gain.setValueAtTime(0.11, elAudioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, elAudioCtx.currentTime + (ok ? 0.14 : 0.28));
-        osc.connect(gain); gain.connect(elAudioCtx.destination);
-        osc.start(); osc.stop(elAudioCtx.currentTime + (ok ? 0.14 : 0.28));
-      } catch (e) { /* audio optional */ }
-    }
-
-    const poteuStepBtns = Array.from(document.querySelectorAll('#poteuStepsList .poteu-step-btn'));
-    const poteuStatusBanner = document.getElementById('poteuStatusBanner');
-    const poteuStatusText = document.getElementById('poteuStatusText');
-    const poteuProgressCounter = document.getElementById('poteuProgressCounter');
-    const poteuResetBtn = document.getElementById('poteuResetBtn');
-    let currentExpectedStep = 1;
-
-    poteuStepBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.classList.contains('step-done')) return;
-        const stepOrder = parseInt(btn.getAttribute('data-step-order'), 10);
-
-        poteuStepBtns.forEach(b => b.classList.remove('step-wrong'));
-        poteuStatusBanner?.classList.remove('status-error', 'status-ok');
-
-        if (stepOrder === currentExpectedStep) {
-          playElBeep(true);
-          btn.classList.add('step-done');
-          const badge = btn.querySelector('.poteu-step-badge');
-          if (badge) badge.textContent = `✓ Шаг ${stepOrder}`;
-          if (poteuProgressCounter) poteuProgressCounter.textContent = `${stepOrder} / 6`;
-
-          currentExpectedStep++;
-          if (currentExpectedStep > 6) {
-            poteuStatusBanner?.classList.add('status-ok');
-            if (poteuStatusText) {
-              poteuStatusText.innerHTML = '<strong>Верно!</strong> Все 6 технических мероприятий п. 16.1 ПОТЭУ выполнены в строгом порядке. Упражнение завершено.';
-            }
-          } else {
-            if (poteuStatusText) {
-              poteuStatusText.innerHTML = `<strong>Верно!</strong> Шаг ${stepOrder} выполнен. Теперь выберите мероприятие <strong>№ ${currentExpectedStep} из 6</strong>.`;
-            }
-          }
-        } else {
-          playElBeep(false);
-          btn.classList.add('step-wrong');
-          poteuStatusBanner?.classList.add('status-error');
-          if (poteuStatusText) {
-            poteuStatusText.innerHTML = `<strong>Проверьте порядок.</strong> Нельзя выполнять это действие до шага № ${currentExpectedStep}. Попробуйте ещё раз.`;
-          }
-        }
-      });
-    });
-
-    poteuResetBtn?.addEventListener('click', () => {
-      currentExpectedStep = 1;
-      poteuStepBtns.forEach(btn => {
-        btn.classList.remove('step-done', 'step-wrong');
-        const badge = btn.querySelector('.poteu-step-badge');
-        if (badge) badge.textContent = 'Выбрать';
-      });
-      poteuStatusBanner?.classList.remove('status-error', 'status-ok');
-      if (poteuProgressCounter) poteuProgressCounter.textContent = '0 / 6';
-      if (poteuStatusText) {
-        poteuStatusText.innerHTML = 'Расположите шесть мер в порядке выполнения по п. 16.1 для обычной местной подготовки.';
-      }
-    });
-
-    const voltData = {
-      step: {
-        title: 'Замыкание на землю · 3–35 кВ',
-        desc: 'По п. 3.7 особые ограничения действуют ближе 8 м на ВЛ и в ОРУ, ближе 4 м в ЗРУ. Не приближайтесь к проводу. Из опасной зоны выходите мелкими скользящими шагами, держа стопы вместе. Из безопасного места звоните 112.',
-        pill: '8 / 4 м'
-      },
-      v1: {
-        title: 'Электроустановки напряжением от 1 до 35 кВ',
-        desc: 'Минимально допустимое расстояние от людей и применяемых ими инструментов и приспособлений до неограждённых токоведущих частей под напряжением <strong>1–35 кВ</strong> составляет <strong>0,6 метра</strong> (Таблица № 1 Приказа Минтруда № 903н).',
-        pill: '0,6 м'
-      },
-      v110: {
-        title: 'Электроустановки и ВЛ напряжением 110 кВ',
-        desc: 'При работе вблизи токоведущих частей под напряжением <strong>110 кВ</strong> минимально допустимое расстояние до человека и инструмента составляет <strong>1,0 метр</strong> (для грузоподъёмных машин и механизмов — 1,5 метра).',
-        pill: '1,0 м'
-      },
-      v220: {
-        title: 'Магистральные электроустановки напряжением 220 кВ',
-        desc: 'Для установок <strong>220 кВ</strong> минимально допустимое расстояние до людей и ручного инструмента составляет <strong>2,0 метра</strong> (для подъёмных механизмов и стропов — 2,5 метра).',
-        pill: '2,0 м'
-      }
-    };
-
-    const voltTabs = Array.from(document.querySelectorAll('#voltTabs .volt-tab-btn'));
-    const voltTitle = document.getElementById('voltTitle');
-    const voltDesc = document.getElementById('voltDesc');
-    const voltPill = document.getElementById('voltPill');
-
-    voltTabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        voltTabs.forEach(t => {
-          t.classList.remove('active');
-          t.setAttribute('aria-pressed', 'false');
-        });
-        tab.classList.add('active');
-        tab.setAttribute('aria-pressed', 'true');
-        const info = voltData[tab.getAttribute('data-volt')];
-        if (!info) return;
-        if (voltTitle) voltTitle.textContent = info.title;
-        if (voltDesc) voltDesc.innerHTML = info.desc;
-        if (voltPill) voltPill.textContent = info.pill;
-      });
-    });
+    /* Практикум работает независимо от навигации и поиска. */
 
 
     /* === 10. МОДАЛКИ И ГОЛОСОВОЙ ПОИСК === */

@@ -33,6 +33,12 @@ async function winter(tab){
     assert.ok(Math.abs(snow.width/snow.height-416/364)<.002);
   }
   await tab.setViewportSize({width:390,height:844});
+  const area=await tab.locator('.let-snow').boundingBox();
+  await tab.mouse.move(area.x+area.width*.7,area.y+area.height*.5);
+  await tab.mouse.down();
+  await tab.mouse.move(area.x+area.width*.42,area.y+area.height*.52,{steps:5});
+  await tab.mouse.up();
+  assert.equal(await tab.locator('.drift.fall').count(),1);
   await tab.click('.let-snow');
   await tab.click('.let-snow');
   assert.equal(await tab.locator('.drift.fall').count(),1);
@@ -54,6 +60,64 @@ async function winter(tab){
   assert.equal(await tab.locator('.let-snow:visible').count(),0);
 }
 
+async function station(tab){
+  const step=i=>tab.locator('[data-step-order="'+i+'"]');
+  await tab.click('.lab-jump');
+  await tab.waitForSelector('#poteuStepsList');
+  // Текст и светлая поверхность раньше оказывались почти белыми одновременно.
+  const readable=await step(1).locator('span:first-of-type').evaluate(el=>{
+    const fg=getComputedStyle(el).color.match(/\d+/g).slice(0,3).map(Number);
+    const bg=getComputedStyle(el.closest('button')).backgroundImage.match(/rgb\(\d+, \d+, \d+\)/g);
+    const luminance=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+      .reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0)+.05;
+    return bg?.every(c=>luminance(c.match(/\d+/g).map(Number))/luminance(fg)>=4.5);
+  });
+  assert.equal(readable,true);
+  await step(4).click();
+  assert.equal(await tab.locator('.step-wrong').count(),1);
+  assert.equal(await tab.textContent('#poteuProgressCounter'),'0 / 6');
+  for(let i=1;i<=6;i++){
+    await step(i).click();
+    assert.equal(await tab.locator('.step-done').count(),i);
+    assert.equal(await tab.locator('.step-meter .on').count(),i);
+  }
+  assert.equal(await tab.locator('.status-ok').count(),1);
+  assert.equal(await tab.locator('.step-wrong').count(),0);
+  await tab.click('#poteuRepeat');
+  assert.equal(await tab.locator('.step-done').count(),0);
+  await step(1).click();await tab.click('#poteuResetBtn');
+  assert.equal(await tab.textContent('#poteuProgressCounter'),'0 / 6');
+  for(const [id,pair] of [['v1',['0,6 м','1,0 м']],['v110',['1,0 м','1,5 м']],['v220',['2,0 м','2,5 м']],['step',['8 м','4 м']]]){
+    await tab.click('[data-volt="'+id+'"]');
+    assert.deepEqual(await tab.locator('.volt-metrics strong').allTextContents(),pair);
+    assert.equal(await tab.locator('.volt-tab-btn[aria-pressed=true]').count(),1);
+  }
+}
+
+async function cable(tab){
+  await tab.click('.cable-link');
+  await tab.waitForSelector('.cable canvas');
+  const range=tab.locator('#depth');
+  await range.press('Home');
+  await tab.waitForSelector('.cable output:has-text("0%")');
+  await range.press('End');
+  await tab.waitForSelector('.cable output:has-text("100%")');
+  await tab.click('.cable-mode');
+  await tab.click('.cable-quiz');
+  await tab.click('.cable-pin[data-layer="0"]');
+  assert.match(await tab.textContent('.cable-feedback'),/Попробуйте/);
+  for(const i of [1,2,0]){
+    await tab.click('.cable-list [data-layer="'+i+'"]');
+    assert.match(await tab.textContent('.cable-feedback'),/Верно|Готово/);
+    await tab.click('.cable-quiz');
+  }
+  assert.equal(await tab.evaluate(k=>JSON.parse(localStorage.getItem(k)).practice??null,key),null);
+  await tab.click('.back-groups');
+  await tab.waitForURL(/#choose-group$/);
+  await tab.click('.group-two .enter');
+  await tab.waitForSelector('.rail');
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
   try{
@@ -70,6 +134,7 @@ async function run(){
     });
     const first=await context.newPage(),second=await context.newPage();
     await first.goto(base+'course-electrical-safety.html');
+    await station(first);
     await first.click('.group-two .enter');
     await first.waitForSelector('.rail');
     assert.equal(first.url(),course);
@@ -77,6 +142,7 @@ async function run(){
     if(await season.getAttribute('aria-pressed')==='false')await season.click();
     assert.equal(await first.locator('.let-snow:visible').count(),0);
     await winter(first);
+    await cable(first);
     await first.click('.rail a:first-child');
     await first.click('.outline summary');
     await first.click('.outline button:first-of-type');
@@ -130,6 +196,12 @@ async function run(){
     await first.click('.pause');
     await first.click('[href="#training"]');
     await first.waitForSelector('.quiz-track progress[value="3"][max="50"]');
+    const question=await first.locator('.quiz').innerText();
+    await first.click('.back-groups');
+    await first.click('.group-two .exam-link');
+    await first.click('[href="#training"]');
+    await first.waitForSelector('.quiz-track progress[value="3"]');
+    assert.equal(await first.locator('.quiz').innerText(),question);
     await second.goto(course+'#training');
     await advance(second,3,5);
     await first.waitForSelector('.conflict');
@@ -147,6 +219,8 @@ async function run(){
     await advance(first,6,50);
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
     await first.waitForSelector('.replay.playing');
+    await first.locator('.replay').hover();
+    await first.waitForSelector('.medallion.moving');
     await first.click('.replay');
     assert.equal(await first.locator('.sparks').count(),0);
     await first.click('.replay');
@@ -158,7 +232,7 @@ async function run(){
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
     assert.equal(await first.locator('.sparks').count(),0);
     assert.deepEqual(blocked,[]);
-    console.log('Поиск, повторение, две вкладки, закладки, повтор салюта и отсутствие отправки проверены');
+    console.log('Практикум, кабель, навигация, поиск, повторение, две вкладки, закладки, шар, салют и отсутствие отправки проверены');
   }finally{await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

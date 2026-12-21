@@ -256,6 +256,31 @@ const ebShow=(()=>{
   }
   function result(host,fresh){
     const button=host.querySelector('.replay');
+    const medal=host.querySelector('.medallion');
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    let frame=0;
+    function center(){
+      cancelAnimationFrame(frame);
+      medal.classList.remove('moving');
+      medal.removeAttribute('style');
+    }
+    function tilt(e){
+      if(reduce.matches)return;
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const rect=button.getBoundingClientRect();
+        if(!rect.width)return;
+        const x=clamp((e.clientX-rect.left)/rect.width);
+        const y=clamp((e.clientY-rect.top)/rect.height);
+        medal.classList.add('moving');
+        medal.style.setProperty('--x',x*100+'%');
+        medal.style.setProperty('--y',y*100+'%');
+        medal.style.setProperty('--rx',(.5-y)*32+'deg');
+        medal.style.setProperty('--ry',(x-.5)*36+'deg');
+      });
+    }
+    button.onpointerdown=button.onpointermove=tilt;
+    button.onpointerleave=button.onpointercancel=center;
     button.onclick=()=>button.classList.contains('playing')?cancel():celebrate(host);
     if(fresh)celebrate(host);
   }
