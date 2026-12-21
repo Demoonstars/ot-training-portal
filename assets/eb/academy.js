@@ -475,8 +475,11 @@
     const mistakes=[...new Set(entries.filter(x=>x.a).map(x=>x.q.topic))];
     display(`<div class="reading result">${back}<section class="paper">
     <div class="outcome ${passed?'pass':'repeat'}">
-      <div class="medal" aria-hidden="true">${ebFinish.badge(passed?4:5)}</div>
-      <div class="over">${r.order.some(id=>bank[id].applied)?'Смешанный тест':'Тренировка'} · II группа · до 1000 В</div>
+      <div class="medal">${ebFinish.badge(passed?4:5)}${passed?`
+        <button type="button" class="replay" aria-label="Повторить салют" title="Повторить салют"><span aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg>
+        </span></button>`:''}</div>
+      <div class="over">${r.order.some(id=>bank[id].applied)?'Смешанный тест':'Тренировка'} · II группа · до 1000&nbsp;В</div>
       <h1>${passed?'Зачёт':'Не зачтено'} · ${score} из 50</h1>
       <p>${passed?(score===50?'Без единой ошибки! Вы ответили верно на все 50 вопросов.':'Поздравляем! Тренировка зачтена.'):(score===46?'До зачёта не хватило одного верного ответа. Разберите ошибки и попробуйте ещё раз.':'Разберите ошибки и попробуйте ещё раз. Для зачёта нужно 47 верных ответов.')}</p>
       <div class="stats"><b>${score*2}% верно</b><b>Ошибок · ${50-score}</b><b>Допускается · 3</b></div>
@@ -499,7 +502,7 @@
       <a href="#note-${q.id+1}">Повторить · ${q.heading} →</a></details>`).join('')}
     </section></div>`);
     if(mistakes.length)review(view.querySelector('.review-box'),entries,JSON.stringify(r));
-    if(passed&&fresh)ebShow.celebrate(view.querySelector('.outcome'));
+    if(passed)ebShow.result(view.querySelector('.outcome'),fresh);
   }
   view.addEventListener('click',async e=>{
     const scenario=e.target.closest('[data-scenario]');

@@ -420,3 +420,39 @@ html:not(.save-data) .eb .medal .badge.enamel{background-image:url(pins-540.webp
  .eb .tools .btn[data-action=star]{padding-inline:3px;gap:5px}
  .eb .tools .btn[data-action=star] svg{width:16px}
 }
+/* Салют занимает верх карточки. Размер области не зависит от того, идёт ли показ. */
+.eb .result .outcome .over{text-wrap:balance}
+.eb .result .outcome.pass{padding-top:47px}
+.eb .result .pass .medal{margin-bottom:44px}
+.eb .result .pass .sparks{
+ inset:0 0 auto;height:196px;z-index:0;pointer-events:none;
+ mask-image:linear-gradient(black 72%,transparent 99%);
+ -webkit-mask-image:linear-gradient(black 72%,transparent 99%)
+}
+.eb .medal .replay{
+ position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;
+ background:transparent;border:0;border-radius:50%;padding:0;cursor:pointer;touch-action:manipulation
+}
+.eb .medal .replay:focus-visible{outline:2px solid white;outline-offset:6px}
+.eb .medal .replay>span{
+ position:absolute;right:-7px;bottom:-6px;width:29px;height:29px;
+ border:1px solid #ffe4a3;border-radius:50%;background:#102e47;color:#ffe4a3;
+ display:grid;place-items:center;box-shadow:0 1px 5px #03142666
+}
+.eb .medal .playing>span svg{display:none}
+.eb .medal .playing>span:before{content:'';width:9px;height:9px;border-radius:2px;background:currentColor}
+.eb .medal .replay:is(:hover,:focus-visible)>span{background:#ffdf8a;color:#061a30}
+@media(max-width:760px){
+ .eb .result .outcome.pass{padding-top:36px}
+ .eb .result .pass .medal{margin-bottom:37px}
+ .eb .result .pass .sparks{height:159px}
+ .eb .medal .replay>span{width:26px;height:26px}
+}
+@media(max-width:360px){
+ .eb .result .outcome .over{font-size:9.5px;letter-spacing:.025em}
+}
+@media(prefers-reduced-motion:reduce),print{
+ .eb .medal .replay,.eb .result .pass .sparks{display:none}
+ .eb .result .outcome.pass{padding-top:24px}
+ .eb .result .pass .medal{margin-bottom:15px}
+}

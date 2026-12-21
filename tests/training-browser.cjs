@@ -12,10 +12,10 @@ async function advance(tab,from,to){
   for(let n=from;n<to;n++){
     await tab.waitForFunction(i=>document.querySelector('.quiz')&&
       document.querySelector('.reading .split b').textContent==='Вопрос '+(i+1)+' из 50',n);
-    await tab.evaluate(()=>{
-      document.querySelector('.quiz input').click();
+    await tab.evaluate(answer=>{
+      document.querySelector('.quiz input[value="'+answer+'"]').click();
       document.querySelector('.quiz button[type=submit]').click();
-    });
+    },n<3?1:0);
   }
   await tab.waitForFunction(([k,i])=>JSON.parse(localStorage.getItem(k)).practice.answers.length===i,[key,to]);
 }
@@ -143,8 +143,22 @@ async function run(){
     const saved=await first.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     assert.equal(saved.practice.answers.length,6);
     assert.ok(saved.saved.includes(1)&&saved.done.includes(4));
+    await first.emulateMedia({reducedMotion:'no-preference'});
+    await advance(first,6,50);
+    await first.waitForSelector('.pass h1:has-text("47 из 50")');
+    await first.waitForSelector('.replay.playing');
+    await first.click('.replay');
+    assert.equal(await first.locator('.sparks').count(),0);
+    await first.click('.replay');
+    await first.waitForSelector('.sparks');
+    await first.emulateMedia({reducedMotion:'reduce'});
+    await first.waitForSelector('.sparks',{state:'detached'});
+    assert.equal(await first.locator('.replay:visible').count(),0);
+    await first.reload();
+    await first.waitForSelector('.pass h1:has-text("47 из 50")');
+    assert.equal(await first.locator('.sparks').count(),0);
     assert.deepEqual(blocked,[]);
-    console.log('Поиск, повторение, две вкладки, закладки и отсутствие отправки проверены');
+    console.log('Поиск, повторение, две вкладки, закладки, повтор салюта и отсутствие отправки проверены');
   }finally{await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
