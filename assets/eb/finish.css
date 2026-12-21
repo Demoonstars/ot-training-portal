@@ -216,3 +216,50 @@
  .eb .pick button{min-height:63px;padding-block:12px}
  .eb .pick small{margin-top:0}
 }
+
+/* Карточки в уроке, справочнике и разборе используют один текст. */
+.eb #worked,.eb .worked{scroll-margin-block:86px 30px}
+.eb .worked{border:1px solid #d5e0e9;border-radius:16px;margin-block:10px;padding-inline:clamp(12px,3vw,20px)}
+.eb .worked[open]{border-color:#94b3c9;padding-bottom:18px}
+.eb .worked summary{display:flex;align-items:center;gap:12px;line-height:1.35;padding:15px 0;list-style:none}
+.eb .worked summary::-webkit-details-marker{display:none}
+.eb .worked summary::before{display:none}
+.eb .worked summary::after{content:"";flex:none;width:8px;height:8px;border:solid #2d566f;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px auto}
+.eb .worked[open] summary::after{transform:rotate(225deg);margin-bottom:0}
+.eb .worked .item-no{font-size:14px;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#275775;background:#edf5fb;flex:none;border-radius:8px;padding:7px}
+.eb .worked[open] .item-no{color:#fff;background:#153b52}
+.eb .worked>p:first-of-type{margin-top:0}
+.eb .worked .actions{margin-top:10px;font-size:15px}
+.eb .solution,.eb .example{border-radius:0 12px 12px 0;border-left:4px solid;padding:13px 16px;margin-block:16px;line-height:1.5;overflow-wrap:anywhere}
+.eb .solution{background:#e2f6ef;color:#0a5748;border-color:#138169}
+.eb .solution.exception{background:#fff1dd;color:#783609;border-color:#bd6416}
+.eb .example{background:#edf4fa;color:#173b57;border-color:#376886}
+.eb :is(.solution,.example)>b{display:block;font-size:14px;letter-spacing:.015em}
+.eb .paper :is(.solution,.example) p{margin:4px 0 0;font-size:16px;line-height:1.55;color:inherit;font-weight:500;white-space:pre-line}
+.eb .norms{display:flex;flex-wrap:wrap;column-gap:16px;line-height:1.4;margin-block:6px 12px}
+.eb .norms a.source{display:inline-block;margin:0;font-size:14px;font-weight:650;overflow-wrap:anywhere;color:#23597b;text-decoration:underline;text-underline-offset:3px}
+.eb .try-first{display:inline-block;padding:8px 0}
+.eb .worked .actions a{padding:9px 0}
+.eb .instant:focus-visible{outline:2px solid #267c80;outline-offset:2px}
+@media(max-width:480px){
+ .eb .worked summary{font-size:16px;gap:8px}
+ .eb .example,.eb .solution{padding:11px 12px}
+ .eb .paper :is(.solution,.example) p{font-size:15px}
+}
+@media print{
+ .eb .try-first,.eb .worked .actions{display:none}
+ .eb .norms a.source{color:inherit;text-decoration:none}
+}
+.eb .compare{margin:25px 0;border-radius:18px;border:1px solid #cfdfe9;overflow:hidden}
+.eb .compare figcaption{color:white;background:#123147;border-top:4px solid #ffc657;font-size:19px;font-weight:700;line-height:1.35;padding:15px 19px}
+.eb .compare dl,.eb .compare dd{margin:0}
+.eb .compare dl>div{padding:16px 19px;display:grid;grid-template-columns:30% 1fr;gap:14px;line-height:1.55;font-size:16px}
+.eb .compare dl>div+div{border-top:1px solid #d5e0e9}
+.eb .compare dl>div:nth-child(even){background:#f4f8fc}
+.eb .compare dt{color:#0a615b;font-weight:700}
+.eb .compare .norms{margin:3px 0 0}
+@media(max-width:680px){
+ .eb .compare dl>div{display:block;font-size:15px;padding:13px 15px}
+ .eb .compare dt{margin-bottom:5px;font-size:16px}
+ .eb .compare figcaption{font-size:17px;padding:13px 15px}
+}

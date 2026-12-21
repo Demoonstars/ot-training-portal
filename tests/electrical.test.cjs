@@ -252,3 +252,55 @@ test('II группа · 40 вопросов и 10 задач, сохранен�
   }
   assert.equal(seen.size,30);
 });
+
+test('II группа · 151 разбор с примером, ответом и пунктом документа',()=>{
+  const ui=vm.runInNewContext(source('assets/eb/lessons.js')+'\nebLessons');
+  const {bank,topics}=academy;
+  assert.equal(bank.length,151);
+  assert.equal(new Set(bank.map(q=>q.example)).size,151);
+  const documents=new Map();
+  for(const q of bank){
+    const doc=q.source.split(' · ')[0];
+    documents.set(doc,1+(documents.get(doc)||0));
+    assert.match(q.source,/ · (пп?\. |прил\. )/);
+    assert.ok(q.example.length>=60 && q.explanation.length>=80,q.heading);
+    const html=ui.solution(q);
+    for(const text of [q.options[0],q.explanation,q.example,q.source])assert.ok(html.includes(text),q.heading);
+    assert.match(html,/class="source" target="_blank" rel="noopener noreferrer" href="https:\/\//);
+    if(q.answerLabel)assert.ok(html.includes('solution exception')&&html.includes(q.answerLabel));
+    if([9,16,22,52,55,84].includes(q.id+1))assert.ok(q.answerLabel);
+  }
+  assert.deepEqual(Object.fromEntries(documents),{'№ 796':29,'№ 903н':30,'№ 811':10,'№ 1070':9,'№ 220н':18,'ПУЭ':55});
+  assert.ok(topics.filter(t=>t.compare).length>=14);
+  for(const {compare} of topics.filter(t=>t.compare)){
+    assert.ok(compare.title&&compare.rows.length>=2);
+    for(const [key,text,ref] of compare.rows){
+      assert.ok(key&&text&&ref);
+      assert.match(ui.reference(ref),/href="https:\/\//);
+    }
+  }
+});
+test('II группа · условия безопасности остаются в вопросах и объяснениях',()=>{
+  const item=n=>academy.bank[n-1];
+  assert.match(item(3).options[0],/охране труда и пожарной безопасности/);
+  assert.match(item(8).title,/10 кВ.*электрозащитных средств/);
+  assert.match(item(17).title,/не ответвление/);
+  assert.match(item(39).explanation,/проинструктировать/);
+  assert.match(item(78).title,/выше 1 кВ.*эффективно заземлённой/);
+  assert.match(item(84).explanation,/Минздрав/);
+  assert.match(item(98).source,/10\.10/);
+  assert.match(item(104).options[0],/СЛР.*АНД/);
+  assert.match(item(120).example,/наряд-допуск/);
+  assert.match(item(121).explanation,/12 В/);
+  for(const n of [45,62,110])assert.match(item(n).title,/верхний предел/);
+  const run={...academy.createExam(true),revision:2};
+  const key='ot-training:eb:v1:2:pdf',old=storage.get(key);
+  try{
+    storage.set(key,JSON.stringify({practice:run}));
+    assert.equal(ebProgress.read(2).practice.revision,2);
+    delete run.revision;
+    storage.set(key,JSON.stringify({practice:run}));
+    assert.equal(ebProgress.read(2).practice.revision,undefined);
+    assert.deepEqual(ebProgress.read(2).practice.order.slice().join(','),run.order.join(','));
+  }finally{if(old===undefined)storage.delete(key);else storage.set(key,old);}
+});

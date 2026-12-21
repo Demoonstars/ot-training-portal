@@ -7,7 +7,14 @@ const ebLessons=(()=>{
     brief:'374368/04410330a415f2578558d657d3082929b10be8cf',
     personnel:'374368', consumer:'428583', safety:'372952', aidRules:'477698',
     ohm:'https://openstax.org/books/physics/pages/19-1-ohms-law',
-    pue:'https://ips-energo.ru/upload/NTD/pue_7_izd.pdf',
+    pue:'https://www.ruscable.ru/info/snip/Data1/7/7177/index.htm',
+    fire:'https://sudact.ru/law/postanovlenie-pravitelstva-rf-ot-16092020-n-1479/pravila-protivopozharnogo-rezhima-v-rossiiskoi/xvi/',
+    industrial:'https://base.garant.ru/400147192/',
+    '№ 796':'https://legalacts.ru/doc/prikaz-minenergo-rossii-ot-22092020-n-796-ob-utverzhdenii/',
+    '№ 903н':'https://legalacts.ru/doc/prikaz-mintruda-rossii-ot-15122020-n-903n-ob-utverzhdenii/',
+    '№ 811':'https://legalacts.ru/doc/prikaz-minenergo-rossii-ot-12082022-n-811-ob-utverzhdenii/',
+    '№ 1070':'https://legalacts.ru/doc/prikaz-minenergo-rossii-ot-04102022-n-1070-ob-utverzhdenii/',
+    '№ 220н':'https://legalacts.ru/doc/prikaz-minzdrava-rossii-ot-03052024-n-220n-ob-utverzhdenii/',
     teams:'372952/5f58ca59427377b5afe409df85126cb9885ccab4',
     members:'372952/4e92c731969781306ebd1095867d2385f83ac7af',
     permit:'372952/6f3c460669836a64c9eed97ad418370b46b29758',
@@ -86,9 +93,26 @@ const ebLessons=(()=>{
   }
   function reference(source){
     const ref={'№ 796 · п. 47':'check','№ 796 · п. 61':'check','№ 796 · п. 66':'double','№ 796 · п. 87':'brief'};
-    return ref[source]?link(ref[source],source):source;
+    const [doc]=source.split(' · ');
+    const key=ref[source]||(doc==='ПУЭ'?'pue':doc);
+    return pages[key]?link(key,source):source;
+  }
+  function evidence(q){
+    const more=q.id===119?link('fire','ПП РФ № 1479 · п. 372')+link('industrial','Приказ № 528 · область применения'):
+      q.id===121?link('line','МЧС · оборванные провода'):'';
+    return `<div class="norms">${reference(q.source)}${more}</div>`;
+  }
+  function reasoning(q){
+    return `<p>${q.explanation}</p><div class="example"><b>Разберём на примере</b><p>${q.example}</p></div>${evidence(q)}`;
+  }
+  function solution(q){
+    return `<div class="solution${q.answerLabel?' exception':''}">
+      <b>${q.answerLabel||'Ответ'}</b><p>${q.options[0]}</p></div>${reasoning(q)}`;
   }
   function rule(i,source,question=''){
+    if(i===10&&/открытом воздухе|параллельных кабелей|непосредственно присоединён/.test(question))return reference('№ 1070 · прил. 1');
+    if(i===10&&/сооружений для/.test(question))return reference('№ 811 · прил. 1');
+    if(i===7&&question.startsWith('Кровотечение остановлено'))return reference('№ 220н · прил. 2, п. 3');
     if(i===21&&question.startsWith('Перерыв оперативного'))return link('double','№ 796 · п. 66');
     if(i===22&&/комисси/.test(question))return link('check','№ 796 · п. 61');
     if(i===22&&/перевели|нарушение|семь месяцев/.test(question))return link('check','№ 796 · п. 47');
@@ -178,5 +202,5 @@ const ebLessons=(()=>{
     const words=query.toLowerCase().replaceAll('ё','е').replace(/[^а-я0-9]+/g,' ').trim();
     return intents.find(([re])=>re.test(words))?.[1]||[];
   }
-  return {reference,rule,caseStudy,respond,cite,graphic,devices,updateDevice,suggest};
+  return {reference,evidence,reasoning,solution,rule,caseStudy,respond,cite,graphic,devices,updateDevice,suggest};
 })();

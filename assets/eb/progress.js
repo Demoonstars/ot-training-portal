@@ -31,7 +31,10 @@ const ebProgress = (() => {
             })) {
           const {order,variants,answers,id,owner,start,end,agreed,sent}=run;
           const exam={order,variants,answers};
-          if(id===undefined) return exam;
+          if(id===undefined){
+            if(run.revision===2)exam.revision=2;
+            return exam;
+          }
           if(typeof id==='string' && /^EB2-[a-f0-9]{32}$/.test(id) &&
             typeof owner==='string' && /^[a-f0-9]{64}$/.test(owner) &&
             [agreed,start].every(t=>Number.isSafeInteger(t) && t>0 && t<=8640000000000000) &&

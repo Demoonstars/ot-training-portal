@@ -114,8 +114,7 @@ function ebCoach({display,view,state,change,origin,topic}){
         await change(s=>{s.cards[q.id]=right?1:2;});
         if(!box.isConnected)return;
         box.hidden=false;
-        box.innerHTML=`<h2>${right?'Верно':'Правильный ответ'}</h2>${right?'':`<strong>${q.options[0]}</strong>`}
-          <p>${q.explanation}</p><small>${origin(q)} · ${q.source}</small>
+        box.innerHTML=`<h2>${right?'Верно':'Давайте разберём'}</h2>${ebLessons.solution(q)}<small>${origin(q)}</small>
           <div class="actions"><button type="button" class="btn">${i+1===queue.length?'Итог занятия':'Дальше →'}</button>
           <a href="#lesson-${q.topic+1}">К уроку</a></div>`;
         box.querySelector('button').onclick=()=>ask(i+1);
