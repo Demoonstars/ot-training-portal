@@ -120,3 +120,28 @@ body.polar-hub{line-height:1.55;--primary:#0d4969}
  .program .equipment{width:31%}
  .polar-hub .site-main{padding-top:16px}
 }
+/* Выбор программы и практикум. */
+#groups .program{
+ box-shadow:inset 0 1px 0 #fff,0 9px 24px -11px #1e3c5626,0 1px 2px #17314b08;
+ overflow:hidden
+}
+#groups .program.group-two{box-shadow:inset 0 1px 0 white,0 10px 24px -12px #9c64023d}
+#groups .level{display:inline-flex;align-self:start;align-items:center;gap:7px;line-height:1.55}
+#groups .level:before{content:'';width:8px;height:8px;background:radial-gradient(circle at 34% 29%,white,transparent 37%),#5e93c0;border-radius:100%;box-shadow:inset 0 -1px 2px #03142f55,0 0 0 3px #4888cb17}
+#groups .group-two .level:before{background-color:#ffb516;box-shadow:inset 0 -1px 2px #90390255,0 0 0 3px #edac1d25}
+#groups .group-three .level:before{background-color:#1aaa92;box-shadow:inset 0 -1px 2px #00493755,0 0 0 3px #00a78a17}
+#groups .program .enter{background:var(--blue-face);box-shadow:var(--blue-edge)}
+#groups .program .exam-link,.polar-hub .poteu-step-btn:not(.step-done,.step-wrong){background:linear-gradient(#fff 57%,#f7fafc);box-shadow:var(--paper-edge)}
+#groups .program.group-two .enter{background:var(--amber-face);box-shadow:var(--amber-edge)}
+@media(min-width:761px){#groups .lab-jump{background:var(--amber-face);box-shadow:var(--amber-edge)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.light-device) #groups .program{animation:settle .42s backwards}
+ html:not(.light-device) #groups .program:nth-child(2){animation-delay:.06s}
+ html:not(.light-device) #groups .program:nth-child(3){animation-delay:.12s}
+ #groups .enter span,#groups .lab-jump span{transition:transform .26s}
+ #groups .enter:hover span{transform:translateX(4px)}
+ #groups .lab-jump:hover span{transform:translateY(3px)}
+ #groups .program .entry a:active,#groups .lab-jump:active{transform:translateY(2px);box-shadow:inset 0 2px 4px #04182830}
+ #groups .program:focus-within .equipment{transform:translateY(-3px) rotate(3deg)}
+ .poteu-step-btn.step-done .poteu-step-badge{animation:click-in .32s ease-out}
+}

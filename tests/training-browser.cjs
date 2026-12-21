@@ -20,6 +20,40 @@ async function advance(tab,from,to){
   await tab.waitForFunction(([k,i])=>JSON.parse(localStorage.getItem(k)).practice.answers.length===i,[key,to]);
 }
 
+async function winter(tab){
+  await tab.bringToFront();
+  await tab.emulateMedia({reducedMotion:'no-preference'});
+  await tab.waitForSelector('.let-snow');
+  for(const width of [320,390,768,1440]){
+    await tab.setViewportSize({width,height:844});
+    const plate=await tab.locator('.plate').boundingBox();
+    const snow=await tab.locator('.drift').boundingBox();
+    assert.ok(Math.abs((snow.x-plate.x)/plate.width-944/1540)<.001);
+    assert.ok(Math.abs((snow.y-plate.y)/plate.height-28/550)<.001);
+    assert.ok(Math.abs(snow.width/snow.height-416/364)<.002);
+  }
+  await tab.setViewportSize({width:390,height:844});
+  await tab.click('.let-snow');
+  await tab.click('.let-snow');
+  assert.equal(await tab.locator('.drift.fall').count(),1);
+  // Считаем пиксели именно слоя снега. Допуск в два пикселя на сглаживание.
+  await tab.waitForFunction(()=>{
+    const c=document.querySelector('.drift');
+    const rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    let visible=0;
+    for(let i=3;i<rgba.length;i+=4){
+      if(rgba[i]<10)continue;
+      const n=(i-3)/4,x=(n%c.width+.5)*416/c.width-208,y=(Math.floor(n/c.width)+.5)*364/c.height-208;
+      if(x*x+y*y>199*199||y>143)throw Error('Снег за пределами стекла');
+      if(y<55)visible++;
+    }
+    return visible>25;
+  });
+  await tab.emulateMedia({reducedMotion:'reduce'});
+  await tab.waitForSelector('.sky canvas',{state:'detached'});
+  assert.equal(await tab.locator('.let-snow:visible').count(),0);
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
   try{
@@ -42,6 +76,7 @@ async function run(){
     const season=first.locator('.season');
     if(await season.getAttribute('aria-pressed')==='false')await season.click();
     assert.equal(await first.locator('.let-snow:visible').count(),0);
+    await winter(first);
     await first.click('.rail a:first-child');
     await first.click('.outline summary');
     await first.click('.outline button:first-of-type');

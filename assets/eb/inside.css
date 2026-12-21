@@ -25,14 +25,10 @@
 .eb .sky .btn{border-radius:13px}
 .let-snow{display:none}
 @media(prefers-reduced-motion:no-preference){
- .winter .let-snow{display:flex;position:absolute;align-items:flex-end;justify-content:center;right:9%;top:5%;width:32%;height:90%;padding:0;border:0;border-radius:34%;background:none;color:white;cursor:pointer}
- .shake-hint{border:1px solid #fff4;border-radius:24px;padding:7px 14px;background:#001428d9;font-size:13px;font-weight:540;white-space:nowrap}
+ .winter .live .let-snow{display:flex;position:absolute;align-items:flex-end;justify-content:center;right:9%;top:5%;width:32%;height:90%;padding:0;border:0;border-radius:34%;background:none;color:white;cursor:pointer}
+ .shake-hint{display:inline-flex;align-items:center;gap:7px;line-height:1.35;box-shadow:inset 0 1px #fff3,0 3px 12px #0016273d;border:1px solid #fff4;border-radius:24px;padding:7px 14px;background:#001428d9;font-size:13px;font-weight:540;white-space:nowrap}
  .let-snow:focus-visible .shake-hint,.let-snow:hover .shake-hint{color:#fff2c0;border-color:var(--gold)}
- .drift{position:absolute;pointer-events:none;inset:2% 5% 16%;border-radius:50%;overflow:hidden}
- .drift.fall:before,.drift.fall:after{content:'';position:absolute;inset:-65% -10%;background:radial-gradient(circle at 30px 21px,#fff 1px,transparent 2.3px),radial-gradient(circle at 8px 40px,#fffc 1.4px,transparent 2px),radial-gradient(circle at 57px 39px,#fff 1px,transparent 1.6px),radial-gradient(circle at 62px 13px,#fff 1.5px,transparent 2px);background-size:76px 57px;animation:snow-drop 3.8s ease-out both}
- .drift.fall:after{background-size:108px 73px;animation-duration:2.9s}
- .light-device .drift.fall:after{display:none}
- @keyframes snow-drop{0%{opacity:0;transform:translateY(0)}12%{opacity:1;transform:translate(6%,-18%) rotate(9deg)}80%{opacity:.55}100%{opacity:0;transform:translate(-5%,25%)}}
+
 }
 .eb .dashboard .shortcuts{margin:0 20px;box-shadow:var(--lift);border:1px solid var(--keyline);border-top:0;padding:10px 24px}
 .eb .dashboard .shortcuts :is(a,button.btn.link){color:#163d59;font-weight:590;min-height:44px}
@@ -198,8 +194,17 @@
   -webkit-mask:var(--bulbs);mask:var(--bulbs)
  }
  .winter .eb .quiz-track progress::-webkit-progress-bar{background:#95b9cd}
- .winter .eb .quiz-track progress::-webkit-progress-value{background:linear-gradient(#ffbd43,#fff1ad 42%,#ffc353);border-radius:0}
- .winter .eb .quiz-track progress::-moz-progress-bar{background:#ffd963;border-radius:0}
+ .winter .eb .quiz-track progress::-webkit-progress-value{background:linear-gradient(180deg,#c97308,#ffeb82 30%,#fff8c4 46%,#ffc855 71%,#e99735);border-radius:0}
+ .winter .eb .quiz-track progress::-moz-progress-bar{background:linear-gradient(180deg,#c97308,#ffeb82 30%,#fff8c4 46%,#ffc855 71%,#e99735);border-radius:0}
+ .winter .eb .quiz-track:has(progress:not([value="0"])):before{
+  content:'';position:absolute;inset:-4px 0;right:calc(100% - var(--lit,100%));pointer-events:none;
+  background:linear-gradient(transparent,#fcb53933 38%,#ffb1389e 50%,#fcb53933 63%,transparent)
+ }
+ .winter .eb .quiz-status .quiz-track:has(progress:not([value="0"])):after{
+  content:'';position:absolute;left:var(--lit);top:50%;width:30px;height:30px;margin:-15px;pointer-events:none;
+  background:radial-gradient(circle,#fff 3%,#ffef9a99 15%,#ffb02b47 31%,transparent 69%),
+    radial-gradient(ellipse 4% 44%,#fff5ce,transparent),radial-gradient(ellipse 49% 4%,#fff9d6,transparent)
+ }
 }
 @media(max-width:760px){
  .winter .eb .reading .quiz{--pad:16px}
@@ -269,11 +274,9 @@ html:not(.save-data) .eb .medal .badge.enamel{background-image:url(pins-540.webp
  .eb .sky .cover-copy p{font-size:15px;margin:0 0 17px}
  .eb .sky .cover-copy .btn{padding-inline:8px;min-height:48px;font-size:14px;flex:auto;width:auto}
  .eb .sky .cover-copy .actions{gap:8px;display:flex;flex-wrap:wrap}
- .winter .sky.globe:before{height:clamp(180px,54vw,266px);background-position:97% 0}
  .winter .sky.globe .cover-copy{padding-top:clamp(148px,45vw,225px)}
- .winter .let-snow{right:0;top:0;width:100%;height:clamp(145px,44vw,218px);border-radius:0}
- .winter .let-snow .drift{inset:4% 12% 9% auto;aspect-ratio:1}
- .let-snow .shake-hint{position:absolute;top:14px;left:13px;font-size:11px;padding:7px 10px}
+ .winter .live .let-snow{right:0;top:0;width:100%;height:clamp(145px,44vw,218px);border-radius:0}
+ .let-snow .shake-hint{gap:4px;position:absolute;top:14px;left:13px;font-size:11px;padding:7px 10px}
  .eb .dashboard .shortcuts{margin:10px 0 0;padding:7px;border-radius:15px;gap:4px;border:1px solid var(--line);display:grid;grid-template-columns:1fr 1.15fr}
  .eb .dashboard .shortcuts :is(a,button.btn.link){padding:6px;gap:7px;font-size:14px}
  .eb .dashboard .track{margin:22px 0 17px}
@@ -325,6 +328,7 @@ html:not(.save-data) .eb .medal .badge.enamel{background-image:url(pins-540.webp
  .eb .dashboard .shortcuts :is(a,button.btn.link){font-size:12px;gap:4px}
  .eb .sky .cover-copy p{font-size:14px}
  .eb .let-snow .shake-hint{font-size:10px;left:8px;top:12px;padding:6px 7px}
+ .eb .let-snow .shake-hint svg{width:13px}
  .eb .tools .btn.link{font-size:13px}
  .eb .catalog .row .num{width:28px;height:28px}
  .eb .quiz label{border-width:2px}
@@ -339,4 +343,80 @@ html:not(.save-data) .eb .medal .badge.enamel{background-image:url(pins-540.webp
 }
 @media(max-width:370px){
  .eb-page nav a.catalog-link:not(.polar-logo){display:none}
+}
+/* Отделка управляющих элементов и обратная связь */
+.eb-page .eb .btn:not(.dark,.alt,.link):not(:disabled),.eb .quiz-end .btn.dark:enabled{
+ background:var(--amber-face);box-shadow:var(--amber-edge);color:#182637
+}
+.eb .reading .btn.dark:not(.quiz-end *):not(:disabled){background:var(--blue-face);box-shadow:var(--blue-edge)}
+.eb .btn.alt:not(.cover *),.eb .tools .type-control,.eb .trail .aid-link{box-shadow:var(--paper-edge)}
+.eb .let-snow{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.eb .shaken .shake-hint{border-color:#ffdc91;color:#ffe4a3;background:#03192ce8}
+.eb .rail .current .step-art{box-shadow:0 3px 8px #0003,inset 0 -2px #0f28431a}
+.eb .track .rail a.current,.eb .dashboard .coach-link{
+ background:radial-gradient(ellipse at 95% 0%,#11716e80,transparent 58%),linear-gradient(112deg,#0b253e,#144459);
+ box-shadow:inset 0 1px #ffffff38,inset 0 -2px #03122238,0 6px 13px -7px #12273941
+}
+.eb .dashboard .shortcuts :is(a,button.btn.link):active{background:#e8f4fa}
+.eb .reading .paper,.eb .dashboard .catalog{box-shadow:0 2px 3px #162b4505,0 13px 34px -15px #14345816}
+.eb .tools .btn[data-action=star]{border:1px solid transparent;gap:7px;min-height:44px}
+.eb .tools .btn[data-action=star][aria-pressed=true]{color:#684311;background:#fff2cf;border-color:#f4d184;box-shadow:var(--paper-edge)}
+.eb .lesson .steps-nav [aria-current=step]{box-shadow:var(--amber-edge)}
+.eb .outline summary{border-radius:15px}
+.eb .outline button[aria-current]{box-shadow:inset 3px 0 #089082}
+.eb .outline[open]>summary{margin-bottom:5px}
+.winter .eb .reader .outline>summary{
+ margin-inline:-12px;padding-inline:16px;
+ background:linear-gradient(92deg,#061c36 36%,#05204076),url(horizon-900.webp) right 49%/cover;
+ color:white;text-shadow:0 1px 3px #03152e
+}
+.winter .eb .outline[open]>summary{border-radius:15px 15px 6px 6px}
+.eb .reading .quiz label,.eb .coach .paper .response{box-shadow:0 2px 3px #14345807,inset 0 -2px #6687a00b}
+.eb .quiz .letter,.eb .coach .paper .response span{
+ background:linear-gradient(145deg,#f6fafe,#e4edf5);box-shadow:inset 0 0 0 1px #b1c8da75,inset 0 -2px #839db630
+}
+.eb .reading .quiz label:has(input:checked),.eb .coach .paper .response.right{
+ background:linear-gradient(116deg,#e1f7f1,#f1fcf9);
+ box-shadow:inset 0 0 0 1px #0e887c,inset 0 -3px #0e887c19,0 3px 8px #107d6e0d
+}
+.eb .reading .quiz label:has(input:checked) .letter,.eb .coach .paper .response.right span{
+ background:linear-gradient(154deg,#118678,#00645f);box-shadow:inset 0 -2px #0734294d,0 2px 6px #046b5e21;color:white
+}
+.eb .quiz input{flex-shrink:0}
+.eb .quiz .pause{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.eb .quiz .pause:before{content:'';box-sizing:content-box;width:3px;height:12px;border-inline:2px solid currentColor}
+.eb .quiz .pause:hover{text-decoration:underline;text-underline-offset:4px}
+
+.eb .outcome .medal .enamel,.eb .pin .enamel,.eb .ribbon .enamel{position:relative;overflow:hidden}
+.eb .result .outcome.pass .medal{box-shadow:0 0 35px #ffc15961;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ .eb .shake-hint{transition:color .25s,background .25s,border-color .25s,transform .28s}
+ .eb .let-snow:active .shake-hint{transform:scale(.965)}
+ .eb .type-control,.eb .shortcuts .glyph,.eb .coach-icon,.eb .step-art,.eb .mode-art,.eb .pin .badge,.eb .worked summary:after,.eb .outline summary:after{transition:transform .23s ease}
+ .eb .type-control:active,.eb .trail a:active{transform:scale(.96)}
+ .eb .tools [data-action=star][aria-pressed=true] svg,.eb .type-control[aria-pressed=true],.eb .steps-nav [aria-current=step]{animation:click-in .32s ease-out}
+ .eb .quiz input:checked,.eb .quiz label:has(input:checked) .letter,.eb .coach .paper .response.right span{animation:click-in .28s ease-out}
+ .eb .reading .quiz,.eb #view>.reading:has(.quiz){animation:none}
+ .eb .outline[open] button,.eb .worked[open] .solution,.eb .instant .solution{animation:settle .2s ease-out}
+ .eb .result .pass .medal .badge:after,.eb .awards[open] .pin.earned .badge:after,.eb .ribbon .badge:after{
+  content:'';position:absolute;inset:-10% auto -10% 0;width:52%;
+  background:linear-gradient(90deg,transparent,#fff8,transparent);
+  animation:glint 1.15s ease-out .36s both;pointer-events:none
+ }
+ .winter .eb .quiz-status .quiz-track:after{animation:light-on .56s ease-out}
+ @keyframes light-on{0%{opacity:.35;transform:scale(.3)}45%{opacity:1;transform:scale(1.38)}100%{transform:scale(1)}}
+ .eb .reading .quiz-end .dark:enabled{animation:ready .24s ease-out}
+ @keyframes ready{from{transform:translateY(2px)}to{transform:none}}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .eb .rail a:hover .step-art,.eb .shortcuts :is(a,button):hover .glyph,.eb .pin:hover .badge,.eb .coach-link:hover .coach-icon{transform:translateY(-2px) rotate(-5deg)}
+ .eb .modes section:hover .mode-art{transform:rotate(5deg) translateY(-2px)}
+ .eb .let-snow:hover .shake-hint{transform:translateY(-2px)}
+ .eb .reading .quiz label:hover{border-color:#387e93}
+ .eb .reading .quiz label:has(input:checked):hover{border-color:#047a69}
+ .eb .btn:not(.link):not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 2px 5px #05122133}
+}
+@media(max-width:360px){
+ .eb .tools .btn[data-action=star]{padding-inline:3px;gap:5px}
+ .eb .tools .btn[data-action=star] svg{width:16px}
 }

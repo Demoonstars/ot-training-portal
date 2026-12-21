@@ -42,7 +42,7 @@
       const el=document.createElement('script');
       el.onload=resolve;
       el.onerror=()=>{scripts.delete(name);el.remove();reject(Error(name));};
-      el.src='assets/eb/'+name+'.js?v=261221c';
+      el.src='assets/eb/'+name+'.js?v=261221d';
       document.head.append(el);
     }));
     return scripts.get(name);
@@ -138,9 +138,8 @@
     display(`<div class="dashboard">
       <section class="cover sky globe">
         <div class="snow-air" aria-hidden="true"></div>
-        <button type="button" class="let-snow" data-action="snow" aria-label="Встряхнуть снежный шар" title="Встряхнуть снежный шар">
-          <span class="drift" aria-hidden="true"></span>
-          <span class="shake-hint">✧ Встряхнуть шар</span>
+        <button type="button" class="let-snow" aria-label="Встряхнуть снежный шар" title="Встряхнуть снежный шар">
+          <span class="shake-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5Q0 11 5 17M19 5Q24 11 19 17M8 16a6.5 6.5 0 1 1 8 0l2 4H6zM8 16h8M12 7v5M9.5 9.5h5"/></svg>Встряхнуть шар</span>
         </button>
         <div class="cover-copy"><div class="eyebrow">II группа <span>до 1000 В</span></div>
           <h1>Электробезопасность</h1>
@@ -269,6 +268,9 @@
       targets.forEach(node=>readingObserver.observe(node));
     }
   }
+  function bookmark(saved){
+    return `<svg aria-hidden="true" width="18" height="19" viewBox="0 0 24 24" fill="${saved?'#ffcd56':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5z"/></svg>${saved?'В закладках':'В закладки'}`;
+  }
   let earnedSteps=false;
   function lesson(i){
     const u=topics[i], next=i+1<topics.length?lessonLink(i+1):'#test';
@@ -276,7 +278,7 @@
     change(s=>{s.lesson=i;});
     display(`<div class="reading reader"><div class="split tools">${back}
       <button type="button" data-action="text-size" class="type-control" aria-label="Увеличенный текст урока" title="Увеличенный текст урока" aria-pressed="${document.documentElement.classList.contains('large-reading')}">Аа</button>
-      ${action('star',state.saved.includes(i)?'★ В закладках':'☆ В закладки','link')}</div>
+      <button type="button" class="btn link" data-action="star" aria-pressed="${state.saved.includes(i)}">${bookmark(state.saved.includes(i))}</button></div>
       <article class="paper lesson"><span class="step-art art-${Math.min(i,5)}" aria-hidden="true"></span><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема ${i+1} из 43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:progress(i+1,topics.length)}
       ${earnedSteps?ebFinish.ribbon(0):''}
       ${topicsBank[i].length?action('worked','К разборам заданий · '+topicsBank[i].length+' ↓','link'):''}
@@ -392,6 +394,7 @@
       <details class="stop-run"><summary>Управление попыткой</summary>Ответы сохраняются в этом браузере, если хранилище доступно. ${action('cancel','Отменить попытку','link')}</details>
       </form></div>`);
     const form=view.querySelector('form');
+    if(i>0)form.querySelector('.quiz-track').style.setProperty('--lit',(2*i-1)+'%');
     form.onchange=()=>{form.querySelector('button').disabled=!form.elements.answer.value;};
     form.onsubmit=async e=>{
       e.preventDefault();
@@ -530,15 +533,6 @@
     const button=e.target.closest('button[data-action]');
     if(!button)return;
     const cmd=button.dataset.action,i=Number(location.hash.split('-')[1])-1;
-    if(cmd==='snow'){
-      const flakes=button.querySelector('.drift');
-      if(!flakes.getAnimations?.().some(a=>a.playState==='running')){
-        const fresh=flakes.cloneNode();
-        fresh.classList.add('fall');
-        flakes.replaceWith(fresh);
-      }
-      return;
-    }
     if(cmd==='text-size'){
       const large=document.documentElement.classList.toggle('large-reading');
       button.setAttribute('aria-pressed',String(large));
@@ -583,7 +577,8 @@
     if(cmd==='star'){
       const add=!state.saved.includes(i);
       await change(s=>{s.saved=s.saved.filter(j=>j!==i);if(add)s.saved.push(i);});
-      button.textContent=state.saved.includes(i)?'★ В закладках':'☆ В закладки';
+      button.setAttribute('aria-pressed',String(state.saved.includes(i)));
+      button.innerHTML=bookmark(state.saved.includes(i));
     }
     if(cmd==='worked'){
       const h=view.querySelector('#worked');
