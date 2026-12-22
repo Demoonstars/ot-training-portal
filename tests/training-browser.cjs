@@ -205,6 +205,91 @@ async function referenceBook(tab){
   await tab.setViewportSize({width:390,height:844});
 }
 
+async function basicCourse(context){
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const path=base+'el-group-1.html';
+  await page.setViewportSize({width:320,height:820});
+  await page.goto(base+'course-electrical-safety.html#choose-group');
+  await page.click('.group-one .enter');
+  await page.waitForSelector('.basic-path');
+  await page.click('.inspect');
+  for(let n=0;n<4;n++){
+    await page.click('.desk-choices [data-choice-id="0"]');
+    await page.waitForSelector('.desk-ok');
+    if(n===3)assert.match(await page.textContent('.desk-end'),/4 из 4/);
+    await page.click('.desk-next');
+  }
+  await page.waitForSelector('.desk-choices');
+  await page.goto(path+'#lesson-4');
+  await page.click('.load-board label:nth-child(1)');
+  await page.click('.load-board label:nth-child(2)');
+  assert.match(await page.innerText('.overload output'),/300/);
+  await page.click('.challenge [data-choice="1"]');
+  await page.waitForSelector('.why:not([hidden]) .solution');
+  await page.click('[data-cmd=done]');
+  await page.waitForURL(/lesson-5$/);
+  await page.goto(path+'#guide');
+  assert.equal(await page.locator('.guide-list .concept').count(),64);
+  await page.fill('#guide-search','удлинител');
+  await page.waitForSelector('.guide-list .concept');
+    await page.goto(path+'#lesson-6');
+    await page.click('[data-gap="wide"]');
+    await page.waitForSelector('.soil.apart');
+    await page.click('[data-gap="near"]');
+    assert.equal(await page.locator('.soil.apart').count(),0);
+    await page.goto(path+'#memo');
+    assert.match(await page.getAttribute('a[download]','href'),/Электробезопасность\.pdf/);
+    await page.emulateMedia({media:'print'});
+    assert.equal(await page.locator('.only-print:visible').count(),8);
+    await page.emulateMedia({media:'screen'});
+    await page.goto(path+'#oral');
+  assert.equal(await page.locator('.oral-item').count(),8);
+  await page.click('.back-groups');
+  await page.click('.group-one .exam-link');
+  await page.waitForURL(path+'#test');
+  const another=await context.newPage();
+  for(const misses of [4,3]){
+    await page.goto(path+'#test');
+    await page.click('[data-cmd=start]');
+    for(let i=0;i<50;i++){
+      await page.waitForFunction(n=>document.querySelector('.quiz-count b')?.textContent==='Вопрос '+n+' из 50',i+1);
+      if(!i&&misses===4){
+        await another.goto(path+'#training');
+        await another.waitForSelector('.quiz');
+      }
+      if(i===2&&misses===4){
+        const prompt=await page.textContent('#prompt');
+        await page.click('.pause');
+        await page.reload();
+        await page.click('[href="#training"]');
+        assert.equal(await page.textContent('#prompt'),prompt);
+      }
+      await page.evaluate(v=>{
+        document.querySelector('.quiz input[value="'+v+'"]').click();
+        document.querySelector('.quiz button[type=submit]').click();
+      },i<misses?1:0);
+      if(!i&&misses===4){
+        await another.waitForSelector('[data-cmd=sync]');
+        await another.click('[data-cmd=sync]');
+        await another.waitForSelector('.quiz-count b:has-text("Вопрос 2 из 50")');
+        await another.close();
+      }
+    }
+    await page.waitForSelector(misses===3?'.pass':'.repeat');
+    assert.equal(await page.locator('.incorrect').count(),misses);
+    await page.click('[data-cmd=repeat]');
+    await page.click('button[data-choice="0"]');
+    await page.waitForSelector('.why:not([hidden])');
+    await page.reload();
+    await page.waitForSelector('.result');
+    assert.equal(await page.locator('.incorrect').count(),misses);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
   try{
@@ -322,8 +407,9 @@ async function run(){
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
     assert.equal(await first.locator('.sparks').count(),0);
     await lightWinter(context);
+    await basicCourse(context);
     assert.deepEqual(blocked,[]);
-    console.log('Практикум, кабель, справочник, оглавление, навигация, поиск, повторение, две вкладки, закладки, шар, салют, облегчённая зима, пауза и отсутствие отправки проверены');
+    console.log('I группа, практикум, кабель, справочник, оглавление, навигация, поиск, повторение, две вкладки, закладки, шар, салют, облегчённая зима, пауза и отсутствие отправки проверены');
   }finally{await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

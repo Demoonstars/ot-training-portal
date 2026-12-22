@@ -1129,7 +1129,7 @@
               <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/UAV_Threat_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🚁 Тест: Угроза атаки БПЛА</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/GO_ChS_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>📢 Тест: ГО и ЧС</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚡ Тест: Электробезопасность</span><span>➔</span></a>
+              <a href="el-group-1.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · I группа</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/hygiene-training/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧼 Тест: Санминимум</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/mentoring-quiz/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🛎️ Тест: Наставничество</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/conflict-management/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧠 Тест: Управление конфликтами</span><span>➔</span></a>
@@ -1291,7 +1291,9 @@
                 <option value="first-aid">🩹 Оказание первой помощи пострадавшим</option>
                 <option value="bpla">🚁 Действия при угрозе атаки БПЛА</option>
                 <option value="gochs">📢 ГО и защита от ЧС (Вводный)</option>
-                <option value="el">⚡ Электробезопасность (I–V группы)</option>
+                <option value="el">⚡ Электробезопасность · I группа</option>
+                <option value="el2">⚡ Электробезопасность · II группа</option>
+                <option value="el3">⚡ Электробезопасность · III группа</option>
                 <option value="hygiene">🧼 Гигиеническое обучение (Санминимум)</option>
                 <option value="mentor">🛎️ Наставничество и адаптация</option>
                 <option value="conflict">🧠 Управление конфликтами</option>
@@ -1873,9 +1875,19 @@
         testUrl: 'https://demoonstars.github.io/GO_ChS_Test/'
       },
       'el': {
-        title: 'Электробезопасность (I–V группы допуска)',
-        courseUrl: `${BASE_PORTAL_URL}course-electrical-safety.html`,
-        testUrl: 'https://demoonstars.github.io/Electrical_Safety_Test/'
+        title: 'Электробезопасность · I группа',
+        courseUrl: `${BASE_PORTAL_URL}el-group-1.html`,
+        testUrl: `${BASE_PORTAL_URL}el-group-1.html#test`
+      },
+      'el2': {
+        title: 'Электробезопасность · II группа',
+        courseUrl: `${BASE_PORTAL_URL}el-group-2-materials.html`,
+        testUrl: `${BASE_PORTAL_URL}el-group-2-materials.html#test`
+      },
+      'el3': {
+        title: 'Электробезопасность · III группа',
+        courseUrl: `${BASE_PORTAL_URL}el-group-3.html`,
+        testUrl: `${BASE_PORTAL_URL}el-group-3.html#test`
       },
       'hygiene': {
         title: 'Гигиеническое обучение (Санминимум)',
@@ -1926,6 +1938,19 @@
       const safeTestUrl = `<span class="tpl-highlight">${escapeHtml(prog.testUrl)}</span>`;
       const safeResp = `<span class="tpl-highlight">${escapeHtml(respName)}</span>`;
 
+      if (['el','el2','el3'].includes(progKey)) {
+        const greeting = `Здравствуйте, ${safeEmp}!\n\n`;
+        const closing = `\n\nС уважением, ${safeResp}.`;
+        const resources = `Материалы курса — ${safeCourseUrl}\nУчебный тест — ${safeTestUrl}`;
+        const firstGroup = progKey === 'el';
+        const purpose = firstGroup ? 'инструктажу' : 'проверке знаний';
+        const tip = firstGroup ? 'Потренируйтесь отвечать на вопросы вслух.' : 'Разберите ошибки и повторите сложные темы.';
+        if (tplBody1) tplBody1.innerHTML = greeting + `Подготовьтесь к ${purpose} по программе ${safeProg}. Пройдите уроки. ${tip}\n\n${resources}\n\nТест анонимный. Результат останется в вашем браузере.` + closing;
+        if (tplBody2) tplBody2.innerHTML = greeting + `Напоминаю о подготовке к ${purpose} по программе ${safeProg}.\n\n${resources}\n\nСогласуйте время с руководителем.` + closing;
+        if (tplBody3) tplBody3.innerHTML = greeting + (firstGroup
+          ? `После самоподготовки по программе ${safeProg} пройдите инструктаж с назначенным работником. Он проведёт устный опрос и при необходимости проверит практические навыки. Присвоение группы оформляется в журнале.`
+          : `После самоподготовки по программе ${safeProg} уточните у руководителя порядок проверки знаний. Учебный тест на портале не присваивает группу.`) + closing;
+      } else {
       if (tplBody1) {
         tplBody1.innerHTML =
 `Здравствуйте, ${safeEmp}!
@@ -1965,6 +1990,8 @@ ${safeTestUrl}
 Для завершения процедуры допуска к самостоятельной работе (в соответствии с Постановлением Правительства РФ № 2464) прошу подойти для оформления личной подписи в журнале регистрации инструктажа / протоколе проверки знаний.
 
 С уважением, ${safeResp}.`;
+      }
+
       }
 
       if (tgShareBtn1 && tplBody1) {
@@ -2105,7 +2132,7 @@ ${safeTestUrl}
       { title: 'ГО и защита от чрезвычайных ситуаций', tag: 'ФЗ № 28', icon: '📢', url: 'course-gochs.html' },
       { title: 'Итоговый тест: ГО и ЧС', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/GO_ChS_Test/' },
       { title: 'Электробезопасность (I–V группы)', tag: 'Приказ № 903н', icon: '⚡', url: 'course-electrical-safety.html' },
-      { title: 'Итоговый тест: Электробезопасность', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Electrical_Safety_Test/' },
+      { title: 'Тест по электробезопасности · I группа', tag: 'Тестирование', icon: '🎯', url: 'el-group-1.html#test' },
       { title: 'Гигиеническое обучение (Санминимум)', tag: 'СанПиН', icon: '🧼', url: 'course-hygiene.html' },
       { title: 'Итоговый тест: Гигиеническое обучение', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/hygiene-training/' },
       { title: 'Наставничество и адаптация', tag: 'Сервис', icon: '🛎️', url: 'course-mentorship.html' },

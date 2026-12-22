@@ -624,7 +624,7 @@
       }
     }
   </style>
-  <script defer src="assets/eb/progress.js?v=261221"></script>
+  <script defer src="assets/eb/progress.js?v=261222d"></script>
   <link rel="stylesheet" href="assets/eb/course.css">
   <style>
     #qAppDropdown{max-width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 94px);overflow-y:auto}
@@ -683,7 +683,7 @@
               <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/UAV_Threat_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🚁 Тест: Угроза атаки БПЛА</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/GO_ChS_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>📢 Тест: ГО и ЧС</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>Электробезопасность · I группа</span><span>➔</span></a>
+              <a href="el-group-1.html#test" class="q-test-quick-link"><span>Электробезопасность · I группа</span><span>➔</span></a>
               <a href="el-group-2-materials.html#test" class="q-test-quick-link"><span>Электробезопасность · II группа</span><span>➔</span></a>
               <a href="el-group-3.html#test" class="q-test-quick-link"><span>Электробезопасность · III группа</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/hygiene-training/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🧼 Тест: Санминимум</span><span>➔</span></a>
@@ -751,10 +751,10 @@
           <article class="program group-one">
             <div class="equipment" aria-hidden="true"></div><div class="level">Инструктаж</div>
             <h3>I группа</h3>
-            <div class="scope-line" id="elGroup1BtnLabel">15 ситуаций</div>
+            <div class="scope-line" id="elGroup1BtnLabel">8 тем · 64 задания</div>
             <p>Для неэлектротехнического персонала по перечню работодателя.</p>
             <div class="entry"><a class="enter" href="el-group-1.html" id="elGroup1StartBtn">Инструктаж <span aria-hidden="true">→</span></a>
-            <a class="exam-link" href="https://demoonstars.github.io/Electrical_Safety_Test/" target="_blank" rel="noopener noreferrer" aria-label="Тест для I группы в новой вкладке">Тест ↗</a></div>
+            <a class="exam-link" href="el-group-1.html#test" aria-label="Тест для I группы, 50 вопросов">Тест · 50</a></div>
           </article>
           <article class="program group-two">
             <div class="equipment" aria-hidden="true"></div><div class="level">До 1000 В</div>
@@ -773,7 +773,7 @@
             <a class="exam-link" href="el-group-3.html#test" aria-label="Тест, III группа">Тест · 50</a></div>
           </article>
         </div>
-        <p class="fineprint">Для зачёта во II и III группах нужно ответить верно хотя бы на 47 вопросов из 50. Результат учебного теста не присваивает группу и не заменяет проверку знаний.</p>
+        <p class="fineprint">Для зачёта на портале нужно верно ответить минимум на 47 вопросов из 50. Результат учебного теста не присваивает группу и не заменяет проверку знаний.</p>
       </section>
       <div class="course-layout">
         <div class="course-content">
@@ -997,8 +997,10 @@
       } catch (e) { return null; }
     }
 
-    const firstPage = readStorageKey('el_group1_pdf_page');
-    if (firstPage > 1) document.getElementById('elGroup1BtnLabel').textContent = 'Продолжить со стр. ' + firstPage;
+    try {
+      const completed = Array.from({length:8},(_,i)=>localStorage.getItem('ot-training:eb:1:v1:read-'+i)==='true').filter(Boolean).length;
+      if(completed) document.getElementById('elGroup1BtnLabel').textContent = 'Изучено тем · ' + completed + ' из 8';
+    } catch {}
 
     const passportCourses = [
       { title: 'Охрана труда (Комплекс)', icon: '🛡️', url: 'course-ot.html', page: readStorageKey('program_a_pdf_page') || readStorageKey('ot_intro_pdf_page') },
@@ -1055,7 +1057,7 @@
       { title: 'Раздел «Ответственным»', tag: 'ИТР', icon: '👔', url: 'for-responsibles.html' },
       { title: 'I группа по электробезопасности (Инструктаж)', tag: 'ПОТЭУ 903н', icon: '⚡', url: 'el-group-1.html' },
 
-      { title: 'Тест по электробезопасности · I группа', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Electrical_Safety_Test/' },
+      { title: 'Тест по электробезопасности · I группа', tag: 'Тестирование', icon: '🎯', url: 'el-group-1.html#test' },
       { title: 'Электробезопасность · II группа (2 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-2-materials.html' },
       { title: 'Электробезопасность · III группа (3 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-3.html' },
       { title: 'Тест по электробезопасности · II группа (2 группа)', tag: '50 вопросов', icon: '🎯', url: 'el-group-2-materials.html#test' },

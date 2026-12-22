@@ -94,7 +94,8 @@ const ebProgress = (() => {
   window.addEventListener('storage', update);
   function started() {
     try {
-      return [2,3].some(group => {
+      return localStorage.getItem('ot-training:eb:1:v1:last') !== null ||
+        !!localStorage.getItem('ot-training:eb:1:v1:test') || [2,3].some(group => {
         const {exam, practice, done, lesson} = read(group);
         return (group===3&&exam) || practice || done.length || lesson;
       });
