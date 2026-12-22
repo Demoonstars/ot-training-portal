@@ -118,6 +118,44 @@ async function cable(tab){
   await tab.waitForSelector('.rail');
 }
 
+async function referenceBook(tab){
+  await tab.setViewportSize({width:320,height:800});
+  await tab.click('.shortcuts a[href="#guide"]');
+  await tab.waitForSelector('#guide-search');
+  assert.equal(await tab.locator('.guide-list .row').count(),151);
+  await tab.fill('#guide-search','№ 811');
+  await tab.waitForSelector('.guide-list [data-ref="№ 811"] .row');
+  await tab.fill('#guide-search','№ 8');
+  assert.equal(await tab.locator('.guide-list .row').count(),1);
+  await tab.click('.guide-list [href="#note-8"]');
+  await tab.waitForSelector('.study .lesson-head h1');
+  assert.equal(await tab.locator('.study .solution').isVisible(),false);
+  await tab.click('.study-key summary');
+  await tab.waitForSelector('.study .solution');
+  await tab.click('.study .try-first');
+  await tab.click('[data-single="0"]');
+  await tab.waitForSelector('.instant .solution');
+  await tab.click('a[href="#note-8"]');
+  await tab.locator('a[href="#guide"]').first().click();
+  assert.equal(await tab.inputValue('#guide-search'),'№ 8');
+  await tab.waitForSelector('.guide-list [href="#note-8"]:focus');
+  await tab.fill('#guide-search','абвгдж');
+  await tab.waitForSelector('.guide-list .empty');
+  await tab.click('.guide-tools button');
+  assert.equal(await tab.locator('.guide-list .row').count(),151);
+  await tab.goto(course+'#lesson-16');
+  await tab.waitForSelector('.lesson-head .seal svg');
+  await tab.evaluate(()=>scrollTo(0,document.body.scrollHeight));
+  await tab.click('.outline-key');
+  await tab.waitForSelector('.outline[open] summary:focus');
+  await tab.click('.outline button:first-of-type');
+  assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await tab.goto(course);
+  await tab.waitForSelector('.rail');
+  assert.equal(await tab.locator('.outline-key').isVisible(),false);
+  await tab.setViewportSize({width:390,height:844});
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
   try{
@@ -143,6 +181,7 @@ async function run(){
     assert.equal(await first.locator('.let-snow:visible').count(),0);
     await winter(first);
     await cable(first);
+    await referenceBook(first);
     await first.click('.rail a:first-child');
     await first.click('.outline summary');
     await first.click('.outline button:first-of-type');
@@ -218,6 +257,8 @@ async function run(){
     await first.emulateMedia({reducedMotion:'no-preference'});
     await advance(first,6,50);
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
+    assert.equal(await first.locator('.incorrect .answer-state').count(),3);
+    assert.equal(await first.locator('.correct .answer-state').count(),47);
     await first.waitForSelector('.replay.playing');
     await first.locator('.replay').hover();
     await first.waitForSelector('.medallion.moving');
@@ -232,7 +273,7 @@ async function run(){
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
     assert.equal(await first.locator('.sparks').count(),0);
     assert.deepEqual(blocked,[]);
-    console.log('Практикум, кабель, навигация, поиск, повторение, две вкладки, закладки, шар, салют и отсутствие отправки проверены');
+    console.log('Практикум, кабель, справочник, оглавление, навигация, поиск, повторение, две вкладки, закладки, шар, салют и отсутствие отправки проверены');
   }finally{await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

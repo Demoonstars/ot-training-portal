@@ -42,7 +42,7 @@
       const el=document.createElement('script');
       el.onload=resolve;
       el.onerror=()=>{scripts.delete(name);el.remove();reject(Error(name));};
-      el.src='assets/eb/'+name+'.js?v='+(name==='lessons'||name==='cable'?'261222a':'261221d');
+      el.src='assets/eb/'+name+'.js?v='+(name==='coach'?'261222b':name==='lessons'||name==='cable'?'261222a':'261221d');
       document.head.append(el);
     }));
     return scripts.get(name);
@@ -99,10 +99,14 @@
   }
   try{document.documentElement.classList.toggle('large-reading',localStorage.getItem('ot-training:eb:large')==='1');}catch{}
   let readingObserver;
+  const outlineKey=document.querySelector('.outline-key');
   function display(html) {
     // Только содержимое курса. Локальные данные участвуют через проверенные индексы.
     readingObserver?.disconnect();
     readingObserver=null;
+    outlineKey.hidden=true;
+    outlineKey.removeAttribute('aria-controls');
+    outlineKey.onclick=null;
     unmountCable?.();unmountCable=null;
     ebShow.stop();
     view.innerHTML=html;
@@ -118,10 +122,13 @@
   const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').trim();
 
   const terms=q=>norm([q.heading,q.title,q.explanation,q.example,q.source,q.options[0]].join(' '));
+  const savedLabel=()=>ebFinish.glyph(bookmarks?'catalog':'saved-list')+(bookmarks?'Все темы':'Закладки · '+state.saved.length);
   function contents() {
     const list=view.querySelector('#list');
     if(!list)return;
     const words=norm(filter).split(' ');
+    view.querySelector('[data-action="clear"]').disabled=!filter&&!bookmarks;
+    view.querySelectorAll('[data-query]').forEach(b=>b.setAttribute('aria-pressed',String(norm(b.dataset.query)===norm(filter))));
     if(filter.trim()&&!bank.length){
       material().then(contents,()=>{
         if(list.isConnected)list.insertAdjacentHTML('beforeend','<p>Полный поиск пока недоступен. Проверьте соединение.</p>');
@@ -134,17 +141,17 @@
     const quick=hints.length?`<section class="suggest"><b>С чего начать</b>${hints.map(i=>`<a class="row" href="${lessonLink(i)}">${topics[i].title}<span>›</span></a>`).join('')}</section>`:'';
     const matches=indices.filter(i=>!hints.includes(i)&&(!bookmarks||state.saved.includes(i))&&
       words.every(word=>(searchText[i]||norm(topics[i].title+' '+topics[i].section)).includes(word)));
-    const parts=sections.map(s=>{
+    const parts=sections.map((s,sectionIndex)=>{
       const ids=matches.filter(i=>topics[i].section===s);
       if(!ids.length)return '';
       return `<details class="chapter" ${filter||bookmarks||s===topics[state.lesson].section?'open':''}>
-        <summary>${s} <small>${ids.filter(i=>state.done.includes(i)).length} / ${ids.length}</small></summary>
-        ${ids.map(i=>`<a class="row" href="${lessonLink(i)}"><span class="num ${state.done.includes(i)?'done':''}">${state.done.includes(i)?'✓':String(i+1).padStart(2,'0')}</span>${state.saved.includes(i)?'★ ':''}<span>${topics[i].title} ${ebFinish.context(i,'')}</span><span>›</span></a>`).join('')}
+        <summary>${ebFinish.chapterIcon(sectionIndex)}<span>${s}</span><small>${ids.filter(i=>state.done.includes(i)).length} / ${ids.length}</small></summary>
+        ${ids.map(i=>`<a class="row" href="${lessonLink(i)}"><span class="num ${state.done.includes(i)?'done':''}">${state.done.includes(i)?'✓':String(i+1).padStart(2,'0')}</span>${state.saved.includes(i)?ebFinish.glyph('saved-list'):''}<span>${topics[i].title} ${ebFinish.context(i,'')}</span><span>›</span></a>`).join('')}
       </details>`;
     });
     const hits=filter.trim()?bank.filter(q=>(!bookmarks||state.saved.includes(q.topic))&&words.every(w=>terms(q).includes(w))):[];
     const links=hits.length?`<details class="chapter" open><summary>Разборы вопросов · ${hits.length}</summary>${hits.map(q=>`<a class="row" href="#note-${q.id+1}">${q.heading}<span>›</span></a>`).join('')}</details>`:'';
-    view.querySelector('#list').innerHTML=quick+links+parts.join('')||(bookmarks&&!state.saved.length?'<p>Откройте любой урок и нажмите «В закладки». Сохранённые темы появятся здесь.</p>':bank.length?'<p>Подходящих тем нет. Измените запрос или покажите все темы.</p>':'<p>Поиск по тексту…</p>');
+    view.querySelector('#list').innerHTML=quick+links+parts.join('')||(bookmarks&&!state.saved.length?'<p class="empty">Откройте урок и нажмите «В закладки». Сохранённые темы появятся здесь.</p>':bank.length?'<p>Подходящих тем нет. Измените запрос или покажите все темы.</p>':'<p>Поиск по тексту…</p>');
   }
   function home(){
     const next=[0,1,2,3,4].find(i=>!state.done.includes(i));
@@ -161,11 +168,11 @@
           <h1>Электробезопасность</h1>
           <p>${learned?`Изучено тем · ${learned} из 43`:'Пять шагов от основ до теста.'}<br>${run?(done(run)?`Последний результат · ${ebProgress.score(run)} из 50`:`Отвечено · ${run.answers.length} из 50`):'43 темы и 151 задание с объяснениями.'}</p>
           <div class="actions"><a class="btn" href="${lessonLink(next??0)}">${next===undefined?'Повторить основы':next===0?'Начать с нуля':'Продолжить · шаг '+(next+1)} →</a>
-          <a class="btn alt" href="${run?'#training':'#test'}">${run?(done(run)?'Мой результат':'Продолжить тест'):'Тренировка'}</a></div>
+          <a class="btn alt" data-icon="${run&&done(run)?'score':'practice'}" href="${run?'#training':'#test'}">${run?(done(run)?'Мой результат':'Продолжить тест'):'Тренировка'}</a></div>
         </div>
       </section>
       <div class="shortcuts">
-        ${action('catalog','Все 43 темы','link')}${action('search','Найти в учебнике','link')}
+        ${action('catalog','Все 43 темы','link')}${action('search','Найти тему','link')}
         <a href="#guide">Разборы · 151</a>
         ${action('saved-list','Мои закладки','link')}
       </div>
@@ -178,9 +185,9 @@
       <div class="columns"><section class="paper catalog">
         <div class="split"><h2>Учебник</h2><strong>${learned} из 43</strong></div>
         ${progress(learned,43)}
-        <input type="search" id="find" aria-label="Поиск по учебнику" maxlength="96" placeholder="Тема, ситуация или пункт правил">
-        <div class="queries">${['Ударило током','УЗО','Шаговое напряжение'].map(s=>`<button type="button" data-query="${s}">${s}</button>`).join('')}</div>
-        <div class="actions">${action('marks',bookmarks?'Показать все темы':'★ Закладки · '+state.saved.length,'link')}
+        <div class="lookup">${ebFinish.glyph('search')}<input type="search" id="find" aria-label="Поиск по учебнику" maxlength="96" placeholder="Тема, ситуация или пункт"></div>
+        <div class="queries">${['Ударило током','УЗО','Шаговое напряжение','Кабель'].map(s=>`<button type="button" data-query="${s}">${s}</button>`).join('')}</div>
+        <div class="actions">${action('marks',savedLabel(),'link')}
         ${action('clear','Сбросить поиск','link')}</div><div id="list"></div></section>
         <aside>
         <section class="paper compass"><div class="over">Моё обучение</div>
@@ -256,11 +263,19 @@
   // Содержание выводится по реальным заголовкам. При смене урока отключаем наблюдение.
   function indexLesson(){
     const article=view.querySelector('article.lesson');
-    const targets=[...article.querySelectorAll(':scope>h1,:scope>h2,:scope>.case,:scope>.situation,:scope>.related')];
+    const targets=[...article.querySelectorAll(':scope>.lesson-head h1,:scope>h2,:scope>.case,:scope>.situation,:scope>.related')];
     const nav=document.createElement('details');
     nav.className='outline';
     nav.open=matchMedia('(min-width:1060px)').matches;
-    nav.innerHTML='<summary>В этом уроке</summary>';
+    nav.id='lesson-outline';
+    outlineKey.setAttribute('aria-controls',nav.id);
+    nav.innerHTML='<summary>'+ebFinish.glyph('contents')+'В этом уроке</summary>';
+    outlineKey.hidden=false;
+    outlineKey.onclick=()=>{
+      nav.open=true;
+      nav.querySelector('summary').focus({preventScroll:true});
+      nav.scrollIntoView({block:'start'});
+    };
     const links=new Map();
     for(const node of targets){
       const b=document.createElement('button');
@@ -270,7 +285,7 @@
         if(!matchMedia('(min-width:1060px)').matches)nav.open=false;
         node.tabIndex=-1;
         node.focus({preventScroll:true});
-        node.scrollIntoView({block:'start'});
+        (node.matches('h1')?article:node).scrollIntoView({block:'start'});
       };
       links.set(node,b);nav.append(b);
     }
@@ -296,9 +311,9 @@
     display(`<div class="reading reader"><div class="split tools">${back}
       <button type="button" data-action="text-size" class="type-control" aria-label="Увеличенный текст урока" title="Увеличенный текст урока" aria-pressed="${document.documentElement.classList.contains('large-reading')}">Аа</button>
       <button type="button" class="btn link" data-action="star" aria-pressed="${state.saved.includes(i)}">${bookmark(state.saved.includes(i))}</button></div>
-      <article class="paper lesson"><span class="step-art art-${Math.min(i,5)}" aria-hidden="true"></span><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема ${i+1} из 43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:progress(i+1,topics.length)}
+      <article class="paper lesson"><div class="lesson-head">${ebFinish.subject(i)}<div><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема&nbsp;${i+1}&nbsp;из&nbsp;43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1></div></div>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:''}
       ${earnedSteps?ebFinish.ribbon(0):''}
-      ${topicsBank[i].length?action('worked','К разборам заданий · '+topicsBank[i].length+' ↓','link'):''}
+      ${topicsBank[i].length?action('worked',ebFinish.glyph('guide')+'К заданиям · '+topicsBank[i].length+' ↓','link'):''}
       ${ebMentor.before(i)}
       ${u.rows?`<p>${u.summary}</p>${graphic(u)}${compare(u)}<h2>Ключевые правила</h2>
         <p class="note">Раскройте ситуацию, чтобы увидеть правило и пример его применения.</p>
@@ -314,7 +329,7 @@
       ${i<5?ebLessons.caseStudy(i):''}
       ${ebMentor.after(i)}
       ${i===4?'<p class="note">Отметьте урок изученным. В учебнике появится ссылка на две новые ситуации для повторения через неделю. Дата сохраняется только в браузере.</p>':''}
-      ${i<5||topicsBank[i].length?`<section class="related"><h2>Закрепите материал</h2><a class="btn alt" href="#coach-${i+1}">${i<5?'Пять вопросов по шагу':'Проверить себя по теме'} →</a>${topicsBank[i].length?`<h2 id="worked" tabindex="-1">Задания по теме · ${topicsBank[i].length}</h2><p class="note">Откройте разбор или раскройте все сразу, чтобы сравнить похожие условия. В каждом есть пример и ссылка на норму.</p>${action('expand-worked','Все разборы по теме','link')}${topicsBank[i].map(worked).join('')}`:''}</section>`:''}
+      ${i<5||topicsBank[i].length?`<section class="related"><h2>Закрепите материал</h2><a class="btn alt" href="#coach-${i+1}">${i<5?'Пять вопросов по шагу':'Проверить себя по теме'} →</a>${topicsBank[i].length?`<h2 id="worked" tabindex="-1">Задания по теме · ${topicsBank[i].length}</h2><p class="note">Откройте разбор или раскройте все сразу, чтобы сравнить похожие условия. В каждом разборе есть пример и ссылка на норму.</p>${action('expand-worked','Все разборы по теме','link')}${topicsBank[i].map(worked).join('')}`:''}</section>`:''}
       <div class="actions pager"><a class="btn dark" href="#test">Тест · 50 вопросов</a>
       ${action('done',state.done.includes(i)?'Изучено ✓ · дальше':'Изучено · дальше →','')}</div>
       <div class="split pager">${i?`<a href="${lessonLink(i-1)}">← Назад</a>`:back}<a href="${next}">${topics[i+1]?.title||label} →</a></div></article>${sources()}</div>`);
@@ -330,31 +345,75 @@
 
 
   const origin=q=>q.applied?'Рабочая ситуация':`По перечню · ${q.source.split(' · ')[0]} · вопрос ${q.number}`;
+  let guideFilter='',guideFocus;
+  const guideOpen=new Set();
   function noteLink(q) {
-    return `<a class="row" href="#note-${q.id+1}">${q.heading}${q.applied?' <small class="info-tag">Ситуация</small>':''}<span>›</span></a>`;
+    return `<a class="row" href="#note-${q.id+1}"><span class="guide-index">${String(q.id+1).padStart(2,'0')}</span><span>${q.heading}${q.applied?' <small class="info-tag">Ситуация</small>':''}</span>${ebFinish.glyph('chevron')}</a>`;
   }
   function guide(){
     const refs=[...new Set(bank.map(q=>q.source.split(' · ')[0]))];
-    display(`<div class="reading">${back}<section class="paper"><div class="over">Справочник · ${bank.length} разборов</div>
+    const titles={'№ 796':'Работа с персоналом', '№ 903н':'Охрана труда', '№ 811':'Эксплуатация у потребителей', '№ 1070':'Станции и сети', 'ПУЭ':'Устройство электроустановок', '№ 220н':'Первая помощь'};
+    display(`<div class="reading reference-book">${back}<section class="paper">
+      <div class="over">Справочник · ${bank.length} разборов</div>
       <h1>Что проверяют в тесте</h1>
-      <p>121 вопрос по перечню Ростехнадзора и 30 авторских ситуаций. Номер из перечня указан внутри блока соответствующего документа в разделе V. Формулировки адаптированы для обучения.</p>
-      <p class="note">Сверка от 21 декабря 2026 г. У каждого вопроса есть объяснение, пример и ссылка на документ. Найдите указанный пункт или термин в приложении. Номер задания в курсе и номер в перечне могут различаться.</p>
-      ${refs.map(ref=>{
-        const items=bank.filter(q=>q.source.startsWith(ref+' · ')).sort((a,b)=>a.heading.localeCompare(b.heading,'ru'));
-        const title=({ '№ 796':'Работа с персоналом', '№ 903н':'Охрана труда', '№ 811':'Эксплуатация у потребителей', '№ 1070':'Станции и сети', 'ПУЭ':'Устройство электроустановок', '№ 220н':'Первая помощь' })[ref];
-        return `<details class="chapter"><summary>${ref} · ${title} (${items.length})</summary>${items.map(noteLink).join('')}</details>`;
-      }).join('')}
-      <a class="btn dark pager" href="#test">Тест · 50 вопросов</a></section></div>`);
+      <p>121 вопрос по перечню Ростехнадзора и 30 рабочих ситуаций. Попробуйте ответить сами или сразу откройте объяснение.</p>
+      <div class="lookup">${ebFinish.glyph('search')}<input type="search" id="guide-search" maxlength="96" aria-label="Найти разбор" placeholder="Тема, пункт или № задания" autocomplete="off"></div>
+      <div class="guide-tools"><span role="status" id="guide-count" aria-atomic="true"></span><button type="button" class="btn link" hidden>${ebFinish.glyph('close')} Сбросить</button></div>
+      <div class="guide-list"></div>
+      <details class="guide-info"><summary>Как устроен справочник</summary>
+      <p class="note">Сверка от 21 декабря 2026 г. Формулировки адаптированы для обучения. Номер задания в курсе может отличаться от номера вопроса в разделе V перечня. Для поиска задания введите его номер со знаком №, например № 15.</p></details>
+      <a class="btn dark pager" href="#test">Тест · 50 вопросов →</a></section></div>`);
+    const field=view.querySelector('#guide-search'),list=view.querySelector('.guide-list');
+    const clear=view.querySelector('.guide-tools button'),count=view.querySelector('#guide-count');
+    const data=refs.map(ref=>{
+      const items=bank.filter(q=>q.source.startsWith(ref+' · ')).sort((a,b)=>a.heading.localeCompare(b.heading,'ru'));
+      return {ref,items:items.map(q=>({q,text:norm(terms(q)+' '+titles[ref])}))};
+    });
+    function update(){
+      guideFilter=field.value;
+      const phrase=norm(guideFilter),words=phrase.replace(/^№\s*/, '№ ').trim().split(' ');
+      const number=/^(?:№|#)\s*(\d{1,3})$/.exec(phrase);
+      // «№ 8» обозначает задание, «№ 796» и «№ 811» — приказы.
+      const index=number?Number(number[1]):null;
+      let total=0;
+      const groups=data.map(({ref,items})=>{
+        const hits=items.filter(({q,text})=>index!==null&&index<=bank.length?q.id+1===index:words.every(w=>text.includes(w)));
+        total+=hits.length;
+        if(!hits.length)return '';
+        return `<details class="chapter" data-ref="${ref}" ${phrase||guideOpen.has(ref)?'open':''}>
+          <summary>${ebFinish.referenceIcon(ref)}<span><b>${ref}</b>${titles[ref]}</span><small>${hits.length}</small></summary>
+          ${hits.map(({q})=>noteLink(q)).join('')}</details>`;
+      });
+      list.innerHTML=total?groups.join(''):'<p class="empty">Попробуйте другое слово или введите номер задания со знаком №.</p>';
+      clear.hidden=!phrase;
+      count.textContent=phrase?'Найдено · '+total+' из '+bank.length:'Выберите документ';
+    }
+    field.value=guideFilter;
+    update();
+    field.oninput=update;
+    clear.onclick=()=>{field.value='';update();field.focus();};
+    list.addEventListener('toggle',e=>{
+      if(!e.target.matches('.chapter')||norm(guideFilter))return;
+      if(e.target.open)guideOpen.add(e.target.dataset.ref);else guideOpen.delete(e.target.dataset.ref);
+    },true);
+    list.onclick=e=>{guideFocus=e.target.closest('a')?.hash;};
+    if(guideFocus){
+      const target=list.querySelector('a[href="'+guideFocus+'"]');
+      guideFocus=null;
+      if(target){
+        target.closest('details').open=true;
+        target.focus({preventScroll:true});target.scrollIntoView({block:'center'});
+      }
+    }
   }
-
   function note(q) {
     const list=topicsBank[q.topic];
     const next=list[list.indexOf(q)+1];
     display(`<div class="reading"><div class="split"><a href="#guide">← Справочник</a>${done(state.practice)?'<a href="#test">Мои результаты →</a>':back}</div>
-      <article class="paper study"><div class="over">№ ${q.id+1} · ${origin(q)}</div><h1>${q.heading}</h1>
+      <article class="paper study"><div class="lesson-head">${ebFinish.subject(q.topic)}<div><div class="over">Задание&nbsp;№&nbsp;${q.id+1} · ${origin(q)}</div><h1>${q.heading}</h1></div></div>
       <p>${q.title}</p>
-      <a class="try-first" href="#drill-${q.id+1}">Ответить самостоятельно →</a>
-      ${ebLessons.solution(q)}
+      <div class="study-actions"><a class="try-first" href="#drill-${q.id+1}">Ответить самостоятельно</a></div>
+      <details class="concept study-key"><summary>Ответ и объяснение</summary>${ebLessons.solution(q)}</details>
       <div class="actions pager"><a class="btn dark" href="${lessonLink(q.topic)}">К теме «${topics[q.topic].title}»</a>
       ${next?`<a href="#note-${next.id+1}">Следующий разбор →</a>`:'<a href="#guide">Все разборы →</a>'}</div></article></div>`);
   }
@@ -379,7 +438,7 @@
       <div class="brief"><div>
       <div class="over">II группа · до 1000 В</div>
       <h1>Тренировка</h1>
-      <p>Анонимно, без отправки результатов. Продолжить можно в этом браузере.</p></div>
+      <p>Без анкеты и отправки данных. Тест можно прервать и продолжить в этом браузере.</p></div>
       <figure class="scheme"><figcaption>Условия зачёта</figcaption><div class="metrics">
         <b>50<small>вопросов</small></b><b>47<small>верных для зачёта</small></b><b>3<small>ошибки максимум</small></b></div></figure></div>
       <p class="note">Результат тренировки не заменяет протокол комиссии и не присваивает группу.</p>
@@ -393,7 +452,7 @@
         ${action('mixed','Начать смешанный тест','alt')}</section>
       </div>
       <a href="#coach">Занятия по 5 вопросов с объяснениями →</a>
-      <p>Один ответ на вопрос. Время не ограничено. Разбор откроется после всех 50 ответов.</p>
+      <p>Выберите один вариант. Время не ограничено. Разбор откроется после всех 50 ответов.</p>
       <details class="concept"><summary>Как выбираются вопросы из 121</summary>
       <p>Минимум 6 вопросов по первой помощи, 4 по организации работ, 3 по защите в сети, 2 по инструменту и освещению и 1 по безопасности на месте. В обычной тренировке ещё 34 выбираются случайно из оставшихся. В смешанной к этим 16 добавляются 24 вопроса по перечню и 10 авторских задач. Повторов нет. Порядок вопросов и ответов перемешивается.</p></details>
       <a href="#guide">Все разборы →</a></section></div>`);
@@ -405,11 +464,11 @@
     const expected=JSON.stringify(r);
     const i=r.answers.length;
     const q=bank[r.order[i]];
-    display(`<div class="reading"><div class="split"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из 50</b></div>
-      <form class="paper quiz" aria-labelledby="prompt"><div class="quiz-status"><div class="over">${q.applied?'Рабочая ситуация':'Выберите один ответ'}</div>
+    display(`<div class="reading"><div class="split quiz-count"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из 50</b></div>
+      <form class="paper quiz" aria-labelledby="prompt"><div class="quiz-status"><div class="quiz-line"><div class="over">${q.applied?'Рабочая ситуация':'Выберите один ответ'}</div><span class="answered">${i*2}%</span></div>
       <div class="quiz-track">${progress(i,50)}<span aria-hidden="true"></span></div></div><h1 id="prompt">${q.title}</h1>
       ${r.variants[i].map((v,index)=>`<label><b class="letter">${"АБВГД"[index]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
-      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Ответить и продолжить →'}</button><a href="#test" class="pause">Сделать перерыв</a></div>
+      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Подтвердить ответ →'}</button><a href="#test" class="pause">Сделать перерыв</a></div>
       <details class="stop-run"><summary>Управление попыткой</summary>Ответы сохраняются в этом браузере, если хранилище доступно. ${action('cancel','Отменить попытку','link')}</details>
       </form></div>`);
     const form=view.querySelector('form');
@@ -521,7 +580,7 @@
     ${breakdown(entries)}
     ${mistakes.length?`<section class="review-box"><button type="button" class="btn dark">Повторить ошибки · ${50-score}</button></section>`:''}
     <h2 tabindex="-1" id="answers">Разбор ответов</h2><p class="note">${score<50?'Ошибки показаны первыми.':'Откройте любой вопрос для разбора.'}</p>
-    ${entries.map(({q,i,a})=>`<details class="concept" ${a?'open':''}><summary>${a?'Ошибка':'Верно'} · ${i+1}. ${q.title}</summary>
+    ${entries.map(({q,i,a})=>`<details class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}><summary><span><b class="answer-state">${ebFinish.glyph(a?'close':'check')}${a?'Ошибка':'Верно'} · ${i+1}</b>${q.title}</span></summary>
       <div class="case ${a===0?'ok':'wrong'}">${a&&r.revision===2?`<p>Ваш выбор<br>${q.options[a]}</p>`:''}
       ${ebLessons.solution(q)}</div>
       <a href="#note-${q.id+1}">Повторить · ${q.heading} →</a></details>`).join('')}
@@ -554,7 +613,7 @@
     if(toggle)return ebLessons.updateDevice(toggle.closest('.devices'),Number(toggle.dataset.event));
     const query=e.target.closest('[data-query]');
     if(query){
-      filter=query.dataset.query;
+      filter=query.getAttribute('aria-pressed')==='true'?'':query.dataset.query;
       view.querySelector('#find').value=filter;
       contents();return;
     }
@@ -580,7 +639,7 @@
       const input=view.querySelector('#find');
       if(cmd!=='search'){
         bookmarks=cmd==='saved-list';filter='';input.value='';
-        view.querySelector('[data-action="marks"]').textContent=bookmarks?'Показать все темы':'★ Закладки · '+state.saved.length;
+        view.querySelector('[data-action="marks"]').innerHTML=savedLabel();
         contents();
       }
       if(cmd==='search')input.focus({preventScroll:true});
@@ -599,7 +658,7 @@
       bookmarks=cmd==='marks'?!bookmarks:false;
       if(cmd==='clear'){filter='';bookmarks=false;}
       view.querySelector('#find').value=filter;
-      view.querySelector('[data-action="marks"]').textContent=bookmarks?'Показать все темы':'★ Закладки · '+state.saved.length;
+      view.querySelector('[data-action="marks"]').innerHTML=savedLabel();
       contents();return;
     }
     if(cmd==='star'){

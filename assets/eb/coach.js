@@ -61,15 +61,15 @@ function ebCoach({display,view,state,change,origin,topic}){
   function menu(){
     groups[8][1]=bank.filter(missed);
     const total=bank.filter(ok).length,errors=bank.filter(missed).length;
-    display(`<div class="reading coach">${back}<section class="paper">
+    display(`<div class="reading coach lessons-menu">${back}<section class="paper">
       <div class="over">Самопроверка · II группа</div><h1>Пять вопросов за раз</h1>
-      <p>Выберите тему. Сразу после ответа увидите объяснение и ссылку на урок. Если в теме меньше пяти вопросов, занятие будет короче.</p>
+      <p>В занятии до пяти вопросов. После каждого ответа вы увидите объяснение и ссылку на урок.</p>
       <div class="coach-meter"><strong>${total} <small>из ${bank.length} верно</small></strong>
       <progress value="${total}" max="${bank.length}" aria-label="Последний ответ верный"></progress>
       <span>Ещё не решали · ${bank.length-total-errors}</span><span>Повторить · ${errors}</span></div>
-      <p class="note">Здесь учитывается последний ответ на каждую карточку. Балл тренировки из 50 вопросов не меняется.</p>
+      <p class="note">Здесь учитывается последний ответ по каждой карточке. На результат теста это не влияет.</p>
       <div class="pick">${groups.slice(0,9).map(([name,list],n)=>`<button type="button" data-set="${n}" ${!list.length?'disabled':''}>
-        <strong>${name}</strong><small>${n===8?'Повторить · '+list.length:'Верно · '+list.filter(ok).length+' из '+list.length}</small>${n!==8?`<progress value="${list.filter(ok).length}" max="${list.length}" aria-hidden="true"></progress>`:''}</button>`).join('')}</div>
+        ${ebFinish.coachIcon(n)}<strong>${name}</strong><small>${n===8?'К повторению · '+list.length:'Верно · '+list.filter(ok).length+' из '+list.length}</small>${n!==8?`<progress value="${list.filter(ok).length}" max="${list.length}" aria-hidden="true"></progress>`:''}</button>`).join('')}</div>
       <a class="btn alt" href="#test">К тренировке из 50 вопросов →</a>
     </section></div>`);
     view.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>begin(Number(b.dataset.set)));

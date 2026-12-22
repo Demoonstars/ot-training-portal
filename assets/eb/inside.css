@@ -43,17 +43,14 @@
 .eb .rail a.current small{color:#f4d378}
 .eb .rail .current:after{display:none}
 .eb .track .rail a:not(.current,.finished){background:white}
-.eb .dashboard .track .rail a span.step-art,.eb .lesson>.step-art{
+.eb .dashboard .track .rail a span.step-art,.eb .lesson-head>.step-art{
  display:block;flex:none;width:clamp(38px,4vw,54px);height:auto;aspect-ratio:1;border-radius:12px;
  background:white url(steps-378.webp) var(--x,0%) var(--y,0%)/300% 200% no-repeat;box-shadow:none
 }
 .step-art:is(.art-1,.art-4){--x:50%}
 .step-art:is(.art-2,.art-5){--x:100%}
 .step-art:is(.art-3,.art-4,.art-5){--y:100%}
-.eb .lesson>.step-art{float:right;width:clamp(54px,8vw,88px);margin:0 0 8px 12px}
 .light-device .eb #view>div,.light-device .eb .quiz{animation:none}
-@media(max-width:480px){.eb .lesson>.step-art{width:44px;margin-left:6px}}
-@media print{.eb .lesson>.step-art{display:none}}
 .eb .rail .finished{border-color:#9dd6cb}
 .eb .dashboard .coach-link{background:linear-gradient(112deg,#0b2842,#125062);border-radius:17px;padding:20px 24px}
 .eb .coach-link .coach-icon{color:#ffdc81;background:#fff1;border-color:#fff3}
@@ -82,8 +79,6 @@
 .eb progress::-webkit-progress-value{background:#078b80}
 .eb progress::-moz-progress-bar{background:#078b80}
 .eb .reading :is(.concept,.worked) summary{font-weight:640;letter-spacing:-.01em}
-.eb .reading .concept summary:before,.eb .chapter summary:before{border-radius:50%;color:#0c5d73;background:#e8f4fa}
-.eb .reading details[open].concept>summary:before,.eb .chapter[open]>summary:before{color:white;background:#09676e}
 .eb .reading .concept[open]>summary,.eb .chapter[open]>summary{color:#125d70}
 .eb .reading .concept>strong{font-weight:640}
 .eb .reading .worked{background:white}
@@ -388,7 +383,6 @@ html:not(.save-data) .eb .medal .badge.enamel{background-image:url(pins-540.webp
 }
 .eb .quiz input{flex-shrink:0}
 .eb .quiz .pause{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
-.eb .quiz .pause:before{content:'';box-sizing:content-box;width:3px;height:12px;border-inline:2px solid currentColor}
 .eb .quiz .pause:hover{text-decoration:underline;text-underline-offset:4px}
 
 .eb .outcome .medal .enamel,.eb .pin .enamel,.eb .ribbon .enamel{position:relative;overflow:hidden}
@@ -509,4 +503,254 @@ html:not(.save-data) .eb .medal .badge.enamel{background-image:url(pins-540.webp
  .eb .result .pass .outcome-copy{padding:0}
  .eb .result .outcome.pass h1{font-size:26px}
  .eb .result .outcome.pass h1 b,.eb .result .outcome.pass h1 span{display:inline;font-size:inherit}
+}
+
+/* Тематические значки. Общий ободок, цвет эмали зависит от раздела. */
+.eb .seal{
+ --enamel:#16568d;--shine:#489bca;
+ position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;
+ flex:none;width:42px;aspect-ratio:1;border-radius:29%;
+ background:conic-gradient(from 25deg,#f6fcff,#88a5bc 19%,#daeaf4 33%,#7794ac 46%,#c2d6e5 62%,white 78%,#a6c1d6 89%,#f6fcff);
+ box-shadow:0 2px 3px #0e2b4826,0 0 0 1px #08264326,inset 0 1px #fff8
+}
+.eb .tone-jade{--enamel:#00605d;--shine:#38b6ab}
+.eb .tone-bronze{--enamel:#863e20;--shine:#db8f45}
+.eb .tone-indigo{--enamel:#3b4286;--shine:#8989d5}
+.eb .tone-steel{--enamel:#24425e;--shine:#799bb8}
+.eb .seal:before{
+ content:'';position:absolute;inset:5%;border-radius:26%;z-index:-1;
+ background:linear-gradient(150deg,#fff3,transparent 47%,#00163815 48%,transparent 80%),radial-gradient(ellipse at 42% -20%,var(--shine),var(--enamel) 74%);
+ box-shadow:inset 0 1px 3px #021b3c70,inset 0 -2px 1px #01203a4d,0 1px #fff9
+}
+.eb .seal svg{width:56%;height:auto;color:#fff}
+.eb .seal .inlay{stroke:#ffe192}
+.eb .glyph{flex:none;vertical-align:-.22em}
+.eb :is(.case>b,.try-first,.clue summary)>.glyph{margin-right:7px}
+.eb .outline summary>.glyph{margin-right:9px}
+.eb .outline summary:after{margin-left:auto}
+.eb .outline-key{display:none}
+.eb .reader .outline,.eb .reader .lesson,.eb .dashboard .catalog{scroll-margin-top:64px}
+@media(max-width:1059px){.eb .reader .outline{scroll-margin-top:54px}}
+/* Индикатор чтения движется с прокруткой, без слушателя scroll в JS. */
+@supports (animation-timeline:scroll(root)){
+ @media screen and (prefers-reduced-motion:no-preference){
+  html:not(.light-device) .eb .trail:has(.outline-key:not([hidden])):after{
+   content:'';pointer-events:none;position:absolute;inset:auto 0 0;height:3px;border-radius:4px;
+   background:linear-gradient(90deg,#0d6278,#129988 75%,#e69411);transform-origin:left;
+   animation:page-line linear both;animation-timeline:scroll(root)
+  }
+ }
+}
+@keyframes page-line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:1059px){
+ .eb .outline-key:not([hidden]){
+  display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;
+  background:var(--blue-face);box-shadow:var(--blue-edge);color:white;border:0;border-radius:12px;cursor:pointer
+ }
+ .eb .trail{gap:5px}
+}
+@media(max-width:360px){
+ .eb .trail a:is(.back-groups,.aid-link){font-size:12px;padding-inline:5px}
+ .eb .trail a.back-groups{gap:3px}
+}
+
+/* Обложка урока и разбора. Чертёжная сетка ограничена областью заголовка. */
+.eb .reading article:is(.lesson,.study){--gutter:clamp(16px,3vw,36px);padding:var(--gutter);border-top:0}
+.eb .lesson-head{
+ --icon-size:clamp(66px,7vw,80px);
+ position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:row-reverse;
+ align-items:center;justify-content:space-between;gap:24px;
+ margin:calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 22px;
+ padding:clamp(24px,3.2vw,40px) var(--gutter);border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;
+ color:white;background:radial-gradient(ellipse at 100% 0%,#1a586b,transparent 64%),linear-gradient(125deg,#0d213c,#10324d 78%);
+ box-shadow:inset 0 1px #ffffff38,inset 0 -1px #051b35
+}
+.eb .lesson-head:before,.eb .lesson-head:after{content:'';position:absolute;pointer-events:none;z-index:-1}
+.eb .lesson-head:before{
+ inset:0;background:linear-gradient(#c0e8ff13 1px,transparent 1px),linear-gradient(90deg,#c0e8ff13 1px,transparent 1px);
+ background-size:24px 24px;mask-image:linear-gradient(95deg,transparent 25%,black)
+}
+.eb .lesson-head:after{
+ width:310px;aspect-ratio:1;right:calc(var(--gutter) + var(--icon-size)/2 - 155px);top:calc(50% - 155px);
+ background:radial-gradient(circle,#fff1 23%,#a2deed50 23.2%,transparent 23.7% 32%,#8fead336 32.2%,transparent 32.7% 46%,#91e6f224 46.3%,transparent 46.8%),
+ radial-gradient(circle at 16.8% 50%,#fbe3a6 1.5px,#ffeeb344 2px,transparent 7px),
+ radial-gradient(circle at 66% 33.6%,#b4fff5 2px,transparent 3px)
+}
+.eb .lesson-head>:is(.seal,.step-art){
+ margin:0;width:var(--icon-size);border-radius:27%;box-shadow:0 5px 16px #01162763,0 0 0 1px #d7edff9c,0 0 0 6px #b3e3ed12
+}
+.eb .lesson-head>div{min-width:0}
+.eb .reading .paper .lesson-head h1{margin:8px 0 0;color:#fff;font-size:clamp(23px,2.52vw,34px);line-height:1.16;font-weight:690;letter-spacing:-.032em;text-wrap:balance}
+.eb .lesson-head .over{margin:0;color:#ffdd8f;letter-spacing:.055em;line-height:1.5;font-size:12px;text-wrap:pretty}
+.eb .lesson-head .info-tag{background:#ffffff18;color:#c5f8ee;border:1px solid #fff3}
+@media(max-width:640px){
+ .eb .lesson-head{--icon-size:42px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding-block:16px 21px;margin-bottom:16px}
+ .eb .lesson-head>div{display:contents}
+ .eb .lesson-head>:is(.seal,.step-art){grid-column:2;grid-row:1}
+ .eb .lesson-head .over{grid-column:1;grid-row:1;font-size:11px;letter-spacing:.035em}
+ .eb .reading .paper .lesson-head h1{grid-column:1/-1;font-size:clamp(20px,5.9vw,25px);hyphens:auto}
+ .eb .lesson-head:after{top:-118px;opacity:.65;mask-image:linear-gradient(90deg,transparent 16%,black 39%)}
+}
+
+/* Стартовая панель, путь и награды */
+.eb .dashboard .shortcuts :is(a,button.btn.link){gap:9px;border-radius:12px}
+.eb .dashboard .shortcuts .glyph{
+ display:block;width:34px;height:34px;padding:7px;border-radius:10px;color:#0c597c;
+ background:linear-gradient(155deg,#f3fbff,#d6eaf7);box-shadow:0 1px 2px #02203913,inset 0 0 0 1px #123c6012,inset 0 2px #fff9
+}
+.eb .shortcuts :nth-child(2) .glyph{color:#006656;background:linear-gradient(150deg,#ebfcf7,#cbefe8)}
+.eb .shortcuts :nth-child(3) .glyph{color:#393d89;background:linear-gradient(145deg,#f0f3ff,#e1e4fd)}
+.eb .shortcuts :nth-child(4) .glyph{color:#845503;background:linear-gradient(145deg,#fff6e3,#ffe6ac)}
+.eb .track .split strong{display:flex;align-items:center;gap:9px}
+.eb .step-dots{display:flex;gap:3px}
+.eb .step-dots i{width:8px;height:11px;border-radius:3px;background:#bfceda;box-shadow:inset 0 1px 2px #122c4929}
+.eb .step-dots .filled{background:linear-gradient(#42b9a2,#037665)}
+.eb .dashboard .track .rail a span.step-art{box-shadow:inset 0 0 0 1px #16385210,0 2px 5px #0e284312}
+.eb .dashboard .track .rail a.current span.step-art{box-shadow:0 0 0 2px #ffffff40,0 4px 6px #06182666}
+.eb .dashboard .coach-link{position:relative;isolation:isolate;overflow:hidden}
+.eb .dashboard .coach-link:before{
+ content:'';position:absolute;inset:0;z-index:-1;
+ background:repeating-linear-gradient(130deg,#d2fbff2e 0 1px,transparent 1.4px 12px);
+ mask-image:linear-gradient(100deg,transparent 43%,#0007 70%,transparent 90%)
+}
+.eb .coach-link>b{background:linear-gradient(140deg,#ffffff24,#ffffff04);box-shadow:inset 0 1px #ffffff26,0 2px 4px #06223533}
+.eb .dashboard .awards{background:linear-gradient(110deg,#fff 21%,#f5faff 85%,#edf6fc);border:1px solid var(--keyline)}
+.eb .badge.enamel.locked{opacity:.79}
+.eb .pin a{display:inline-flex;align-items:center;min-height:40px;font-size:14px;font-weight:650;color:#075b74}
+.eb .pin.earned{background:linear-gradient(120deg,#fffae7,#fff 84%);border-color:#edcd85}
+@media(max-width:760px){
+ .eb .dashboard .shortcuts{grid-template-columns:1fr 1fr}
+ .eb .dashboard .shortcuts :is(a,button.btn.link){justify-content:start;padding:5px;gap:6px;line-height:1.2}
+ .eb .dashboard .shortcuts .glyph{width:29px;height:29px;padding:6px;border-radius:9px}
+ .eb .dashboard .coach-link:before{mask-image:linear-gradient(100deg,transparent 63%,#0005)}
+ .eb .track .split strong{gap:5px;flex-direction:column-reverse;border-radius:12px;padding:6px 10px}
+ .eb .step-dots i{width:6px;height:4px}
+}
+
+/* Каталог и справочник */
+.eb .lookup{position:relative;margin:15px 0 8px}
+.eb .lookup>.glyph{position:absolute;left:16px;top:calc(50% - 10px);color:#345d7e;pointer-events:none}
+.eb .lookup :is(#guide-search,#find){
+ display:block;width:100%;margin:0;padding:12px 14px 12px 46px;min-height:51px;border-radius:14px;
+ font:500 16px/1.35 var(--type);color:#113858;border:1px solid #acc4d7;background:#f8fbff;box-shadow:inset 0 2px 3px #2244600a
+}
+.eb .lookup input::placeholder{color:#526a80}
+.eb .lookup :is(#guide-search,#find):focus{outline:2px solid #107486;outline-offset:1px;background:white}
+.eb .lookup:focus-within>.glyph{color:#00675e}
+.eb .catalog .queries [aria-pressed=true]{color:#fff;background:#115575;border-color:#115575}
+.eb .catalog [data-action=clear]:disabled{visibility:hidden}
+.eb .guide-tools{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;min-height:44px;color:#405b72}
+.eb .guide-tools button[hidden]{display:none}
+.eb .guide-list .chapter[open] .row{animation:none}
+.eb .guide-list .row{display:flex;justify-content:start;align-items:center;gap:12px;padding:12px 6px;line-height:1.45}
+.eb .guide-list .row>.glyph{margin-left:auto;color:#366b83}
+.eb .guide-list .guide-index{
+ flex:none;display:grid;place-items:center;min-width:36px;height:32px;font-size:14px;font-weight:620;
+ font-variant-numeric:tabular-nums;background:#eff5fa;color:#315d7b;border-radius:9px;box-shadow:inset 0 0 0 1px #07335d0a
+}
+.eb .guide-list .row:is(:hover,:focus-visible) .guide-index{background:#155871;color:white}
+.eb .guide-list summary b{display:block;color:#12695f;letter-spacing:.03em;font-size:13px;font-weight:650}
+.eb .guide-info{margin-block:24px;padding:14px 18px;font-size:15px;border-radius:14px;background:#e8f1f8}
+.eb .guide-info summary{font-weight:620}
+.eb .chapter>summary,.eb .reading .concept>summary{position:relative;align-items:center;line-height:1.34;padding:14px 36px 14px 0;min-height:62px}
+.eb .chapter>summary:before,.eb .reading .concept>summary:before{content:none}
+.eb .chapter>summary:after,.eb .reading .concept>summary:after,.eb .coach .pick button:after{
+ content:'';position:absolute;width:14px;height:9px;right:9px;top:calc(50% - 4.5px);
+ clip-path:polygon(10% 5%,50% 65%,90% 5%,100% 23%,50% 100%,0 23%);background:currentColor
+}
+.eb .chapter[open]>summary:after,.eb .reading .concept[open]>summary:after{clip-path:polygon(10% 95%,50% 35%,90% 95%,100% 77%,50% 0,0 77%)}
+.eb .chapter>summary>span:not(.seal){min-width:0}
+.eb .chapter>summary small{background:#e8f0f7;color:#33526c;border-radius:9px}
+.eb .chapter[open]>summary small{background:#dcf4ef;color:#006058}
+.eb .chapter[open]>summary{padding-bottom:14px}
+.eb .chapter>summary:hover,.eb .reading .concept>summary:hover{color:#07625e}
+.eb .coach .pick button{
+ display:flex;flex-direction:column;align-items:start;gap:7px;line-height:1.32;
+ box-shadow:inset 0 1px #fff,0 4px 9px #0f304609
+}
+.eb .coach .pick button:after{right:19px;top:32px;transform:rotate(-90deg);color:#265674}
+.eb .coach .pick button strong{margin-top:5px;font-weight:660}
+.eb .coach .pick button small{margin-top:auto;color:#415c73;font-size:14px;font-weight:520}
+.eb .coach .pick button progress{margin-top:2px}
+.eb .coach .pick button:enabled:first-child{background:linear-gradient(147deg,#fff1ce,#fffdf8);border-color:#e4b85c}
+.eb .coach .pick button:disabled:after{display:none}
+@media(max-width:540px){
+ .eb .chapter>summary{gap:9px;padding-right:25px;font-size:15px}
+ .eb .chapter>summary .seal{width:34px}
+ .eb .chapter>summary:after{right:2px}
+ .eb .chapter>summary small{padding:4px 7px;font-size:12px}
+ .eb .guide-list .row{font-size:15px;gap:8px;padding-inline:0}
+ .eb .guide-list .guide-index{min-width:32px;font-size:13px}
+ .eb .lookup :is(#guide-search,#find){padding-left:37px;padding-right:6px}
+ .eb .lookup>.glyph{left:10px}
+ .eb .coach .pick button{display:grid;grid-template-columns:42px 1fr;gap:3px 14px;padding:14px 34px 14px 14px}
+ .eb .pick button .seal{grid-row:1/4;align-self:center}
+ .eb .coach .pick button strong{margin:0}
+ .eb .coach .pick button:after{right:11px;top:calc(50% - 5px)}
+}
+@media(max-width:370px){.eb .lookup input::placeholder{font-size:14px}}
+
+/* Самопроверка в справочнике. Ответ открывается по запросу. */
+.eb .study-actions{margin-block:20px}
+.eb .study a.try-first{
+ display:inline-flex;align-items:center;min-height:46px;color:#064964;
+ font-size:16px;line-height:1.28;padding:11px 15px;border-radius:13px;
+ background:linear-gradient(140deg,#f3fbff,#e7f3fb);border:1px solid #b5d5e7;box-shadow:var(--paper-edge)
+}
+.eb .study a.try-first:is(:hover,:focus-visible){background:#d9eef8;text-decoration:none}
+.eb .study-key{border-bottom:1px solid var(--keyline);margin-block:20px}
+.eb .reading .study-key>summary{justify-content:start}
+.eb .study-key[open]{padding-bottom:14px}
+.eb .lesson-head .over .info-tag{display:inline-block}
+.eb .lesson-head .over{overflow-wrap:normal}
+.eb .reference-book .paper>p{max-width:62ch;text-wrap:pretty}
+@media(min-width:761px){.eb .study .pager{gap:16px}}
+@media(prefers-reduced-motion:no-preference){
+ .eb .study a.try-first:active{transform:translateY(2px)}
+ .eb .study-key[open]>.solution{animation:settle .22s ease-out}
+}
+
+/* Вопросы и обратная связь */
+.eb .quiz-line{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.eb .quiz-line .over{margin:0}
+.eb .quiz-line .answered{line-height:1.2;font-size:13px;font-weight:690;font-variant-numeric:tabular-nums;padding:4px 9px;border-radius:16px;background:#e0f3f1;color:#005550}
+.winter .eb .quiz-line .answered{background:#0b2944cc;color:#fff2ba;border:1px solid #f8de905c}
+.eb .result .answered-item .answer-state{
+ display:flex;align-items:center;width:fit-content;gap:6px;margin-bottom:9px;
+ padding:5px 10px 5px 7px;border-radius:9px;background:#ddf6ee;color:#005847;font-weight:670;font-size:14px
+}
+.eb .result .incorrect .answer-state{background:#ffe9d9;color:#863713}
+.eb .answer-state svg{stroke-width:2.4}
+@media screen and (prefers-reduced-motion:no-preference){
+ .eb .outline-key:active,.eb .coach .pick button:enabled:active{transform:translateY(2px)}
+ .eb .chapter>summary .seal,.eb .coach .pick .seal{transition:transform .23s ease}
+ html:not(.light-device) .eb .lesson-head>:is(.seal,.step-art){animation:stamp-in .41s ease-out backwards}
+ html:not(.light-device) .eb .lesson-head .seal:after{
+  content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 28%,#fff5 49%,transparent 65%);
+  animation:seal-light .8s .18s ease-in-out both;pointer-events:none
+ }
+ .eb .chapter[open]>summary .seal svg{animation:click-in .27s ease-out}
+ .eb .catalog .queries button[aria-pressed=true]{animation:click-in .24s ease-out}
+ .eb .awards[open] .pin{animation:settle .23s ease-out backwards}
+ .eb .awards[open] .pin:nth-child(2){animation-delay:.045s}
+ .eb .awards[open] .pin:nth-child(3){animation-delay:.09s}
+ .eb .awards[open] .pin:nth-child(4){animation-delay:.135s}
+ .eb .lookup:focus-within>.glyph{animation:click-in .25s ease-out}
+ .eb .result .answered-item[open] .answer-state{animation:settle .21s ease-out}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .eb .chapter>summary:hover .seal,.eb .coach .pick button:enabled:hover .seal{transform:translateY(-2px) rotate(-5deg)}
+}
+@keyframes stamp-in{from{transform:translateY(-4px) scale(.8) rotate(-10deg);opacity:.2}65%{transform:scale(1.05) rotate(2deg)}}
+@keyframes seal-light{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(forced-colors:active){
+ .eb .seal svg{color:CanvasText}
+ .eb .seal .inlay{stroke:currentColor}
+ .eb .chapter>summary:after,.eb .reading .concept>summary:after,.eb .coach .pick button:after{forced-color-adjust:none;background:ButtonText}
+}
+@media print{
+ .eb .study-key::details-content{content-visibility:visible;display:block}
+ .eb .lesson-head{display:block;color:#111;background:white;padding:0;margin:0 0 15px;box-shadow:none}
+ .eb .reading .paper .lesson-head h1,.eb .lesson-head .over{color:#111}
+ .eb .lesson-head:before,.eb .lesson-head:after,.eb .seal,.eb .trail .outline-key,.eb .lesson-head .step-art{display:none}
 }
