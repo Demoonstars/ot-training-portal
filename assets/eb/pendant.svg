@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 284" fill="none">
+ <defs>
+  <linearGradient id="chain">
+   <stop stop-color="#652f12"/><stop offset=".24" stop-color="#fff5c3"/><stop offset=".43" stop-color="#eeb461"/><stop offset="1" stop-color="#5a290a"/>
+  </linearGradient>
+  <linearGradient id="brass" x2=".95" y2=".31">
+   <stop stop-color="#65301a"/><stop offset=".18" stop-color="#c5863d"/><stop offset=".29" stop-color="#fff9cd"/>
+   <stop offset=".35" stop-color="#ffce76"/><stop offset=".5" stop-color="#9d5221"/><stop offset=".69" stop-color="#ffbc5c"/>
+   <stop offset=".81" stop-color="#ffedac"/><stop offset="1" stop-color="#95511d"/>
+  </linearGradient>
+  <linearGradient id="edge" x2=".32" y2="1">
+   <stop stop-color="#fffce1"/><stop offset=".25" stop-color="#f8c679"/><stop offset=".37" stop-color="#874515"/>
+   <stop offset=".58" stop-color="#ffe29a"/><stop offset=".84" stop-color="#fff6ce"/><stop offset="1" stop-color="#ca7e2a"/>
+  </linearGradient>
+  <radialGradient id="stone" fx=".31" fy=".18" r=".66">
+   <stop stop-color="#e7fff8"/><stop offset=".17" stop-color="#7feada"/><stop offset=".3" stop-color="#018395"/>
+   <stop offset=".6" stop-color="#003340"/><stop offset=".76" stop-color="#35b3aa"/><stop offset=".9" stop-color="#014259"/>
+  </radialGradient>
+  <radialGradient id="pearl" cx=".28" cy=".29" r=".73">
+   <stop stop-color="#fff"/><stop offset=".36" stop-color="#fff2b5"/><stop offset=".68" stop-color="#c18936"/><stop offset="1" stop-color="#5d240d"/>
+  </radialGradient>
+  <pattern id="twine" width="4" height="6" patternUnits="userSpaceOnUse">
+   <path fill="url(#chain)" d="M0 0h4v6H0z"/><path stroke="#6b451c" d="m0 4 4-2"/><path stroke="#ffedb2" d="m0 5 4-2"/>
+  </pattern>
+  <g id="link">
+   <circle r="5.6" fill="url(#pearl)" stroke="#f8d48d"/><circle cx="-1" cy="-2" r="1.5" fill="#fff"/>
+  </g>
+  <g id="arm" stroke-linejoin="round">
+   <path fill="url(#brass)" stroke="#70401d" stroke-width="1.5" d="m-4-10 2-17-10-10 1-4 9 8v-6l-4-6 6-14 6 14-4 6v6l9-8 1 4L2-27 4-10z"/>
+   <path stroke="url(#edge)" stroke-width="1.8" d="m-4-11 2-16-10-10 1-4 9 8v-6l-4-6 6-14 6 14-4 6v6l9-8 1 4L2-27 4-11"/>
+   <path fill="#fff2b5" d="M0-57v17l-4-5z"/><path fill="#874009" d="M0-57v17l4-5z"/>
+   <path stroke="#fff9da" stroke-width="1.2" d="m-11-40 11 11 11-11M0-37v23"/>
+   <path d="M-2-26 0-19l2-7-2 2z" fill="#6c3107"/>
+   <use xlink:href="#link" transform="translate(-11 -39) scale(.5)"/><use xlink:href="#link" transform="translate(11 -39) scale(.5)"/>
+   <g transform="rotate(30)">
+    <path d="M0-13Q-16-25 0-36Q16-25 0-13Z" stroke="url(#edge)" stroke-width="2.8"/>
+    <path d="m0-31 4 7-4 5-4-5z" fill="url(#stone)" stroke="#f3cf92"/>
+    <use xlink:href="#link" transform="translate(0 -37) scale(.6)"/>
+   </g>
+  </g>
+ </defs>
+ <path d="M58.6 0h2.8v147h-2.8z" fill="url(#twine)"/>
+ <use xlink:href="#link" transform="translate(60 88) scale(.58)"/>
+ <use xlink:href="#link" transform="translate(60 111) scale(.75)"/>
+ <path d="m60 113-7 12 7 11 7-11Z" fill="url(#stone)" stroke="url(#brass)" stroke-width="1.9"/>
+ <path d="m60 115-4 10 4 4z" fill="#eafff6" opacity=".8"/>
+ <use xlink:href="#link" x="60" y="139"/>
+ <ellipse cx="60" cy="150" rx="4" ry="7" stroke="url(#brass)" stroke-width="3"/>
+ <g transform="translate(60 216)">
+  <use xlink:href="#arm"/><use xlink:href="#arm" transform="rotate(60)"/><use xlink:href="#arm" transform="rotate(120)"/>
+  <use xlink:href="#arm" transform="rotate(180)"/><use xlink:href="#arm" transform="rotate(240)"/><use xlink:href="#arm" transform="rotate(300)"/>
+  <circle r="16" stroke="url(#brass)" stroke-width="4" fill="#80411c"/>
+  <circle r="13" stroke="url(#edge)" stroke-width="2.8" fill="url(#stone)"/>
+  <path d="m-9-5 8-6 6 3-10 1-4 7z" fill="#fff" opacity=".84"/>
+  <path d="m0 11 9-6-4-6z" fill="#67f8ff" opacity=".76"/>
+  <circle cx="-6" cy="-5" r="2" fill="#fff"/>
+ </g>
+</svg>

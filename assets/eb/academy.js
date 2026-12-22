@@ -161,6 +161,7 @@
     display(`<div class="dashboard">
       <section class="cover sky globe">
         <div class="snow-air" aria-hidden="true"></div>
+        <div class="festoon" aria-hidden="true"><div class="fir"></div><div class="pendant"></div></div>
         <button type="button" class="let-snow" aria-label="Встряхнуть снежный шар" title="Нажмите или проведите по шару влево или вправо">
           <span class="shake-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5Q0 11 5 17M19 5Q24 11 19 17M8 16a6.5 6.5 0 1 1 8 0l2 4H6zM8 16h8M12 7v5M9.5 9.5h5"/></svg>Встряхнуть шар</span>
         </button>

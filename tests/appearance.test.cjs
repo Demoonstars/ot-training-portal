@@ -11,13 +11,16 @@ test('Электробезопасность · оформление работ�
     const css = source(file);
     assert.doesNotMatch(css, /@import/i);
     for (const [,url] of css.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)) {
-      assert.match(url, /^[\w-]+\.(webp|woff2)$/);
+      if (url==='pendant.svg') {
+        // Все отсылки декоративной подвески ведут к элементам того же рисунка.
+        assert.doesNotMatch(source(url), /<script|<image|<foreignObject|\shref="(?!#)|xlink:href="(?!#)|url\((?!#)/i);
+      } else assert.match(url, /^[\w-]+\.(webp|woff2)$/);
       assert.ok(statSync(join(dir, url)).size > 0, url);
     }
   }
   for (const bundle of [
     ['horizon-900.webp','gear-900.webp'],
-    ['globe-896.webp','pins-243.webp','steps-378.webp']
+    ['globe-896.webp','pins-243.webp','steps-378.webp','pendant.svg']
   ]) {
     const bytes = bundle.reduce((total,file) => total + statSync(join(dir,file)).size, 0);
     assert.ok(bytes <= 60*1024, 'Графика первого экрана на телефоне ' + bytes + ' байт');

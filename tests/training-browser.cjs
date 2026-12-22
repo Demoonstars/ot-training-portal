@@ -60,6 +60,55 @@ async function winter(tab){
   assert.equal(await tab.locator('.let-snow:visible').count(),0);
 }
 
+async function lightWinter(context){
+  const tab=await context.newPage();
+  const errors=[];
+  tab.on('pageerror',e=>errors.push(e.message));
+  await tab.addInitScript(()=>{
+    Object.defineProperty(navigator,'hardwareConcurrency',{value:2});
+    Object.defineProperty(navigator,'connection',{value:{saveData:true}});
+  });
+  await tab.emulateMedia({reducedMotion:'no-preference'});
+  await tab.goto(course);
+  const season=tab.locator('.season'),motion=tab.locator('.motion-key');
+  if(await season.getAttribute('aria-pressed')==='false')await season.click();
+  const paused=()=>tab.waitForSelector('html.light-device.save-data .motion-key[aria-pressed=false]');
+  const playing=()=>tab.waitForSelector('.motion-key[aria-pressed=true]');
+  async function staticCover(){
+    await tab.waitForSelector('.sky canvas, .sky .motion-key',{state:'detached'});
+    assert.equal(await tab.locator('.let-snow').isVisible(),false);
+  }
+  // Экономия трафика отключает автозапуск, но разрешает разовое встряхивание.
+  await paused();
+  await tab.click('.let-snow');
+  await tab.waitForSelector('.drift.fall');
+  await paused();
+  await motion.click();
+  await playing();
+  await tab.reload();
+  await playing();
+  await motion.click();
+  await paused();
+  await tab.reload();
+  await paused();
+  // Отключение зимы убирает анимацию, повторное включение сохраняет паузу.
+  await season.click();
+  await staticCover();
+  await season.click();
+  await paused();
+  await tab.goto(base+'course-electrical-safety.html');
+  await paused();
+  await motion.click();
+  await playing();
+  await tab.emulateMedia({reducedMotion:'reduce'});
+  await staticCover();
+  await tab.emulateMedia({reducedMotion:'no-preference'});
+  await playing();
+  assert.equal(await motion.count(),1);
+  assert.deepEqual(errors,[]);
+  await tab.close();
+}
+
 async function station(tab){
   const step=i=>tab.locator('[data-step-order="'+i+'"]');
   await tab.click('.lab-jump');
@@ -272,8 +321,9 @@ async function run(){
     await first.reload();
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
     assert.equal(await first.locator('.sparks').count(),0);
+    await lightWinter(context);
     assert.deepEqual(blocked,[]);
-    console.log('Практикум, кабель, справочник, оглавление, навигация, поиск, повторение, две вкладки, закладки, шар, салют и отсутствие отправки проверены');
+    console.log('Практикум, кабель, справочник, оглавление, навигация, поиск, повторение, две вкладки, закладки, шар, салют, облегчённая зима, пауза и отсутствие отправки проверены');
   }finally{await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

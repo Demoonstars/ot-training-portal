@@ -16,7 +16,7 @@
     c.width=Math.round(w*res);
     c.height=Math.round(h*res);
     c.className=name;
-    const g=c.getContext('2d',light&&name==='light'?{willReadFrequently:true}:undefined);
+    const g=c.getContext('2d');
     if(!g)return null;
     g.scale(c.width/w,c.height/h);
     if(parent)parent.append(c);
@@ -72,7 +72,7 @@
     g.fillRect(0,0,96,96);
     return g.canvas;
   }
-  let amber,pearl,bokeh,glint;
+  let amber,pearl,bokeh,glint,mist;
   function bulb(g,x,y,tilt){
     g.save();
     g.translate(x,y);
@@ -104,13 +104,14 @@
     g.translate(-1280,0);
     const rand=seed(417);
     g.lineCap='round';
-    function twig(x,y,u,v,front){
+    function* twig(x,y,u,v,front){
       stroke(g,x,y,u,v,'#130f0a',5.5);
       stroke(g,x-1,y-1,u,v,'#735439',2.1);
       const dx=u-x,dy=v-y,len=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
       // Два ряда игл с разным наклоном, светлой кромкой и инеем на верхней стороне.
       for(let side of [-1,1]){
         for(let i=0;i<len*.89;i++){
+          if(i&&i%24===0)yield;
           const t=i/(len*.89),bx=x+t*dx,by=y+t*dy;
           const ang=a+side*(.4+rand()*.83-.28*t);
           const length=(9+rand()*19)*(1-.36*t)*(front?1:.95);
@@ -136,23 +137,28 @@
       }
     }
     for(const v of [[1555,-5,1371,71],[1500,-7,1329,13],[1487,7,1378,41],[1556,18,1421,115],
-      [1554,15,1490,144],[1550,90,1538,183],[1480,20,1413,70]]){twig(...v,false);yield;}
+      [1554,15,1490,144],[1550,90,1538,183],[1480,20,1413,70]]){yield* twig(...v,false);yield;}
     for(const [color,w] of [['#211207',2.7],['#a6834c',1]]){
       g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(1295,-7);
       for(const [x,y] of wire)g.quadraticCurveTo(x-20,y-7,x,y-12);
       g.lineTo(1543,174);g.stroke();
     }
-    for(const v of [[1502,-8,1401,20],[1569,-12,1459,75],[1533,-4,1503,82],[1562,55,1526,127]]){twig(...v,true);yield;}
+    for(const v of [[1502,-8,1401,20],[1569,-12,1459,75],[1533,-4,1503,82],[1562,55,1526,127]]){yield* twig(...v,true);yield;}
     wire.forEach(([x,y],i)=>bulb(g,x,y,.16*sin(i*7)-.14));
     spray=g.canvas;
   }
 
   // Профиль вертикального луча. Цвет меняется от зелёной нижней кромки до синего неба.
   function ray(stops){
-    const g=layer(null,'',4,180),gradient=g.createLinearGradient(0,0,0,180);
+    const g=layer(null,'',24,180),gradient=g.createLinearGradient(0,0,0,180);
     stops.forEach(([p,c])=>gradient.addColorStop(p,c));
     g.fillStyle=gradient;
-    g.fillRect(0,0,4,180);
+    g.fillRect(0,0,24,180);
+    // Рассеянные края луча исключают резкие швы между соседними полосами сияния.
+    g.globalCompositeOperation='destination-in';
+    const cross=g.createLinearGradient(0,0,24,0);
+    for(const [x,a] of [[0,0],[.2,.34],[.5,1],[.8,.34],[1,0]])cross.addColorStop(x,'rgba(255,255,255,'+a+')');
+    g.fillStyle=cross;g.fillRect(0,0,24,180);
     return g.canvas;
   }
   // Нижняя кромка движется медленнее вертикальных складок. Разная ширина
@@ -163,15 +169,15 @@
       ray([[0,'#9661fb00'],[.25,'#835ce923'],[.55,'#098bde61'],[.71,'#00cbba86'],[.82,'#45ffc8e6'],[.86,'#20eaa372'],[1,'#23bccc00']]),
       ray([[0,'#3228f900'],[.32,'#9464f636'],[.65,'#337dd878'],[.81,'#40ecd7df'],[.91,'#2ba5d335'],[1,'#398dff00']])
     ];
-    const step=light?6:3;
+    const step=light?9:5;
     g.save();
     if(mini){
       // Дальний свет под стеклом, только в области неба внутри шара.
       g.beginPath();g.arc(1152,236,182,0,tau);g.clip();
-      g.translate(683,81);g.scale(.38,.47);
+      g.translate(644,68);g.scale(.44,.49);
     }
     for(let i=0;i<(mini?1:2);i++){
-      const n=i?258:462,x0=i?856:736;
+      const n=i?285:480,x0=i?838:736;
       for(let x=0;x<n;x+=step){
         const u=x/n,slide=u*12+t*.51+i;
         const fold=sin(slide+.92*sin(slide*.62-t*.23));
@@ -179,13 +185,14 @@
         const y=(i?245:218)-(i?70:154)*u+23*wave+fold*(i?8:17);
         const h=(i?80:150)+22*sin(slide*2.35)+31*wave+8*sin(x*.31+t);
         const energy=.52+.28*fold+.16*sin(33*u+wave*3+t*.7)+.09*sin(.45*x-t);
-        const k=clamp((mini ? .62 : i ? .67 : .93)*sin(PI*u)*energy);
-        g.globalAlpha=k*.54;
-        g.drawImage(curtains[i],x+x0-1,y-.82*h,step+2,h);
+        const k=clamp((mini ? .96 : i ? .74 : 1)*sin(PI*u)*energy);
+        const width=step*(4.8+.75*wave);
+        g.globalAlpha=k*.46;
+        g.drawImage(curtains[i],x+x0-width/2,y-.82*h,width,h);
         if(!light&&k>.12){
           const thread=.6+.4*sin(145*u+fold*9-t*.94);
-          g.globalAlpha=k*thread*.45;
-          g.drawImage(curtains[i],x+x0+1.6*sin(x*1.8+t*.44),y-h*.65,1.2+thread,h*.79);
+          g.globalAlpha=k*thread*.39;
+          g.drawImage(curtains[i],x+x0+1.6*sin(x*1.8+t*.44),y-h*.65,2.3+thread,h*.79);
         }
       }
     }
@@ -223,17 +230,68 @@
   ];
   const farLights=[[870,345,10],[926,322,10],[959,316,10],[900,394,12],[1345,122,10],
     [1458,205,12],[1446,267,10],[1487,232,10],[1531,288,11]];
-  function garland(g,globe,t,kick){
-    if(globe){
-      for(let i=0;i<strings.length;i++){
-        const [x,y]=strings[i],a=sin(i*1.48-t*1.63)+.5*sin(t*.71-i);
-        const pulse=clamp(.58+.27*a+kick);
-        shine(g,x,y,6+8*pulse,pulse,i%7?gold:ice);
-        g.globalAlpha=pulse;g.fillStyle=i%7?'#fff5b0':'#bdfbff';dot(g,x,y,1.06);
+  // В каждом плане свет имеет свой масштаб. У метеора пропадает след раньше,
+  // чем он доходит до границы неба. Дым поднимается только над трубой домика.
+  function meteor(g,t){
+    const u=((t+.16)%22)/1.83;
+    if(u>=1)return;
+    const k=sin(PI*u)**1.4,x=1146-302*u,y=15+123*u,length=97*k;
+    for(let i=0;i<5;i++){
+      const d=i*length/5;
+      g.globalAlpha=k*(1-i*.2)*.79;
+      stroke(g,x+d,y-d*.406,x+d+length/5,y-(d+length/5)*.406,'#d7f8ff',1.55-i*.25);
+    }
+    shine(g,x,y,23,k,ice);
+    shine(g,x,y,9,k);
+  }
+  function chimney(g,t){
+    const cycle=(t*.237)%1;
+    for(let i=0;i<9;i++){
+      const u=(cycle+i/9)%1;
+      const x=1260+u*(8*sin(t*.71-u*2.7)-10*u);
+      shine(g,x,284-u*43,4+12*u,.19*(1-u),mist);
+    }
+  }
+  // Дальний лес подсвечен внизу, свет не ложится поверх опоры и текста.
+  const village=[
+    [739,441],[735,457],[742,455],[747,459],[731,467],[741,470],[753,465],
+    [727,481],[738,486],[747,483],[759,480],[724,504],[738,498],[748,502],[766,497],
+    [1478,380],[1474,392],[1483,396],[1473,404],[1481,410],[1486,406],[1470,416],[1484,420]
+  ];
+  function treeLights(g,globe,t,age){
+    const bulbs=globe?strings:village;
+    // От нижних веток к верхушке пробегает отсвет от встряхивания.
+    const pulse=globe&&age<3.4;
+    for(let i=0;i<bulbs.length;i++){
+      const [x,y]=bulbs[i];
+      const wave=sin(x*.38+y*.21-t*1.36)+.33*sin(t*.57-i*1.73);
+      const front=age-.27-(330-y)*.018;
+      const sweep=pulse&&front>0&&front<.84?sin(front*PI/.84)**2:0;
+      const high=clamp(.51+.31*wave+.66*sweep),r=globe?6:5;
+      const warm=i%8!==5;
+      shine(g,x,y,r+high*6+5*sweep,high,warm?gold:ice);
+      if(!light||sweep){
+        g.globalAlpha=clamp(high+.22);g.fillStyle=warm?'#fff5b0':'#bdfbff';dot(g,x,y,globe?1.14:.94);
       }
+    }
+    if(!globe)return;
+    const peak=pulse&&age>1.3&&age<3.3?sin(PI*(age-1.3)/2)**3:0;
+    shine(g,1051,248,14+31*peak,.56+.16*sin(t*1.5)+peak);
+    if(peak)shine(g,1051,248,58,peak*.5,ice);
+    shine(g,1051,343,39,.2+.06*sin(t*1.24)+peak*.27,amber);
+  }
+  function garland(g,globe,t,kick,age){
+    treeLights(g,globe,t,age);
+    if(globe){
       farLights.forEach(([x,y,r],i)=>shine(g,x,y,r*1.3,.28+.16*sin(t*.87+i*1.6),bokeh));
       shine(g,1241,352,41,.16+.05*sin(t*.91)+kick*.27,amber);
-      shine(g,1051,343,37,.16+.07*sin(t*1.24)+kick*.45,amber);
+      if(!light)chimney(g,t);
+    }else{
+      // Блики на гранях стеклянных игрушек и заснеженном склоне.
+      const k=.5+.4*sin(t*1.17);
+      shine(g,1613,343,32,k);shine(g,1644,368,23,.9-k*.8);
+      shine(g,1547,490,28,.76-k*.5,ice);
+      shine(g,1058,467,64,.28+.08*sin(.63*t),amber);
     }
     const points=globe?cab:forest;
     points.forEach(([x,y,r],i)=>{
@@ -251,20 +309,21 @@
   }
   function atmosphere(globe,g){
     const rand=seed(711);
-    const stars=Array.from({length:globe?14:38},()=>[
+    const stars=Array.from({length:globe?14:light?18:38},()=>[
       globe?1010+rand()*266:734+rand()*731,globe?106+rand()*120:12+rand()*166,
       rand()*8+5,rand()*tau
     ]);
     const flakes=Array.from({length:light?15:36},()=>[rand()*1000,rand()*575,rand()*1.7+.53,rand()*6]);
-    return (t,kick=0)=>{
+    return (t,kick=0,age=9)=>{
       g.clearRect(globe?820:640,0,globe?720:1040,globe?550:560);
       if(!globe){
         northernLights(g,t);
         headlights(g,t);
+        meteor(g,t);
         shine(g,1437,71,97,.26+.1*sin(t*.71),ice);
       }
       if(globe)northernLights(g,t,true);
-      garland(g,globe,t,kick);
+      garland(g,globe,t,kick,age);
       for(const [x,y,r,phase] of stars){
         const alpha=sin(t*1.21+phase);
         if(alpha>.24)shine(g,x,y,r,(alpha-.24)*.87,ice);
@@ -313,19 +372,21 @@
   function snow(g){
     const balls=[],flake=light?null:crystal();
     const R=195;
-    let elapsed=9,side=1,power=1;
+    let elapsed=9,side=1,power=1,look=0,aim=0;
     g.translate(208,208);
     function kick(direction,force=1){
       side=direction||-side;
       power=force;
+      look=side*power*.78;
       const renewed=elapsed<2;
-      const count=light?172:395;
+      const count=light?136:370;
       while(balls.length<count){
         const a=tau*random(),r=123*sqrt(random());
         balls.push({x:r*cos(a),z:r*sin(a),y:104+random()*26,
           size:.63+random()**3*1.72,phase:tau*random(),spin:random()*2-1});
       }
       for(const p of balls){
+        p.rest=false;
         const floor=clamp((p.y+55)/120);
         // Новый толчок сохраняет часть текущей скорости. Ближе к дну импульс сильнее.
         const inertia=renewed ? .32 : 0;
@@ -338,8 +399,10 @@
     }
     function step(dt){
       elapsed+=dt;
+      look+=(aim-look)*(1-exp(-8*dt));
       const swirl=side*power*exp(-1.23*elapsed),vortex=exp(-.85*elapsed),drag=exp(-2.15*dt);
       for(const p of balls){
+        if(p.rest)continue;
         if(p.lag>0){p.lag-=dt;continue;}
         const roll=p.phase+elapsed*(2+p.spin);
         const eddy=sin(.019*p.y+roll*.43+elapsed);
@@ -355,19 +418,20 @@
           p.vx-=normal*p.x;p.vy-=normal*p.y;p.vz-=normal*p.z;
         }
         const bed=124+p.z*.12;
-        if(p.y>bed){p.y=bed;p.vy=0;p.vx*=.6;p.vz*=.6;}
+        if(p.y>bed){p.y=bed;p.vy=p.vz=p.vx=0;p.rest=true;}
       }
     }
     function draw(dt){
       while(dt>0){const d=min(dt,1/60);step(d);dt-=d;}
       g.clearRect(-208,-208,416,364);
-      if(elapsed>7.5){balls.length=0;return;}
+      if(elapsed>7.5||elapsed>3.6&&balls.every(p=>p.rest)){elapsed=9;balls.length=0;return;}
+      const blur=light?0:exp(-elapsed*3)*.011;
       g.save();
       // Два независимых ограничения исключают следы на подставке и за ободком.
       g.beginPath();g.arc(0,0,197,0,tau);g.clip();
       g.beginPath();g.rect(-200,-200,400,341);g.clip();
       for(const p of balls){
-        if(p.lag>0)continue;
+        if(p.rest||p.lag>0)continue;
         const x=p.x,y=p.y,depth=(p.z+R)/(R*2);
         // В задней половине шара снег скрывается за горами, лесом и домиком.
         if(p.z<-40&&y>5+24*sin(x*.047))continue;
@@ -388,7 +452,6 @@
           shine(g,x,y,r*2.35,alpha*.67,pearl);
         }else{
           // Короткий след сохраняет направление в момент сильного броска.
-          const blur=light?0:exp(-elapsed*3)*.011;
           if(blur>.002&&abs(p.vy)>170)stroke(g,x,y,x-p.vx*blur,y-p.vy*blur,'#e0f6ff77',r*.92);
           dot(g,x,y,r);
         }
@@ -408,12 +471,23 @@
       if(elapsed<3.6){
         const shimmer=exp(-elapsed*1.38),tilt=side*sin(elapsed*8.6)*shimmer*.39;
         for(const [a,w,size,opacity] of [[4.01,2.1,54,.88],[5.53,1.3,36,.57],[3.46,1.1,18,.48]]){
-          const angle=a+tilt;
+          const angle=a+tilt+.094*look;
           g.beginPath();g.arc(0,0,193,angle-.18,angle+.14);
           g.strokeStyle='#e3faff';g.lineWidth=w;g.globalAlpha=shimmer*opacity;g.stroke();
           shine(g,187*cos(angle),187*sin(angle),size,shimmer*opacity,ice);
         }
-        g.globalAlpha=shimmer*.44;g.lineWidth=1.35;g.strokeStyle='#d2f3ff';
+        // Отражение окна в выпуклой линзе. Оконная рама распадается на два блика.
+        if(!light){
+          const a=3.85+.22*look+tilt*.52;
+          g.save();g.rotate(a);
+          for(let i=0;i<2;i++){
+            g.globalAlpha=shimmer*(i ? .085 : .19);
+            g.fillStyle='#cef7ff';
+            g.beginPath();g.ellipse(171-i*13,-14+i*8,6-i,46-i*8,-.08,0,tau);g.fill();
+          }
+          g.restore();
+        }
+        g.globalAlpha=shimmer*.19;g.lineWidth=1.35;g.strokeStyle='#d2f3ff';
         g.beginPath();
         for(let x=-131;x<=131;x+=4){
           const y=114+shimmer*(11*sin(.034*x-elapsed*8)+x*tilt*.3);
@@ -423,7 +497,11 @@
       }
       g.restore();
     }
-    return {draw,kick,get active(){return elapsed<=7.5;},get glow(){return .52*exp(-3*elapsed);}};
+    return {draw,kick,
+      point(x){aim=x;},
+      clear(){elapsed=9;balls.length=0;g.clearRect(-208,-208,416,364);},
+      get age(){return elapsed;},get side(){return side;},
+      get active(){return elapsed<=7.5;},get glow(){return .52*exp(-3*elapsed);}};
   }
 
   function motion(){
@@ -437,9 +515,9 @@
     const globe=host.classList.contains('globe'),box=host.querySelector('.snow-air');
     const plate=document.createElement('div');
     plate.className='plate';
-    const ratio=light? .42:.76;
+    const ratio=light? .39:.76;
     const lamps=layer(plate,'light',globe?720:1040,globe?550:560,ratio);
-    const glass=globe&&layer(plate,'drift',416,364,light? .78:1.35);
+    const glass=globe&&layer(plate,'drift',416,364,light? .72:1.35);
     if(!lamps||(globe&&!glass))return;
     const tree=globe&&layer(plate,'bough',260,210,light?1:2);
     // Раскладываем генерацию хвои на короткие фрагменты. Повторно используем готовый рисунок.
@@ -466,12 +544,15 @@
     pearl??=bloom([[0,'#fff2c2b9'],[.32,'#b7eeff56'],[1,'#5494ff00']]);
     bokeh??=bloom([[0,'#ffb34e88'],[.52,'#ffc960b3'],[.65,'#ffd27d88'],[1,'#ff9e1d00']]);
     glint??=bloom([[0,'#fffbeacc'],[.34,'#ffd18860'],[1,'#ffaf4300']]);
+    mist??=bloom([[0,'#e1f4ffce'],[.46,'#c7e4ff73'],[1,'#a2dbff00']]);
     lamps.translate(globe?-820:-640,0);
     const paint=atmosphere(globe,lamps),flakes=glass&&snow(glass);
     const key=document.createElement('button');
     key.type='button';key.className='motion-key';
     key.setAttribute('aria-label','Анимация обложки');
     const trigger=host.querySelector('.let-snow');
+    const ornament=host.querySelector('.pendant'),badge=trigger?.querySelector('.shake-hint svg');
+    let swing,wink,pressure=0,slow=light,scheduled=0;
     let running=motion(),manual=false,visible=false,last=0,sceneTime=0,nextLight=0,frame=0,timer=0;
     function stop(){
       clearTimeout(timer);
@@ -488,12 +569,17 @@
     function tick(now){
       frame=0;
       if(!allowed())return;
-      const dt=last?min((now-last)/1000,.14):0;
+      // При перегрузке устройства оставляем геометрию, снижаем частоту.
+      // Единичное долгое событие и возврат из фона не влияют на оценку.
+      const busy=last&&now-last>scheduled+41;
+      pressure=busy?min(8,pressure+2):max(0,pressure-.5);
+      if(pressure>=6)slow=true;
+      const dt=last?min((now-last)/1000,.16):0;
       last=now;
       if(running)sceneTime+=dt;
       if(running&&now>=nextLight){
-        paint(sceneTime,flakes?.glow);
-        nextLight=now+(light?87:38);
+        paint(sceneTime,flakes?.glow,flakes?.age);
+        nextLight=now+(slow?(flakes?.active?126:109):38);
       }
       if(flakes?.active){
         flakes.draw(dt);
@@ -505,29 +591,55 @@
       }
       if(!allowed())return;
       // Ограничиваем число пробуждений, даже если экран поддерживает 120 Гц.
-      const wait=flakes?.active?(light?23:9):light?93:43;
-      timer=setTimeout(request,wait);
+      scheduled=flakes?.active?(slow?31:10):slow?112:43;
+      timer=setTimeout(request,scheduled);
     }
     function sync(){
       stop();
+      host.classList.toggle('lit',running&&visible&&!document.hidden);
+      if(!visible||document.hidden){swing?.pause();wink?.pause();}
+      else if(manual||running){
+        if(swing?.playState==='paused')swing.play();
+        if(wink?.playState==='paused')wink.play();
+      }
       if(tree&&!painted&&visible&&!document.hidden)branchFrame=requestAnimationFrame(branch);
       key.setAttribute('aria-pressed',String(running));
       key.title=running?'Приостановить анимацию обложки':'Оживить обложку';
       request();
     }
-    key.onclick=()=>{
-      running=!running;
+    function setMotion(value){
+      running=value;
       manual=false;
-      try{localStorage.setItem(saveKey,running?'1':'0');}catch{}
+      if(!running){
+        swing?.cancel();wink?.cancel();
+        if(flakes){flakes.clear();glass.canvas.classList.remove('fall');}
+        host.classList.remove('shaken','lit');
+        paint(sceneTime);
+      }
       sync();
+    }
+    key.onclick=()=>{
+      setMotion(!running);
+      try{localStorage.setItem(saveKey,running?'1':'0');}catch{}
     };
     function shake(direction,force){
       manual=!running;
       flakes.kick(direction,force);
+      direction=flakes.side;
       glass.canvas.classList.add('fall');
       host.classList.add('shaken');
-      const badge=trigger.querySelector('.shake-hint svg');
-      badge?.animate?.([{transform:'rotate(0)'},{transform:'rotate(-19deg)'},{transform:'rotate(15deg)'},{transform:'rotate(-8deg)'},{transform:'rotate(0)'}],{duration:420});
+      wink?.cancel();
+      wink=badge?.animate?.([0,-19,15,-8,0].map(d=>({transform:'rotate('+d+'deg)'})),{duration:420});
+      // Подвес держится за верхнее звено. Амплитуда зависит от скорости жеста.
+      if(ornament?.animate&&!light){
+        const from=swing?.playState==='running'?getComputedStyle(ornament).transform:'rotate(0deg)';
+        swing?.cancel();
+        const turns=[3.9,-2.8,1.9,-1.1,.6,0].map(deg=>({
+          transform:'rotate('+deg*force*direction+'deg)',easing:'ease-in-out'
+        }));
+        swing=ornament.animate([{transform:from,easing:'ease-out'},...turns],{duration:2310});
+      }
+      nextLight=0;
       sync();
     }
     if(trigger){
@@ -538,11 +650,14 @@
         start={x:e.clientX,y:e.clientY,time:e.timeStamp,id:e.pointerId};
         trigger.setPointerCapture(e.pointerId);
       };
-      trigger.onpointercancel=()=>{start=null;};
+      trigger.onpointercancel=()=>{start=null;flakes.point(0);};
+      trigger.onpointermove=e=>{
+        if(start&&start.id===e.pointerId)flakes.point(max(-1,min(1,(e.clientX-start.x)/80)));
+      };
       trigger.onpointerup=e=>{
         if(!start||e.pointerId!==start.id)return;
         const dx=e.clientX-start.x,dy=e.clientY-start.y,dt=e.timeStamp-start.time;
-        start=null;
+        start=null;flakes.point(0);
         if(abs(dx)<24||abs(dx)<abs(dy)*1.3)return;
         swiped=true;
         const speed=abs(dx)/max(60,dt);
@@ -565,12 +680,12 @@
     });
     observer.observe(box);
     sync();
-    return {host,sync,update(){running=motion();manual=false;sync();},dispose(){
-      stop();observer.disconnect();
+    return {host,sync,update(){setMotion(motion());},dispose(){
+      stop();observer.disconnect();swing?.cancel();wink?.cancel();
       key.remove();
       box.replaceChildren();
-      host.classList.remove('live','shaken');
-      if(trigger)trigger.onclick=trigger.onpointerdown=trigger.onpointercancel=trigger.onpointerup=null;
+      host.classList.remove('live','shaken','lit');
+      if(trigger)trigger.onclick=trigger.onpointerdown=trigger.onpointermove=trigger.onpointercancel=trigger.onpointerup=null;
     }};
   }
 

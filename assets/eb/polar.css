@@ -25,6 +25,68 @@ html.save-data{--type:"Segoe UI",system-ui,sans-serif}
  .save-data.winter .sky{--art:url(horizon-900.webp)}
  .save-data.winter .sky.globe{--art:url(globe-896.webp)}
 }
+
+/* Ветви в переднем плане и подвеска из латуни и цветного стекла. */
+@media screen and (forced-colors:none){
+ .winter .sky .festoon{
+  position:absolute;pointer-events:none;z-index:-1;inset:0;
+  --trim:url(fir-1440.webp);--drop:min(5.1vw,66px)
+ }
+ .winter .festoon .fir{
+  position:absolute;top:clamp(-22px,-1.34vw,-9px);left:-9.25%;width:75%;aspect-ratio:3;
+  background:var(--trim) 0 0/100% 100% no-repeat;
+  mask-image:linear-gradient(90deg,black 79%,transparent 93%);
+ }
+ .winter .festoon .fir:after{
+  content:'';position:absolute;inset:0 0 75%;
+  background:radial-gradient(circle at 29.2% 41%,#fffde5 0,#ffbe538a 1.15%,transparent 5%),
+   radial-gradient(circle at 39.4% 45%,#fffde5 0,#ffad4999 1%,transparent 4.5%),
+   radial-gradient(circle at 54.3% 57%,#fffde5 0,#ffbd54ad 1.15%,transparent 5.2%),
+   radial-gradient(circle at 66.3% 50%,#fffde5 0,#ffbd5390 1%,transparent 4.6%),
+   radial-gradient(circle at 73.3% 43%,#fffff0 0,#ffad4980 1%,transparent 5%);
+  opacity:.72
+ }
+ .winter .festoon .pendant{
+  position:absolute;top:-2px;left:55.8%;width:var(--drop);aspect-ratio:120/284;transform-origin:50% 0;
+  background:url(pendant.svg) center/100% 100% no-repeat
+ }
+ .winter .festoon .pendant:before,.winter .festoon .pendant:after{
+  content:'';position:absolute;inset:55% -10% -5%;
+  background:radial-gradient(closest-side,#ffc96e55,#d9953319 60%,transparent);z-index:-1
+ }
+ .winter .festoon .pendant:after{
+  inset:53% 34% auto auto;width:70%;aspect-ratio:1;z-index:1;opacity:0;
+  background:radial-gradient(ellipse 4% 50%,#fff,transparent 95%),radial-gradient(ellipse 50% 4%,#fff,transparent 95%),
+   radial-gradient(closest-side,#fff 3%,#ffe8ab7d 21%,#ffb64227 46%,transparent)
+ }
+ .winter .live.lit .fir:after{animation:filament 6s ease-in-out infinite}
+ .winter .live.lit .pendant:after{animation:catch-light 9s 1s ease-in-out infinite}
+ .winter .live.lit .pendant{animation:suspension 8s ease-in-out infinite}
+ .light-device.winter .live.lit .fir:after,.light-device.winter .live.lit .pendant:after,.light-device.winter .live.lit .pendant{animation:none}
+}
+@keyframes filament{0%,100%{opacity:.42}28%{opacity:1}59%{opacity:.57}72%{opacity:.85}}
+@keyframes catch-light{0%,10%,100%{opacity:0;transform:scale(.3) rotate(-30deg)}5%{opacity:.94;transform:scale(1) rotate(12deg)}}
+@keyframes suspension{0%,100%{transform:rotate(-2.2deg)}48%{transform:rotate(2.2deg)}}
+@media screen and (max-width:1059px){
+ .winter .sky .festoon{--trim:url(fir-640.webp);--drop:4.7vw}
+ .winter .festoon .pendant{left:54.2%}
+}
+@media screen and (max-width:760px){
+ .winter .sky .festoon{--drop:clamp(34px,10.4vw,47px)}
+ .winter .festoon .fir{
+  display:none
+ }
+ .winter .sky.globe .festoon .pendant{left:min(20.8%,94px);top:clamp(23px,6.6vw,35px)}
+ .winter .panorama .pendant{display:none}
+}
+@media screen and (min-width:761px) and (max-height:810px){
+ .winter .festoon .fir{top:-25px}
+}
+.save-data.winter .festoon .fir,.light-device.winter .festoon .fir{display:none}
+.winter .motion-key,.winter .sky .shake-hint{border-color:#e4c487ab;color:#fff4d9;background-color:#04192fec;box-shadow:inset 0 1px #fff3,0 2px 6px #0004}
+@media(prefers-reduced-motion:reduce){
+ .winter .live.lit .pendant,.winter .live.lit .pendant:after,.winter .live.lit .fir:after{animation:none}
+}
 @media(max-width:960px){
  body .season span{display:none}
  body .season{padding-inline:10px}
