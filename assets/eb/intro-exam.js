@@ -1,7 +1,8 @@
 'use strict';
 const introExam=(()=>{
-  const bank=[...introWork,...introRescue];
+  const bank=[...introWork,...introRescue].map((q,i)=>({...q,section:introSections[q.topic][i%8]})).concat(introShift);
   const ids=bank.map((_,i)=>i);
+  const byTopic=introLessons.map((_,topic)=>ids.filter(i=>bank[i].topic===topic));
   function shuffle(array){
     const deck=[...array];
     for(let i=deck.length-1;i>0;i--){
@@ -13,7 +14,7 @@ const introExam=(()=>{
   function create(){
     const base=[],extra=[];
     for(let t=0;t<introLessons.length;t++){
-      const group=shuffle(ids.filter(i=>bank[i].topic===t));
+      const group=shuffle(byTopic[t]);
       base.push(...group.splice(0,6));
       extra.push(...group);
     }
@@ -31,5 +32,5 @@ const introExam=(()=>{
       introLessons.every((_,t)=>r.order.filter(i=>bank[i].topic===t).length>=6);
   }
   const score=r=>r.answers.filter(i=>i===0).length;
-  return {bank,create,valid,score,shuffle,passed:r=>valid(r)&&r.answers.length===50&&score(r)>=47};
+  return {bank,byTopic,create,valid,score,shuffle,passed:r=>valid(r)&&r.answers.length===50&&score(r)>=47};
 })();

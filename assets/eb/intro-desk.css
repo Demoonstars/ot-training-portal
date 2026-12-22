@@ -1,175 +1,82 @@
-/* На широком экране осмотр и разбор находятся рядом. Размер меток независим от масштаба SVG. */
-.desk-lab{
-  --desk-ink:#0c2942;
-  --desk-line:#c9dbe6;
-  --desk-mint:#086756;
-  --desk-gold:#ffcf61;
-  container-type:inline-size;
-  color:var(--desk-ink);
-  text-align:left;
-  line-height:1.5;
-}
+/* Позиции относятся к полному кадру 3:2. Размер кнопки остаётся не меньше 46 px. */
+.desk-lab{--pine:#0c3f41;--brass:#ffcf77;container-type:inline-size;color:#12333c;text-align:left;line-height:1.5}
 .desk-lab *{box-sizing:border-box}
-.desk-lab .desk-tip{font-size:clamp(15px,2.1vw,17px);margin:0 0 16px}
-.desk-lab .desk-layout{display:grid;align-items:start;gap:18px;grid-template-columns:minmax(0,1fr)}
-.desk-lab .desk-left{
-  background:linear-gradient(130deg,#103552,#08233a 72%);
-  color:white;
-  border-radius:20px;
-  overflow:hidden;
-  box-shadow:0 10px 24px -16px #0b2f48be;
-}
-.desk-lab .desk-scene{position:relative;isolation:isolate}
-.desk-lab .desk-scene svg,.desk-lab .desk-detail svg{display:block;width:100%;height:auto;max-width:none;pointer-events:none}
+.desk-lab .desk-tip{font-size:clamp(15px,2.1vw,17px);margin:0 0 20px;max-width:65ch}
+.desk-lab .desk-layout{display:grid;align-items:start;gap:22px;grid-template-columns:minmax(0,1fr)}
+.desk-lab .desk-left{overflow:hidden;background:#092d32;color:white;border-radius:17px;box-shadow:0 10px 24px -16px #0b2f48be}
+.desk-lab .desk-scene{position:relative;container-type:inline-size}
+.desk-lab img{display:block;width:100%;height:auto;max-width:none;pointer-events:none}
 .desk-lab button{
-  margin:0;
-  padding:0;
-  font:inherit;
-  color:inherit;
-  cursor:pointer;
-  min-height:44px;
-  background:none;
-  border:0;
-  text-align:left;
-  line-height:1.35;
-  letter-spacing:normal;
-  text-transform:none;
-  touch-action:manipulation;
+  margin:0;padding:0;min-height:44px;background:none;border:0;text-align:left;font:inherit;
+  letter-spacing:normal;color:inherit;line-height:1.36;cursor:pointer;touch-action:manipulation
 }
-.desk-lab button:focus-visible,.desk-lab .desk-view h2:focus-visible{outline:3px solid #0092ab;outline-offset:3px}
+.desk-lab button:focus-visible,.desk-lab h2:focus-visible{outline:3px solid #0092ab;outline-offset:3px}
 .desk-lab .desk-left button:focus-visible{outline:3px solid white;outline-offset:1px}
 .desk-lab button.desk-pin{
-  height:46px;
-  width:46px;
-  position:absolute;
-  margin:-23px 0 0 -23px;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  isolation:isolate;
+  height:46px;width:46px;position:absolute;margin:-23px 0 0 -23px;border-radius:50%;
+  display:grid;place-items:center;isolation:isolate
 }
-.desk-lab .desk-pin-0{left:9.75%;top:31.25%}
-.desk-lab .desk-pin-1{left:86.125%;top:17.1%}
-.desk-lab .desk-pin-2{left:10.375%;top:84.7%}
-.desk-lab .desk-pin-3{left:82.5%;top:76%}
+.desk-lab .desk-pin-0{left:22%;top:26%}
+.desk-lab .desk-pin-1{left:82%;top:26%}
+.desk-lab .desk-pin-2{left:21%;top:72%}
+.desk-lab .desk-pin-3{left:57%;top:63%}
+.desk-lab .desk-pin:after{content:'';position:absolute;z-index:-1;background:#ffe5ad;width:2px;height:8.4cqw;top:50%;box-shadow:0 1px 3px #000b}
+.desk-lab .desk-pin:before{content:'';position:absolute;top:calc(50% + 8.4cqw);z-index:0;width:6px;height:6px;background:#ffe5ad;border-radius:50%;box-shadow:0 0 0 2px #092125bd;transform:translateY(-50%)}
+.desk-lab .desk-pin-3:before{top:calc(50% - 8.4cqw)}
+.desk-lab .desk-pin-3:after{top:auto;bottom:50%}
 .desk-lab .desk-pin span{
-  width:36px;
-  height:36px;
-  border-radius:50%;
-  border:2px solid #ffdc84;
-  display:grid;
-  place-items:center;
-  background:linear-gradient(135deg,#214764,#041825);
-  font-size:17px;
-  font-weight:740;
-  box-shadow:inset 0 2px #ffffff17,0 0 0 3px #00112a8a,0 3px 8px #051726c4;
+  width:36px;height:36px;display:grid;place-items:center;line-height:1;font-size:17px;font-weight:720;
+  border-radius:50%;color:#0a2e33;background:linear-gradient(140deg,white,#f3ebd7);box-shadow:0 0 0 2px #092125bd,0 4px 12px #000a,inset 0 -3px #12292618
 }
-.desk-lab .desk-pin[aria-pressed=true] span{
-  color:#14293b;
-  background:linear-gradient(140deg,#ffe6a1,#ffbd35);
-  box-shadow:inset 0 2px #fff7,0 0 0 2px #03142b,0 0 0 6px #ffcb5545,0 4px 12px #051726ac;
-}
-.desk-lab .desk-pin.desk-ok:after,.desk-lab .desk-pin.desk-miss:after{
-  position:absolute;right:0;top:0;content:'✓';display:grid;place-items:center;
-  width:18px;height:18px;border:1px solid white;border-radius:50%;
-  color:white;font-size:13px;font-weight:800;background:#087261;
-}
-.desk-lab .desk-pin.desk-miss:after{content:'?';background:#9e4512}
-.desk-lab .desk-foot{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 8px 16px;gap:8px}
-.desk-lab .desk-tally{font-weight:490;font-size:14px;line-height:1.25;color:#dcebf6}
-.desk-lab .desk-tally b{color:#ffdc84;white-space:nowrap}
-.desk-lab .desk-tally span{display:flex;gap:4px;margin-top:6px}
-.desk-lab .desk-tally i{height:4px;flex:1;background:#5b7a92;border-radius:3px}
-.desk-lab .desk-tally .desk-ok{background:#62dbb6}
-.desk-lab .desk-tally .desk-miss{background:#ffc25b}
-.desk-lab button.desk-reset{
-  border-radius:10px;font-size:14px;padding:8px;color:#fff4d8;
-  font-weight:620;box-shadow:inset 0 0 0 1px #ffffff47;
-}
-.desk-lab button.desk-reset:disabled{visibility:hidden}
-.desk-lab .desk-view{
-  background:linear-gradient(160deg,#fff,#f3f8fc);
-  border:1px solid var(--desk-line);
-  border-radius:19px;
-  padding:16px;
-  box-shadow:0 6px 17px -14px #0a345559;
-}
-.desk-lab .desk-view h2{
-  margin:0 0 12px;
-  color:var(--desk-ink);
-  font-weight:710;
-  line-height:1.2;
-  font-size:20px;
-  text-wrap:balance;
-  scroll-margin-block:86px 10px;
-}
-.desk-lab .desk-detail{
-  border-radius:13px;
-  overflow:hidden;
-  margin:0 auto 13px;
-  max-width:330px;
-  border:1px solid #142e4430;
-  background:#132f48;
-  box-shadow:0 3px 9px #0c2b410b;
-}
-.desk-lab .desk-view p{line-height:1.47;font-size:16px;margin:0}
-.desk-lab .desk-view .desk-ask{font-weight:590;text-wrap:pretty;margin-bottom:12px}
-.desk-lab .desk-choices{display:grid;gap:8px}
+.desk-lab .desk-pin[aria-pressed=true] span{background:linear-gradient(140deg,#ffe4a1,#ffb938);outline:2px solid #ffdc8a;outline-offset:4px}
+.desk-lab .desk-ok span,.desk-lab i.desk-ok{background:#a3f6d2}
+.desk-lab .desk-miss span,.desk-lab i.desk-miss{background:#ffb390}
+.desk-foot,.desk-head,.magnified footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.desk-lab .desk-foot{padding:7px 16px;font-size:14px}
+.desk-lab .desk-tally span{display:flex;gap:4px;margin-top:3px}
+.desk-lab .desk-tally i{height:4px;flex:1;background-color:#ffffff36;border-radius:3px}
+.desk-lab .desk-reset,.desk-lab .magnified button{padding:8px 12px;border:1px solid #ffffff47;border-radius:12px}
+.desk-lab .desk-reset:disabled{opacity:.55;cursor:default}
+.basic .desk-lab .desk-head h2{scroll-margin-block:86px;font-size:clamp(19px,2vw,24px);margin:0;color:#0a3939;letter-spacing:-.03em}
+.desk-lab button.desk-overview{white-space:nowrap;color:#09685e;font-weight:630;font-size:14px}
+.desk-lab .desk-detail{width:100%;position:relative;display:block;margin:10px 0 16px;cursor:zoom-in;border-radius:15px;overflow:hidden;background:#edece6}
+.desk-lab .desk-detail img{aspect-ratio:2.38;object-fit:cover}
+.desk-lab .desk-detail span{border-radius:11px;position:absolute;right:9px;bottom:9px;display:grid;place-items:center;background:#052328df;color:white;width:36px;height:36px;border:1px solid #fffb}
+.desk-lab .desk-detail img[src*="wheel"]{object-position:center bottom}
+.desk-lab .desk-detail img[src*="spill"]{object-position:center 73%}
+.desk-lab .magnified{position:fixed;max-width:min(94vw,855px);max-height:92dvh;background:#092d32;color:white;border:none;border-radius:16px;margin:auto;padding:0;box-shadow:0 15px 65px #00171ed9}
+.desk-lab .magnified::backdrop{background:#031419dc}
+.desk-lab .magnified img{max-height:70dvh;object-fit:contain}
+.basic .eb .magnified footer{padding:12px 16px;color:#fff4db;font-size:15px;line-height:1.4;margin:0;text-align:left}
+.desk-lab .magnified button{flex:none}
+.basic .desk-lab .desk-ask{margin:0 0 15px;font-weight:610;line-height:1.43;font-size:18px}
+.desk-lab .desk-choices{display:grid;gap:9px}
 .desk-lab .desk-choices button{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  width:100%;
-  border:1px solid #b7cede;
-  border-radius:12px;
-  padding:12px;
-  background:white;
-  color:#122f47;
-  box-shadow:0 2px 3px #0d2f3e0a,inset 0 -2px #002a4007;
-  font-size:15px;
-  font-weight:510;
+  display:flex;gap:11px;align-items:center;background:#fbfcfa;color:#102f35;border:1px solid #c9d8d4;box-shadow:0 2px 3px #042c320b;
+  font-size:16px;font-weight:490;border-radius:13px;padding:12px 14px;min-height:55px
 }
-.desk-lab .desk-choices button:before{
-  content:'';flex:none;width:9px;height:9px;border-top:2px solid #13756e;
-  border-right:2px solid #13756e;transform:rotate(45deg);
+.desk-lab .desk-choices span{flex:none;background:#e6eeed;color:#244746;border-radius:9px;display:grid;place-items:center;width:30px;height:30px;font-weight:650}
+.desk-lab .desk-feedback{padding:16px;background:#fff2df;color:#813310;border-radius:14px;scroll-margin-block:85px}
+.desk-lab .desk-feedback.desk-ok{background:#e2f6ee;color:#094c3d}
+.basic .desk-lab .desk-feedback p,.basic .desk-lab .desk-end p{color:inherit;margin:5px 0 0;font-size:16px;line-height:1.48}
+.desk-lab .desk-next{display:block;width:100%;padding:13px;text-align:center;border-radius:13px;background:linear-gradient(130deg,#ffdf94,#ffc75f);color:#082529;font-weight:680;box-shadow:inset 0 -3px #b772184a;margin-top:15px}
+.desk-lab .desk-end{margin-top:20px}
+.desk-lab .desk-end button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font-size:14px;color:#086052;font-weight:610;border-bottom:1px solid #c9d8d4}
+.desk-lab .desk-end button span{color:#234041}
+@container(min-width:730px){
+ .desk-lab .desk-layout{grid-template-columns:1.07fr 1fr;gap:clamp(20px,3cqw,38px)}
+ .desk-lab .desk-left{position:sticky;top:80px}
+ .desk-lab .desk-head{padding-bottom:4px}
+ .desk-lab .desk-overview{display:none}
 }
-.desk-lab .desk-feedback{
-  padding:13px;
-  border-radius:13px;
-  color:#0a574d;
-  background:#e1f6ed;
-  border-left:4px solid #07856e;
-}
-.desk-lab .desk-feedback.desk-miss{background:#fff1d9;color:#723c0a;border-color:#e6a438}
-.desk-lab .desk-feedback strong{display:block;margin-bottom:6px;font-size:16px;font-weight:720}
-.desk-lab .desk-feedback p,.desk-lab .desk-view .desk-end{font-size:15px}
-.desk-lab .desk-view .desk-end{margin-top:12px}
-.desk-lab button.desk-next{
-  background:linear-gradient(#ffdf87,#ffc13a);
-  border:1px solid #e8ad35;
-  color:#102a40;
-  min-height:48px;
-  font-weight:680;
-  font-size:15px;
-  text-align:center;
-  width:100%;
-  margin-top:14px;
-  padding:10px;
-  border-radius:12px;
-  box-shadow:inset 0 1px #fff8,inset 0 -2px #db922645,0 3px 6px #361c000f;
-}
-@container (min-width:740px){
-  .desk-lab .desk-layout{grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);gap:20px}
-  .desk-lab .desk-left{position:sticky;top:76px}
-  .desk-lab .desk-view{padding:18px}
-  .desk-lab .desk-view h2{font-size:22px}
-}
-@container (max-width:330px){
-  .desk-lab .desk-view{padding:12px}
-  .desk-lab .desk-view h2{font-size:18px}
-  .desk-lab .desk-choices button{padding:10px 10px 10px 8px}
-  .desk-lab .desk-pin span{width:32px;height:32px;font-size:16px}
-  .desk-lab .desk-foot{padding-inline:10px}
+@container(max-width:410px){
+ .desk-lab .desk-layout{gap:9px}
+ .desk-lab .desk-pin span{width:29px;height:29px;font-size:15px}
+ .desk-lab .desk-choices button{padding:12px 10px;font-size:15px;gap:9px}
+ .desk-lab .desk-detail{margin:4px 0 12px}
+ .desk-lab .desk-detail img{aspect-ratio:1.94}
+ .desk-lab .desk-foot{padding:5px 12px}
+ .basic .desk-lab .desk-ask{font-size:16px}
 }
 @media (hover:hover){
   .desk-lab .desk-choices button:hover{border-color:#177667;background:#e8f7f5}
@@ -177,18 +84,12 @@
   .desk-lab .desk-next:hover{background:#ffcf61}
 }
 @media (prefers-reduced-motion:no-preference){
-  .desk-lab .desk-detail svg{animation:desk-detail-in .26s ease-out}
-  .desk-lab .desk-pin[aria-pressed=true] span{animation:desk-mark .32s ease-out}
-  .desk-lab .desk-pin span,.desk-lab button:not(.desk-pin){transition:transform .18s ease-out}
-  .desk-lab .desk-pin:hover span{transform:translateY(-2px)}
-  .desk-lab button:active{transform:scale(.98)}
-  .desk-lab .desk-feedback{animation:desk-feedback-in .2s ease-out}
+ .desk-lab .desk-pin[aria-pressed=true] span{animation:desk-mark .3s ease-out}
+ .desk-lab .desk-pin span,.desk-lab .desk-detail img{transition:transform .23s ease-out}
+ .desk-lab .desk-detail:hover img{transform:scale(1.035)}
+ .desk-lab .desk-feedback,.desk-lab .magnified[open]{animation:desk-feedback-in .2s ease-out}
 }
-@keyframes desk-mark{0%{transform:scale(.9)}55%{transform:scale(1.09)}}
-@keyframes desk-detail-in{from{transform:scale(1.05);opacity:.69}}
-@keyframes desk-feedback-in{from{transform:translateY(4px);opacity:.67}}
-@media (forced-colors:active){
-  .desk-lab button,.desk-lab .desk-pin span{border:1px solid ButtonText}
-  .desk-lab .desk-pin[aria-pressed=true] span{outline:3px solid Highlight}
-}
-@media print{.desk-lab .desk-left{position:static}.desk-lab .desk-reset,.desk-lab .desk-next{display:none}}
+@keyframes desk-mark{0%{transform:scale(.88)}60%{transform:scale(1.12)}}
+@keyframes desk-feedback-in{from{transform:translateY(4px);opacity:.5}}
+@media(forced-colors:active){.desk-lab button,.desk-lab .desk-pin span{border:1px solid ButtonText}.desk-lab .desk-pin[aria-pressed=true] span{outline:3px solid Highlight}}
+@media print{.desk-lab .desk-left{position:static}.desk-lab button:not(.desk-pin){display:none}}

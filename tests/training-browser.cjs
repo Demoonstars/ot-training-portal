@@ -213,7 +213,19 @@ async function basicCourse(context){
   await page.goto(base+'course-electrical-safety.html#choose-group');
   await page.click('.group-one .enter');
   await page.waitForSelector('.basic-path');
+  assert.equal(await page.locator('.globe,.let-snow').count(),0);
+  const lamp=page.locator('.lamp-switch');
+  const initial=await lamp.getAttribute('aria-pressed');
+  await lamp.click();
+  await page.reload();
+  assert.equal(await lamp.getAttribute('aria-pressed'),String(initial==='false'));
+  await lamp.click();
   await page.click('.inspect');
+  await page.click('.desk-detail');
+  await page.waitForSelector('.magnified[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.magnified',{state:'hidden'});
+  await page.click('.desk-pin-0');
   for(let n=0;n<4;n++){
     await page.click('.desk-choices [data-choice-id="0"]');
     await page.waitForSelector('.desk-ok');
@@ -230,7 +242,29 @@ async function basicCourse(context){
   await page.click('[data-cmd=done]');
   await page.waitForURL(/lesson-5$/);
   await page.goto(path+'#guide');
-  assert.equal(await page.locator('.guide-list .concept').count(),64);
+  assert.equal(await page.locator('.guide-list .concept').count(),96);
+  // Каждый разбор открывает нужное правило и возвращает фокус на исходный вопрос.
+  await page.evaluate(async()=>{
+    const move=link=>new Promise(resolve=>{
+      window.addEventListener('hashchange',resolve,{once:true});
+      link.click();
+    });
+    const ids=Array.from(document.querySelectorAll('.guide-list .concept'),e=>e.dataset.question);
+    for(const id of ids){
+      const item=()=>document.querySelector('.guide-list [data-question="'+id+'"]');
+      const anchor=item().querySelector('.to-rule');
+      const label=anchor.textContent;
+      await move(anchor);
+      const h=document.querySelector('.from-question');
+      if(!h||!label.includes(h.textContent)||h!==document.activeElement)throw Error('Переход к правилу '+id);
+      await move(document.querySelector('.return-link .back-review'));
+      if(!item().open||document.activeElement!==item().querySelector('summary'))throw Error('Возврат к вопросу '+id);
+    }
+  });
+  for(const term of ['меня шибануло током','шаговое напрежение','№ 96']){
+    await page.fill('#guide-search',term);
+    await page.waitForSelector('.guide-list .concept');
+  }
   await page.fill('#guide-search','удлинител');
   await page.waitForSelector('.guide-list .concept');
     await page.goto(path+'#lesson-6');
@@ -245,6 +279,9 @@ async function basicCourse(context){
     await page.emulateMedia({media:'screen'});
     await page.goto(path+'#oral');
   assert.equal(await page.locator('.oral-item').count(),8);
+  await page.click('.oral-item [data-rating="again"]');
+  await page.click('[data-cmd=filter]');
+  assert.equal(await page.locator('.oral-item:visible').count(),1);
   await page.click('.back-groups');
   await page.click('.group-one .exam-link');
   await page.waitForURL(path+'#test');
@@ -278,6 +315,10 @@ async function basicCourse(context){
     }
     await page.waitForSelector(misses===3?'.pass':'.repeat');
     assert.equal(await page.locator('.incorrect').count(),misses);
+    await page.click('.incorrect .to-rule');
+    await page.waitForSelector('.from-question:focus');
+    await page.click('.return-link .back-review');
+    await page.waitForSelector('.incorrect[open] > summary:focus');
     await page.click('[data-cmd=repeat]');
     await page.click('button[data-choice="0"]');
     await page.waitForSelector('.why:not([hidden])');
