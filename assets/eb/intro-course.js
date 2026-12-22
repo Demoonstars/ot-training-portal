@@ -85,7 +85,7 @@
           <div class="actions">${start===-1?link('oral','Устный опрос →',''):link('lesson-'+(start+1),count||last!==null?'Продолжить →':'Начать с нуля →','')}
           ${link(r?'training':'test',glyph('practice')+hot)}</div>
           <a class="lesson-meter" href="#topics"><span aria-hidden="true">${topics.map((_,i)=>`<i class="${done(i)?'filled':''}"></i>`).join('')}</span>Изучено ${count} из 8</a>
-          <a class="with-code" href="el-group-1-record.html">${recordIcon}Именной тест по коду →</a>
+          <a class="with-code" href="el-group-1-record.html">${recordIcon}Именной тест с ФИО →</a>
         </div>
         <div class="lamp-art">
           <button type="button" class="lamp-switch" data-cmd="lamp" aria-label="Свет настольной лампы" aria-pressed="${storage('lamp')!==false}">
@@ -409,14 +409,24 @@
     const r=attempt(),complete=doneTest(r);
     const msg=complete?'Последний результат · '+score(r)+' из '+total:'Сохранено ответов · '+(r?.answers.length||0)+' из '+total;
     const old=storage('test');
-    menu('Учебный тест',`<div class="brief"><p>В каждой из восьми тем будет два или три вопроса. В следующей попытке все вопросы сменятся. Порядок ответов тоже меняется.</p>
-      <section class="scheme"><h2>Для зачёта на портале</h2><div class="exam-facts"><span><b>${total}</b>вопросов</span><span><b>${threshold}</b>верных для зачёта</span><span><b>${limit}</b>ошибки максимум</span></div></section></div>
-      <p class="note">Анонимно, без отправки данных. ${temporary?'При обновлении страницы ответы пропадут.':'Сделайте перерыв и продолжите с того же вопроса в этом браузере.'}</p>
-      ${r?`<section class="takeaway"><b>${msg}</b><div class="actions">${link('training',complete?'Открыть разбор →':'Продолжить →','dark')}</div></section>`:''}
-      <div class="actions">${button('start',r?'Новая попытка':'Начать тест →','')}${link('practice','16 ситуаций')}</div>
-      <a class="invitation" href="el-group-1-record.html">${recordIcon}<span><b>Именной тест по приглашению</b><small>Понадобятся код, ФИО, организация и должность. Результат получит организатор.</small></span><i aria-hidden="true">→</i></a>
+    menu('Как пройти тест?',`<p class="test-limits"><strong>${total} вопросов</strong><span>Зачёт от ${threshold} верных ответов. Можно допустить до ${limit} ошибок.</span></p>
+      <div class="test-options">
+        <section class="test-option named">
+          <h2>${recordIcon}Именной тест</h2>
+          <p>По коду приглашения. Укажите ФИО, организацию и должность. Организатор получит результат при любом балле.</p>
+          <a class="btn" href="el-group-1-record.html">Заполнить анкету →</a>
+        </section>
+        <section class="test-option private">
+          <h2>${glyph('practice')}Самопроверка</h2>
+          <p>Без анкеты и отправки результата. ${temporary?'При обновлении страницы ответы пропадут.':'Можно прерваться и продолжить в этом браузере.'}</p>
+          ${r?`<strong>${msg}</strong>${link('training',complete?'Открыть разбор →':'Продолжить →','dark')}`:''}
+          ${button('start',r?'Новая попытка без ФИО':'Начать без ФИО →',r?'link':'alt')}
+        </section>
+      </div>
+      <p class="note">В тесте по 2–3 вопроса из каждой темы. Варианты ответов перемешиваются. В самопроверке две соседние попытки не содержат одинаковых вопросов.</p>
       ${introExam.legacy(old)&&old.answers.length?link('archive','Старый формат · ответы '+old.answers.length+' из 50','link'):''}
-      <p>Порог зачёта установлен для самопроверки. Для присвоения I группы пройдите инструктаж и устный опрос.</p><a href="#oral">Подготовиться к устному опросу →</a>${refs(0)}`,`I группа · ${bank.length} заданий`,'modes-page');
+      <p>Для присвоения I группы нужен инструктаж с устным опросом и при необходимости проверкой навыков. Прохождение теста не присваивает группу.</p>
+      <div class="actions">${link('oral','Устный опрос')}${link('practice','16 ситуаций')}</div>${refs(0)}`,`I группа · ${bank.length} заданий`,'modes-page intro-choice');
     view.querySelector('[data-cmd=start]').onclick=()=>{
       if(r&&!complete&&!confirm('Начать заново? Сохранённые ответы этой тренировки будут заменены.'))return;
       storeTest(r,create(r),()=>{

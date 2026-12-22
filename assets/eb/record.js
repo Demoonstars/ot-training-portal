@@ -12,7 +12,7 @@
   function show(body){
     policy.open=false;
     policy.hidden=false;
-    page.innerHTML='<div class="reading record"><div class="split record-link"><a href="el-group-1.html#test">← К тренировке</a><span>Именной тест · I группа</span></div>'+body+'</div>';
+    page.innerHTML='<div class="reading record"><div class="split record-link"><a href="el-group-1.html#test">← Выбор режима</a><span>Именной тест · I группа</span></div>'+body+'</div>';
     const heading=$('h1');
     heading.tabIndex=-1;heading.focus({preventScroll:true});scrollTo(0,0);
   }
@@ -57,18 +57,24 @@
       }
     };
   }
+  const fields=`<label class="field">Фамилия, имя и отчество при наличии<input id="candidate" maxlength="120" spellcheck="false" required minlength="2" autocomplete="off"></label>
+    <label class="field">Организация<input id="company" required minlength="2" maxlength="150" autocomplete="off"></label>
+    <label class="field">Должность<input id="job" required minlength="2" maxlength="100" autocomplete="off"></label>`;
   function gate(){
     clean();
-    show(`<section class="paper">
-      <div class="record-cover"><div class="over">По приглашению</div><h1>Проверка знаний</h1>
+    show(`<section class="paper access">
+      <div class="record-cover"><div class="over">Шаг 1 из 2 · Вход по коду</div><h1>Анкета участника</h1>
       <p>20 вопросов · зачёт от 17 верных ответов</p></div>
-      <p>Для именного учёта понадобится код от организатора. Завершите тест в одной вкладке. На всю попытку есть четыре часа.</p>
+      <p id="entry-info">Введите код от организатора. После проверки кода откроются поля анкеты и согласие на обработку данных.</p>
       <form autocomplete="off">
-        <label class="field">Код приглашения<input type="password" maxlength="64" required autocomplete="off" id="invite" spellcheck="false" autocapitalize="off" placeholder="Вставьте код"></label>
-        <p class="note">Сначала проверим код и покажем реквизиты оператора. ФИО и должность на этом шаге не нужны.</p>
+        <label class="field">Код приглашения<input type="password" maxlength="64" required autocomplete="off" id="invite" spellcheck="false" autocapitalize="off" aria-describedby="entry-info" placeholder="Вставьте код"></label>
         ${alert}<button class="btn" type="submit">Проверить код →</button>
       </form>
-      <div class="record-help">Нет приглашения? <a href="el-group-1.html#test">Тренироваться без анкеты</a></div>
+      <fieldset class="locked-profile" disabled aria-describedby="entry-info">
+        <legend>Шаг 2 · Ваши данные</legend>
+        ${fields}
+      </fieldset>
+      <div class="record-help">Нет кода? Запросите его у организатора или выберите <a href="el-group-1.html#test">самопроверку без ФИО</a>.</div>
     </section>`);
     bind('Проверяем код…',async()=>{
       code=$('#invite').value.replace(/[\s-]/g,'').toLowerCase();
@@ -79,19 +85,17 @@
     });
   }
   function profile(){
-    show(`<section class="paper"><div class="over">Приглашение подтверждено</div>
-      <h1>Участник тренировки</h1>
-      <p>Итог поступит организатору при любом балле. Если не хотите передавать сведения, выберите <a href="el-group-1.html#test">анонимную тренировку</a>.</p>
+    show(`<section class="paper identity"><div class="over">Шаг 2 из 2 · Код подтверждён</div>
+      <h1>Анкета участника</h1>
+      <p>Организатор увидит результат при любом балле. Для самопроверки без отправки выберите <a href="el-group-1.html#test">анонимную тренировку</a>.</p>
       <p class="operator"></p><p class="contact"></p>
       <details class="concept policy"><summary>Политика обработки персональных данных</summary></details>
       <form autocomplete="off">
-        <label class="field">Фамилия, имя и отчество при наличии<input id="candidate" maxlength="120" spellcheck="false" required minlength="2" autocomplete="off"></label>
-        <label class="field">Организация<input id="company" required minlength="2" maxlength="150" autocomplete="off"></label>
-        <label class="field">Должность<input id="job" required minlength="2" maxlength="100" autocomplete="off"></label>
+        ${fields}
         <div class="consent"><h2>Согласие на обработку персональных данных</h2>
         <p id="statement"></p>
         <label class="consent-check"><input id="agree" type="checkbox" required>Даю отдельное согласие на обработку моих персональных данных указанным оператором</label></div>
-        <p class="note">Проверьте анкету перед началом. Сведения и ответы передадим после нажатия «Завершить и отправить». При обновлении страницы заполненные поля и незавершённые ответы будут потеряны.</p>
+        <p class="note">На тест есть четыре часа. Сведения и ответы передадим после нажатия «Завершить и отправить». При обновлении страницы заполненные поля и незавершённые ответы будут потеряны.</p>
         ${alert}<button class="btn" type="submit">Начать именной тест →</button>
       </form></section>`);
     $('.policy').append(policy.querySelector('.terms').cloneNode(true));

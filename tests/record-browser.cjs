@@ -45,8 +45,14 @@ async function run(){
     };
     const submit=()=>tab.click('form [type=submit]');
     await tab.goto(base+'course-electrical-safety.html');
-    await tab.click('.group-one .with-code');
+    assert.equal(await tab.locator('.group-one .with-code').getAttribute('href'),'el-group-1-record.html');
+    await tab.click('.group-one .exam-link');
+    await tab.waitForSelector('.test-options .named a');
+    assert.match(await tab.textContent('.test-option.private button'),/без ФИО/);
+    await tab.click('.test-option.named a');
     await tab.waitForSelector('#invite');
+    assert.equal(await tab.locator('.locked-profile input:disabled').count(),3);
+    assert.equal(await tab.locator('input[type=date]').count(),0);
     await check();
     await tab.click('#journal-policy summary');
     await tab.waitForSelector('#journal-policy .terms');
@@ -64,7 +70,10 @@ async function run(){
       }
       await tab.fill('#invite',code);
       await submit();
-      await tab.waitForSelector('#candidate');
+      await tab.waitForSelector('#candidate:enabled');
+      assert.equal(await tab.locator('.identity input:required').count(),4);
+      assert.equal(await tab.locator('input[type=date]').count(),0);
+      assert.deepEqual(Object.keys(calls.at(-1)).sort(),['action','code']);
       await tab.click('.policy summary');
       await tab.waitForSelector('.terms');
       await check();
@@ -98,6 +107,7 @@ async function run(){
       assert.ok((await tab.textContent('h1')).startsWith(mistakes===3?'Зачёт · 17':'Не зачтено · 16'));
       assert.equal(await tab.locator('#misses details').count(),mistakes);
       assert.match(writes.at(-1).body.toString(),/Учебный Пример/);
+      assert.deepEqual(Object.keys(calls.at(-1)).sort(),['accept','action','answers','code','company','job','name','policy','token']);
       await tab.click('#exit');
       await tab.waitForSelector('#invite');
       assert.equal(await tab.inputValue('#invite'),'');

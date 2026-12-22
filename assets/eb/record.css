@@ -12,6 +12,33 @@
   border-radius:17px;color:#fff;background:radial-gradient(ellipse at 120% -30%,#ac793688,transparent 62%),#13263c;
   box-shadow:inset 0 1px #ffffff38,inset 0 -2px #142434;margin-bottom:24px;
 }
+.registry .eb .record .paper.access .record-cover{padding:21px 24px;margin-bottom:17px}
+.registry .eb .record .paper.access .record-cover h1{margin:8px 0}
+.registry .eb #entry-info{font-size:16px;line-height:1.45;color:#354963;margin:12px 0}
+.registry .eb .record .access form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.registry .eb .record .access form .field{margin:0;min-width:0}
+.registry .eb .record .access form>.btn{min-height:52px;margin:0}
+.registry .eb .record .access form>.record-error{grid-row:2;grid-column:1/-1;margin:0}
+.registry .eb .record .locked-profile{
+ min-width:0;margin:24px 0 0;padding:16px 18px 18px;border:1px solid #d5dce1;
+ background:#f6f7f9;border-radius:16px
+}
+.registry .eb .locked-profile legend{font-weight:680;line-height:1.35;color:#34475c;font-size:15px;padding-inline:6px}
+.registry .eb .record .paper .locked-profile .field{margin:0 0 13px;color:#4b5e71;font-weight:580;font-size:15px}
+.registry .eb .record .paper .locked-profile .field:last-child{margin:0}
+.registry .eb .record .locked-profile .field input:disabled{
+ min-height:40px;padding-block:6px;background:#e9edf0;box-shadow:none;border:1px solid #cdd6dc;cursor:not-allowed
+}
+.registry .eb .record form .field input{scroll-margin-block:80px}
+@media(max-width:610px){
+ .registry .eb .record .paper.access .record-cover{padding:17px 15px}
+ .registry .eb .record .access form{grid-template-columns:minmax(0,1fr)}
+ .registry .eb .record .access form>.btn{min-height:48px}
+ .registry .eb .record .locked-profile{margin-top:19px;padding:13px 12px}
+ .registry .eb .record .paper .locked-profile .field{font-size:14px;gap:5px}
+ .registry .eb .record .paper.access .record-cover p,.registry .eb #entry-info{font-size:15px}
+}
+@media print{.registry .eb .record .locked-profile{display:none}}
 .registry .eb .record-cover:after{
   content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
   background:repeating-radial-gradient(circle at 97% 120%,transparent 0 12px,#ffdb8d3b 12px 13px,transparent 13px 20px);
