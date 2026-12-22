@@ -690,18 +690,39 @@
   }
 
   if(!window.IntersectionObserver||!CSS.supports('width','1cqw'))return;
-  let scene,target;
-  // Сначала показываем статичную страницу. Даже при прямом переходе к якорю
-  // ниже обложки не инициализируем холсты за пределами экрана.
+  let scene,target,loading,visible=false;
+  // Дожидаемся именно того WebP, который уже выбрал фон в CSS. На медленной
+  // связи снег, огни и кнопка встряхивания не должны появляться в пустоте.
+  function coverURL(host){
+    const value=getComputedStyle(host,'::before').backgroundImage;
+    return /^url\(["']?([^"')]+)["']?\)$/.exec(value)?.[1];
+  }
+  function prepare(host){
+    if(loading||scene||!visible||target!==host)return;
+    const url=coverURL(host);
+    if(!url)return;
+    const image=loading=new Image();
+    image.onload=()=>{
+      if(loading!==image)return;
+      loading=null;
+      if(!visible||target!==host||!host.isConnected)return;
+      if(url!==coverURL(host))return prepare(host);
+      enter.unobserve(host);
+      scene=mount(host);
+    };
+    image.onerror=()=>{if(loading===image)loading=null;};
+    image.src=url;
+  }
   const enter=new IntersectionObserver(entries=>{
     for(const entry of entries){
-      if(entry.target!==target||!entry.isIntersecting||scene)continue;
-      enter.unobserve(target);
-      scene=mount(target);
+      if(entry.target!==target||scene)continue;
+      visible=entry.isIntersecting;
+      if(visible)prepare(target);
     }
   });
   function reset(){
-    enter.disconnect();target=null;
+    enter.disconnect();target=null;visible=false;
+    if(loading){loading.onload=loading.onerror=null;loading=null;}
     scene?.dispose();scene=null;
   }
   function refresh(){

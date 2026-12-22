@@ -20,6 +20,36 @@ async function advance(tab,from,to){
   await tab.waitForFunction(([k,i])=>JSON.parse(localStorage.getItem(k)).practice.answers.length===i,[key,to]);
 }
 
+// Медленная обложка не оставляет в воздухе огоньки, снег или кнопку встряхивания.
+async function pendingArtwork(context){
+  const tab=await context.newPage();
+  await tab.addInitScript(()=>localStorage.setItem('ot-training:eb:2:winter','1'));
+  await tab.emulateMedia({reducedMotion:'no-preference'});
+  for(const [url,width,name] of [[course,1440,'globe-1540'],[base+'course-electrical-safety.html',390,'horizon-900'],[course,320,'globe-896']]){
+    await tab.setViewportSize({width,height:820});
+    const pattern=base+'assets/eb/'+name+'.webp';
+    let count=0,release;
+    const pending=new Promise(resolve=>{release=resolve;});
+    await tab.route(pattern,async request=>{
+      count++;
+      await pending;
+      await request.fallback();
+    });
+    try{
+      const started=tab.waitForRequest(pattern);
+      await tab.goto(url,{waitUntil:'domcontentloaded'});
+      await started;
+      await tab.waitForSelector('.sky');
+      await tab.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert.equal(await tab.locator('.sky canvas,.let-snow:visible').count(),0);
+    }finally{release();}
+    await tab.waitForSelector('.plate');
+    assert.equal(count,1);
+    await tab.unroute(pattern);
+  }
+  await tab.close();
+}
+
 async function winter(tab){
   await tab.bringToFront();
   await tab.emulateMedia({reducedMotion:'no-preference'});
@@ -351,6 +381,7 @@ async function run(){
       }
       return route.fulfill({path:file});
     });
+    await pendingArtwork(context);
     const first=await context.newPage(),second=await context.newPage();
     await first.goto(base+'course-electrical-safety.html');
     await first.bringToFront();

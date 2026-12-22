@@ -19,7 +19,7 @@
     --honey:#ffad43;--light:#ffda90;--paper-tint:#ffecce;
     --rim:#d87a1b;--brown:#813f07;--shade:#f0b467;--alloy:194 90 9;
   }
-  .eb-page .eb{--deep:#122438;--ink:#17283c;--keyline:#d9deda;--muted:#465a6d;--gold:var(--button-face)}
+  .eb-page .eb{--deep:#122438;--ink:#17283c;--keyline:#d9deda;--muted:#465a6d;--gold:var(--honey)}
   body.eb-page header,body.polar-hub .q-header{border-bottom-color:#dbdee4}
   .eb-page header nav .groups-link{
     background:linear-gradient(120deg,var(--paper-tint),#fff);color:#293041;
@@ -96,6 +96,10 @@
     #groups .programs .program{padding:16px}
   }
   @media(max-width:760px){
+    .winter .sky.globe:not(.live) .festoon:before{
+      content:'';position:absolute;top:0;left:calc(min(20.8%,94px) + var(--drop) / 2);
+      width:1px;height:clamp(24px,6.6vw,36px);background:linear-gradient(#997449,#ffdb8d)
+    }
     .eb-page header nav .groups-link{padding-inline:11px}
     #groups .programs .program p{margin:12px 0 3px}
     #groups .program .pass-line{font-size:13px}
