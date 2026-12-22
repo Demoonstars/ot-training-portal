@@ -7,7 +7,15 @@
 .eb .chapter[open]>summary{color:var(--blue);padding-bottom:8px}
 .eb .btn.link{background:transparent;color:var(--blue);font-size:15px;min-height:44px;padding:10px 0;width:auto}
 .eb .btn.link:hover{text-decoration:underline}
-.eb aside section+section{margin-top:16px}
+.eb .columns>aside section+section{margin-top:16px}
+.eb .lesson>.margin-rule{
+  margin-block:20px 12px;padding:clamp(14px,2.4vw,22px);
+  border:1px solid #e8cf8f;border-radius:16px;
+  background:linear-gradient(120deg,#fff6db,#fffdf7);color:#503607
+}
+.eb .margin-rule>b{display:block;font-size:1.16rem;line-height:1.35}
+.eb .lesson>.margin-rule p{margin:8px 0 10px;color:#303c4c}
+.eb .margin-rule a{display:inline-block;padding-block:5px;font-size:.95rem;line-height:1.45;text-decoration:underline;text-underline-offset:4px}
 .eb .rescue{position:relative;background:linear-gradient(115deg,#fff,#e3f7ef);border-color:#b9e2d5}
 .eb .rescue::before{content:"";position:absolute;right:24px;top:24px;width:30px;height:30px;background:linear-gradient(#14826f 0 0) 50% 50%/100% 34% no-repeat,linear-gradient(#14826f 0 0) 50% 50%/34% 100% no-repeat}
 .eb .rescue .over{color:#116655;padding-right:28px}
@@ -37,6 +45,10 @@
 .eb .reading .case.wrong p,.eb .reading .case.ok p{color:inherit}
 .eb .reading p.note,.eb .note{font-size:14px;color:#536581}
 .eb .catalog .row span:last-child{font-size:22px}
-@media(min-width:801px){.eb aside{position:sticky;top:14px}.eb .columns{grid-template-columns:minmax(0,1.65fr) minmax(325px,1fr)}}
+@media(min-width:801px){
+  .eb .columns{grid-template-columns:minmax(0,1.65fr) minmax(325px,1fr)}
+  /* Закрепляем только колонку учебника. Врезки в тексте прокручиваются вместе с уроком. */
+  .eb .dashboard>.columns>aside{position:sticky}
+}
 @media(max-width:800px){.eb .columns aside{grid-row:1}.eb .columns aside section:not(.rescue),.eb .columns aside>p{display:none}.eb .rescue p{display:none}.eb .rescue .actions{margin-top:13px}.eb .rescue .btn{width:auto}.eb .rescue .over{margin-bottom:4px}}
 @media(max-width:540px){.eb .fork,.eb .metrics{grid-template-columns:1fr}.eb .chapter summary{font-size:16px}.eb .btn.link{font-size:14px}.eb td,.eb th{padding:6px}.eb .rescue .btn{padding:10px 12px}.eb .pager{font-size:14px}.eb .scheme{padding:16px}.eb .reading .split{flex-wrap:wrap}.eb .reading .paths{gap:12px}.eb .paths .mode{padding:16px}}

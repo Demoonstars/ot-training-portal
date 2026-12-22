@@ -235,6 +235,31 @@ async function referenceBook(tab){
   await tab.setViewportSize({width:390,height:844});
 }
 
+// Раньше врезка в первом уроке при прокрутке накладывалась на следующие абзацы.
+async function lessonFlow(tab){
+  const original=tab.viewportSize();
+  await tab.waitForSelector('.lesson>.margin-rule');
+  await tab.evaluate(()=>document.fonts.ready);
+  for(const width of [320,800,801,890,1059,1060,1440]){
+    await tab.setViewportSize({width,height:790});
+    const result=await tab.evaluate(()=>{
+      const rule=document.querySelector('.lesson>.margin-rule');
+      const target=document.querySelector('.lesson>.case');
+      const box=el=>el.getBoundingClientRect();
+      scrollTo({top:0,behavior:'instant'});
+      const initial=box(rule).top;
+      target.scrollIntoView({block:'start',behavior:'instant'});
+      const moved=Math.abs(box(rule).top+scrollY-initial);
+      const clear=box(rule).bottom<=0&&box(target).top>=box(document.querySelector('.trail')).bottom;
+      scrollTo({top:0,behavior:'instant'});
+      return {moved,clear,overflow:document.documentElement.scrollWidth>innerWidth};
+    });
+    assert.ok(result.moved<1&&result.clear&&!result.overflow,
+      'Прокрутка урока при ширине '+width+' px: '+JSON.stringify(result));
+  }
+  await tab.setViewportSize(original);
+}
+
 async function basicCourse(context){
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -404,11 +429,13 @@ async function run(){
     await cable(first);
     await referenceBook(first);
     await first.click('.rail a:first-child');
+    await lessonFlow(first);
     await first.click('.outline summary');
     await first.click('.outline button:first-of-type');
     await first.click('.type-control');
     await first.reload();
     await first.waitForSelector('.type-control[aria-pressed=true]');
+    await lessonFlow(first);
     await first.click('.type-control');
     await first.goto(course);
     for(const [text,lesson] of [['меня шибануло током',5],['шаговое напрежение',43],['первая помошь',7],['кабельные линии',39]]){
