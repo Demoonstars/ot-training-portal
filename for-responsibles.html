@@ -1126,7 +1126,7 @@
               <a href="https://demoonstars.github.io/Test_OT_b/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🛡️ Тест: Охрана труда (Вводный)</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/Test_OT_Programm_A/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚖️ Тест: ОТ Программа А</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/Test_-_-_b/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🔥 Тест: Пожарная безопасность</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
+              <a href="course-first-aid.html#test" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/UAV_Threat_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🚁 Тест: Угроза атаки БПЛА</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/GO_ChS_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>📢 Тест: ГО и ЧС</span><span>➔</span></a>
               <a href="el-group-1.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · I группа</span><span>➔</span></a>
@@ -1553,7 +1553,7 @@
       </div>
       <div class="sos-card" style="border-left-color: #10b981;">
         <h4>🩹 Первая помощь (СЛР)</h4>
-        <p>Оцените безопасность → Проверьте сознание и дыхание (метод «Вижу-Слышу-Ощущаю» 10 сек) → Вызовите 112 → Начните компрессии грудной клетки: <strong>30 нажатий / 2 вдоха</strong>.</p>
+        <p>Подходите, если безопасно. Остановите наружное кровотечение. Если взрослый не отвечает, запрокиньте голову с подъёмом подбородка и до 10 секунд проверяйте дыхание. <strong>Нет нормального дыхания или только редкие судорожные вздохи</strong> — обеспечьте вызов 112 и сразу начните СЛР. В центре груди нажимайте 100–120 раз в минуту на 5–6 см. Если обучены и можете, чередуйте 30 нажатий и 2 вдоха. Иначе непрерывно нажимайте. <a href="course-first-aid.html#sos">Все действия →</a></p>
       </div>
     </div>
   </div>
@@ -1716,7 +1716,7 @@
     const passportCourses = [
       { title: 'Охрана труда (Комплекс)', icon: '🛡️', url: 'course-ot.html', page: readStorageKey('program_a_pdf_page') || readStorageKey('ot_intro_pdf_page') },
       { title: 'Пожарная безопасность', icon: '🔥', url: 'course-fire-safety.html', page: readStorageKey('fire_intro_pdf_page') },
-      { title: 'Первая помощь', icon: '🩹', url: 'course-first-aid.html', page: readStorageKey('firstaid_pdf_page') },
+      { title: 'Первая помощь', icon: '🩹', url: 'course-first-aid.html', page: readStorageKey('ot-training:aid:v1:started') },
       { title: 'Действия при угрозе БПЛА', icon: '🚁', url: 'course-bpla.html', page: readStorageKey('bpla_pdf_page') },
       { title: 'ГО и защита от ЧС', icon: '📢', url: 'course-gochs.html', page: readStorageKey('gochs_pdf_page') },
       { title: 'Электробезопасность', icon: '⚡', url: 'course-electrical-safety.html', page: readStorageKey('el_group1_pdf_page') },
@@ -1761,7 +1761,7 @@
               <span class="q-pass-item-title">${c.title}</span>
             </div>
             <span class="q-pass-item-status ${c.page ? 'in-progress' : ''}">
-              ${c.page ? `Стр. ${c.page}` : 'Не начат'}
+              ${c.page ? (c.url === 'course-first-aid.html' ? 'Начато' : `Стр. ${c.page}`) : 'Не начат'}
             </span>
           </a>
         `).join('');
@@ -1862,7 +1862,7 @@
       'first-aid': {
         title: 'Оказание первой помощи пострадавшим',
         courseUrl: `${BASE_PORTAL_URL}course-first-aid.html`,
-        testUrl: 'https://demoonstars.github.io/First_aid/'
+        testUrl: `${BASE_PORTAL_URL}course-first-aid.html#test`
       },
       'bpla': {
         title: 'Действия персонала при угрозе атаки БПЛА',
@@ -1938,7 +1938,14 @@
       const safeTestUrl = `<span class="tpl-highlight">${escapeHtml(prog.testUrl)}</span>`;
       const safeResp = `<span class="tpl-highlight">${escapeHtml(respName)}</span>`;
 
-      if (['el','el2','el3'].includes(progKey)) {
+      if (progKey === 'first-aid') {
+        const greeting = `Здравствуйте, ${safeEmp}!\n\n`;
+        const closing = `\n\nС уважением, ${safeResp}.`;
+        const links = `Материалы — ${safeCourseUrl}\nСамопроверка — ${safeTestUrl}`;
+        if (tplBody1) tplBody1.innerHTML = greeting + `Подготовьтесь к занятию по программе ${safeProg}. Пройдите уроки и разберите рабочие ситуации.\n\n${links}\n\nТест анонимный. Результат останется в вашем браузере.` + closing;
+        if (tplBody2) tplBody2.innerHTML = greeting + `Напоминаю о подготовке по программе ${safeProg}. Повторите сложные темы и уточните дату практики с инструктором.\n\n${links}` + closing;
+        if (tplBody3) tplBody3.innerHTML = greeting + `После самоподготовки по программе ${safeProg} пройдите практические занятия и проверку знаний в установленном порядке. Результаты тренировки на сайте не заменяют эти этапы.` + closing;
+      } else if (['el','el2','el3'].includes(progKey)) {
         const greeting = `Здравствуйте, ${safeEmp}!\n\n`;
         const closing = `\n\nС уважением, ${safeResp}.`;
         const resources = `Материалы курса — ${safeCourseUrl}\nУчебный тест — ${safeTestUrl}`;
@@ -2126,7 +2133,7 @@ ${safeTestUrl}
       { title: 'Пожарная безопасность', tag: 'МЧС № 1120', icon: '🔥', url: 'course-fire-safety.html' },
       { title: 'Итоговый тест: Пожарная безопасность', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Test_-_-_b/' },
       { title: 'Оказание первой помощи пострадавшим', tag: 'Минздрав 220н', icon: '🩹', url: 'course-first-aid.html' },
-      { title: 'Итоговый тест: Первая помощь', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/First_aid/' },
+      { title: 'Итоговый тест: Первая помощь', tag: 'Тестирование', icon: '🎯', url: 'course-first-aid.html#test' },
       { title: 'Действия при угрозе атаки БПЛА', tag: 'ФЗ-35 / 68-ФЗ', icon: '🚁', url: 'course-bpla.html' },
       { title: 'Итоговый тест: Действия при угрозе БПЛА', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/UAV_Threat_Test/' },
       { title: 'ГО и защита от чрезвычайных ситуаций', tag: 'ФЗ № 28', icon: '📢', url: 'course-gochs.html' },

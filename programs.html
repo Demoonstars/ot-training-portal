@@ -903,7 +903,7 @@
               <a href="https://demoonstars.github.io/Test_OT_b/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🛡️ Тест: Охрана труда (Вводный)</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/Test_OT_Programm_A/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>⚖️ Тест: ОТ Программа А</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/Test_-_-_b/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🔥 Тест: Пожарная безопасность</span><span>➔</span></a>
-              <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
+              <a href="course-first-aid.html#test" class="q-test-quick-link"><span>🩹 Тест: Первая помощь</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/UAV_Threat_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>🚁 Тест: Угроза атаки БПЛА</span><span>➔</span></a>
               <a href="https://demoonstars.github.io/GO_ChS_Test/" target="_blank" rel="noopener noreferrer" class="q-test-quick-link"><span>📢 Тест: ГО и ЧС</span><span>➔</span></a>
               <a href="el-group-1.html#test" class="q-test-quick-link"><span>⚡ Электробезопасность · I группа</span><span>➔</span></a>
@@ -1079,7 +1079,7 @@
           </div>
         </article>
 
-        <article class="program-card" data-cat="med" data-storage-key="firstaid_pdf_page" data-keywords="помощь медицина 220н травма кровь слр реанимация жгут">
+        <article class="program-card" data-cat="med" data-storage-key="ot-training:aid:v1:started" data-keywords="помощь медицина 220н травма кровь слр реанимация жгут">
           <div class="card-content">
             <div class="card-top">
               <div class="card-icon" style="background: #fef2f2; color: #b91c1c;" aria-hidden="true">🩹</div>
@@ -1091,13 +1091,13 @@
             <h3 class="card-title">Первая помощь</h3>
             <div class="visual-progress"><div class="visual-progress-bar" style="width: 0%"></div></div>
             <p class="card-desc">
-              Алгоритм оказания помощи. СЛР, остановка кровотечений, помощь при травмах.
+              16 уроков, 4 рабочие ситуации и метроном СЛР. Анонимный тест из 50 вопросов.
             </p>
             <div class="card-actions-row">
               <a href="course-first-aid.html" class="card-btn">
                 <span class="card-btn-label">Перейти к обучению</span> <span aria-hidden="true">➔</span>
               </a>
-              <a href="https://demoonstars.github.io/First_aid/" target="_blank" rel="noopener noreferrer" class="card-test-quick" title="Перейти сразу к итоговому тесту">🎯 Тест</a>
+              <a href="course-first-aid.html#test" class="card-test-quick" title="Перейти сразу к итоговому тесту">🎯 Тест</a>
             </div>
           </div>
         </article>
@@ -1328,7 +1328,7 @@
       </div>
       <div class="sos-card" style="border-left-color: #10b981;">
         <h4>🩹 Первая помощь (СЛР)</h4>
-        <p>Оцените безопасность → Проверьте сознание и дыхание (метод «Вижу-Слышу-Ощущаю» 10 сек) → Вызовите 112 → Начните компрессии грудной клетки: <strong>30 нажатий / 2 вдоха</strong>.</p>
+        <p>Подходите, если безопасно. Остановите наружное кровотечение. Если взрослый не отвечает, запрокиньте голову с подъёмом подбородка и до 10 секунд проверяйте дыхание. <strong>Нет нормального дыхания или только редкие судорожные вздохи</strong> — обеспечьте вызов 112 и сразу начните СЛР. В центре груди нажимайте 100–120 раз в минуту на 5–6 см. Если обучены и можете, чередуйте 30 нажатий и 2 вдоха. Иначе непрерывно нажимайте. <a href="course-first-aid.html#sos">Все действия →</a></p>
       </div>
     </div>
   </div>
@@ -1467,7 +1467,8 @@
         const key = card.getAttribute('data-storage-key');
         const altKey = card.getAttribute('data-alt-key');
         const electrical = card.dataset.cat === 'el';
-        const started = electrical && (typeof ebProgress !== "undefined" && ebProgress.started());
+        const firstAid = card.dataset.cat === 'med' && !!readSavedPage(key, altKey);
+        const started = firstAid || electrical && (typeof ebProgress !== "undefined" && ebProgress.started());
         const savedPage = started ? 1 : readSavedPage(key, altKey);
 
         const titleText = card.querySelector('.card-title')?.textContent.trim() || 'Курс';
@@ -1485,6 +1486,7 @@
             const estimatedPct = savedPage === 1 ? 18 : Math.min(95, 15 + savedPage * 7);
             barEl.style.width = `${estimatedPct}%`;
           }
+          if (firstAid && btnLabelEl) btnLabelEl.textContent = 'Продолжить';
           if (!electrical && btnLabelEl && savedPage > 1) {
             btnLabelEl.textContent = `Продолжить (Стр. ${savedPage})`;
           }
@@ -1684,7 +1686,7 @@
       { title: 'Пожарная безопасность', tag: 'МЧС № 1120', icon: '🔥', url: 'course-fire-safety.html' },
       { title: 'Итоговый тест: Пожарная безопасность', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/Test_-_-_b/' },
       { title: 'Оказание первой помощи пострадавшим', tag: 'Минздрав 220н', icon: '🩹', url: 'course-first-aid.html' },
-      { title: 'Итоговый тест: Первая помощь', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/First_aid/' },
+      { title: 'Итоговый тест: Первая помощь', tag: 'Тестирование', icon: '🎯', url: 'course-first-aid.html#test' },
       { title: 'Действия при угрозе атаки БПЛА', tag: 'ФЗ-35 / 68-ФЗ', icon: '🚁', url: 'course-bpla.html' },
       { title: 'Итоговый тест: Действия при угрозе БПЛА', tag: 'Тестирование', icon: '🎯', url: 'https://demoonstars.github.io/UAV_Threat_Test/' },
       { title: 'ГО и защита от чрезвычайных ситуаций', tag: 'ФЗ № 28', icon: '📢', url: 'course-gochs.html' },
