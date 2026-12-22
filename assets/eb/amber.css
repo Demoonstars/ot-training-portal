@@ -1,0 +1,247 @@
+/* Общая палитра и навигация курса. Цвет группы не используется для оценки ответов. */
+@media screen {
+  .eb-page,.polar-hub{
+    --surface:#f7f6f2;--keyline:#deded9;--deep:#132338;
+    --honey:#ffca3d;--light:#ffe796;--paper-tint:#fff4d2;
+    --rim:#d7951c;--brown:#754500;--shade:#daac4c;
+    --button-face:linear-gradient(112deg,#ffffff17 11%,#fff6 30%,transparent 48%),linear-gradient(173deg,var(--light),var(--honey) 74%);
+    --press:inset 0 1px 0 #ffffffe8,inset 0 -3px 0 #74330026,0 3px 5px -2px #5b380d24;
+    --panel:linear-gradient(120deg,#17263b,#273954 76%,#374258);
+    --blue-face:linear-gradient(150deg,#324a63,#172b44);
+    background-color:var(--surface);
+  }
+  .eb-page[data-group="1"],#groups .program.group-one{
+    --honey:#ffe770;--light:#fff4ad;--paper-tint:#fffae0;
+    --rim:#cc9c26;--brown:#654900;--shade:#e6c45f;--alloy:170 125 4;
+  }
+  #groups .program.group-two{--alloy:192 111 8}
+  #groups .program.group-three{
+    --honey:#ffad43;--light:#ffda90;--paper-tint:#ffecce;
+    --rim:#d87a1b;--brown:#813f07;--shade:#f0b467;--alloy:194 90 9;
+  }
+  .eb-page .eb{--deep:#122438;--ink:#17283c;--keyline:#d9deda;--muted:#465a6d;--gold:var(--button-face)}
+  body.eb-page header,body.polar-hub .q-header{border-bottom-color:#dbdee4}
+  .eb-page header nav .groups-link{
+    background:linear-gradient(120deg,var(--paper-tint),#fff);color:#293041;
+    box-shadow:inset 0 0 0 1px var(--shade);gap:8px;
+  }
+  .eb-page header nav .groups-link:before{
+    content:'';width:7px;height:7px;border-radius:100%;
+    background:radial-gradient(circle at 34% 30%,#fff 4%,transparent 39%),var(--honey);
+    box-shadow:inset 0 -1px 1px var(--rim),0 0 0 1px var(--rim),0 0 0 4px var(--paper-tint)
+  }
+  .eb-page .eb .trail a.back-groups,.eb-page .eb .trail .outline-key{
+    background:linear-gradient(150deg,#fff 40%,#f2f1ee);
+    border-color:#cdd4db;color:#20364a
+  }
+  .eb-page .eb .trail a.aid-link,#groups .choose a{
+    background:linear-gradient(160deg,#fff,#fff1ed);border:1px solid #efc7c0;color:#922e26
+  }
+  #groups .choose a span{color:#bc3a29}
+  .eb-page .eb .trail .aid-link:before{
+    background:linear-gradient(#bc3a29 0 0) 50% 50%/100% 33% no-repeat,linear-gradient(#bc3a29 0 0) 50% 50%/33% 100% no-repeat
+  }
+  .direction{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+    display:inline-block;vertical-align:middle;flex:none;pointer-events:none}
+  .sky-path .direction,.split>a .direction{margin-right:5px}
+  .eb .btn .direction{margin-inline:2px}
+  .eb-page :is(a,button,summary):focus-visible,#groups :is(a,button):focus-visible{
+    outline:3px solid #196ab6;outline-offset:3px
+  }
+
+  /* Витрина групп. Декоративная шкала остаётся под фотографией прибора. */
+  #groups .programs .program{
+    --button-face:linear-gradient(112deg,transparent 11%,#fffb 33%,transparent 56%),linear-gradient(177deg,var(--light),var(--honey) 78%);
+    background:linear-gradient(148deg,var(--paper-tint),#fff 54%);
+    border-color:var(--shade);box-shadow:inset 0 1px #fff,0 3px 5px -2px #3e34290b,0 13px 30px -20px #57370733;
+  }
+  #groups .program .level{
+    color:var(--brown);border-color:rgb(var(--alloy) / .32);
+    background:linear-gradient(155deg,#fff,var(--paper-tint));
+  }
+  #groups .program .level:before{
+    background-color:var(--honey);box-shadow:inset 0 -2px 2px var(--rim),0 0 0 3px rgb(var(--alloy) / .12)
+  }
+  #groups .programs .program p{color:#374a60;margin:21px 0 8px;text-wrap:pretty}
+  #groups .programs .program .scope-line{color:#475363}
+  #groups .program .pass-line{
+    display:flex;align-items:center;gap:4px;margin-top:auto;min-height:44px;
+    font-weight:540;font-size:14px;color:#42505f;font-variant-numeric:tabular-nums
+  }
+  #groups .pass-line>svg{
+    width:19px;height:19px;margin-right:2px;fill:var(--paper-tint);stroke:var(--brown);stroke-width:1.75;
+    stroke-linecap:round;stroke-linejoin:round;flex:none
+  }
+  #groups .pass-line b{color:#14283f}
+  #groups .pass-line a.with-code,.eb .foyer a.with-code{
+    display:inline-flex;align-items:center;min-height:44px;gap:6px;line-height:1.32;width:fit-content;
+    text-decoration:underline;text-decoration-color:#9e7c395e;text-underline-offset:4px
+  }
+  #groups .pass-line a.with-code{margin-left:auto;color:var(--brown);font-weight:640;font-size:13px}
+  #groups .program .entry{margin-top:5px}
+  #groups .program .entry .enter,#groups .lab-jump,
+  body.eb-page.basic .eb .foyer .actions .btn:not(.alt),
+  body.eb-page .eb .btn:not(.dark,.alt,.link,.discuss):not(:disabled),
+  body.eb-page .eb .reading .quiz .quiz-end .btn.dark:enabled{
+    color:#142237;background:var(--button-face);border:1px solid var(--shade);box-shadow:var(--press);font-weight:690;
+  }
+  #groups .program .entry .exam-link{color:#20374c;border-color:#c6d0dc}
+  #groups .fineprint{color:#46576c;line-height:1.58}
+  #groups .fineprint b{color:#21344d}
+  #groups .choose{scroll-margin-block-start:88px}
+  @media(min-width:761px) and (max-width:1030px){
+    #groups .program .pass-line{font-size:12px;gap:3px}
+    #groups .pass-line a.with-code{font-size:12px;gap:2px}
+    #groups .pass-line>svg{display:none}
+    #groups .programs .program{padding:16px}
+  }
+  @media(max-width:760px){
+    .eb-page header nav .groups-link{padding-inline:11px}
+    #groups .programs .program p{margin:12px 0 3px}
+    #groups .program .pass-line{font-size:13px}
+    #groups .program .entry{margin-top:2px}
+  }
+  @media(max-width:355px){
+    #groups .pass-line>svg{display:none}
+    #groups .program .pass-line{font-size:12px}
+    body.eb-page header nav .groups-link{padding-inline:7px;gap:5px}
+  }
+
+  /* I группа. Свет лампы и тёплая латунь, без дополнительного слоя фотографий. */
+  .basic.eb-page .eb .foyer{
+    background:radial-gradient(ellipse at 38% 114%,#6e5635a6,transparent 58%),
+      linear-gradient(110deg,#122032,#142331 45%,#061a1c 68%);
+  }
+  .basic.eb-page .eb .foyer:has([aria-pressed=false]){background:linear-gradient(112deg,#0f1b30,#04141f)}
+  .basic .eb .foyer .brass,.basic .eb .foyer p,.basic .eb .foyer .lesson-meter{color:#f1eee4}
+  .basic .eb .foyer .brass span,.basic .eb [aria-pressed=true] .toggle i{
+    color:#3e3014;background:var(--button-face)
+  }
+  .basic.eb-page .eb .foyer .btn.alt{
+    background:linear-gradient(153deg,#344354,#192c3d);border-color:#8894a3
+  }
+  .basic.eb-page .eb .foyer .btn.alt svg,.basic .eb .field-work :is(.over,b){color:#fff09d}
+  .eb .foyer a.with-code{margin:2px 0 -7px;color:#fff4bb;font-size:14px;font-weight:600;text-decoration-color:#ffe98e6b}
+  .eb .foyer .lesson-meter i.filled{background:#ffeb86}
+  .basic .eb .lamp-switch .toggle{background:#0d1b2dde;border-color:#ffc862aa}
+  .basic.eb-page .eb .field-work a,.basic .eb .reader .chapter-shot{background:var(--panel);border-color:#2a3848}
+  .basic .eb .reader .chapter-shot .over{color:#ffeb92}
+  .basic .eb .basic-path .split strong,.eb-page .eb .reading .quiz-count b{
+    background:var(--paper-tint);color:var(--brown);box-shadow:inset 0 0 0 1px var(--shade)
+  }
+  .basic .eb .basic-path .unit-link:not(.learned) small{color:var(--brown)}
+  .basic .eb .basic-path .unit-link:not(.learned){color:var(--deep);border-color:#d6dbe0}
+  .basic .eb .basic-path .unit-link .glyph{background:#14263de8;color:#fff4ac;border-color:#ffefb794}
+  .basic .eb .reader .speak{background:linear-gradient(138deg,var(--paper-tint),#fff);border-color:#edda98}
+  .basic .eb .reader .speak .over{color:var(--brown)}
+  .basic .eb .basic-path progress::-webkit-progress-value,.eb-page .eb .reading:not(.quiz) progress:not(.quiz-track *)::-webkit-progress-value{background:var(--button-face)}
+  .basic .eb .basic-path progress::-moz-progress-bar{background:var(--button-face)}
+  .basic.eb-page .eb .browse-lessons{display:flex;align-items:center;justify-content:space-between;gap:4px;
+    margin-top:20px;padding-top:10px;border-top:1px solid var(--keyline)}
+  .basic.eb-page .eb .browse-lessons a{gap:4px;color:#314862;font-size:14px}
+  .eb-page .eb .invitation{
+    display:flex;align-items:center;gap:14px;padding:18px;margin-block:22px;border-radius:16px;
+    border:1px solid #d5d9de;background:linear-gradient(110deg,#fff,#f4f6fb);text-decoration:none
+  }
+  .eb-page .eb .invitation>svg{
+    width:42px;height:42px;padding:10px;flex-shrink:0;
+    border-radius:12px;background:var(--button-face);box-shadow:var(--press);color:#372a0b
+  }
+  .eb-page .eb .invitation span{display:grid;gap:4px;color:var(--deep);font-size:17px}
+  .eb-page .eb .invitation small{font-size:14px;font-weight:480;line-height:1.45;color:#455669}
+  .eb-page .eb .invitation i{margin-left:auto;color:#996711}
+  @media(max-width:760px){
+    .basic.eb-page .eb .foyer{background:radial-gradient(ellipse at bottom left,#52432f,transparent 59%),linear-gradient(#05171d 32%,#15273c 78%)}
+    .eb .foyer a.with-code{font-size:13px;margin:0 0 -12px}
+    .eb-page .eb .invitation{padding:14px;gap:10px;align-items:start}
+    .eb-page .eb .invitation>svg{width:32px;height:32px;padding:6px;border-radius:10px}
+    .eb-page .eb .invitation span{font-size:16px}
+    .eb-page .eb .invitation i{display:none}
+    .basic.eb-page .eb .browse-lessons a{font-size:13px}
+  }
+
+  /* Обучение и состояние выбора. Зелёный оставлен для подтверждённого успеха. */
+  .eb-page .eb .dashboard .shortcuts{border-color:var(--keyline)}
+  .eb-page .eb .dashboard .shortcuts :is(a,button) .glyph{
+    color:var(--brown);background:linear-gradient(150deg,#fff,var(--paper-tint));
+    box-shadow:inset 0 0 0 1px #b17c262e,inset 0 -3px #8f6c1a0d,0 2px 4px #73592510
+  }
+  .eb-page .eb .dashboard .track .rail a.current{
+    color:var(--deep);background:linear-gradient(137deg,#fffef3,var(--light) 70%,var(--honey));
+    border-color:var(--shade);box-shadow:var(--press)
+  }
+  .eb-page .eb .dashboard .track .rail a.current small{color:var(--brown)}
+  .eb-page .eb .dashboard .track .rail a.current .step-art{box-shadow:0 0 0 1px #8e570430,0 2px 6px #643c0426}
+  .eb-page .eb .dashboard .coach-link,.eb-page .eb .modes-page .scheme{
+    background:radial-gradient(ellipse at 100% -30%,#917046aa,transparent 60%),var(--panel)
+  }
+  .eb-page .eb .dashboard .coach-link>b{
+    color:var(--deep);background:var(--button-face);box-shadow:var(--press);border-color:var(--shade)
+  }
+  .eb-page .eb .dashboard .coach-link .coach-icon{color:var(--light)}
+  .eb-page .eb .lesson-head{
+    background:radial-gradient(ellipse at 102% -55%,#a177499c,transparent 70%),var(--panel)
+  }
+  .eb-page .eb .lesson-head .over,.eb-page .eb .modes-page .exam-facts b{color:var(--light)}
+  .eb-page .eb .reader .outline button[aria-current]{
+    color:#4e3403;background:var(--paper-tint);box-shadow:inset 3px 0 var(--rim)
+  }
+  .eb-page .eb .reader .outline button:focus-visible{outline-offset:-3px}
+  html:not(.winter) .basic.eb-page .eb .reading .quiz{--pad:clamp(16px,4vw,36px);padding:var(--pad);border-top:0}
+  .basic.eb-page .eb .reader .outline>summary{background:var(--panel)}
+  .eb-page .eb .reading .paper .takeaway,.eb-page .eb .reading .lesson .takeaway{
+    background:linear-gradient(130deg,var(--paper-tint),#fffefa);color:#322b1f;border-color:var(--shade);
+    box-shadow:inset 4px 0 var(--honey)
+  }
+  .eb-page .eb .reading .paper:not(.lesson,.quiz,.study,.result *),.eb-page .eb .dashboard .paper:not(.achievements){border-top-color:var(--shade)}
+  .eb-page .eb .reading .paper>.over{color:var(--brown)}
+  .eb-page .eb .reading .quiz label{border-color:#ced7e0;color:#142942}
+  .eb-page .eb .reading .quiz label .letter{background:linear-gradient(145deg,#fff,#eff1f4);color:#3f5065}
+  .eb-page .eb .reading .quiz label:has(input:checked),.eb-page .eb .reading .quiz label:has(input:checked):hover{
+    color:#172435;border-color:var(--rim);background:linear-gradient(108deg,var(--paper-tint) 48%,#fffcf3);
+    box-shadow:inset 0 0 0 1px var(--rim),0 2px 6px #3d331214
+  }
+  .eb-page .eb .reading .quiz label:has(input:checked) .letter{
+    background:var(--panel);color:var(--light);border-color:var(--deep);box-shadow:inset 0 -2px #172a46
+  }
+  .eb-page .eb .reading .quiz input{accent-color:#172e47}
+  html .basic.eb-page .eb .quiz .quiz-status{background:var(--panel)}
+  html.winter .basic.eb-page .eb .quiz .quiz-status{
+    background:radial-gradient(ellipse at 110% -55%,#bf85364d,transparent 65%),var(--panel)
+  }
+  html.winter:not(.save-data) .basic.eb-page .eb .quiz .quiz-status{
+    background:linear-gradient(90deg,#17263b 44%,#17263b00 98%),url(fir-640.webp) right top/57% auto no-repeat,var(--panel)
+  }
+  html.winter .basic.eb-page .eb .quiz-track progress{
+    --bulbs:radial-gradient(circle closest-side,black 64%,transparent 99%) 0 50%/5% 10px repeat-x;
+    -webkit-mask:var(--bulbs);mask:var(--bulbs)
+  }
+  .basic.eb-page .eb .quiz .quiz-status .answered{background:#102037;color:#fff2a5}
+  .eb-page .eb .quiz .quiz-end button:disabled{background:#e2e7ed;color:#566576;border-color:#d2d9e3;opacity:1;cursor:not-allowed}
+  .eb-page .eb .reading .quiz label:has(input:focus-visible){outline:3px solid #245daf;outline-offset:3px}
+  @media(hover:hover){
+    #groups .pass-line a.with-code:hover,.eb-page .eb .foyer .with-code:hover{text-decoration-thickness:2px;text-decoration-color:currentColor}
+    .eb-page .eb .invitation:hover,.eb-page .eb .reading .quiz label:hover,
+    .eb-page .eb .dashboard .track .rail a:hover,.basic .eb .basic-path .unit-link:hover{border-color:var(--rim)}
+    .eb-page .eb .trail a.back-groups:hover,.eb-page .eb .dashboard .shortcuts :is(a,button):hover{
+      background:var(--paper-tint);color:var(--brown)
+    }
+  }
+  @media(prefers-reduced-motion:no-preference){
+    html:not(.light-device,.save-data) :is(.eb-page,#groups) .direction{transition:transform .19s ease-out}
+    html:not(.light-device,.save-data) .eb-page :is(.btn,.invitation,.with-code):hover .direction{transform:translateX(3px)}
+    html:not(.light-device,.save-data) .eb-page .eb .trail .back-groups svg{transition:transform .19s ease-out}
+    html:not(.light-device,.save-data) .eb-page .eb .trail .back-groups:hover svg{transform:translateX(-3px)}
+    html:not(.light-device,.save-data) #groups .program:focus-within .equipment:after,
+    html:not(.light-device,.save-data) #groups .program:hover .equipment:after{animation:dialStep .64s cubic-bezier(.15,.83,.33,1)}
+    @keyframes dialStep{from{transform:rotate(-30deg)}to{transform:rotate(0)}}
+    @supports (animation-timeline:scroll()){
+      html:not(.light-device,.save-data) .eb-page .eb:has(.reader .lesson) .trail:after{
+        content:'';position:absolute;inset:auto 0 0;height:3px;border-radius:2px;pointer-events:none;
+        transform-origin:left;background:linear-gradient(90deg,var(--honey),var(--rim));
+        animation:readingLevel linear both;animation-timeline:scroll(root block)
+      }
+      @keyframes readingLevel{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    }
+  }
+}

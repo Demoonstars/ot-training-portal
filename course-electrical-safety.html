@@ -2,19 +2,20 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>СДО | Электробезопасность (Приказ № 903н ПОТЭУ)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Обучение по электробезопасности по Приказу Минтруда № 903н (ПОТЭУ) и Приказу Минэнерго № 811 (ПТЭЭП). Инструктаж на I группу, подготовка на II–III группы допуска и интерактивный тренажёр.">
-  <meta name="theme-color" content="#081d32">
+  <meta name="description" content="Электробезопасность для работников. Подготовка к инструктажу на I группу и проверке знаний на II и III группы, практикум и тренировки с разбором ответов.">
+  <meta name="theme-color" content="#ffdd59">
 
-  <!-- Favicon (SVG data URI) -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+  <link rel="icon" href="assets/eb/meter.svg">
 
   <!-- Канонический URL, Open Graph, Twitter -->
   <link rel="canonical" href="https://demoonstars.github.io/ot-training-portal/course-electrical-safety.html">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="СДО | Электробезопасность (I–III группы допуска)">
-  <meta property="og:description" content="Обучение по электробезопасности: инструктаж на I группу, программы подготовки на II–III группы допуска, тренажёр 6 технических мероприятий ПОТЭУ и итоговый тест.">
+  <meta property="og:title" content="СДО | Электробезопасность (I–III группы)">
+  <meta property="og:description" content="Обучение по электробезопасности: инструктаж на I группу, программы подготовки на II–III группы, тренажёр 6 технических мероприятий ПОТЭУ и итоговый тест.">
   <meta property="og:url" content="https://demoonstars.github.io/ot-training-portal/course-electrical-safety.html">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:image" content="https://demoonstars.github.io/ot-training-portal/assets/hero-training.jpg">
@@ -23,7 +24,7 @@
   <meta property="og:image:alt" content="Курс «Электробезопасность» — СДО">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="СДО | Электробезопасность (Приказ № 903н)">
-  <meta name="twitter:description" content="Инструктаж на I группу, подготовка на II–III группы допуска и тренажёр ПОТЭУ.">
+  <meta name="twitter:description" content="Инструктаж на I группу, подготовка на II–III группы и тренажёр ПОТЭУ.">
   <meta name="twitter:image" content="https://demoonstars.github.io/ot-training-portal/assets/hero-training.jpg">
 
   <!-- Schema.org -->
@@ -31,7 +32,7 @@
   {
     "@context": "https://schema.org",
     "@type": "Course",
-    "name": "Обучение по электробезопасности (I–III группы допуска)",
+    "name": "Обучение по электробезопасности (I–III группы)",
     "description": "Подготовка электротехнического и неэлектротехнического персонала к проверке знаний норм и правил работы в электроустановках (Приказ Минтруда № 903н ПОТЭУ, Приказ Минэнерго № 811 ПТЭЭП).",
     "inLanguage": "ru-RU",
     "url": "https://demoonstars.github.io/ot-training-portal/course-electrical-safety.html",
@@ -53,585 +54,15 @@
   <script src="assets/eb/polar.js?v=261221d"></script>
   <script defer src="assets/eb/aurora.js?v=261222c"></script>
   <script defer src="assets/eb/station.js?v=261222a"></script>
-  <style>
-    :root {
-      --primary: #ca8a04;
-      --primary-hover: #a16207;
-      --primary-glow: rgba(234, 179, 8, 0.35);
-      --emerald: #10b981;
-      --slate-900: #0f172a;
-      --slate-800: #1e293b;
-      --slate-600: #475569;
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    /* === 0. SKIP-LINK === */
-    .skip-link {
-      position: absolute;
-      top: -100px;
-      left: 16px;
-      z-index: 10001;
-      padding: 12px 20px;
-      background: #0f172a;
-      color: #ffffff;
-      border-radius: 10px;
-      font-weight: 700;
-      font-family: inherit;
-      text-decoration: none;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
-      transition: top 0.2s ease;
-    }
-    .skip-link:focus,
-    .skip-link:focus-visible {
-      top: 12px;
-      outline: 2px solid #eab308;
-      outline-offset: 2px;
-    }
-
-    /* === 1. ТЕМА: ЭЛЕКТРИЧЕСТВО (Желтый/Янтарный) И ПРОГРЕСС-БАР === */
-    body.masterpiece-theme {
-      background: #f3f6fb;
-      min-height: 100vh;
-      min-height: 100dvh;
-      position: relative;
-      overflow-x: hidden;
-      -webkit-tap-highlight-color: transparent;
-      color: var(--slate-800);
-    }
-    @supports (overflow-x: clip) {
-      body.masterpiece-theme { overflow-x: clip; }
-    }
-
-    @keyframes gradientBG {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    .scroll-progress-bar {
-      position: fixed;
-      top: 0; left: 0;
-      height: 3.5px; width: 0%;
-      background: linear-gradient(90deg, #eab308, #f59e0b, #10b981);
-      z-index: 9999;
-      transition: width 0.1s ease-out;
-      box-shadow: 0 0 12px rgba(234, 179, 8, 0.6);
-    }
-
-    .reveal-up {
-      opacity: 1;
-      transform: translateY(0);
-      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-
-
-    /* === 2. ГЛОБАЛЬНЫЕ УТИЛИТЫ === */
-    button, a, [role="button"], .q-cmd-btn, .q-passport-btn, .q-app-btn,
-    .btn-start-big, .btn-prog-link, .npa-link, .poteu-step-btn, .poteu-reset-btn,
-    .volt-tab-btn, .to-top-btn, .modal-close, .voice-mic-btn, .mob-nav-item, .call-112-btn, .toast-close {
-      touch-action: manipulation;
-    }
-
-    /* === 3. ШАПКА QUANTUM COMMAND BAR V2.0 === */
-    .site-header.quantum-header {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      width: 100%;
-      background: rgba(255, 255, 255, 0.86);
-      backdrop-filter: blur(18px) saturate(180%);
-      -webkit-backdrop-filter: blur(18px) saturate(180%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.7);
-      padding: 10px 0;
-      transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .site-header.quantum-header .header-inner {
-      width: 100%;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 16px;
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 15px !important;
-      box-sizing: border-box !important;
-      transition: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .site-header.quantum-header .header-brand {
-      display: flex; align-items: center; gap: 10px;
-      flex-shrink: 0; min-width: 0;
-    }
-    .site-header.quantum-header .brand-logo {
-      width: 38px; height: 38px; flex-shrink: 0;
-      transition: transform 0.3s ease;
-    }
-    .site-header.quantum-header .site-title-mini {
-      font-size: 1.05rem; font-weight: 800; margin: 0;
-      line-height: 1.1; color: #0f172a; white-space: nowrap;
-    }
-    .site-header.quantum-header .site-subtitle-mini {
-      font-size: 0.7rem; color: #64748b; margin: 2px 0 0;
-      white-space: nowrap; max-width: 185px;
-      overflow: hidden; text-overflow: ellipsis;
-    }
-    .site-header.quantum-header .header-meta {
-      font-size: 0.72rem; color: #64748b; font-weight: 600;
-      display: flex; align-items: center; gap: 8px;
-      margin-left: auto; margin-right: 10px; white-space: nowrap;
-      flex-shrink: 1; min-width: 0;
-    }
-    @media (max-width: 1260px) {
-      .site-header.quantum-header .header-meta,
-      .site-header.quantum-header .site-subtitle-mini { display: none !important; }
-    }
-
-    .site-header.quantum-header .main-nav {
-      display: flex; justify-content: center; align-items: center;
-      min-width: 0; position: relative; flex-shrink: 0;
-    }
-    .site-header.quantum-header .nav-list {
-      display: flex; align-items: center; gap: 4px; list-style: none;
-      margin: 0; padding: 4px; position: relative; border-radius: 14px;
-      background: rgba(241, 245, 249, 0.7);
-      border: 1px solid rgba(226, 232, 240, 0.8);
-    }
-    .site-header.quantum-header .nav-link {
-      font-size: 0.86rem; font-weight: 600; color: #475569;
-      padding: 7px 12px; border-radius: 10px; white-space: nowrap;
-      position: relative; z-index: 2;
-      transition: color 0.2s ease, background 0.2s ease;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .site-header.quantum-header .nav-link:hover {
-        color: #b45309; background: rgba(255, 255, 255, 0.9);
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-      }
-    }
-    .site-header.quantum-header .nav-link.active,
-    .site-header.quantum-header .nav-link-active {
-      color: #b45309; background: rgba(255, 255, 255, 0.9);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-    }
-
-    .q-nav-glider {
-      position: absolute; top: 4px; left: 0;
-      height: calc(100% - 8px); border-radius: 10px;
-      background: linear-gradient(135deg, rgba(234, 179, 8, 0.18), rgba(245, 158, 11, 0.12));
-      border: 1px solid rgba(234, 179, 8, 0.35);
-      pointer-events: none; z-index: 1; opacity: 0;
-      will-change: transform, width;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-    }
-
-    .q-context-radar {
-      display: none; align-items: center; gap: 7px;
-      padding: 5px 11px; border-radius: 99px;
-      background: linear-gradient(90deg, rgba(234, 179, 8, 0.14), rgba(16, 185, 129, 0.09));
-      border: 1px solid rgba(234, 179, 8, 0.35);
-      font-size: 0.75rem; font-weight: 700; color: #0f172a;
-      white-space: nowrap; flex-shrink: 0;
-    }
-    .q-radar-dot {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: #eab308; box-shadow: 0 0 8px #eab308; flex-shrink: 0;
-    }
-    .q-radar-section {
-      color: #a16207; max-width: 170px;
-      overflow: hidden; text-overflow: ellipsis;
-    }
-
-    .q-header-actions {
-      display: flex; align-items: center; gap: 6px;
-      flex-shrink: 0; position: relative;
-    }
-    .q-cmd-btn {
-      display: inline-flex; align-items: center; gap: 5px;
-      height: 36px; padding: 0 10px; border-radius: 99px;
-      border: 1px solid rgba(203, 213, 225, 0.85);
-      background: rgba(255, 255, 255, 0.95);
-      color: #334155; font-size: 0.78rem; font-weight: 700;
-      font-family: inherit; cursor: pointer;
-      transition: all 0.2s ease; white-space: nowrap; flex-shrink: 0;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .q-cmd-btn:hover {
-        border-color: #eab308; color: #a16207; background: #ffffff;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(234, 179, 8, 0.2);
-      }
-    }
-    .q-cmd-btn:active { transform: translateY(0); }
-
-    .q-cmd-kbd {
-      font-family: 'JetBrains Mono', monospace; font-size: 0.65rem;
-      padding: 2px 5px; border-radius: 5px;
-      background: #f1f5f9; border: 1px solid #e2e8f0; color: #64748b;
-    }
-    .q-cmd-sos {
-      background: #fff1f2; border-color: #fecdd3; color: #be123c;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .q-cmd-sos:hover {
-        background: #e11d48; border-color: #e11d48; color: #ffffff;
-        box-shadow: 0 6px 16px -3px rgba(225, 29, 72, 0.35);
-      }
-    }
-
-    .q-passport-wrap {
-      position: relative; display: inline-flex; flex-shrink: 0;
-    }
-    .q-passport-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      height: 36px; padding: 0 11px 0 7px; border-radius: 99px;
-      border: 1px solid rgba(203, 213, 225, 0.85);
-      background: linear-gradient(135deg, #ffffff, #f8fafc);
-      color: #0f172a; font-size: 0.76rem; font-weight: 800;
-      font-family: inherit; cursor: pointer;
-      transition: all 0.22s ease; white-space: nowrap;
-    }
-    .q-passport-btn[aria-expanded="true"] {
-      border-color: #10b981;
-      box-shadow: 0 6px 16px -4px rgba(16, 185, 129, 0.28);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .q-passport-btn:hover {
-        border-color: #10b981;
-        box-shadow: 0 6px 16px -4px rgba(16, 185, 129, 0.28);
-        transform: translateY(-1px);
-      }
-    }
-    .q-ring-svg {
-      width: 24px; height: 24px; transform: rotate(-90deg); flex-shrink: 0;
-    }
-    .q-ring-bg { fill: none; stroke: #e2e8f0; stroke-width: 3.2; }
-    .q-ring-fill {
-      fill: none; stroke: #10b981; stroke-width: 3.2;
-      stroke-linecap: round; stroke-dasharray: 62.83; stroke-dashoffset: 62.83;
-      transition: stroke-dashoffset 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .q-app-dropdown, .q-passport-popover {
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      z-index: 1200;
-      display: none;
-    }
-    .q-app-dropdown.open, .q-passport-popover.open { display: block; }
-
-    @media (min-width: 961px) {
-      .site-header.quantum-header.is-scrolled {
-        background: transparent;
-        border-bottom-color: transparent;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        padding: 8px 16px 0;
-        pointer-events: none;
-      }
-      .site-header.quantum-header.is-scrolled .header-inner {
-        pointer-events: auto;
-        max-width: 1160px;
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(24px) saturate(200%);
-        -webkit-backdrop-filter: blur(24px) saturate(200%);
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        border-radius: 999px;
-        padding: 7px 14px !important;
-        box-shadow:
-          0 18px 40px -10px rgba(15, 23, 42, 0.14),
-          0 4px 12px -2px rgba(234, 179, 8, 0.1),
-          inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
-      }
-      .site-header.quantum-header.is-scrolled .site-subtitle-mini,
-      .site-header.quantum-header.is-scrolled .header-meta {
-        display: none !important;
-      }
-      .site-header.quantum-header.is-scrolled .brand-logo { width: 34px; height: 34px; }
-
-      @media (min-width: 1080px) {
-        .site-header.quantum-header.is-scrolled .q-context-radar.has-context {
-          display: inline-flex;
-        }
-      }
-    }
-
-    @media (min-width: 961px) and (max-width: 1020px) {
-      .site-header.quantum-header .nav-link { padding: 6px 8px; font-size: 0.8rem; }
-      .q-cmd-kbd { display: none; }
-    }
-
-    /* === 4. LMS LAYOUT & HERO CARD === */
-    .course-layout {
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      gap: 30px;
-      margin-top: 24px;
-      align-items: start;
-    }
-
-    /* Практикум оформлен в assets/eb/programs.css. */
-
-    /* === 8. SIDEBAR === */
-    .course-sidebar {
-      position: sticky;
-      top: 90px;
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(15px);
-      -webkit-backdrop-filter: blur(15px);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      border-radius: 22px;
-      padding: 22px;
-      box-shadow: 0 15px 35px -10px rgba(15, 23, 42, 0.05);
-    }
-    .npa-title {
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #0f172a;
-      margin: 0 0 15px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .npa-link {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 12px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      text-decoration: none;
-      color: #334155;
-      font-size: 0.85rem;
-      margin-bottom: 10px;
-      transition: 0.2s;
-    }
-    .npa-link:last-of-type { margin-bottom: 0; }
-    @media (hover: hover) and (pointer: fine) {
-      .npa-link:hover {
-        border-color: #eab308;
-        transform: translateX(3px);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-      }
-    }
-    .npa-icon { font-size: 1.2rem; flex-shrink: 0; }
-
-
-    /* === 10. МОДАЛКИ И НИЖНИЙ БАР === */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      z-index: 10000;
-      display: flex; align-items: flex-start; justify-content: center;
-      padding: 8vh 16px 24px;
-      opacity: 0; pointer-events: none;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0s linear 0.2s;
-      overflow-y: auto;
-    }
-    .modal-overlay.open {
-      opacity: 1; pointer-events: auto; visibility: visible;
-      transition: opacity 0.2s ease, visibility 0s;
-    }
-    .modal-box {
-      width: 100%; max-width: 600px;
-      background: #ffffff; border-radius: 24px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
-      overflow: hidden;
-      transform: scale(0.96) translateY(-10px);
-      transition: transform 0.2s ease;
-    }
-    .modal-overlay.open .modal-box { transform: scale(1) translateY(0); }
-    .search-modal-header {
-      display: flex; align-items: center; gap: 10px;
-      padding: 14px 18px; border-bottom: 1px solid #e2e8f0;
-    }
-    .search-modal-input {
-      flex: 1; border: none; outline: none;
-      font-size: 1rem; font-weight: 600; color: #0f172a;
-      background: transparent; min-width: 0; font-family: inherit;
-    }
-    .search-modal-input:focus-visible {
-      outline: 2px solid #eab308; outline-offset: 2px;
-      border-radius: 6px;
-    }
-    .voice-mic-btn {
-      width: 38px; height: 38px; border-radius: 10px;
-      border: 1px solid #e2e8f0; background: #f8fafc;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-size: 1.05rem; flex-shrink: 0;
-    }
-    .voice-mic-btn:active { background: #e2e8f0; }
-    .modal-close {
-      background: #f1f5f9; border: none;
-      padding: 8px 12px; border-radius: 10px;
-      font-size: 0.78rem; font-weight: 800; color: #475569; cursor: pointer;
-    }
-    .search-results-list {
-      max-height: 60vh; overflow-y: auto; padding: 10px;
-    }
-    .search-result-item {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 12px 14px; border-radius: 12px;
-      text-decoration: none; color: #1e293b;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .search-result-item:hover { background: #fefce8; color: #a16207; }
-    }
-    .search-result-item:active { background: #fefce8; }
-    .sri-left {
-      display: flex; align-items: center; gap: 12px;
-      font-weight: 600; font-size: 0.92rem;
-    }
-    .sri-tag {
-      font-size: 0.72rem; font-weight: 700;
-      padding: 4px 8px; border-radius: 6px;
-      background: #f1f5f9; color: #475569; white-space: nowrap;
-    }
-    .sos-modal-top {
-      background: linear-gradient(135deg, #be123c, #0f172a);
-      color: #ffffff; padding: 20px 24px;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px;
-    }
-    .sos-modal-body {
-      padding: 20px 24px 24px;
-      display: grid; gap: 12px;
-      max-height: 75vh; overflow-y: auto;
-    }
-    .sos-card {
-      padding: 14px 16px; border-radius: 14px;
-      background: #f8fafc; border: 1px solid #e2e8f0;
-      border-left: 4px solid #e11d48;
-    }
-    .sos-card h4 {
-      margin: 0 0 5px; font-size: 0.95rem;
-      color: #0f172a; font-weight: 800;
-    }
-    .sos-card p {
-      margin: 0; font-size: 0.85rem;
-      color: #475569; line-height: 1.5;
-    }
-    .call-112-btn {
-      display: flex; align-items: center; justify-content: center;
-      gap: 10px; width: 100%; padding: 14px; border-radius: 14px;
-      background: #e11d48; color: #ffffff;
-      font-weight: 800; font-size: 1rem; text-decoration: none;
-    }
-
-    .mobile-bottom-nav {
-      display: none; position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border-top: 1px solid rgba(203, 213, 225, 0.85);
-      padding: 6px 8px calc(6px + var(--safe-bottom));
-      z-index: 9000;
-      box-shadow: 0 -8px 25px rgba(15, 23, 42, 0.08);
-      justify-content: space-around; align-items: center;
-    }
-    .mob-nav-item {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 3px; padding: 6px 10px;
-      min-width: 56px; min-height: 44px;
-      border-radius: 12px; text-decoration: none;
-      color: #475569; font-size: 0.68rem; font-weight: 700;
-      border: none; background: transparent;
-      cursor: pointer; font-family: inherit;
-    }
-    .mob-nav-item span.mob-icon { font-size: 1.2rem; line-height: 1; }
-    .mob-nav-item.active { color: #a16207; background: #fefce8; }
-    .mob-nav-item.sos-mob { color: #be123c; }
-    .mob-nav-item:active { background: #fefce8; }
-
-    .to-top-btn {
-      position: fixed; right: 20px; bottom: 24px;
-      width: 44px; height: 44px; border-radius: 50%;
-      background: #ffffff; border: 1px solid #cbd5e1;
-      color: #1e293b; font-weight: 800; font-size: 1.1rem;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-      cursor: pointer; opacity: 0; pointer-events: none;
-      transition: all 0.25s ease;
-      z-index: 8500;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .to-top-btn.visible { opacity: 1; pointer-events: auto; }
-    .to-top-btn:active { transform: scale(0.94); }
-
-    /* === 11. МОБИЛЬНАЯ АДАПТАЦИЯ === */
-    @media (max-width: 900px) {
-      .course-layout { grid-template-columns: 1fr; }
-      .course-sidebar { position: relative; top: 0; margin-bottom: 30px; }
-
-    }
-
-    @media (max-width: 960px) {
-      body.masterpiece-theme { padding-bottom: calc(74px + var(--safe-bottom)); }
-      .mobile-bottom-nav { display: flex; }
-      .to-top-btn { bottom: calc(84px + var(--safe-bottom)); right: 16px; }
-
-      .site-header.quantum-header {
-        backdrop-filter: blur(10px) saturate(160%);
-        -webkit-backdrop-filter: blur(10px) saturate(160%);
-        padding: 8px 0 !important;
-      }
-      .modal-overlay {
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-      }
-
-      .site-header.quantum-header .header-inner {
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 8px !important;
-      }
-      .site-header.quantum-header .header-brand { width: auto !important; gap: 8px !important; }
-      .site-header.quantum-header .brand-logo { width: 34px !important; height: 34px !important; }
-      .site-header.quantum-header .site-title-mini { font-size: 1rem !important; }
-      .site-header.quantum-header .main-nav,
-      .site-header.quantum-header .header-meta,
-      .site-header.quantum-header .site-subtitle-mini,
-      #qHeaderSearchBtn,
-      #qHeaderSosBtn { display: none !important; }
-      .q-passport-popover {
-        position: fixed !important;
-        top: 62px !important;
-        left: 12px !important;
-        right: 12px !important;
-        width: auto !important;
-        max-width: none !important;
-      }
-    }
-
-    /* === 12. PREFERS-REDUCED-MOTION === */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-      body.masterpiece-theme {
-        animation: none !important;
-        background-size: 100% 100% !important;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="assets/eb/hub.css?v=261223a">
   <script defer src="assets/eb/progress.js?v=261222d"></script>
   <link rel="stylesheet" href="assets/eb/course.css">
-  <style>
-    #qAppDropdown{max-width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 94px);overflow-y:auto}
-    @media(max-width:960px){.site-header.quantum-header .main-nav{display:none!important}}
-  </style>
+
   <link rel="stylesheet" href="assets/eb/polar.css?v=261222c">
   <link rel="stylesheet" href="assets/eb/programs.css?v=261222b">
+  <link rel="stylesheet" href="assets/eb/amber.css?v=261223a">
+  <script defer src="assets/eb/hub.js?v=261223a"></script>
+  <script defer src="assets/eb/compass.js?v=261223a"></script>
 </head>
 <body class="masterpiece-theme polar-hub">
 
@@ -721,11 +152,11 @@
               <h4 class="q-pass-title"><span aria-hidden="true">🎓</span> Цифровой паспорт СДО</h4>
               <span class="q-pass-rank" id="qPassportRank">Старт обучения</span>
             </div>
-            <div style="font-size: 0.76rem; color: #64748b; margin-bottom: 10px;">Автоматическая сводка изученных материалов в вашем браузере:</div>
+            <div class="passport-hint">Автоматическая сводка изученных материалов в вашем браузере:</div>
             <div class="q-pass-list" id="qPassportList"></div>
           </div>
         </div>
-        <button type="button" class="q-cmd-btn q-cmd-sos" id="qHeaderSosBtn" title="Экстренная памятка ЧС и БПЛА (112)" aria-label="Открыть экстренную памятку ЧС">
+        <button type="button" class="q-cmd-btn q-cmd-sos" id="qHeaderSosBtn" title="Электротравма и вызов 112" aria-label="Открыть экстренную памятку ЧС">
           <span aria-hidden="true">✚</span><span class="q-cmd-label-desktop">112</span>
         </button>
       </div>
@@ -742,42 +173,45 @@
           <div class="sky-copy">
             <a href="programs.html" class="sky-path">← Каталог программ</a>
             <h1 id="program-title">Электробезопасность</h1>
-            <p>Подготовка к проверке знаний и разбор<br> рабочих ситуаций.</p>
-            <a class="lab-jump" href="#poteu-trainer">Тренажёр ПОТЭУ <span aria-hidden="true">↓</span></a>
+            <p>От инструктажа до проверки знаний.<br>Выберите группу и потренируйтесь на примерах.</p>
+            <a class="lab-jump" href="#poteu-trainer">Практикум <span aria-hidden="true">↓</span></a>
           </div>
         </div>
-        <div id="choose-group" class="choose"><h2>Выберите группу</h2><a href="el-group-2-materials.html#lesson-7"><span aria-hidden="true">✚</span> Первая помощь</a></div>
+        <div id="choose-group" class="choose" tabindex="-1"><h2>Выберите группу</h2><a href="el-group-1.html#first-aid"><span aria-hidden="true">✚</span> Первая помощь</a></div>
         <div class="programs">
           <article class="program group-one">
             <div class="equipment" aria-hidden="true"></div><div class="level">Инструктаж</div>
             <h3>I группа</h3>
             <div class="scope-line" id="elGroup1BtnLabel">8 тем · 96 заданий</div>
-            <p>Для неэлектротехнического персонала по перечню работодателя.</p>
-            <div class="entry"><a class="enter" href="el-group-1.html" id="elGroup1StartBtn">Инструктаж <span aria-hidden="true">→</span></a>
-            <a class="exam-link" href="el-group-1.html#test" aria-label="Тест для I группы, 50 вопросов">Тест · 50</a></div>
+            <p>Работа с офисной и бытовой техникой. Для неэлектротехнического персонала.</p>
+            <div class="pass-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Зачёт от <b>17 из 20</b><a href="el-group-1-record.html" class="with-code" aria-label="Именной тест I группы по коду приглашения"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>Есть код</a></div>
+            <div class="entry"><a class="enter" href="el-group-1.html" id="elGroup1StartBtn" aria-label="Обучение, I группа">Обучение <span aria-hidden="true">→</span></a>
+            <a class="exam-link" href="el-group-1.html#test" aria-label="Тест для I группы, 20 вопросов">Тест · 20</a></div>
           </article>
           <article class="program group-two">
             <div class="equipment" aria-hidden="true"></div><div class="level">До 1000 В</div>
             <h3>II группа</h3>
             <div class="scope-line" data-eb-status="2" data-default="43 темы · 151 задание">43 темы · 151 задание</div>
-            <p>Пять шагов для старта, первая помощь и защита от тока.</p>
+            <p>Работа в электроустановках в составе бригады. Начните с пяти основных тем.</p>
+            <div class="pass-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Зачёт от <b>47 из 50</b></div>
             <div class="entry"><a class="enter" href="el-group-2-materials.html" aria-label="Обучение, II группа">Обучение <span aria-hidden="true">→</span></a>
-            <a class="exam-link" href="el-group-2-materials.html#test" aria-label="Тест, II группа">Тест · 50</a></div>
+            <a class="exam-link" href="el-group-2-materials.html#test" aria-label="Тест, II группа, 50 вопросов">Тест · 50</a></div>
           </article>
           <article class="program group-three">
             <div class="equipment" aria-hidden="true"></div><div class="level">До 1000 В</div>
             <h3>III группа</h3>
             <div class="scope-line" data-eb-status="3" data-default="5 тем · 50 вопросов">5 тем · 50 вопросов</div>
-            <p>Подготовка и надзор за бригадой. С 18 лет, нужен стаж со II группой.</p>
+            <p>Подготовка рабочего места и надзор. С 18 лет при наличии требуемого стажа во II группе.</p>
+            <div class="pass-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Зачёт от <b>47 из 50</b></div>
             <div class="entry"><a class="enter" href="el-group-3.html" aria-label="Обучение, III группа">Обучение <span aria-hidden="true">→</span></a>
-            <a class="exam-link" href="el-group-3.html#test" aria-label="Тест, III группа">Тест · 50</a></div>
+            <a class="exam-link" href="el-group-3.html#test" aria-label="Тест, III группа, 50 вопросов">Тест · 50</a></div>
           </article>
         </div>
-        <p class="fineprint">Для зачёта на портале нужно верно ответить минимум на 47 вопросов из 50. Результат учебного теста не присваивает группу и не заменяет проверку знаний.</p>
+        <p class="fineprint"><b>До трёх ошибок в каждой тренировке.</b> Группу определяют по характеру работы. Результат на сайте не присваивает группу и не даёт допуска к работе.</p>
       </section>
       <div class="course-layout">
         <div class="course-content">
-          <section class="poteu-sim-card" id="poteu-trainer" data-radar-title="Тренажёр ПОТЭУ" aria-label="Интерактивный тренажёр по электробезопасности">
+          <section class="poteu-sim-card" id="poteu-trainer" data-radar-title="Практикум по правилам охраны труда" aria-label="Интерактивный тренажёр по электробезопасности">
             <div class="poteu-header-row">
               <div>
                 <a class="lab-rule" href="https://www.consultant.ru/document/cons_doc_LAW_372952/8f7693a6cd4335315f77bfc4797bc7c78c2c6e79/" target="_blank" rel="noopener noreferrer">Практикум · Приказ № 903н, п. 16.1 ↗</a>
@@ -788,7 +222,7 @@
             <div class="step-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <div class="poteu-status-banner" id="poteuStatusBanner" role="status" aria-atomic="true">
               <span id="poteuProgressCounter">0 / 6</span>
-              <span id="poteuStatusText">С чего начать? Выберите первое действие, затем следующее. Здесь разбираем обычную местную подготовку.</span>
+              <span id="poteuStatusText">С чего начать? Выберите первое действие, затем следующее. Рассмотрим местное управление. Выполнять эти действия может только уполномоченный персонал.</span>
             </div>
             <div class="poteu-steps-list" id="poteuStepsList" role="group" aria-label="Шесть технических мероприятий">
               <button type="button" class="poteu-step-btn" data-step-order="4">
@@ -805,7 +239,7 @@
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="3">
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v13H3zM6 8l6-6 6 6M8 14h8"/></svg>
-                <span>Вывесить запрещающие плакаты на приводах и ключах управления</span><span class="poteu-step-badge">Выбрать</span>
+                <span>Вывесить запрещающие плакаты на ручных приводах и ключах дистанционного управления</span><span class="poteu-step-badge">Выбрать</span>
               </button>
               <button type="button" class="poteu-step-btn" data-step-order="6">
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h20v7H2zM5 15v6m14-6v6M4 13l3-3m3 3 3-3m3 3 3-3"/></svg>
@@ -849,20 +283,20 @@
           <a href="https://www.consultant.ru/document/cons_doc_LAW_372952/" target="_blank" rel="noopener noreferrer" class="npa-link">
             <span class="npa-icon" aria-hidden="true">01</span>
             <div>
-              <div style="font-weight: 700;">Приказ Минтруда России №903н</div>
-              <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Правила по охране труда при эксплуатации электроустановок (ПОТЭУ)</div>
+              <div class="ref-title">Приказ Минтруда России № 903н</div>
+              <div class="ref-note">Правила по охране труда при эксплуатации электроустановок (ПОТЭУ)</div>
             </div>
           </a>
 
           <a href="https://www.consultant.ru/document/cons_doc_LAW_428583/" target="_blank" rel="noopener noreferrer" class="npa-link">
             <span class="npa-icon" aria-hidden="true">02</span>
             <div>
-              <div style="font-weight: 700;">Приказ Минэнерго РФ №811</div>
-              <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Правила технической эксплуатации электроустановок потребителей (ПТЭЭП)</div>
+              <div class="ref-title">Приказ Минэнерго РФ № 811</div>
+              <div class="ref-note">Правила технической эксплуатации электроустановок потребителей (ПТЭЭП)</div>
             </div>
           </a>
 
-          <a class="npa-link" href="https://www.consultant.ru/document/cons_doc_LAW_477698/" target="_blank" rel="noopener noreferrer"><span class="npa-icon" aria-hidden="true">03</span><div><div style="font-weight:700">Приказ Минздрава № 220н</div><div style="font-size:0.75rem;color:#64748b;margin-top:2px">Порядок оказания первой помощи</div></div></a>
+          <a class="npa-link" href="https://www.consultant.ru/document/cons_doc_LAW_477698/" target="_blank" rel="noopener noreferrer"><span class="npa-icon" aria-hidden="true">03</span><div><div class="ref-title">Приказ Минздрава № 220н</div><div class="ref-note">Порядок оказания первой помощи</div></div></a>
 
         </aside>
 
@@ -876,8 +310,6 @@
       <p>© 2026 Служба Охраны Труда. Внутренний ресурс.</p>
     </div>
   </footer>
-
-
 
 </div>
 
@@ -904,11 +336,12 @@
 <div class="modal-overlay" id="searchModal" aria-hidden="true" inert>
   <div class="modal-box" role="dialog" aria-modal="true" aria-label="Быстрый поиск по порталу">
     <div class="search-modal-header">
-      <span style="font-size: 1.2rem;" aria-hidden="true">🔍</span>
-      <input type="text" class="search-modal-input" id="searchModalInput" placeholder="Поиск курса или теста (например: Электробезопасность, БПЛА)..." aria-label="Поиск курса или теста">
+      <svg class="search-lens" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="text" class="search-modal-input" id="searchModalInput" maxlength="160" placeholder="Найти тему" aria-label="Поиск курса или теста">
       <button type="button" class="voice-mic-btn" id="voiceSearchBtn" title="Голосовой поиск" aria-label="Голосовой поиск">🎤</button>
       <button type="button" class="modal-close" id="closeSearchModal" aria-label="Закрыть поиск">Закрыть</button>
     </div>
+    <div class="search-help"><a href="el-group-1.html#first-aid"><span aria-hidden="true">✚</span> Первая помощь</a><a href="el-group-1.html#lesson-6">Провод на земле</a></div>
     <div class="search-results-list" id="searchResultsList"></div>
   </div>
 </div>
@@ -917,273 +350,33 @@
   <div class="modal-box" role="dialog" aria-modal="true" aria-label="Экстренная памятка ЧС">
     <div class="sos-modal-top">
       <div>
-        <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85; font-weight: 700;">Оперативная памятка безопасности</div>
-        <h3 style="margin: 4px 0 0; font-size: 1.2rem; font-weight: 900; color: #fff;">🚨 Алгоритмы экстренных действий</h3>
+        <div class="sos-caption">Оперативная памятка безопасности</div>
+        <h3 class="sos-heading">Электротравма и обрыв провода</h3>
       </div>
-      <button type="button" class="modal-close" id="closeSosModal" style="background: rgba(255,255,255,0.2); color: #fff;" aria-label="Закрыть памятку">✕</button>
+      <button type="button" class="sos-close modal-close" id="closeSosModal" aria-label="Закрыть памятку">✕</button>
     </div>
     <div class="sos-modal-body">
-      <a href="tel:112" class="call-112-btn">📞 Экстренный вызов 112 (С мобильного)</a>
+      <a href="tel:112" class="call-112-btn">Позвонить 112</a>
       <div class="sos-card">
-        <h4>🧱 В здании при угрозе БПЛА: Правило «Двух стен»</h4>
-        <p>Отойдите от окон! Переместитесь в коридор, лестничный пролет или санузел. Сядьте на пол у несущей стены, пригните голову, приоткройте рот. Лифтом пользоваться запрещено.</p>
-      </div>
-      <div class="sos-card">
-        <h4>🚗 На улице или в транспорте</h4>
-        <p>Остановите автомобиль, заглушите мотор и отбегите на 15–30 метров. Укройтесь в канаве, кювете или за бетонным блоком. Лягте лицом вниз, скрестите ноги, закройте голову руками.</p>
+        <h4>Сначала исключите опасность</h4>
+        <p>Не касайтесь человека и оборудования под напряжением. Отключите питание немедленно, только если умеете сделать это безопасно штатным выключателем. Не открывайте щит. При опасности предупредите людей, вызовите 112 из безопасного места и потребуйте срочного отключения у специалистов.</p>
       </div>
       <div class="sos-card">
-        <h4>📵 При обнаружении обломков БПЛА</h4>
-        <p>НЕ подходить, НЕ трогать, НЕ снимать и НЕ звонить рядом с местом падения! Отойдите назад по своим следам минимум на 100 метров за укрытие и сообщите по номеру 112.</p>
+        <h4>Провод на земле</h4>
+        <p>Не подходите. Если вы уже рядом, выходите мелкими скользящими шагами, не отрывая стоп друг от друга и от земли. Не бегите. Предупредите окружающих. Из безопасного места сообщите в 112 адрес и ориентиры.</p>
       </div>
-      <div class="sos-card" style="border-left-color: #10b981;">
-        <h4>🩹 Первая помощь (СЛР)</h4>
-        <p>Подходите, если безопасно. Остановите наружное кровотечение. Если взрослый не отвечает, запрокиньте голову с подъёмом подбородка и до 10 секунд проверяйте дыхание. <strong>Нет нормального дыхания или только редкие судорожные вздохи</strong> — обеспечьте вызов 112 и сразу начните СЛР. В центре груди нажимайте 100–120 раз в минуту на 5–6 см. Если обучены и можете, чередуйте 30 нажатий и 2 вдоха. Иначе непрерывно нажимайте. <a href="course-first-aid.html#sos">Все действия →</a></p>
+      <div class="sos-card">
+        <h4>Что сказать диспетчеру</h4>
+        <p>Сообщите, где вы, что произошло, сколько пострадавших, есть ли сознание и нормальное дыхание, отключено ли питание. Следуйте указаниям диспетчера.</p>
       </div>
+      <div class="sos-care sos-card">
+        <h4>Когда место безопасно · взрослый</h4>
+        <p>Проверьте, есть ли продолжающееся наружное кровотечение. Если есть, остановите его. Проверьте сознание. Если взрослый не отвечает, запрокиньте голову с подъёмом подбородка и до 10 секунд проверяйте дыхание. <strong>Нет нормального дыхания или только редкие судорожные вздохи</strong> — обеспечьте вызов 112 и сразу начните СЛР. В центре груди нажимайте 100–120 раз в минуту на 5–6 см. Если обучены и можете, чередуйте 30 нажатий и 2 вдоха. Иначе непрерывно нажимайте. Если нет сознания, но дыхание нормальное, поддерживайте проходимость дыхательных путей и контролируйте дыхание до прибытия помощи. <a href="el-group-1.html#first-aid">Алгоритм в курсе →</a></p>
+      </div>
+      <a href="course-bpla.html">Другие угрозы · действия при БПЛА →</a>
     </div>
   </div>
 </div>
-
-<script>
-  document.addEventListener("DOMContentLoaded", function() {
-
-    const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-    /* === 3. СКРОЛЛ И КАПСУЛА ШАПКИ === */
-    const scrollProgress = document.getElementById('scrollProgress');
-    const toTopBtn = document.getElementById('toTopBtn');
-    const quantumHeader = document.getElementById('quantumHeader');
-    window.addEventListener('scroll', () => {
-      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
-      const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-      if (scrollHeight > 0 && scrollProgress) scrollProgress.style.width = (scrollTop / scrollHeight) * 100 + "%";
-      if (toTopBtn) toTopBtn.classList.toggle('visible', scrollTop > 400);
-      if (quantumHeader) quantumHeader.classList.toggle('is-scrolled', scrollTop > 60);
-    }, { passive: true });
-
-    if (toTopBtn) toTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' }));
-
-
-    /* === 6. HEADER POPOVERS & ПАСПОРТ СДО === */
-    const qAppBtn = document.getElementById('qAppBtn');
-    const qAppDropdown = document.getElementById('qAppDropdown');
-    const qPassportBtn = document.getElementById('qPassportBtn');
-    const qPassportPopover = document.getElementById('qPassportPopover');
-
-    function closeHeaderPopovers() {
-      if (qAppDropdown) { qAppDropdown.classList.remove('open'); qAppBtn?.setAttribute('aria-expanded', 'false'); }
-      if (qPassportPopover) { qPassportPopover.classList.remove('open'); qPassportBtn?.setAttribute('aria-expanded', 'false'); }
-    }
-    qAppBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willOpen = !qAppDropdown.classList.contains('open');
-      closeHeaderPopovers();
-      if (willOpen) { qAppDropdown.classList.add('open'); qAppBtn.setAttribute('aria-expanded', 'true'); }
-    });
-    qPassportBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willOpen = !qPassportPopover.classList.contains('open');
-      closeHeaderPopovers();
-      if (willOpen) { qPassportPopover.classList.add('open'); qPassportBtn.setAttribute('aria-expanded', 'true'); }
-    });
-    qAppDropdown?.addEventListener('click', (e) => e.stopPropagation());
-    qPassportPopover?.addEventListener('click', (e) => e.stopPropagation());
-    document.addEventListener('click', closeHeaderPopovers);
-
-    function readStorageKey(key) {
-      try {
-        const val = parseInt(localStorage.getItem(key), 10);
-        return Number.isFinite(val) && val >= 1 ? val : null;
-      } catch (e) { return null; }
-    }
-
-    try {
-      const completed = Array.from({length:8},(_,i)=>localStorage.getItem('ot-training:eb:1:v1:read-'+i)==='true').filter(Boolean).length;
-      if(completed) document.getElementById('elGroup1BtnLabel').textContent = 'Изучено тем · ' + completed + ' из 8';
-    } catch {}
-
-    const passportCourses = [
-      { title: 'Охрана труда (Комплекс)', icon: '🛡️', url: 'course-ot.html', page: readStorageKey('program_a_pdf_page') || readStorageKey('ot_intro_pdf_page') },
-      { title: 'Пожарная безопасность', icon: '🔥', url: 'course-fire-safety.html', page: readStorageKey('fire_intro_pdf_page') },
-      { title: 'Первая помощь', icon: '🩹', url: 'course-first-aid.html', page: readStorageKey('ot-training:aid:v1:started') },
-      { title: 'Действия при угрозе БПЛА', icon: '🚁', url: 'course-bpla.html', page: readStorageKey('bpla_pdf_page') },
-      { title: 'ГО и защита от ЧС', icon: '📢', url: 'course-gochs.html', page: readStorageKey('gochs_pdf_page') },
-      { title: 'Электробезопасность', icon: '⚡', url: 'course-electrical-safety.html', page: (typeof ebProgress !== "undefined" && ebProgress.started()) ? 1 : readStorageKey('el_group1_pdf_page') },
-      { title: 'Гигиеническое обучение', icon: '🧼', url: 'course-hygiene.html', page: readStorageKey('hygiene_pdf_page') },
-      { title: 'Наставничество', icon: '🛎️', url: 'course-mentorship.html', page: readStorageKey('mentor_pdf_page') },
-      { title: 'Управление конфликтами', icon: '🧠', url: 'course-conflict.html', page: readStorageKey('conflict_pdf_page') }
-    ];
-    const qRingFill = document.getElementById('qRingFill');
-    const qPassportPct = document.getElementById('qPassportPct');
-    const qPassportRank = document.getElementById('qPassportRank');
-    const qPassportList = document.getElementById('qPassportList');
-
-    function renderDigitalPassport() {
-      let activeCount = 0;
-      passportCourses.forEach(c => { if (c.page !== null && c.page >= 1) activeCount++; });
-      const pct = Math.round((activeCount / passportCourses.length) * 100);
-      if (qPassportPct) qPassportPct.textContent = `${pct}%`;
-      if (qRingFill) {
-        const circumference = 62.83;
-        const offset = circumference - (pct / 100) * circumference;
-        qRingFill.style.strokeDashoffset = `${offset}`;
-      }
-      if (qPassportRank) {
-        if (pct === 0) qPassportRank.textContent = 'Готов к старту';
-        else if (pct < 40) qPassportRank.textContent = `В процессе (${activeCount}/9)`;
-        else if (pct < 80) qPassportRank.textContent = `Активный (${activeCount}/9)`;
-        else qPassportRank.textContent = `Профи ОТ (${activeCount}/9)`;
-      }
-      if (qPassportList) {
-        qPassportList.innerHTML = passportCourses.map(c => `
-          <a href="${c.url}" class="q-pass-item">
-            <div class="q-pass-item-left"><span aria-hidden="true">${c.icon}</span><span class="q-pass-item-title">${c.title}</span></div>
-            <span class="q-pass-item-status ${c.page ? 'in-progress' : ''}">${c.url === "course-electrical-safety.html" && (typeof ebProgress !== "undefined" && ebProgress.started()) ? "Начато" : c.page ? (c.url === 'course-first-aid.html' ? 'Начато' : `Стр. ${c.page}`) : 'Не начат'}</span>
-          </a>
-        `).join('');
-      }
-    }
-    renderDigitalPassport();
-
-
-    /* Практикум работает независимо от навигации и поиска. */
-
-
-    /* === 10. МОДАЛКИ И ГОЛОСОВОЙ ПОИСК === */
-    const searchItems = [
-      { title: 'Главная страница СДО', tag: 'Дашборд', icon: '🏠', url: 'index.html' },
-      { title: 'Каталог всех программ (9)', tag: 'Реестр', icon: '📚', url: 'programs.html' },
-      { title: 'Инструкции по обучению', tag: 'Регламент', icon: '📋', url: 'instructions.html' },
-      { title: 'Раздел «Ответственным»', tag: 'ИТР', icon: '👔', url: 'for-responsibles.html' },
-      { title: 'I группа по электробезопасности (Инструктаж)', tag: 'ПОТЭУ 903н', icon: '⚡', url: 'el-group-1.html' },
-
-      { title: 'Тест по электробезопасности · I группа', tag: 'Тестирование', icon: '🎯', url: 'el-group-1.html#test' },
-      { title: 'Электробезопасность · II группа (2 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-2-materials.html' },
-      { title: 'Электробезопасность · III группа (3 группа)', tag: 'Обучение', icon: '⚡', url: 'el-group-3.html' },
-      { title: 'Тест по электробезопасности · II группа (2 группа)', tag: '50 вопросов', icon: '🎯', url: 'el-group-2-materials.html#test' },
-      { title: 'Тест по электробезопасности · III группа (3 группа)', tag: '50 вопросов', icon: '🎯', url: 'el-group-3.html#test' },
-      { title: 'Охрана труда (Комплекс)', tag: 'ПП № 2464', icon: '🛡️', url: 'course-ot.html' },
-      { title: 'Пожарная безопасность', tag: 'МЧС № 1120', icon: '🔥', url: 'course-fire-safety.html' },
-      { title: 'Первая помощь пострадавшим', tag: 'Минздрав 220н', icon: '🩹', url: 'course-first-aid.html' },
-      { title: 'Действия при угрозе атаки БПЛА', tag: 'ФЗ-35 / 68-ФЗ', icon: '🚁', url: 'course-bpla.html' },
-      { title: 'ГО и защита от ЧС', tag: 'ФЗ № 28', icon: '📢', url: 'course-gochs.html' }
-    ];
-    const searchModal = document.getElementById('searchModal');
-    const modalSearchInput = document.getElementById('searchModalInput');
-    const searchResultsList = document.getElementById('searchResultsList');
-    const sosModal = document.getElementById('sosModal');
-    let previousFocus = null, activeModal = null;
-
-    function getFocusable(modal) {
-      return Array.from(modal.querySelectorAll(
-        'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      ));
-    }
-    function trapFocusHandler(e) {
-      if (e.key !== 'Tab' || !activeModal) return;
-      const focusable = getFocusable(activeModal);
-      if (focusable.length === 0) return;
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
-    function openModal(modal, focusTarget) {
-      closeHeaderPopovers();
-      previousFocus = document.activeElement;
-      activeModal = modal;
-      modal.classList.add('open');
-      modal.setAttribute('aria-hidden', 'false');
-      modal.removeAttribute('inert');
-      document.addEventListener('keydown', trapFocusHandler, true);
-      setTimeout(() => {
-        const target = focusTarget || getFocusable(modal)[0];
-        if (target) target.focus();
-      }, 60);
-    }
-    function closeModal(modal) {
-      if (!modal.classList.contains('open')) return;
-      modal.classList.remove('open');
-      modal.setAttribute('aria-hidden', 'true');
-      modal.setAttribute('inert', '');
-      document.removeEventListener('keydown', trapFocusHandler, true);
-      if (activeModal === modal) activeModal = null;
-      if (previousFocus && typeof previousFocus.focus === 'function') {
-        previousFocus.focus();
-        previousFocus = null;
-      }
-    }
-    function renderSearchModalList(query = '') {
-      const q = query.toLowerCase().trim();
-      const filtered = searchItems.filter(i => i.title.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q));
-      searchResultsList.innerHTML = filtered.length === 0
-        ? `<div style="padding:24px;text-align:center;color:#64748b;">Ничего не найдено</div>`
-        : filtered.map(i => `<a href="${i.url}" class="search-result-item" ${i.url.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : ''}><div class="sri-left"><span>${i.icon}</span><span>${i.title}</span></div><span class="sri-tag">${i.tag}</span></a>`).join('');
-    }
-    function openSearchModal() { openModal(searchModal, modalSearchInput); modalSearchInput.value = ''; renderSearchModalList(''); }
-    function closeSearchModalFn() { closeModal(searchModal); }
-    function openSosModal() { openModal(sosModal, document.getElementById('closeSosModal')); }
-    function closeSosModalFn() { closeModal(sosModal); }
-
-    document.getElementById('qHeaderSearchBtn')?.addEventListener('click', openSearchModal);
-    document.getElementById('mobSearchBtn')?.addEventListener('click', openSearchModal);
-    document.getElementById('closeSearchModal')?.addEventListener('click', closeSearchModalFn);
-    searchModal?.addEventListener('click', (e) => { if (e.target === searchModal) closeSearchModalFn(); });
-    modalSearchInput?.addEventListener('input', (e) => renderSearchModalList(e.target.value));
-
-    document.getElementById('qHeaderSosBtn')?.addEventListener('click', openSosModal);
-    document.getElementById('mobSosBtn')?.addEventListener('click', openSosModal);
-    document.getElementById('closeSosModal')?.addEventListener('click', closeSosModalFn);
-    sosModal?.addEventListener('click', (e) => { if (e.target === sosModal) closeSosModalFn(); });
-
-    const voiceSearchBtn = document.getElementById('voiceSearchBtn');
-    voiceSearchBtn?.addEventListener('click', () => {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        voiceSearchBtn.title = 'Голосовой поиск не поддерживается';
-        voiceSearchBtn.setAttribute('aria-label', 'Голосовой поиск не поддерживается вашим браузером');
-        modalSearchInput?.focus();
-        return;
-      }
-      try {
-        const recognition = new SR();
-        recognition.lang = 'ru-RU';
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-        voiceSearchBtn.disabled = true;
-        voiceSearchBtn.textContent = '⏳';
-        recognition.onresult = (e) => {
-          const transcript = e.results[0][0].transcript;
-          if (modalSearchInput) {
-            modalSearchInput.value = transcript;
-            renderSearchModalList(transcript);
-            modalSearchInput.focus();
-          }
-        };
-        recognition.onerror = () => { /* silent */ };
-        recognition.onend = () => {
-          voiceSearchBtn.disabled = false;
-          voiceSearchBtn.textContent = '🎤';
-        };
-        recognition.start();
-      } catch (e) {
-        voiceSearchBtn.disabled = false;
-        voiceSearchBtn.textContent = '🎤';
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        if (searchModal.classList.contains('open')) closeSearchModalFn(); else openSearchModal();
-      }
-      if (e.key === 'Escape') {
-        closeHeaderPopovers();
-        if (searchModal.classList.contains('open')) closeSearchModalFn();
-        if (sosModal.classList.contains('open')) closeSosModalFn();
-      }
-    });
-  });
-</script>
 
 </body>
 </html>

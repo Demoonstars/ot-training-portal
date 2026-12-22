@@ -11,26 +11,32 @@ const introExam=(()=>{
     }
     return deck;
   }
-  function create(){
-    const base=[],extra=[];
-    for(let t=0;t<introLessons.length;t++){
-      const group=shuffle(byTopic[t]);
-      base.push(...group.splice(0,6));
-      extra.push(...group);
-    }
-    const order=shuffle(base.concat(shuffle(extra).slice(0,50-base.length)));
-    return {order,variants:order.map(()=>shuffle([0,1,2])),answers:[]};
+  const length=20,limit=3,threshold=length-limit;
+  // Две задачи из каждой темы, ещё в четырёх случайных темах по одной.
+  // В каждой теме 12 заданий, поэтому можно исключить всю прошлую попытку.
+  function create(previous){
+    const used=new Set(valid(previous)?previous.order:[]);
+    const more=shuffle(byTopic.map((_,t)=>t)).slice(0,length-2*byTopic.length);
+    const order=shuffle(byTopic.flatMap((group,t)=>
+      shuffle(group.filter(id=>!used.has(id))).slice(0,more.includes(t)?3:2)));
+    return {order,variants:order.map(()=>shuffle([0,1,2])),answers:[],startedAt:Date.now()};
   }
   const inRange=(i,n)=>Number.isInteger(i)&&i>=0&&i<n;
-  function valid(r){
+  function check(r,count,low,high){
     if(!r||![r.order,r.variants,r.answers].every(Array.isArray)||
-      r.order.length!==50||r.variants.length!==50||r.answers.length>50||
-      new Set(r.order).size!==50||!Array.from(r.order).every(i=>inRange(i,bank.length)))return false;
+      r.order.length!==count||r.variants.length!==count||r.answers.length>count||
+      new Set(r.order).size!==count||!Array.from(r.order).every(i=>inRange(i,bank.length)))return false;
     return Array.from(r.variants).every(row=>Array.isArray(row)&&row.length===3&&
       new Set(row).size===3&&Array.from(row).every(i=>inRange(i,3)))&&
       Array.from(r.answers).every(i=>inRange(i,3))&&
-      introLessons.every((_,t)=>r.order.filter(i=>bank[i].topic===t).length>=6);
+      introLessons.every((_,t)=>{
+        const n=r.order.filter(i=>bank[i].topic===t).length;
+        return n>=low&&n<=high;
+      });
   }
+  const valid=r=>check(r,length,2,3);
+  const legacy=r=>check(r,50,6,8);
   const score=r=>r.answers.filter(i=>i===0).length;
-  return {bank,byTopic,create,valid,score,shuffle,passed:r=>valid(r)&&r.answers.length===50&&score(r)>=47};
+  return {bank,byTopic,create,valid,legacy,score,shuffle,length,limit,threshold,
+    passed:r=>valid(r)&&r.answers.length===length&&score(r)>=threshold};
 })();

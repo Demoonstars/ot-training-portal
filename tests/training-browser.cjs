@@ -289,8 +289,8 @@ async function basicCourse(context){
   for(const misses of [4,3]){
     await page.goto(path+'#test');
     await page.click('[data-cmd=start]');
-    for(let i=0;i<50;i++){
-      await page.waitForFunction(n=>document.querySelector('.quiz-count b')?.textContent==='Вопрос '+n+' из 50',i+1);
+    for(let i=0;i<20;i++){
+      await page.waitForFunction(n=>document.querySelector('.quiz-count b')?.textContent==='Вопрос '+n+' из 20',i+1);
       if(!i&&misses===4){
         await another.goto(path+'#training');
         await another.waitForSelector('.quiz');
@@ -309,12 +309,18 @@ async function basicCourse(context){
       if(!i&&misses===4){
         await another.waitForSelector('[data-cmd=sync]');
         await another.click('[data-cmd=sync]');
-        await another.waitForSelector('.quiz-count b:has-text("Вопрос 2 из 50")');
+        await another.waitForSelector('.quiz-count b:has-text("Вопрос 2 из 20")');
         await another.close();
       }
     }
     await page.waitForSelector(misses===3?'.pass':'.repeat');
     assert.equal(await page.locator('.incorrect').count(),misses);
+    assert.match(await page.textContent('.outcome h1'),misses===3?/17 из 20/:/16 из 20/);
+    const file=page.waitForEvent('download');
+    await page.click('[data-cmd=export]');
+    const bytes=await require('node:fs/promises').readFile(await (await file).path(),'utf8');
+    assert.match(bytes,/Анонимная самопроверка/);
+    assert.equal(bytes.split('\r\n').length,24);
     await page.click('.incorrect .to-rule');
     await page.waitForSelector('.from-question:focus');
     await page.click('.return-link .back-review');
@@ -347,6 +353,15 @@ async function run(){
     });
     const first=await context.newPage(),second=await context.newPage();
     await first.goto(base+'course-electrical-safety.html');
+    await first.bringToFront();
+    await first.click('#mobSearchBtn');
+    await first.waitForSelector('#searchModal.open #searchModalInput');
+    await first.waitForFunction(()=>document.activeElement?.id==='searchModalInput');
+    for(const [phrase,href] of [['меня шибануло током','#first-aid'],['шаговое напрежение','#lesson-6'],['есть код','el-group-1-record.html']]){
+      await first.fill('#searchModalInput',phrase);
+      assert.ok((await first.locator('#searchResultsList a').first().getAttribute('href')).endsWith(href));
+    }
+    await first.keyboard.press('Escape');
     await station(first);
     await first.click('.group-two .enter');
     await first.waitForSelector('.rail');
@@ -447,6 +462,11 @@ async function run(){
     await first.reload();
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
     assert.equal(await first.locator('.sparks').count(),0);
+    const mistake=first.locator('.incorrect[data-reviewed]').first();
+    const reviewed=await mistake.getAttribute('data-reviewed');
+    await mistake.locator('a[href^="#note-"]').click();
+    await first.click('.back-review');
+    await first.waitForSelector('[data-reviewed="'+reviewed+'"][open]>summary:focus');
     await lightWinter(context);
     await basicCourse(context);
     assert.deepEqual(blocked,[]);

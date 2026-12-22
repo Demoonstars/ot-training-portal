@@ -14,7 +14,7 @@
 
   function sources() {
     return `<details class="refs"><summary>Документы и дополнительные материалы</summary>
-      <p>Для II группы до 1000 В использованы позиции основной части раздела V с обеими отметками по напряжению и группе. Специальные разделы по отдельным видам оборудования требуют отдельной подготовки. Номера пунктов без указания приказа относятся к Правилам № 903н.</p>
+      <p>В учебном банке 121 вопрос по разделу V перечня и 30 дополнительных ситуаций. Для II группы до 1000 В выбраны позиции с обеими отметками по напряжению и группе. Специальные разделы по отдельным видам оборудования требуют отдельной подготовки. Номера пунктов без указания приказа относятся к Правилам № 903н.</p>
       <a target="_blank" rel="noopener noreferrer" href="https://bazanpa.ru/rostekhnadzor-perechen-ot10082026-h7217878/">Перечень от 10.08.2026 · полная таблица по группам ↗</a>
       ${references.map(([id, title]) => `<a target="_blank" rel="noopener noreferrer" href="https://www.consultant.ru/document/cons_doc_LAW_${id}/">${title} ↗</a>`).join('')}
       <a target="_blank" rel="noopener noreferrer" href="https://82.mchs.gov.ru/deyatelnost/poleznaya-informaciya/rekomendacii-naseleniyu/esli-vy-obnaruzhili-oborvannye-elektricheskie-provoda">МЧС · Оборванные провода ↗</a>
@@ -167,9 +167,9 @@
         </button>
         <div class="cover-copy"><div class="eyebrow">II группа <span>до 1000 В</span></div>
           <h1>Электробезопасность</h1>
-          <p>${learned?`Изучено тем · ${learned} из 43`:'Пять шагов от основ до теста.'}<br>${run?(done(run)?`Последний результат · ${ebProgress.score(run)} из 50`:`Отвечено · ${run.answers.length} из 50`):'43 темы и 151 задание с объяснениями.'}</p>
+          <p>${learned?`Изучено тем · ${learned} из 43`:'Пять основных уроков для старта.'}<br>${run?(done(run)?`Последний результат · ${ebProgress.score(run)} из 50`:`Отвечено · ${run.answers.length} из 50`):'43 темы и 151 задание с объяснениями.'}</p>
           <div class="actions"><a class="btn" href="${lessonLink(next??0)}">${next===undefined?'Повторить основы':next===0?'Начать с нуля':'Продолжить · шаг '+(next+1)} →</a>
-          <a class="btn alt" data-icon="${run&&done(run)?'score':'practice'}" href="${run?'#training':'#test'}">${run?(done(run)?'Мой результат':'Продолжить тест'):'Тренировка'}</a></div>
+          <a class="btn alt" data-icon="${run&&done(run)?'score':'practice'}" href="${run?'#training':'#test'}">${run?(done(run)?'Мой результат':'Продолжить тест'):'Тест · 50'}</a></div>
         </div>
       </section>
       <div class="shortcuts">
@@ -314,6 +314,7 @@
       <button type="button" class="btn link" data-action="star" aria-pressed="${state.saved.includes(i)}">${bookmark(state.saved.includes(i))}</button></div>
       <article class="paper lesson"><div class="lesson-head">${ebFinish.subject(i)}<div><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема&nbsp;${i+1}&nbsp;из&nbsp;43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1></div></div>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:''}
       ${earnedSteps?ebFinish.ribbon(0):''}
+      ${i===0?'<aside class="margin-rule"><b>Что даёт II группа</b><p>Проверка знаний подтверждает уровень подготовки. Конкретную работу поручают с учётом должности и условий допуска. Самостоятельно осматривать электроустановку с одной лишь II группой нельзя.</p><a target="_blank" rel="noopener noreferrer" href="https://www.consultant.ru/document/cons_doc_LAW_372952/f002825645c84a651180e58ed2ef07d95d32a468/">Приказ № 903н, пп. 3.4 и 3.5 ↗</a></aside>':''}
       ${topicsBank[i].length?action('worked',ebFinish.glyph('guide')+'К заданиям · '+topicsBank[i].length+' ↓','link'):''}
       ${ebMentor.before(i)}
       ${u.rows?`<p>${u.summary}</p>${graphic(u)}${compare(u)}<h2>Ключевые правила</h2>
@@ -407,14 +408,17 @@
       }
     }
   }
+  let reviewItem=null;
   function note(q) {
+    const backToReview=reviewItem!==null&&done(state.practice)&&state.practice.order.includes(reviewItem);
+    const returnLink=backToReview?'<a class="back-review" href="#training">← К ответу в тесте</a>':'<a href="#guide">← Справочник</a>';
     const list=topicsBank[q.topic];
     const next=list[list.indexOf(q)+1];
-    display(`<div class="reading"><div class="split"><a href="#guide">← Справочник</a>${done(state.practice)?'<a href="#test">Мои результаты →</a>':back}</div>
+    display(`<div class="reading"><div class="split">${returnLink}${backToReview?'<a href="#guide">Все разборы →</a>':done(state.practice)?'<a href="#training">Мой результат →</a>':back}</div>
       <article class="paper study"><div class="lesson-head">${ebFinish.subject(q.topic)}<div><div class="over">Задание&nbsp;№&nbsp;${q.id+1} · ${origin(q)}</div><h1>${q.heading}</h1></div></div>
       <p>${q.title}</p>
       <div class="study-actions"><a class="try-first" href="#drill-${q.id+1}">Ответить самостоятельно</a></div>
-      <details class="concept study-key"><summary>Ответ и объяснение</summary>${ebLessons.solution(q)}</details>
+      <details class="concept study-key" ${backToReview?'open':''}><summary>Ответ и объяснение</summary>${ebLessons.solution(q)}</details>
       <div class="actions pager"><a class="btn dark" href="${lessonLink(q.topic)}">К теме «${topics[q.topic].title}»</a>
       ${next?`<a href="#note-${next.id+1}">Следующий разбор →</a>`:'<a href="#guide">Все разборы →</a>'}</div></article></div>`);
   }
@@ -442,18 +446,18 @@
       <p>Без анкеты и отправки данных. Тест можно прервать и продолжить в этом браузере.</p></div>
       <figure class="scheme"><figcaption>Условия зачёта</figcaption><div class="metrics">
         <b>50<small>вопросов</small></b><b>47<small>верных для зачёта</small></b><b>3<small>ошибки максимум</small></b></div></figure></div>
-      <p class="note">Результат тренировки не заменяет протокол комиссии и не присваивает группу.</p>
+      <p class="note">Это условия портала. Состав заданий и порог на проверке знаний могут отличаться. Тренировка не присваивает группу.</p>
       ${r?`<div class="case"><b>${r.order.some(id=>id>=121)?'Смешанный тест':'Тест по перечню'}</b><br>${done(r)?`Верных ответов · ${ebProgress.score(r)} из 50`:`Сохранено ответов · ${r.answers.length} из 50`}
         <div class="actions"><a class="btn dark" href="#training">${done(r)?'Результат и разбор':'Продолжить'} →</a>${action('clear-practice','Удалить тренировку','link')}</div></div>`:''}
       <h2>Выберите формат</h2>
       <div class="modes">
-        <section><div class="mode-art list-art" aria-hidden="true"></div><h3>По перечню</h3><p>50 случайных вопросов из 121 для проверки знания правил.</p>
+        <section><div class="mode-art list-art" aria-hidden="true"></div><h3>По перечню</h3><p>50 из 121 учебного вопроса по темам перечня Ростехнадзора. Для повторения формулировок и норм.</p>
         ${action('practice',r?'Новый тест по перечню':'Начать тренировку →',r?'alt':'')}</section>
-        <section><div class="mode-art case-art" aria-hidden="true"></div><h3>С рабочими ситуациями</h3><p>40 вопросов по перечню и 10 из 30 задач о работе на объекте.</p>
+        <section><div class="mode-art case-art" aria-hidden="true"></div><h3>С рабочими ситуациями</h3><p>40 вопросов по перечню и 10 из 30 рабочих ситуаций. Потренируйтесь применять правила на объекте.</p>
         ${action('mixed','Начать смешанный тест','alt')}</section>
       </div>
       <a href="#coach">Занятия по 5 вопросов с объяснениями →</a>
-      <p>Выберите один вариант. Время не ограничено. Разбор откроется после всех 50 ответов.</p>
+      <p>Выберите один вариант. Вопросы и ответы перемешиваются. Ограничения по времени нет. После 50 ответов откроется разбор.</p>
       <details class="concept"><summary>Как выбираются вопросы из 121</summary>
       <p>Минимум 6 вопросов по первой помощи, 4 по организации работ, 3 по защите в сети, 2 по инструменту и освещению и 1 по безопасности на месте. В обычной тренировке ещё 34 выбираются случайно из оставшихся. В смешанной к этим 16 добавляются 24 вопроса по перечню и 10 авторских задач. Повторов нет. Порядок вопросов и ответов перемешивается.</p></details>
       <a href="#guide">Все разборы →</a></section></div>`);
@@ -575,21 +579,32 @@
     ${critical.length?`<section class="priority"><b>Повторите в первую очередь</b>${critical.map(({q})=>`<a href="#note-${q.id+1}">${q.heading} →</a>`).join('')}<a href="#lesson-5">Практикум по электротравме →</a></section>`:''}
     ${r.revision!==2?'<p class="note">Тренировка начата до обновления формулировок. Балл сохранён. Ниже приведены актуальные варианты и объяснения.</p>':''}
     <p class="note result-note">Без отправки данных. ${notice}</p>
-    <div class="actions pager">${action('practice','Новая тренировка',score===50?'alt':'dark')}<a href="#guide">Справочник</a>
+    <div class="actions pager">${action(r.order.some(id=>bank[id].applied)?'mixed':'practice','Новая тренировка',score===50?'alt':'dark')}<a href="#test">Сменить формат</a><a href="#guide">Справочник</a>
       ${action('print','Печать','link')}${action('clear-practice','Удалить тренировку','link')}</div>
     ${mistakes.length?`<section class="related"><h2>Что повторить</h2>${mistakes.map(i=>`<a class="row" href="${lessonLink(i)}">${topics[i].title}<span>›</span></a>`).join('')}</section>`:''}
     ${breakdown(entries)}
     ${mistakes.length?`<section class="review-box"><button type="button" class="btn dark">Повторить ошибки · ${50-score}</button></section>`:''}
     <h2 tabindex="-1" id="answers">Разбор ответов</h2><p class="note">${score<50?'Ошибки показаны первыми.':'Откройте любой вопрос для разбора.'}</p>
-    ${entries.map(({q,i,a})=>`<details class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}><summary><span><b class="answer-state">${ebFinish.glyph(a?'close':'check')}${a?'Ошибка':'Верно'} · ${i+1}</b>${q.title}</span></summary>
+    ${entries.map(({q,i,a})=>`<details data-reviewed="${q.id}" class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}><summary><span><b class="answer-state">${ebFinish.glyph(a?'close':'check')}${a?'Ошибка':'Верно'} · ${i+1}</b>${q.title}</span></summary>
       <div class="case ${a===0?'ok':'wrong'}">${a&&r.revision===2?`<p>Ваш выбор<br>${q.options[a]}</p>`:''}
       ${ebLessons.solution(q)}</div>
       <a href="#note-${q.id+1}">Повторить · ${q.heading} →</a></details>`).join('')}
     </section></div>`);
+    if(reviewItem!==null){
+      const target=view.querySelector('[data-reviewed="'+reviewItem+'"]');
+      reviewItem=null;
+      if(target){
+        target.open=true;
+        target.querySelector('summary').focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      }
+    }
     if(mistakes.length)review(view.querySelector('.review-box'),entries,JSON.stringify(r));
     if(passed)ebShow.result(view.querySelector('.spark-stage'),fresh);
   }
   view.addEventListener('click',async e=>{
+    const noteLink=e.target.closest('.result a[href^="#note-"]');
+    if(noteLink)reviewItem=Number(noteLink.hash.slice(6))-1;
     const scenario=e.target.closest('[data-scenario]');
     if(scenario){
       ebMentor.choose(scenario);
@@ -711,6 +726,7 @@
     clearTimeout(searchTimer);
     load();
     const hash=location.hash;
+    if(!/^#(?:note-\d+|training)$/.test(hash))reviewItem=null;
     if(hash==='#recall'){
       try{await script('mentor');}catch{if(hash===location.hash)unavailable();return;}
       if(hash===location.hash)display(ebMentor.recall(ebFinish.weekly(state)));

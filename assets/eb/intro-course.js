@@ -1,7 +1,7 @@
 (()=>{
   'use strict';
   const view=document.getElementById('view'),key=document.querySelector('.outline-key');
-  const topics=introLessons,{bank,create,shuffle,valid,score,passed}=introExam;
+  const topics=introLessons,{bank,create,shuffle,valid,score,passed,length:total,threshold,limit}=introExam;
   const {glyph,subject}=ebFinish;
   const ns='ot-training:eb:1:v1:',fallback=new Map();
   let temporary=false;
@@ -24,10 +24,11 @@
   const done=i=>storage('read-'+i)===true;
   const readCount=()=>topics.filter((_,i)=>done(i)).length;
   function attempt(){
-    const saved=storage('test');
+    const saved=storage('test20');
     return valid(saved)?saved:null;
   }
-  const doneTest=r=>r?.answers.length===50;
+  const doneTest=r=>r?.answers.length===total;
+  const recordIcon='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>';
   const back='<a href="#materials">← К курсу</a>';
   const allTopics='<a href="#topics">← Все уроки</a>';
   const progress=(v,n)=>`<progress value="${v}" max="${n}" aria-label="Прогресс"></progress>`;
@@ -74,7 +75,7 @@
     const count=readCount(),next=topics.findIndex((_,i)=>!done(i));
     const r=attempt(),last=storage('last');
     const start=Number.isInteger(last)&&topics[last]&&!done(last)?last:next;
-    const hot=doneTest(r)?'Результат':r?'К тесту · '+r.answers.length+'/50':'Тест · 50';
+    const hot=doneTest(r)?'Результат':r?'К тесту · '+r.answers.length+'/'+total:'Тест · 20';
     display(`<div class="dashboard">
       <section class="foyer">
         <div class="foyer-copy">
@@ -84,6 +85,7 @@
           <div class="actions">${start===-1?link('oral','Устный опрос →',''):link('lesson-'+(start+1),count||last!==null?'Продолжить →':'Начать с нуля →','')}
           ${link(r?'training':'test',glyph('practice')+hot)}</div>
           <a class="lesson-meter" href="#topics"><span aria-hidden="true">${topics.map((_,i)=>`<i class="${done(i)?'filled':''}"></i>`).join('')}</span>Изучено ${count} из 8</a>
+          <a class="with-code" href="el-group-1-record.html">${recordIcon}Именной тест по коду →</a>
         </div>
         <div class="lamp-art">
           <button type="button" class="lamp-switch" data-cmd="lamp" aria-label="Свет настольной лампы" aria-pressed="${storage('lamp')!==false}">
@@ -200,7 +202,7 @@
     const card=(j,k)=>`<section class="challenge coach" data-item="${j}"><div class="paper"><div class="over">Ситуация ${k+1} из 2</div>
       <h3>${bank[j].ask}</h3>${options(j)}<div class="why" tabindex="-1" hidden></div></div></section>`;
     display(`<div class="reading reader">
-      <div class="split tools">${origin}<button type="button" class="type-control" aria-label="Увеличенный текст урока" data-cmd="size" aria-pressed="${storage('zoom')===true}">Аа</button>${link('test','Тест · 50','link')}</div>
+      <div class="split tools">${origin}<button type="button" class="type-control" aria-label="Увеличенный текст урока" data-cmd="size" aria-pressed="${storage('zoom')===true}">Аа</button>${link('test','Тест · 20','link')}</div>
       <details class="outline" id="lesson-outline" ${matchMedia('(min-width:1060px)').matches?'open':''}>
         <summary>${glyph('contents')}В этом уроке</summary>
         ${['Начало урока',...t.parts.map(p=>p[0]),'Сравнение','Две ситуации','Устный ответ'].map((x,n)=>`<button type="button" data-part="${n}">${x}</button>`).join('')}
@@ -217,6 +219,11 @@
        ${deck(i).slice(0,2).map(card).join('')}
        <section data-piece>${oralCard(i)}</section>
        <div class="actions pager">${link('topic-'+(i+1),'12 вопросов по теме')}${button('done',i===7?'К устному опросу →':'Изучено · дальше →','')}</div>
+       <nav class="browse-lessons" aria-label="Переход между уроками">
+         ${i?'<a href="#lesson-'+i+'">← Урок '+i+'</a>':'<a href="#materials">← К курсу</a>'}
+         <a href="#topics">Все уроки</a>
+         ${i<7?'<a href="#lesson-'+(i+2)+'">Урок '+(i+2)+' →</a>':'<a href="#test">К тесту →</a>'}
+       </nav>
       </article>
     </div>`);
     const article=view.querySelector('.lesson'),toc=view.querySelector('.outline');
@@ -379,7 +386,7 @@
         menu('Верно с первого раза · '+(n-errors.length)+' из '+n,`<p>${errors.length?'Вернитесь к трудным моментам.':'Все ситуации разобраны. Попробуйте объяснить решения своими словами.'}</p>
         ${errors.length?button('retry','Повторить ошибки · '+errors.length,'dark'):''}
         ${errors.map(i=>`<details class="concept"><summary>${bank[i].ask}</summary>${answer(i)}${ruleLink(i,'rule')}</details>`).join('')}
-        <div class="actions pager">${link(returnTo,'Назад')}${link('test','Тест · 50 →','')}</div>`,title);
+        <div class="actions pager">${link(returnTo,'Назад')}${link('test','Тест · 20 →','')}</div>`,title);
         const retry=view.querySelector('[data-cmd=retry]');
         if(retry)retry.onclick=()=>practice(errors,'Повторение',returnTo);
         return;
@@ -400,20 +407,34 @@
   }
   function test(){
     const r=attempt(),complete=doneTest(r);
-    const msg=complete?'Последний результат · '+score(r)+' из 50':'Сохранено ответов · '+(r?.answers.length||0)+' из 50';
-    menu('Учебный тест',`<div class="brief"><p>В каждой попытке по шесть заданий из каждой темы и ещё два из общего банка. Вопросы и варианты ответов перемешиваются.</p>
-      <section class="scheme"><h2>Для зачёта на портале</h2><div class="exam-facts"><span><b>50</b>вопросов</span><span><b>47</b>верных</span><span><b>3</b>ошибки максимум</span></div></section></div>
+    const msg=complete?'Последний результат · '+score(r)+' из '+total:'Сохранено ответов · '+(r?.answers.length||0)+' из '+total;
+    const old=storage('test');
+    menu('Учебный тест',`<div class="brief"><p>В каждой из восьми тем будет два или три вопроса. В следующей попытке все вопросы сменятся. Порядок ответов тоже меняется.</p>
+      <section class="scheme"><h2>Для зачёта на портале</h2><div class="exam-facts"><span><b>${total}</b>вопросов</span><span><b>${threshold}</b>верных для зачёта</span><span><b>${limit}</b>ошибки максимум</span></div></section></div>
       <p class="note">Анонимно, без отправки данных. ${temporary?'При обновлении страницы ответы пропадут.':'Сделайте перерыв и продолжите с того же вопроса в этом браузере.'}</p>
       ${r?`<section class="takeaway"><b>${msg}</b><div class="actions">${link('training',complete?'Открыть разбор →':'Продолжить →','dark')}</div></section>`:''}
       <div class="actions">${button('start',r?'Новая попытка':'Начать тест →','')}${link('practice','16 ситуаций')}</div>
+      <a class="invitation" href="el-group-1-record.html">${recordIcon}<span><b>Именной тест по приглашению</b><small>Понадобятся код, ФИО, организация и должность. Результат получит организатор.</small></span><i aria-hidden="true">→</i></a>
+      ${introExam.legacy(old)&&old.answers.length?link('archive','Старый формат · ответы '+old.answers.length+' из 50','link'):''}
       <p>Порог зачёта установлен для самопроверки. Для присвоения I группы пройдите инструктаж и устный опрос.</p><a href="#oral">Подготовиться к устному опросу →</a>${refs(0)}`,`I группа · ${bank.length} заданий`,'modes-page');
     view.querySelector('[data-cmd=start]').onclick=()=>{
       if(r&&!complete&&!confirm('Начать заново? Сохранённые ответы этой тренировки будут заменены.'))return;
-      storeTest(r,create(),()=>{
+      storeTest(r,create(r),()=>{
         if(location.hash==='#training')question();
         else location.hash='training';
       });
     };
+  }
+  function archive(){
+    const old=storage('test');
+    if(!introExam.legacy(old))return test();
+    menu('Предыдущий формат',`<p>Ответов сохранено · ${old.answers.length} из 50. Верных · ${score(old)}. Эта попытка остаётся в архиве и не влияет на новые результаты.</p>
+      ${link('test','К тесту из 20 вопросов →','')}
+      ${old.answers.map((a,i)=>{
+        const id=old.order[i],q=bank[id];
+        return `<details class="concept"><summary>${a?'Ошибка':'Верно'} · ${i+1}. ${q.ask}</summary>
+          <p>Ваш выбор · ${q.options[a]}</p>${answer(id,a)}</details>`;
+      }).join('')}`,'I группа · Архив');
   }
   function changed(){
     menu('Тест изменён в другой вкладке',`<p>Загрузите сохранённые ответы, чтобы продолжить.</p>${button('sync','Обновить','dark')}`);
@@ -421,10 +442,10 @@
   function storeTest(previous,next,after){
     const commit=()=>{
       if(JSON.stringify(previous)!==JSON.stringify(attempt()))return changed();
-      storage('test',next);
+      storage('test20',next);
       after();
     };
-    if(navigator.locks?.request)return navigator.locks.request(ns+'test',commit);
+    if(navigator.locks?.request)return navigator.locks.request(ns+'test20',commit);
     commit();
   }
   function question(){
@@ -432,15 +453,15 @@
     if(!r)return test();
     if(doneTest(r))return summary(r);
     const i=r.answers.length,q=bank[r.order[i]];
-    display(`<div class="reading"><div class="split quiz-count"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из 50</b></div>
+    display(`<div class="reading"><div class="split quiz-count"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из ${total}</b></div>
       <form class="paper quiz" aria-labelledby="prompt"><div class="quiz-status">
-      <div class="quiz-line"><div class="over">Выберите один ответ</div><span class="answered">${i*2}%</span></div>
-      <div class="quiz-track">${progress(i,50)}</div></div><h1 id="prompt">${q.ask}</h1>
+      <div class="quiz-line"><div class="over">Выберите один ответ</div><span class="answered">${i*100/total}%</span></div>
+      <div class="quiz-track">${progress(i,total)}</div></div><h1 id="prompt">${q.ask}</h1>
       ${r.variants[i].map((v,n)=>`<label><b class="letter">${'АБВ'[n]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
-      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Подтвердить ответ →'}</button>
+      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===total-1?'Завершить тест':'Подтвердить ответ →'}</button>
       <a href="#test" class="pause">${glyph('pause')}Сделать перерыв</a></div></form></div>`);
     const form=view.querySelector('form'),submit=form.querySelector('button');
-    if(i>0)form.querySelector('.quiz-track').style.setProperty('--lit',(2*i-1)+'%');
+    if(i>0)form.querySelector('.quiz-track').style.setProperty('--lit',((i-.5)*100/total)+'%');
     form.onchange=()=>{submit.disabled=false;};
     form.onsubmit=e=>{
       e.preventDefault();
@@ -448,38 +469,59 @@
       if(v===null||submit.disabled||!r.variants[i].includes(Number(v)))return;
       submit.disabled=true;
       const next={...r,answers:[...r.answers,Number(v)]};
+      if(doneTest(next))next.finishedAt=Date.now();
       storeTest(r,next,()=>{if(form.isConnected)doneTest(next)?summary(next,true):question();});
     };
   }
   function dial(sum){
-    // Дуга показывает долю верных ответов. Штрих на 47/50 отмечает порог зачёта.
-    return `<div class="medal score-dial" role="img" aria-label="${sum*2}% верных ответов, порог зачёта 94%">
+    // Дуга показывает долю верных ответов. Штрих на 17/20 отмечает порог зачёта.
+    return `<div class="medal score-dial" role="img" aria-label="${sum*100/total}% верных ответов, порог зачёта ${threshold*100/total}%">
       <svg aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="6">
         <circle cx="50" cy="50" r="44" stroke="#fbb06d"/>
-        <path d="M50 6a44 44 0 1 1 0 88a44 44 0 1 1 0 -88" pathLength="50" stroke-dasharray="${sum} 50" stroke="#77e4cf"/>
-        <circle cx="50" cy="50" r="36" pathLength="50" stroke-dasharray=".22 .78" stroke="#d7f0e2" stroke-opacity=".44" stroke-width="3"/>
-        <path d="M31.96 4.44L36.01 14.67" stroke="white" stroke-width="2.4"/>
-      </svg><span>${sum*2}%</span></div>`;
+        <path d="M50 6a44 44 0 1 1 0 88a44 44 0 1 1 0 -88" pathLength="${total}" stroke-dasharray="${sum} ${total}" stroke="#77e4cf"/>
+        <circle cx="50" cy="50" r="36" pathLength="${total}" stroke-dasharray=".22 .78" stroke="#d7f0e2" stroke-opacity=".44" stroke-width="3"/>
+        <path d="M10.36 21.20L19.26 27.66" stroke="white" stroke-width="2.4"/>
+      </svg><span>${sum*100/total}%</span></div>`;
+  }
+  function saveAttempt(r){
+    const time=Number.isSafeInteger(r.finishedAt)&&r.finishedAt>0&&r.finishedAt<=8640000000000000?
+      new Date(r.finishedAt).toISOString():'';
+    const rows=[
+      ['Электробезопасность · I группа','Анонимная самопроверка','Дата завершения UTC','Верных','Всего','Ошибок','Лимит ошибок'],
+      ['Результат',passed(r)?'Зачёт':'Не зачтено',time,score(r),total,total-score(r),limit],
+      [],['№','№ в банке','Тема','Вопрос','Выбранный ответ','Правильный ответ','Оценка'],
+      ...r.order.map((id,i)=>{
+        const q=bank[id],v=r.answers[i];
+        return [i+1,id+1,topics[q.topic].title,q.ask,q.options[v],q.options[0],v?'Ошибка':'Верно'];
+      })
+    ];
+    const quote=s=>'"'+String(s).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"';
+    const csv=rows.map(row=>row.map(quote).join(';')).join('\r\n');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+    a.download='ЭБ-I-'+(time.slice(0,10)||'самопроверка')+'.csv';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
   function summary(r,fresh=false){
-    const ok=passed(r),sum=score(r),errors=50-sum;
-    const gap=47-sum;
+    const ok=passed(r),sum=score(r),errors=total-sum;
+    const gap=threshold-sum;
     const shortfall=gap%10===1&&gap!==11?'верного ответа':'верных ответов';
     const entries=r.order.map((id,i)=>({id,i,a:r.answers[i]})).sort((a,b)=>Number(!!b.a)-Number(!!a.a));
     const wrong=entries.filter(x=>x.a).map(x=>x.id);
     const safety=[7,6,5,4,2,1,3].filter(t=>wrong.some(id=>bank[id].topic===t)).slice(0,3);
     display(`<div class="reading result">${back}<section class="paper"><div class="outcome ${ok?'pass':'repeat'}">
       <div class="outcome-copy"><div class="over">Учебный тест · I группа</div>
-      <h1>${ok?'Зачёт':'Не зачтено'}<span> · </span><b>${sum} из 50</b></h1>
-      <p>${ok?'Поздравляем! Тренировка пройдена.':`Порог зачёта — 47 из 50. Не хватило ${gap} ${shortfall}.`}</p>
-      <div class="stats">${ok?`<b>${sum*2}% верно</b>`:''}<b>Ошибок · ${errors}</b><b>Допускается · 3</b></div></div>
+      <h1>${ok?'Зачёт':'Не зачтено'}<span> · </span><b>${sum} из ${total}</b></h1>
+      <p>${ok?'Поздравляем! Тренировка пройдена.':`Порог зачёта — ${threshold} из ${total}. Не хватило ${gap} ${shortfall}.`}</p>
+      <div class="stats">${ok?`<b>${sum*100/total}% верно</b>`:''}<b>Ошибок · ${errors}</b><b>Допускается · ${limit}</b></div></div>
       ${ok?`<div class="spark-stage"><div class="medal"><div class="medallion"><img src="assets/eb/intro-crest.webp" width="340" height="340" alt=""></div>
         <button type="button" class="replay" aria-label="Повторить салют" title="Повторить салют"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg></span></button></div></div>`:dial(sum)}
-      <div class="quiz-track complete" aria-hidden="true">${progress(50,50)}</div></div>
+      <div class="quiz-track complete" aria-hidden="true">${progress(total,total)}</div></div>
       ${errors?button('mistakes',glyph('mistakes')+' Разобрать '+errors+' '+(errors%10===1&&errors!==11?'ошибку':[2,3,4].includes(errors%10)&&![12,13,14].includes(errors)?'ошибки':'ошибок'),'discuss'):''}
       ${safety.length?`<div class="priority"><b>Повторите в первую очередь</b>${safety.map(i=>`<a href="#lesson-${i+1}">${topics[i].title} →</a>`).join('')}</div>`:''}
       <p class="note">${notice}</p>
-      <div class="actions pager">${link('oral','Устный опрос','dark')}${link('test','К условиям')}${button('print','Печать','link')}</div>
+      <div class="actions pager">${link('oral','Устный опрос','dark')}${link('test','К условиям')}${button('export','Скачать результат · CSV','alt')}${button('print','Печать','link')}</div>
       <h2 tabindex="-1" id="answers">Разбор ответов</h2>
       ${errors?button('repeat','Решить ошибки заново','dark'):''}
       ${entries.map(({id,i,a})=>`<details data-question="${id}" class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}>
@@ -489,6 +531,7 @@
     if(returnId!==null){
       showItem(view.querySelector('[data-question="'+returnId+'"]'));returnId=null;
     }
+    view.querySelector('[data-cmd=export]').onclick=()=>saveAttempt(r);
     if(ok)ebShow.result(view.querySelector('.spark-stage'),fresh);
     if(errors)view.querySelector('[data-cmd=repeat]').onclick=()=>practice(wrong,'Повторение ошибок','training');
   }
@@ -515,6 +558,7 @@
     if(hash==='guide')return guide();
     if(hash==='memo')return memo();
     if(hash==='test'||hash==='test-gate')return test();
+    if(hash==='archive')return archive();
     if(hash==='training')return question();
     const match=/^(lesson|topic)-([1-8])$/.exec(hash);
     if(match){
@@ -549,7 +593,7 @@
     }
   });
   window.addEventListener('storage',e=>{
-    if(e.key!==ns+'test'&&e.key!==null)return;
+    if(e.key!==ns+'test20'&&e.key!==null)return;
     if(view.querySelector('.quiz'))changed();
     else if(view.querySelector('.modes-page,.result'))route();
   });

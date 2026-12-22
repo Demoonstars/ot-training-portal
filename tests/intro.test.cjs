@@ -57,7 +57,7 @@ test('I группа · в каждом уроке есть объяснение
   });
 });
 
-test('I группа · выборка из 50 заданий охватывает все темы и перемешивает ответы', () => {
+test('I группа · выборка из 20 заданий охватывает все темы и перемешивает ответы', () => {
   const slots = Array.from({ length: bank.length }, () => new Set());
   const starts = new Set();
   const before = JSON.stringify(bank);
@@ -65,11 +65,14 @@ test('I группа · выборка из 50 заданий охватывае
     const run = introExam.create();
     assert.ok(introExam.valid(run));
     assert.equal(run.answers.length, 0);
-    assert.equal(run.order.length, 50);
-    assert.equal(new Set(run.order).size, 50);
-    assert.equal(run.variants.length, 50);
+    assert.equal(run.order.length, 20);
+    assert.equal(new Set(run.order).size, 20);
+    assert.equal(run.variants.length, 20);
     const counts = Array(8).fill(0);
     starts.add(run.order[0]);
+    const next=introExam.create(run);
+    assert.ok(introExam.valid(next));
+    assert.equal(next.order.some(id=>run.order.includes(id)),false);
     run.order.forEach((id, n) => {
       assert.ok(Number.isInteger(id) && id >= 0 && id < bank.length);
       counts[bank[id].topic]++;
@@ -77,16 +80,16 @@ test('I группа · выборка из 50 заданий охватывае
       assert.deepEqual([...options].sort(), [0, 1, 2]);
       slots[id].add(options.indexOf(0));
     });
-    assert.ok(counts.every(count => count >= 6), counts.join(', '));
+    assert.ok(counts.every(count => count >= 2 && count <= 3), counts.join(', '));
   }
   assert.ok(starts.size > 1, 'Первый вопрос не меняется');
   slots.forEach((seen, id) => assert.equal(seen.size, 3, 'Позиции верного ответа в задании ' + id));
   assert.equal(JSON.stringify(bank), before, 'Исходный банк изменён перемешиванием');
 });
 
-test('I группа · зачёт только после 50 ответов, 47 достаточно, 46 недостаточно', () => {
+test('I группа · зачёт только после 20 ответов, 17 достаточно, 16 недостаточно', () => {
   const run = introExam.create();
-  for (const [total, correct, passed] of [[47, 47, false], [50, 50, true], [50, 47, true], [50, 46, false], [50, 0, false]]) {
+  for (const [total, correct, passed] of [[17, 17, false], [20, 20, true], [20, 17, true], [20, 16, false], [20, 0, false]]) {
     run.answers = Array.from({ length: total }, (_, i) => i < correct ? 0 : 1 + i % 2);
     const restored = JSON.parse(JSON.stringify(run));
     assert.ok(introExam.valid(restored));
@@ -107,7 +110,7 @@ test('I группа · повреждённая попытка не прини�
     r => { r.variants[0] = [0, 1]; },
     r => { r.variants[0] = [0, 1, 1]; },
     r => { r.variants[0] = [0, 1, 3]; },
-    r => { r.answers = Array(51).fill(0); },
+    r => { r.answers = Array(21).fill(0); },
     r => { r.answers = [0, '1']; },
     r => { r.answers = [-1]; },
     r => { r.answers = [3]; },
@@ -139,7 +142,8 @@ test('I группа · тест открывается на портале, с�
 test('I группа · сохранённая попытка из первых 64 вопросов не теряется', () => {
   const order=Array.from({length:48},(_,k)=>8*Math.floor(k/6)+k%6).concat(6,7);
   const old={order,variants:order.map(()=>[1,2,0]),answers:[2,1,0]};
-  assert.ok(introExam.valid(old));
+  assert.ok(introExam.legacy(old));
+  assert.ok(!introExam.valid(old));
   assert.equal(introExam.score(old),1);
   assert.deepEqual([...introExam.byTopic.flat()].sort((a,b)=>a-b),Array.from({length:96},(_,i)=>i));
 });

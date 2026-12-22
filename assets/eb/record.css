@@ -1,0 +1,104 @@
+/* Изолированная именная тренировка */
+.registry #view{--field-line:#bcc8d2;--field-ink:#17283f}
+.registry .eb .record{max-width:780px}
+.registry .eb .record .record-link{margin-block:8px 14px;gap:6px;flex-wrap:wrap;font-size:14px}
+.registry .eb .record-link span{font-weight:620;color:#536075}
+.registry .eb .record :is(input,summary,button,a){touch-action:manipulation}
+.registry .eb .record .paper{--gutter:clamp(23px,4vw,40px);padding:var(--gutter);min-width:0}
+.registry .eb .record .paper.quiz{--gutter:var(--pad)}
+.registry .eb .record h1:focus{outline:none}
+.registry .eb .record .record-cover{
+  position:relative;isolation:isolate;overflow:hidden;padding:clamp(20px,4vw,34px);
+  border-radius:17px;color:#fff;background:radial-gradient(ellipse at 120% -30%,#ac793688,transparent 62%),#13263c;
+  box-shadow:inset 0 1px #ffffff38,inset 0 -2px #142434;margin-bottom:24px;
+}
+.registry .eb .record-cover:after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:repeating-radial-gradient(circle at 97% 120%,transparent 0 12px,#ffdb8d3b 12px 13px,transparent 13px 20px);
+  mask-image:linear-gradient(90deg,transparent 41%,black)
+}
+.winter:not(.save-data) .registry .eb .record-cover:before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url(fir-640.webp) right top/57% auto no-repeat;
+  mask-image:linear-gradient(90deg,transparent 46%,#000 85%);
+}
+.registry .eb .paper .record-cover .over{color:#ffe792;margin:0;font-size:12px;letter-spacing:.065em;line-height:1.55}
+.registry .eb .paper .record-cover h1{color:#fff;font-size:clamp(24px,4vw,37px);letter-spacing:-.04em;margin:12px 0 10px;line-height:1.14}
+.registry .eb .paper .record-cover p{color:#f7ecd5;font-size:16px;line-height:1.44;margin:0}
+.registry .eb .record .paper .field{border:0;background:none;box-shadow:none;padding:0;display:grid;gap:7px;margin:17px 0;color:var(--field-ink);font-size:16px;font-weight:650;line-height:1.4}
+.registry .eb .field input{
+  font-family:inherit;line-height:1.5;font-size:17px;font-weight:500;
+  color:var(--field-ink);background:#fff;border:1px solid var(--field-line);border-radius:11px;
+  min-height:52px;padding:12px 14px;width:100%;min-width:0;box-shadow:inset 0 2px 3px #1425360b
+}
+.registry .eb .field input::placeholder{color:#627183;font-weight:440}
+.registry .eb .field input:focus-visible{outline:2px solid #9a620c;outline-offset:2px}
+.registry .eb .field input:user-invalid{border-color:#b04a38}
+.registry .eb .record .operator{margin-bottom:3px;font-weight:630}
+.registry .eb .record :is(.terms p,.contact,#statement,.note){font-size:15px;line-height:1.6;color:#41536a;overflow-wrap:anywhere}
+.registry .eb .record .contact{margin-top:0}
+.registry .eb .record .terms h3{margin:22px 0 7px;font-size:18px}
+.registry .eb .record form{min-width:0}
+.registry .eb .record :is(.terms,.consent) h2{margin:0 0 10px;font-size:21px;line-height:1.28}
+.registry .eb .record .concept,.registry .eb #journal-policy{
+  margin:14px 0;border:1px solid #d5dce1;padding:0 16px;border-radius:14px;background:#fff
+}
+.registry .eb #journal-policy{margin:20px auto;max-width:780px;scroll-margin-top:70px}
+.registry .eb #journal-policy summary{padding-block:15px;cursor:pointer;font-size:16px;font-weight:625}
+.registry .eb #journal-policy .terms{font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.registry .eb #journal-policy .terms h2{font-size:21px;line-height:1.3}
+.registry .eb :is(.record,#journal-policy) .concept[open],.registry .eb #journal-policy[open]{padding-bottom:18px}
+.registry .eb .record .concept[open] p{overflow-wrap:anywhere}
+.registry .eb .record .record-pass{padding-right:clamp(110px,13vw,156px)}
+.registry .eb .record .record-pass:after{
+  mask-image:none;
+  background:url(intro-crest.webp) right 14px center/clamp(85px,11vw,135px) auto no-repeat,
+    radial-gradient(circle at 89% 45%,#fec95145,transparent 25%)
+}
+@media(min-width:621px) and (prefers-reduced-motion:no-preference){
+  html:not(.light-device,.save-data) .registry .record .record-pass:after{animation:receiptSeal .5s ease-out both}
+  @keyframes receiptSeal{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+}
+@media(max-width:620px){
+  .registry .eb .record .record-cover.record-pass{padding-right:15px}
+  .registry .eb .record .record-pass:after{background-size:45px auto,auto;background-position:top 3px right 6px,center}
+  .registry .eb .record .record-pass .over{padding-right:32px}
+  .registry .eb .record .concept{padding-inline:12px}
+}
+.registry .eb .record .concept summary{font-weight:640;line-height:1.4;color:#1b344c;min-height:44px}
+.registry .eb .record .concept[open] summary{margin-bottom:12px}
+.registry .eb .record .consent{
+  margin:24px 0 14px;padding:clamp(15px,3vw,24px);background:#faf9f2;
+  border:1px solid #e6d9bb;border-radius:15px
+}
+.registry .eb .paper .consent-check{display:flex;border:0;border-radius:0;padding:0;box-shadow:none;align-items:flex-start;gap:12px;padding-top:16px;
+  border-top:1px solid #ddcfab;color:#17283f;font-size:16px;font-weight:630;line-height:1.4;cursor:pointer}
+.registry .eb .consent-check input{flex:none;width:23px;height:23px;margin:0;accent-color:#172c45}
+.registry .eb .record form:not(.quiz)>.btn{min-height:50px;margin-top:8px}
+.registry .eb .record form[aria-busy] .btn{cursor:progress;background:#edeef0;color:#43536a}
+.registry .eb .record .record-error{padding:14px 18px;font-size:16px;
+  border:1px solid #f0c4aa;background:#fff2eb;color:#872c1c;border-radius:12px;line-height:1.5}
+.registry .eb .record-help{border-top:1px solid var(--keyline);margin-top:23px;padding-top:17px;line-height:1.55;font-size:16px}
+.registry .eb .record-help a{font-weight:620}
+.registry .eb .record .receipt{
+  display:grid;gap:6px;border-radius:14px;padding:16px 21px;color:#135046;
+  box-shadow:inset 0 0 0 1px #8ac5b9;background:#f1faf6
+}
+.registry .eb .receipt small{font-size:14px;color:#345c56}
+.registry .eb .receipt code{font-size:16px;overflow-wrap:anywhere;user-select:all;line-height:1.45}
+.registry .eb .record #misses .concept strong{display:block;color:#17574b}
+@media(max-width:620px){
+  .registry .eb .record .paper{--gutter:16px}
+  .registry .eb .record .record-link{font-size:12px;margin:4px 0 9px}
+  .registry .eb .record .record-cover{padding:18px 15px;margin-bottom:16px}
+  .registry .eb .paper .record-cover p{font-size:15px}
+  .registry .eb .record form:not(.quiz)>.btn{width:100%}
+  .registry .eb .record .paper .field{font-size:15px}
+  .registry .eb .record .consent-check{font-size:15px;gap:9px}
+  .registry .eb .record .record-cover .over{font-size:11px}
+}
+@media print{
+  .registry .eb :is(.trail,.record-link,form,.operator,.policy,.contact,.actions),.registry header{display:none!important}
+  .registry .eb .record .record-cover,.registry .eb .record .record-cover *{color:#000!important;background:none;box-shadow:none;padding:0}
+  .registry .eb .record .record-cover:before,.registry .eb .record .record-cover:after{display:none}
+}

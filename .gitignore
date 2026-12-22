@@ -1,0 +1,10 @@
+# Именная тренировка. Держите закрытый комплект и результаты вне сайта.
+private.json
+operator.json
+Приглашения.csv
+eb-function.zip
+eb1/
+!server/eb1/
+server/eb1/bundle/
+**/bundle/settings.json
+I-??????-???-*.csv
