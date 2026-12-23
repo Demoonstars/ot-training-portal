@@ -30,7 +30,7 @@ html.winter .trim3{display:block;position:absolute;z-index:1;right:0;top:-3px;wi
 .trim3 i:nth-child(2){left:66.8%;top:14%;opacity:.72}
 .trim3 i:nth-child(3){left:89.5%;top:14%;opacity:.4}
 .shift-page .eb .exhibit3 :is(.label3,h1,.row3){position:relative;z-index:2}
-.shift-page .eb .exhibit3 h1,.shift-page .eb .contrast3 h2{text-wrap:balance}
+.shift-page #view .exhibit3 h1,.shift-page #view .contrast3 h2{text-wrap:balance}
 .shift-page .eb .exhibit3 .row3{gap:7px}
 .shift-page .eb .exhibit3 .push3{padding:9px 12px}
 .shift-page .eb .tabs3{margin:-12px 0 22px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #dfe7ed;padding-bottom:15px}
@@ -165,6 +165,10 @@ html:has(.loupe3[open]){overflow:hidden}
   .contrast3 .diagram3{width:calc(100% + 10px);margin-inline:-5px}
   .shift-page .eb .tabs3 .push3{font-size:13px}
   .shift-page .eb .dock3 .tile3{padding:12px 9px;font-size:15px}
+}
+@media(max-width:365px){
+  .shift-page .eb .exhibit3 .display3{grid-row:1;max-width:76px;justify-self:end}
+  .shift-page .eb .exhibit3 h1{grid-column:1/-1}
 }
 @media(hover:hover){
   .shift-page .eb .tabs3 .push3:hover,.shift-page .eb .decisions3 button:hover{border-color:#b7731b}
