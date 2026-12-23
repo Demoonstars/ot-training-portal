@@ -11,9 +11,9 @@ function course(){
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},
     window:{addEventListener(){}}
   };
-  const script=['group3','shift-study','questions2','shift-items','shift-model','shift-briefs','progress']
+  const script=['group3','shift-study','questions2','shift-items','shift-model','shift-briefs','shift-scenes','progress']
     .map(name=>fs.readFileSync(path.join(__dirname,'../assets/eb',name+'.js'),'utf8')).join('\n');
-  const api=vm.runInNewContext(script+'\n;({model:shiftModel,study:shiftStudy,compare:shiftCompare,bank:shiftModel.compile(shiftItems,questions2,lessons),progress:ebProgress,manual:shiftManual,briefs:shiftBriefs,original:questions2})',context);
+  const api=vm.runInNewContext(script+'\n;({model:shiftModel,study:shiftStudy,compare:shiftCompare,scenes:shiftScenes,bank:shiftModel.compile(shiftItems,questions2,lessons),progress:ebProgress,manual:shiftManual,briefs:shiftBriefs,original:questions2})',context);
   return {...api,storage};
 }
 
@@ -40,6 +40,40 @@ test('ЭБ III · 291 позиция общей части и 50 задач св
     assert.ok(compare[i].slice(2).every(choice=>choice.length===3&&choice.every(Boolean)));
     assert.ok(l.body.length>=3&&l.ref&&l.example&&l.title);
     assert.ok(bank.filter(q=>q.topic===i).length>=5);
+  }
+});
+test('ЭБ III · у каждого урока есть схема с двумя состояниями и задача с разбором',()=>{
+  const {scenes,compare,study,bank}=course();
+  assert.equal(scenes.cases.length,study.length);
+  assert.equal(scenes.links.length,study.length);
+  assert.equal(new Set(scenes.cases.map(item=>item[0])).size,study.length);
+  const pictures=new Set();
+  for(const [i,[task,correct,other,why,code]] of scenes.cases.entries()){
+    assert.ok(task.length>30&&correct&&other&&correct!==other&&why.length>50,task);
+    if(code)assert.equal(bank.find(q=>q.code===code)?.topic,i,code);
+    const [main,extra,caption]=scenes.links[i];
+    assert.equal(new URL(main).protocol,'https:');
+    if(extra)assert.ok(caption&&new URL(extra).protocol==='https:');
+    for(let state=0;state<2;state++){
+      const svg=scenes.draw(i,state);
+      assert.match(svg,/^<svg .*role="img".*<\/svg>$/s);
+      assert.ok(svg.includes(compare[i][state+2][1]),task);
+      assert.doesNotMatch(svg,/undefined|NaN|<script|<image|\son\w+=|\sstyle=/);
+      pictures.add(svg.split('</defs>')[1]);
+    }
+  }
+  assert.equal(pictures.size,2*study.length);
+});
+test('ЭБ III · облегчённые иллюстрации и отложенная загрузка схем',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../el-group-3.html'),'utf8');
+  assert.ok(html.includes('shift-scenes.css'));
+  assert.ok(!html.includes('shift-scenes.js'));
+  for(const size of ['compact','detail']){
+    for(let n=1;n<=5;n++){
+      const file=fs.readFileSync(path.join(__dirname,'../assets/eb/lessons3',size+'-'+n+'.webp'));
+      assert.equal(file.toString('ascii',8,12),'WEBP');
+      assert.ok(file.length<=(size==='compact'?20000:125000));
+    }
   }
 });
 test('ЭБ III · в каждой карточке есть конкретная норма, разбор и пример',()=>{

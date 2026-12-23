@@ -41,27 +41,134 @@
     }
     return [...links].join('');
   }
-  const sections={
-    0:'372952/61e0f091360ef276b216e99b00e4449169246c5c',
-    1:'372952/f002825645c84a651180e58ed2ef07d95d32a468',
-    3:'372952/e376db49b6c087fde15616edd4d43bbfb28216ef',
-    6:'477698/b3bff558c42175d685ba919d095586a664ff2f7d',
-    8:'374368/a1302ea11ef6033c3013c436f73113240266becc',
-    17:'372952/c2c27040d6635b9f846e1f29f9f4bc2415325bf3'
-  };
+  const lite=document.documentElement.matches('.light-device,.save-data');
+  // Быстрый повтор живёт в открытой вкладке, отдельно от зачёта и отметок уроков.
+  const practiceAnswers=shiftStudy.map(()=>null);
+  let diagrams;
+  const loadScenes=()=>diagrams??=load('shift-scenes').catch(()=>{diagrams=null;});
+  const readyScenes=()=>typeof shiftScenes!=='undefined';
+  function exhibit(i,small=false){
+    if(small&&lite)return '';
+    const sheet=Math.floor(i/4)+1;
+    const detail=small||lite?'':`<source media="(min-width: 741px)" srcset="assets/eb/lessons3/detail-${sheet}.webp">`;
+    return `<picture class="model3 part3-${i%4}" aria-hidden="true">${detail}<img width="352" height="352" decoding="async" ${small?'loading="lazy"':''} alt="" src="assets/eb/lessons3/compact-${sheet}.webp"></picture>`;
+  }
+  function sceneOption(i){
+    const status=practiceAnswers[i];
+    return number(i)+' · '+(status===null?'':status?'Готово · ':'Повторить · ')+shiftStudy[i].title;
+  }
+  function sceneTitle(i,quick=false){
+    const saved=state.saved.includes(i);
+    const zoom=`<button type="button" class="push3 glass3 mini3" data-act="font" aria-label="Увеличенный текст" aria-pressed="${view.classList.contains('large3')}">Аа</button>`;
+    return `<div class="cap3 exhibit3">
+      <div class="display3">${exhibit(i)}</div><div class="trim3" aria-hidden="true"><i></i><i></i><i></i></div>
+      ${label((quick?'Быстрый повтор':state.done.includes(i)?'Изучено · Тема':'Тема')+' '+number(i)+' из 20 · '+chapters[section(i)])}
+      <h1>${shiftStudy[i].title}</h1>
+      <div class="row3">
+      ${quick?`${link(lessonLink(i),'Открыть урок','glass3 mini3','guide')}
+        <label class="picker3 push3 glass3 mini3">Все схемы
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <select id="scene-picker3" aria-label="Выбрать схему">${shiftStudy.map((_,j)=>`<option value="${j+1}" ${j===i?'selected':''}>${sceneOption(j)}</option>`).join('')}</select>
+        </label>${zoom}`:
+        `<button type="button" class="push3 glass3 mini3" data-act="mark" data-id="${i}" aria-pressed="${saved}">${icon('mark')}<span>${saved?'В закладках':'В закладки'}</span></button>
+        ${zoom}${button('rules',icon('guide')+' К правилам','glass3 mini3')}`}
+      </div>
+    </div>`;
+  }
   function compare(i){
     const [title,rule,...options]=shiftCompare[i];
-    const href=i===5?'https://82.mchs.gov.ru/deyatelnost/poleznaya-informaciya/rekomendacii-naseleniyu/esli-vy-obnaruzhili-oborvannye-elektricheskie-provoda':
-      sections[i]?'https://www.consultant.ru/document/cons_doc_LAW_'+sections[i]+'/':
-      docs[Object.keys(docs).find(doc=>rule.startsWith(doc))];
+    const [href,second,tag]=readyScenes()?shiftScenes.links[i]:[];
+    const zoom=readyScenes()&&typeof HTMLDialogElement!=='undefined'&&HTMLDialogElement.prototype.showModal;
     return `<section class="contrast3">
-      ${label(icon('repeat')+' Сравните условия')}
-      <h2>${title}</h2>
+      <div class="compareTop3">
+        ${label(icon('repeat')+' Сравните условия')}
+        ${zoom?`<button type="button" class="expand3" data-act="expand" aria-haspopup="dialog" aria-label="Увеличить схему">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          <span>Крупнее</span></button>`:''}
+      </div>
+      <h2 id="scene-title3">${title}</h2>
       <div class="switch3" role="group" aria-label="Выберите условие">
       ${options.map(([name],j)=>`<button data-act="compare" data-id="${i}" data-pick="${j}" aria-pressed="${j===0}">${name}</button>`).join('')}</div>
-      <div class="solution3" aria-live="polite" aria-atomic="true">${comparisonText(i,0)}</div>
-      <a class="ref3" href="${href}" rel="noopener noreferrer" target="_blank">${rule} ${icon('out')}</a>
+      <div class="compareBody3">
+        ${readyScenes()?`<div class="diagram3${zoom?' scalable3':''}">${shiftScenes.draw(i,0)}</div>`:''}
+        <div class="solution3" aria-live="polite" aria-atomic="true">${comparisonText(i,0)}</div>
+      </div>
+      <div class="row3">${href?ref('',rule,href):rule}${second?ref('',tag,second):''}</div>
     </section>`;
+  }
+  function magnify(control){
+    const section=control.closest('.contrast3');
+    const modal=document.createElement('dialog');
+    const spacer=document.createElement('div');
+    const position=section.getBoundingClientRect().top;
+    spacer.style.height=section.offsetHeight+'px';
+    spacer.style.marginTop=getComputedStyle(section).marginTop;
+    modal.className='loupe3';
+    modal.setAttribute('aria-labelledby','scene-title3');
+    modal.innerHTML=`<div class="barZoom3">${label(icon('repeat')+' Сравните условия')}<button type="button" class="push3 glass3 mini3" data-act="collapse" autofocus>Закрыть ×</button></div>`;
+    // Одна и та же схема сохраняет выбор, порядок клавиатурного обхода и уникальные id в SVG.
+    section.before(spacer,modal);
+    modal.append(section);
+    modal.onclose=()=>{
+      if(!modal.isConnected)return;
+      spacer.replaceWith(section);
+      modal.remove();
+      control.focus({preventScroll:true});
+      window.scrollBy(0,section.getBoundingClientRect().top-position);
+    };
+    modal.showModal();
+  }
+  function scenario(i){
+    if(!readyScenes())return '';
+    const [question,a,b]=shiftScenes.cases[i];
+    return `<section class="sceneCheck3">
+      ${label(icon('tasks')+' Ваша очередь · без оценки')}
+      <h2>${question}</h2>
+      <div class="decisions3" role="group" aria-label="Ваше решение">
+        ${shiftModel.mix([a,b]).map((option,j)=>`<button type="button" data-act="decide" data-id="${i}" data-answer="${option===a}" aria-pressed="false"><span>${'АБ'[j]}</span><b>${option}</b></button>`).join('')}
+      </div>
+      <div class="finding3" role="status" aria-atomic="true"></div>
+    </section>`;
+  }
+  function decide(i,control){
+    const [,answer,,why,code]=shiftScenes.cases[i];
+    const ok=control.dataset.answer==='true';
+    if($('.quick3')){
+      practiceAnswers[i]=ok;
+      $('#scene-picker3').options[i].textContent=sceneOption(i);
+      $('.recap3').innerHTML=recap(i);
+    }
+    for(const choice of view.querySelectorAll('.decisions3 button'))choice.setAttribute('aria-pressed',String(choice===control));
+    const card=code&&bank?.find(q=>q.code===code&&q.topic===i);
+    const more=$('.quick3')?link(lessonLink(i),'Подробнее в уроке','mini3','guide'):
+      card&&location.hash!=='#rule-'+card.id?link('rule-'+card.id,'Правило и пример','mini3','guide'):
+        button('scroll-notes','Вернуться к конспекту','mini3');
+    const result=$('.finding3');
+    result.innerHTML=`<div class="${ok?'resolved3':'revisit3'}">
+      ${ok?'<b>Верно</b>':`<small>Правильный ответ</small><b>${answer}</b>`}<p>${why}</p>
+      ${more}
+    </div>`;
+    if(result.getBoundingClientRect().bottom>innerHeight)result.scrollIntoView({block:'nearest'});
+  }
+  function recap(i){
+    const count=practiceAnswers.filter(Boolean).length;
+    const missed=practiceAnswers.findIndex((status,j)=>j!==i&&status===false);
+    return `<div class="meter3">Решено за этот повтор <b>${count} из 20</b>${bar(count,20)}</div>
+      ${missed!==-1?link('scene-'+(missed+1),'Повторить задачу '+number(missed),'mini3','repeat'):''}`;
+  }
+  function quick(i){
+    if(!readyScenes()){
+      show(`<section class="sheet3"><h1>Не удалось загрузить схемы</h1>${link(lessonLink(i),'Читать урок')} ${button('reload','Обновить')}</section>`);return;
+    }
+    const next=i===19?link('test','К тесту','gold3'):link('scene-'+(i+2),'Следующий пример','gold3');
+    show(`<article class="sheet3 quick3">
+      ${sceneTitle(i,true)}${compare(i)}${scenario(i)}
+      <div class="between3 recap3" aria-live="polite">${recap(i)}</div>
+      <div class="row3 finish3">
+        ${i?link('scene-'+i,'Назад','','back'):link('topics','Все темы','','grid')}${next}
+      </div>
+    </article>`);
+    $('#scene-picker3').onchange=e=>go('scene-'+e.target.value);
   }
   function comparisonText(i,choice){
     const [,answer,reason]=shiftCompare[i][2+choice];
@@ -141,7 +248,7 @@
   function load(name){
     return new Promise((ok,fail)=>{
       const script=document.createElement('script');
-      script.src='assets/eb/'+name+'.js?v=261223h';
+      script.src='assets/eb/'+name+'.js?v=261223m';
       script.onload=ok;script.onerror=fail;document.head.append(script);
     });
   }
@@ -178,6 +285,7 @@
       <button class="light3" type="button" data-act="light" aria-pressed="${lit}" aria-label="Подсветка макета" title="Подсветка макета">${icon('bulb')}</button>
       </section>
       <div class="dock3">${dock('tasks','tasks','Рабочая смена','5 ситуаций с разбором')}
+        ${dock('scene-1','repeat','Быстрый повтор','20 схем и 20 задач')}
         ${dock('guide','guide','Банк вопросов','291 вопрос и 50 задач')}
         ${run?dock('test','test',resume?'Прерванный тест':'Итоги теста',resume?'Ответов · '+run.answers.length+' из 50':'Верно · '+ebProgress.score(run)+' из 50'):dock('topics','mark','Мои закладки','Сохранено тем · '+state.saved.length)}
       </div>
@@ -211,7 +319,8 @@
           const saved=state.saved.includes(i),done=state.done.includes(i);
           if(section(i)!==n||(savedOnly&&!saved)||!matches(topicText,indexes[i],i))return '';
           return `<a class="entry3 ${done?'done3':''}" href="#${lessonLink(i)}">
-            <span>${done?icon('check'):number(i)}</span><b>${title}</b>${saved?icon('mark'):''}${icon('next')}</a>`;
+            ${exhibit(i,true)}<b><small>${done?icon('check')+' Изучено · ':''}Тема ${number(i)}</small>${title}</b>
+            ${saved?icon('mark'):''}${icon('next')}</a>`;
         }).join('');
         return rows?`<section class="block3"><h3>${name}</h3>${rows}</section>`:'';
       }).join('')||`<div><p>${savedOnly?'Здесь будут темы, отмеченные закладкой.':'Тема не найдена. Попробуйте другое слово или поищите в банке вопросов.'}</p>${button('clear','Показать все темы')}</div>`;
@@ -345,26 +454,31 @@
   }
   function lesson(i,current){
     const topic=shiftStudy[i],pool=bank.filter(q=>q.topic===i);
-    const done=state.done.includes(i),saved=state.saved.includes(i);
+    const done=state.done.includes(i);
     const steps=aids[i]?.map(([key,text])=>`<div><strong>${key}</strong><span>${text}</span></div>`).join('');
     const parts=topic.body.map(part=>{
       const cut=part.indexOf('. ');
       return cut>0&&cut<95?`<section><h2>${part.slice(0,cut)}</h2><p>${part.slice(cut+2)}</p></section>`:`<p>${part}</p>`;
     }).join('');
     show(`<article class="sheet3 reader3">
-      ${head('Тема '+number(i)+' из 20 · '+chapters[section(i)],topic.title,
-        `<div class="row3"><button class="push3 glass3 mini3" data-act="mark" data-id="${i}" aria-pressed="${saved}">${icon('mark')}<span>${saved?'В закладках':'В закладки'}</span></button>
-        ${button('font','Аа','glass3 mini3')}${button('rules',icon('guide')+' К правилам','glass3 mini3')}${done?'Изучено':''}</div>`,section(i))}
+      ${sceneTitle(i)}
+      <div class="tabs3" role="group" aria-label="Разделы урока">
+        ${button('scroll-notes','Конспект','mini3')}
+        ${button('scroll-scene','Схема','mini3')}
+        ${button('scroll-practice','Самопроверка','mini3')}
+        <a class="push3 mini3" href="#scene-${i+1}">Быстрый повтор ${icon('next')}</a>
+      </div>
       ${steps?`<div class="steps3">${steps}</div>`:''}
       ${glossary(topic,pool)}
-      <div class="prose3">${parts}</div>
+      <div class="prose3" tabindex="-1">${parts}</div>
       ${compare(i)}
+      ${scenario(i)}
       ${calculator(i)}
       <div class="prose3">
       <aside class="sample3">${label(icon('tasks')+' На рабочем месте')}<p>${topic.example}</p></aside></div>
       <div class="notes3">${topic.ref}</div>
       ${readings(pool,current)}
-      <div class="between3"><h2>Проверьте себя</h2>${link('practice-'+(i+1),'5 вопросов','gold3')}</div>
+      <div class="between3 topicPractice3"><h2>Проверьте себя</h2>${link('practice-'+(i+1),'5 вопросов','gold3')}</div>
       <div class="row3 finish3">
         ${i?link(lessonLink(i-1),'Назад','','back'):link('topics','Все темы','','grid')}
         <button class="push3 ink3" data-act="done" data-id="${i}">${done?'': 'Изучено · '}${i===19?'К тесту':'Дальше'} ${icon('next')}</button>
@@ -373,8 +487,6 @@
       ${pool.map(q=>card(q,undefined,true)).join('')}
       <div class="row3 foot3">${link('topics','Все темы','','grid')}${link('test','К тесту','gold3')}</div>
       </article>`);
-    $('[data-act="font"]').setAttribute('aria-label','Увеличенный текст урока');
-    $('[data-act="font"]').setAttribute('aria-pressed',String(view.classList.contains('large3')));
     if(current)focusBlock($('#selected3 summary'));
     save(s=>{s.lesson=i;});
   }
@@ -480,17 +592,23 @@
     const active=++version;
     practice=null;state=read();
     const key=location.hash.slice(1);
-    const [,type,num]=/^(lesson|practice|item|rule)-(\d+)$/.exec(key)||[];
+    const [,type,num]=/^(lesson|practice|item|rule|scene)-(\d+)$/.exec(key)||[];
     const i=Number(num)-1;
     const validTopic=i>=0&&i<shiftStudy.length;
     if(key==='topics'){
       show(syllabus(false)+sources);bindTopics();return;
     }
     if(key==='test'||(key==='exam'&&!state.exam)){test();return;}
+    if(validTopic&&type==='scene'){
+      if(!readyScenes())show('<div class="sheet3" role="status">Открываем схемы…</div>');
+      await loadScenes();
+      if(version===active)quick(i);
+      return;
+    }
     if(!(validTopic&&['lesson','practice'].includes(type))&&!(('item'===type||'rule'===type)&&Number(num)<341)&&
       !['guide','exam','tasks','mistakes','retry'].includes(key)){home();return;}
     if(!bank)show('<div class="sheet3" role="status">Открываем материалы…</div>');
-    try{await questions();}
+    try{await Promise.all([questions(),(type==='lesson'||type==='rule')&&loadScenes()]);}
     catch{
       show('<div class="sheet3"><h1>Не удалось загрузить вопросы</h1><p>Проверьте соединение и обновите страницу. Сохранённая попытка останется на устройстве.</p>'+button('reload','Обновить','gold3')+'</div>');
       return;
@@ -512,6 +630,18 @@
     const action=control.dataset.act,i=Number(control.dataset.id);
     notice.textContent='';
     switch(action){
+      case 'collapse':
+        control.closest('dialog').close();break;
+      case 'expand':
+        magnify(control);break;
+      case 'decide':
+        decide(i,control);break;
+      case 'scroll-scene':
+      case 'scroll-notes':
+      case 'scroll-practice':{
+        const element=$({'scroll-scene':'.contrast3','scroll-notes':'.prose3','scroll-practice':'.topicPractice3'}[action]);
+        element.tabIndex=-1;focusBlock(element);break;
+      }
       case 'calc':
         for(const toggle of view.querySelectorAll('.digits3 button'))toggle.setAttribute('aria-pressed',String(toggle===control));
         $('.math3').innerHTML=calculation(i,Number(control.dataset.pick));
@@ -524,6 +654,7 @@
       }
       case 'compare':
         for(const toggle of view.querySelectorAll('.switch3 button'))toggle.setAttribute('aria-pressed',String(toggle===control));
+        if(readyScenes()&&$('.diagram3'))$('.diagram3').innerHTML=shiftScenes.draw(i,Number(control.dataset.pick));
         $('.solution3').innerHTML=comparisonText(i,Number(control.dataset.pick));
         break;
       case 'light':
@@ -573,6 +704,9 @@
     }
   }
   view.addEventListener('click',async e=>{
+    if(e.target.closest('.scalable3')&&!e.target.closest('dialog')){
+      magnify($('.expand3'));return;
+    }
     const jump=e.target.closest('.jump3');
     if(jump&&location.hash===jump.hash&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
       e.preventDefault();
