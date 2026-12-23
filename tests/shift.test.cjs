@@ -11,9 +11,9 @@ function course(){
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},
     window:{addEventListener(){}}
   };
-  const script=['group3','shift-study','questions2','shift-items','shift-model','progress']
+  const script=['group3','shift-study','questions2','shift-items','shift-model','shift-briefs','progress']
     .map(name=>fs.readFileSync(path.join(__dirname,'../assets/eb',name+'.js'),'utf8')).join('\n');
-  const api=vm.runInNewContext(script+'\n;({model:shiftModel,study:shiftStudy,compare:shiftCompare,bank:shiftModel.compile(shiftItems,questions2,lessons),progress:ebProgress})',context);
+  const api=vm.runInNewContext(script+'\n;({model:shiftModel,study:shiftStudy,compare:shiftCompare,bank:shiftModel.compile(shiftItems,questions2,lessons),progress:ebProgress,manual:shiftManual,briefs:shiftBriefs,original:questions2})',context);
   return {...api,storage};
 }
 
@@ -41,6 +41,51 @@ test('ЭБ III · 291 позиция общей части и 50 задач св
     assert.ok(l.body.length>=3&&l.ref&&l.example&&l.title);
     assert.ok(bank.filter(q=>q.topic===i).length>=5);
   }
+});
+test('ЭБ III · в каждой карточке есть конкретная норма, разбор и пример',()=>{
+  const {bank,manual,briefs}=course();
+  const ids=briefs.flatMap(b=>b[0].split(' '));
+  assert.deepEqual([...ids].sort(),Array.from(bank,q=>q.code).sort());
+  const docIds={'№ 903н':'372952','№ 796':'374368','№ 1070':'433519','№ 220н':'477698'};
+  for(const q of bank){
+    const [title,rule,example]=manual.note(q);
+    assert.ok(title.length>6&&rule.length>55&&example.length>50,q.code);
+    const url=new URL(manual.url(q));
+    assert.equal(url.protocol,'https:');
+    if(q.doc in docIds)assert.ok(url.pathname.startsWith('/document/cons_doc_LAW_'+docIds[q.doc]+'/'),q.code);
+    if(q.doc==='МЧС')assert.equal(url.hostname,'mchs.gov.ru');
+    if(url.pathname.endsWith('.pdf'))assert.match(url.hash,/^#page=[1-9]\d*$/,q.code);
+    const extra=manual.secondary(q);
+    if(extra)assert.ok(extra[0]&&new URL(extra[1]).protocol==='https:'&&extra[1]!==url.href,q.code);
+    assert.ok(!q.source.includes('undefined'));
+  }
+});
+test('ЭБ III · различаем запреты, исключения и обычные утвердительные ответы',()=>{
+  const {bank,manual}=course();
+  const item=k=>bank.find(q=>q.code===k);
+  for(const code of ['M13','O3','O31','O33','O90','K36','U46','U56']){
+    assert.match(manual.caution(item(code))[1],/нельзя/i,code);
+  }
+  assert.match(manual.caution(item('M5'))[1],/неверно/);
+  assert.equal(manual.caution(item('M9')),undefined);
+  assert.equal(manual.caution(item('K50')),undefined);
+});
+test('ЭБ III · условия, влияющие на ответ и сохранность общего банка',()=>{
+  const {bank,manual,original}=course();
+  const item=k=>bank.find(q=>q.code===k);
+  assert.match(item('K48').title,/со снятием напряжения/);
+  assert.match(manual.note(item('K48'))[2],/временных ремонтных перемычках/);
+  assert.match(item('U66').title,/не предусмотрена/);
+  assert.match(manual.note(item('U66'))[1],/либо теплоизоляцию/);
+  assert.match(item('U66').options[0],/^2 м$/);
+  assert.doesNotMatch(item('U3').why,/длительно/);
+  assert.match(item('O86').options[0],/заземление провода/);
+  assert.notEqual(original[102].title,item('U3').title);
+  assert.equal(item('U3').options.length,original[102].options.length);
+  assert.equal(manual.terms('ВЛ, РУ и КЛ. ВЛ до 1000 В.').length,3);
+  assert.equal(manual.terms('Нужны СЛР и АНД.').length,2);
+  assert.match(manual.url(item('U66')),/#page=160$/);
+  assert.match(manual.url(item('U97')),/#page=8$/);
 });
 test('ЭБ III · 1000 попыток без повторов внутри теста, с первой помощью и перемешанными вариантами',()=>{
   const {model,bank}=course();

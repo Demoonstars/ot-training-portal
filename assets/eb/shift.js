@@ -7,12 +7,12 @@
   const number=i=>String(i+1).padStart(2,'0');
   const modeName={core:'Общая часть',mixed:'С рабочими задачами',archive:'Прежняя версия'};
   const docs={
-    '№ 903н':'https://legalacts.ru/doc/prikaz-mintruda-rossii-ot-15122020-n-903n-ob-utverzhdenii/',
-    '№ 796':'https://legalacts.ru/doc/prikaz-minenergo-rossii-ot-22092020-n-796-ob-utverzhdenii/',
-    '№ 811':'https://legalacts.ru/doc/prikaz-minenergo-rossii-ot-12082022-n-811-ob-utverzhdenii/',
-    '№ 1070':'https://legalacts.ru/doc/prikaz-minenergo-rossii-ot-04102022-n-1070-ob-utverzhdenii/',
-    '№ 220н':'https://legalacts.ru/doc/prikaz-minzdrava-rossii-ot-03052024-n-220n-ob-utverzhdenii/',
-    'ПУЭ':'https://gktgs.ru/assets/files/gost/pue-6-7-izdanie.pdf',
+    '№ 903н':'https://www.consultant.ru/document/cons_doc_LAW_372952/',
+    '№ 796':'https://www.consultant.ru/document/cons_doc_LAW_374368/',
+    '№ 811':'https://aibukva.ru/docs/prikaz-811-2022',
+    '№ 1070':'https://www.consultant.ru/document/cons_doc_LAW_433519/',
+    '№ 220н':'https://www.consultant.ru/document/cons_doc_LAW_477698/',
+    'ПУЭ':'https://www.eng-in.ru/images/spravka/normativ/PUE.pdf',
     'МЧС':'https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/serdechno-legochnaya-reanimaciya-slr_3',
     'Перечень':'https://bazanpa.ru/rostekhnadzor-perechen-ot10082026-h7217878/'
   };
@@ -30,7 +30,17 @@
   const icon=k=>`<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${symbols[k]}"/></svg>`;
   const link=(to,label,style='',symbol='next')=>`<a class="push3 ${style}" href="#${to}">${label}${icon(symbol)}</a>`;
   const button=(action,label,style='')=>`<button type="button" class="push3 ${style}" data-act="${action}">${label}</button>`;
-  const ref=(key,label)=>`<a class="ref3" href="${docs[key]}" target="_blank" rel="noopener noreferrer">${label} ${icon('out')}</a>`;
+  const ref=(key,label,url=docs[key])=>`<a class="ref3" href="${url}" target="_blank" rel="noopener noreferrer">${label} ${icon('out')}</a>`;
+  const citation=q=>ref(q.doc,q.source,shiftManual.url(q));
+  function references(items){
+    const links=new Set();
+    for(const q of items){
+      links.add(citation(q));
+      const extra=shiftManual.secondary(q);
+      if(extra)links.add(ref(q.doc,...extra));
+    }
+    return [...links].join('');
+  }
   const sections={
     0:'372952/61e0f091360ef276b216e99b00e4449169246c5c',
     1:'372952/f002825645c84a651180e58ed2ef07d95d32a468',
@@ -59,7 +69,39 @@
   }
   const label=t=>`<div class="label3">${t}</div>`;
   const bar=(n,max)=>`<progress value="${n}" max="${max}" aria-label="Прогресс"></progress>`;
-  const head=(small,title,more='')=>`<div class="cap3">${label(small)}<h1>${title}</h1>${more}</div>`;
+  // Латунный обод, насечки и дорожки рисуются только для открытой темы.
+  function insignia(kind){
+    const shape=[
+      'M-23 8v-4a23 23 0 0 1 16-22m14 0A23 23 0 0 1 23 4v4M-7 0v-21H7V0M-26 8h52v6h-52ZM-17 16q17 13 34 0',
+      'M-24-8h16v-16H8v16h16V8H8v16H-8V8h-16Zm-9 8h22l4-5 5 10 5-11 5 6h25',
+      'M-22-20Q-11-23 0-16 11-23 22-20v37Q11 14 0 21q-11-7-22-4ZM0-16v37M-15-9l8 2m-8 7 8 2M6 3l4 4 7-11',
+      'M-18 25-4-25h8l14 50M-9-11H9l12 5h-42l12-5m-4 12h26l13 6h-52l13-6m0 8 31 16M13 9l-31 16M-21-6v4m42-4v4M-26 7v5m52-5v5',
+      'M-26 8-7-11m14 0L26 8m-39-15-4-4L0-28l17 17-4 4M-23 8l7 7 17-17M23 8l-7 7L-1-2m-8 12 9 10 9-10M0 20v7',
+      'M-20-20h40v40h-40zM-12-10H0M-12 0H0m-12 10H0M8-11l2 3 6-7M8-1l2 3 6-7M8 9l2 3 6-7'
+    ][kind];
+    return `<svg class="seal3" viewBox="-88 -88 176 176" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="brass3" x1="0" y1="0" x2="0.88" y2="1">
+          <stop stop-color="#f8be5b"/><stop offset=".24" stop-color="#fff5c3"/><stop offset=".43" stop-color="#c7802b"/>
+          <stop offset=".68" stop-color="#ffdc8c"/><stop offset="1" stop-color="#a25817"/>
+        </linearGradient>
+        <radialGradient id="enamel3" cx=".28" cy=".12" r=".92">
+          <stop stop-color="#3d627e"/><stop offset=".67" stop-color="#112e48"/><stop offset="1" stop-color="#071527"/>
+        </radialGradient>
+      </defs>
+      <g stroke="url(#brass3)">
+        <circle r="77" opacity=".38"/><circle r="70" stroke-width="6" stroke-dasharray="1 4.5" opacity=".65"/>
+        <circle r="58" fill="#081727" stroke-width="7"/><circle cy="-2" r="55" stroke-width="5" fill="url(#enamel3)"/>
+        <circle cy="-2" r="48" opacity=".8"/>
+      </g>
+      <path d="M-46-13A48 48 0 0 1 32-37Q-8-19-41 19Z" fill="#ffffff0e"/>
+      <path d="${shape}" stroke="#060e1e" transform="translate(0 2)" stroke-linejoin="round" stroke-width="4"/>
+      <path d="${shape}" stroke="#ffda88" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.3"/>
+      <g class="needle3"><path d="M-35-68A77 77 0 0 1 35-68" stroke="#ffe0a2" stroke-width="2"/>
+        <circle cy="-77" r="7" fill="#ffe4a237"/><circle cy="-77" r="3" fill="#fff5d5"/></g>
+    </svg>`;
+  }
+  const head=(small,title,more='',kind=5)=>`<div class="cap3">${insignia(kind)}${label(small)}<h1>${title}</h1>${more}</div>`;
   const lessonLink=i=>'lesson-'+(i+1);
   const clean=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim();
   const matches=(query,text,i)=>{
@@ -70,7 +112,7 @@
     return s.replace(/напреж/g,'напряж').split(' ').every(w=>text.includes(w));
   };
   let local=false,state,bank,loading,observer,version=0,practice,lit=true,celebrate=false,locked=false;
-  let guideText='',topicText='',savedOnly=false;
+  let guideText='',topicText='',savedOnly=false,guideDoc='';
   const indexes=shiftStudy.map(o=>clean([o.title,...o.body,o.ref,o.example].join(' ')));
   function read(){
     if(local)return state;
@@ -92,19 +134,21 @@
     return true;
   }
   const sources=`<details class="scope3"><summary>Какие вопросы входят в курс</summary>
-    <p>Потребители электроэнергии, III группа до 1000 В. В общей части ${ref('Перечень','раздела V перечня Ростехнадзора от 10.08.2026')} отобраны 291 позиция с обеими отметками. В карточке указан номер внутри блока документа. Узкоспециальные разделы по отдельным видам оборудования в эту подборку не входят.</p>
+    <p>Потребители электроэнергии, III группа до 1000 В. В общей части ${ref('Перечень','раздела V перечня Ростехнадзора от 10.08.2026')} отобрана 291 позиция с обеими отметками. В карточке указан номер внутри блока документа. Узкоспециальные разделы по отдельным видам оборудования в эту подборку не входят.</p>
     <p>Формулировки адаптированы для подготовки. Варианты, разборы и ещё 50 рабочих задач составлены для курса. Порог зачёта и формат попытки установлены порталом.</p>
+    <p>Проверено 23 декабря 2026 года. Откройте разбор, чтобы увидеть пункт или главу. В главах ПУЭ учитывайте область применения и напряжение установки. Приёмы первой помощи отрабатывайте очно с инструктором.</p>
     <div class="row3">${Object.keys(docs).slice(0,-1).map(k=>ref(k,k)).join('')}</div></details>`;
   function load(name){
     return new Promise((ok,fail)=>{
       const script=document.createElement('script');
-      script.src='assets/eb/'+name+'.js?v=261223e';
+      script.src='assets/eb/'+name+'.js?v=261223h';
       script.onload=ok;script.onerror=fail;document.head.append(script);
     });
   }
   function questions(){
-    return loading??=Promise.all([load('questions2'),load('shift-items')]).then(()=>{
+    return loading??=Promise.all([load('questions2'),load('shift-items'),load('shift-briefs')]).then(()=>{
       bank=shiftModel.compile(shiftItems,questions2,lessons);
+      for(const q of bank)indexes[q.topic]+=' '+clean([q.code,q.title,q.source,shiftManual.note(q)[0]].join(' '));
       if(state.exam?.variants.some((v,i)=>v.length!==bank[state.exam.order[i]].options.length)){
         return save(s=>{s.exam=null;},JSON.stringify(state.exam));
       }
@@ -124,7 +168,7 @@
     const resume=run&&run.answers.length<50;
     const dock=(to,k,title,sub)=>`<a class="tile3" href="#${to}"><span>${icon(k)}</span><div><b>${title}</b><small>${sub}</small></div>${icon('out')}</a>`;
     show(`<section class="hero3">
-      <div class="art3 ${lit?'lit3':''}" aria-hidden="true"><i></i><b></b><em></em></div>
+      <div class="art3 ${lit?'lit3':''}" aria-hidden="true"><i></i><b></b><em></em><span class="fir3"></span><span class="lamps3"></span></div>
       <div class="copy3">${label(icon('bolt')+' Электробезопасность')}
         <h1>III группа</h1><div class="volt3">до 1000 В</div>
         <p>Подготовка персонала потребителей.<br>От допуска бригады до первой помощи.</p>
@@ -161,6 +205,7 @@
     input.value=topicText;
     input.oninput=()=>{
       topicText=input.value;
+      if(topicText&&!bank&&!loading)questions().then(()=>{if(input.isConnected)input.oninput();}).catch(()=>{});
       $('#list3').innerHTML=chapters.map((name,n)=>{
         const rows=shiftStudy.map(({title},i)=>{
           const saved=state.saved.includes(i),done=state.done.includes(i);
@@ -173,28 +218,41 @@
     };
     input.oninput();
   }
-  function explain(q,selected,fromLesson=false){
-    return `<div class="detail3">
+  const intent=q=>shiftManual.caution(q);
+  const alertLabel=q=>intent(q)?`<div class="caution3">${icon('bulb')}${intent(q)[0]}</div>`:'';
+  function explain(q,selected,fromLesson=false,inPractice=false){
+    const warning=intent(q),[name]=shiftManual.note(q);
+    return `<div class="detail3" data-code="${q.code}">
       ${selected>0?`<div class="wrong3">Ваш ответ<br><b>${q.options[selected]}</b></div>`:''}
-      <div class="right3">Верный ответ<br><strong>${q.options[0]}</strong></div>
+      <div class="right3${warning?' exception3':''}"><span>${warning?warning[1]:'Верный ответ'}</span><strong>${q.options[0]}</strong></div>
       <p>${q.why}</p>${q.example?`<p>${q.example}</p>`:''}
-      <div class="between3">${ref(q.doc,q.source)}
-      ${fromLesson?link('item-'+q.id,'Проверить себя','mini3'):link(lessonLink(q.topic),'Урок '+number(q.topic),'mini3','guide')}</div></div>`;
+      <div class="between3">${references([q])}
+      ${fromLesson?link('item-'+q.id,'Проверить себя','mini3'):''}</div>
+      ${inPractice?`<details class="inline3"><summary>${name} ${icon('plus')}</summary>${noteBody(shiftManual.note(q))}</details>`:
+        `<a class="jump3" href="#rule-${q.id}">${icon('guide')}<span><small>Урок ${number(q.topic)} · правило и пример</small>${name}</span>${icon('next')}</a>`}
+      </div>`;
   }
   function card(q,answer,lesson=false){
     const tag=q.applied?'Задача '+(q.id-290):q.doc+' · вопрос '+q.n;
-    return `<details class="card3"><summary><span>${label(tag)}${q.title}</span>${icon('plus')}</summary>${explain(q,answer,lesson)}</details>`;
+    return `<details class="card3" id="card-${q.id}"><summary><span>${label(tag)}${q.title}</span>${icon('plus')}</summary>${explain(q,answer,lesson)}</details>`;
   }
   function guide(){
     show(`<section class="sheet3">${head('III группа · До 1000 В','Банк вопросов')}
-      <p>291 вопрос и 50 задач. Откройте карточку, чтобы увидеть верное решение и его обоснование.</p>
+      <p>291 вопрос и 50 рабочих задач. В каждом разборе есть ссылка на правило и пример из урока.</p>
       <div class="tools3"><label class="find3">${icon('search')}<input type="search" aria-label="Поиск по вопросам и ответам" placeholder="Например, заземление" id="search3"></label>
+      <select id="doc3" aria-label="Фильтр по документу"><option value="">Все документы</option>
+      ${Object.keys(docs).slice(0,-1).map(d=>`<option value="${d}">${d} · ${bank.filter(q=>q.doc===d).length}</option>`).join('')}</select>
       ${link('test','Тест · 50','gold3')}</div>
-      <p id="count3" role="status"></p><div id="list3"></div><button class="push3" id="more3">Показать ещё</button>
+      <div class="between3"><p id="count3" role="status"></p><button class="push3 mini3" id="reset3" hidden>Сбросить фильтры</button></div>
+      <div id="list3"></div><button class="push3" id="more3">Показать ещё</button>
       ${sources}</section>`);
     const input=$('#search3'),more=$('#more3'),list=$('#list3');
     input.value=guideText;
-    const haystack=bank.map(q=>clean([q.title,q.options[0],q.why,q.source,shiftStudy[q.topic].title].join(' ')));
+    const filter=$('#doc3'),reset=$('#reset3');
+    filter.value=guideDoc;
+    filter.onchange=()=>{guideDoc=filter.value;input.oninput();};
+    reset.onclick=()=>{input.value=filter.value=guideDoc='';input.oninput();input.focus();};
+    const haystack=bank.map(q=>clean([q.title,...q.options,q.why,q.source,shiftStudy[q.topic].title,...shiftManual.note(q)].join(' ')));
     let pool,cursor;
     more.onclick=()=>{
       list.insertAdjacentHTML('beforeend',pool.slice(cursor,cursor+16).map(q=>card(q)).join(''));
@@ -203,7 +261,9 @@
     };
     input.oninput=()=>{
       guideText=input.value;cursor=0;
-      pool=bank.filter(q=>matches(guideText,haystack[q.id],q.topic));
+      reset.hidden=!guideText&&!guideDoc;
+      const code=guideText.trim().toUpperCase();
+      pool=bank.filter(q=>(!guideDoc||guideDoc===q.doc)&&(/^[OSWEUMK]\d+$/.test(code)?code===q.code:matches(guideText,haystack[q.id],q.topic)));
       $('#count3').textContent=pool.length?'Найдено · '+pool.length:'Совпадений нет. Попробуйте сократить запрос.';
       list.replaceChildren();more.onclick();
     };
@@ -219,7 +279,71 @@
     7:[['Стажировка','От 2 до 14 рабочих дней или смен'],['Проверка знаний','По выполняемым функциям'],['Дублирование','При подготовке по новой должности от 12 смен для указанных категорий']],
     13:[['N','Рабочий нейтральный проводник'],['PE','Защитный проводник'],['PEN','Совмещает функции PE и N']]
   };
-  function lesson(i){
+  function noteBody([,rule,example]){
+    return `<div class="ex3"><p>${rule}</p><div>${label(icon('bulb')+' Как применять')}<p>${example}</p></div></div>`;
+  }
+  function readings(pool,current){
+    const groups=new Map();
+    for(const q of pool){
+      const note=shiftManual.note(q);
+      if(!groups.has(note))groups.set(note,[]);
+      groups.get(note).push(q);
+    }
+    return `<section class="readings3" id="rules3">
+      ${label(icon('guide')+' К каждому вопросу')}
+      <h2>Правила на примерах</h2>
+      ${[...groups].map(([brief,items],j)=>{
+        const selected=items.includes(current);
+        const first=selected?current:items[0];
+        const sources=[first,...items.filter(q=>q!==first)];
+        return `<details class="unit3" ${selected?'id="selected3" open':''}>
+          <summary><span>${number(j)}</span>${brief[0]}${icon('plus')}</summary>
+          <div class="reading3">
+            ${noteBody(brief)}
+            <div class="row3 citations3">${references(sources)}</div>
+            <div class="row3">${link('item-'+first.id,'Решить задачу','ink3 mini3','test')}
+              <button type="button" class="push3 mini3" data-act="locate" data-id="${first.id}">К разбору ${first.code}</button></div>
+          </div></details>`;
+      }).join('')}
+    </section>`;
+  }
+  function focusBlock(el){
+    el.focus({preventScroll:true});
+    el.scrollIntoView({block:'start'});
+  }
+  function glossary(topic,pool){
+    const list=shiftManual.terms([topic.title,...topic.body,topic.example,...pool.flatMap(q=>[q.title,q.options[0],q.why,...shiftManual.note(q)])].join(' '));
+    return list.length?`<details class="inline3 definitions3">
+      <summary>Сокращения в теме · ${list.length} ${icon('plus')}</summary>
+      <dl>${list.map(([name,description])=>`<div><dt>${name}</dt><dd>${description}</dd></div>`).join('')}</dl>
+    </details>`:'';
+  }
+  function calculation(i,n){
+    const crew=i===1,result=crew?Math.min(n,3):3*n;
+    const cause=crew?(n<=3?'На одного члена с III или выше приходится максимум один со II.':'Сработал общий предел. Даже если работников с III или выше больше трёх, со II по общему правилу можно взять только троих.'):
+      (result<10?'Кроме свободной площади проверьте общую. Всё помещение должно занимать не меньше 10 м².':'Даже свободной площади уже нужно больше 10 м². Прибавьте площадь оборудования и материалов.');
+    return `<strong>${crew?'До '+result+' чел. со II группой':n+' × 3 = '+result+' м² свободно'}</strong>
+      <div class="parts3" aria-hidden="true">${Array.from({length:5},(_,j)=>`<span class="${j<n?'lit-part3':''}">${j<n?(crew?(j<3?'II':'—'):'3 м²'):''}</span>`).join('')}</div>
+      <p>${cause}</p>`;
+  }
+  function calculator(i){
+    if(i!==1&&i!==18)return '';
+    const crew=i===1,seed=crew?4:2;
+    const prompt=crew?'Члены бригады с III группой и выше':'Сварочные посты в отдельном помещении';
+    const code=crew?'O38':'U97';
+    return `<section class="calc3">
+      ${label(icon('grid')+' Проверьте расчёт')}
+      <h2>${crew?'Сколько работников со II группой можно добавить?':'Хватит ли свободной площади?'}</h2>
+      <p>${prompt}</p>
+      <div role="group" class="digits3" aria-label="${prompt}">
+        ${[1,2,3,4,5].map(n=>`<button type="button" data-act="calc" data-id="${i}" data-pick="${n}" aria-pressed="${n===seed}">${n}</button>`).join('')}
+      </div>
+      <div class="math3" aria-live="polite" aria-atomic="true">${calculation(i,seed)}</div>
+      ${crew?'<p>Это верхняя граница. Для конкретной работы дополнительно проверяют квалификацию, специальные требования и возможность надзора.</p>':''}
+      ${citation(bank.find(q=>q.code===code))}
+    </section>`;
+  }
+  function lesson(i,current){
     const topic=shiftStudy[i],pool=bank.filter(q=>q.topic===i);
     const done=state.done.includes(i),saved=state.saved.includes(i);
     const steps=aids[i]?.map(([key,text])=>`<div><strong>${key}</strong><span>${text}</span></div>`).join('');
@@ -230,13 +354,16 @@
     show(`<article class="sheet3 reader3">
       ${head('Тема '+number(i)+' из 20 · '+chapters[section(i)],topic.title,
         `<div class="row3"><button class="push3 glass3 mini3" data-act="mark" data-id="${i}" aria-pressed="${saved}">${icon('mark')}<span>${saved?'В закладках':'В закладки'}</span></button>
-        ${button('font','Аа','glass3 mini3')}${done?'Изучено':''}</div>`)}
+        ${button('font','Аа','glass3 mini3')}${button('rules',icon('guide')+' К правилам','glass3 mini3')}${done?'Изучено':''}</div>`,section(i))}
       ${steps?`<div class="steps3">${steps}</div>`:''}
+      ${glossary(topic,pool)}
       <div class="prose3">${parts}</div>
       ${compare(i)}
+      ${calculator(i)}
       <div class="prose3">
       <aside class="sample3">${label(icon('tasks')+' На рабочем месте')}<p>${topic.example}</p></aside></div>
       <div class="notes3">${topic.ref}</div>
+      ${readings(pool,current)}
       <div class="between3"><h2>Проверьте себя</h2>${link('practice-'+(i+1),'5 вопросов','gold3')}</div>
       <div class="row3 finish3">
         ${i?link(lessonLink(i-1),'Назад','','back'):link('topics','Все темы','','grid')}
@@ -248,6 +375,7 @@
       </article>`);
     $('[data-act="font"]').setAttribute('aria-label','Увеличенный текст урока');
     $('[data-act="font"]').setAttribute('aria-pressed',String(view.classList.contains('large3')));
+    if(current)focusBlock($('#selected3 summary'));
     save(s=>{s.lesson=i;});
   }
   function test(){
@@ -272,6 +400,7 @@
       <div class="between3">${label(practiceMode?'Самопроверка':modeName[run.mode])}
         ${link(practiceMode?practice.back:'test',practiceMode?'Выйти':'Пауза','mini3','back')}</div>
       <div class="counter3">${n+1} из ${total} ${bar(n+1,total)}</div>
+      ${alertLabel(q)}
       <h1 id="task3">${q.title}</h1>
       <div class="options3" role="radiogroup" aria-labelledby="task3">${choices}</div>
       <div id="feedback3" tabindex="-1"></div>
@@ -299,13 +428,13 @@
     run.answers.push(value);
     document.querySelectorAll('.variant3 input').forEach(input=>{
       input.disabled=true;
-      if(input.value==='0'||input.checked)input.parentElement.classList.add(input.value==='0'?'yes3':'no3');
+      if(input.value==='0'||input.checked)input.parentElement.classList.add(input.value==='0'?(intent(q)?'except3':'yes3'):'no3');
     });
     const check=$('[data-act="answer"]');
     check.dataset.act='advance';
     check.textContent=run.answers.length===run.order.length?'К итогу':'Дальше';
     const feedback=$('#feedback3');
-    feedback.innerHTML=`<h2>${value===0?'Верно':'Разберём ошибку'}</h2>${explain(q,value)}`;
+    feedback.innerHTML=`<h2>${value===0?'Ответ засчитан':'Разберём ошибку'}</h2>${explain(q,value,false,true)}`;
     feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});
     await save(s=>track(s,q.id,value));
   }
@@ -351,14 +480,14 @@
     const active=++version;
     practice=null;state=read();
     const key=location.hash.slice(1);
-    const [,type,num]=/^(lesson|practice|item)-(\d+)$/.exec(key)||[];
+    const [,type,num]=/^(lesson|practice|item|rule)-(\d+)$/.exec(key)||[];
     const i=Number(num)-1;
     const validTopic=i>=0&&i<shiftStudy.length;
     if(key==='topics'){
       show(syllabus(false)+sources);bindTopics();return;
     }
     if(key==='test'||(key==='exam'&&!state.exam)){test();return;}
-    if(!(validTopic&&['lesson','practice'].includes(type))&&!(type==='item'&&Number(num)<341)&&
+    if(!(validTopic&&['lesson','practice'].includes(type))&&!(('item'===type||'rule'===type)&&Number(num)<341)&&
       !['guide','exam','tasks','mistakes','retry'].includes(key)){home();return;}
     if(!bank)show('<div class="sheet3" role="status">Открываем материалы…</div>');
     try{await questions();}
@@ -368,6 +497,7 @@
     }
     if(version!==active)return;
     if(type==='lesson')lesson(i);
+    else if(type==='rule')lesson(bank[Number(num)].topic,bank[Number(num)]);
     else if(type==='practice')begin(shiftModel.mix(bank.filter(q=>q.topic===i)).slice(0,5),lessonLink(i));
     else if(type==='item')begin([bank[Number(num)]],lessonLink(bank[Number(num)].topic));
     else if(key==='guide')guide();
@@ -382,6 +512,16 @@
     const action=control.dataset.act,i=Number(control.dataset.id);
     notice.textContent='';
     switch(action){
+      case 'calc':
+        for(const toggle of view.querySelectorAll('.digits3 button'))toggle.setAttribute('aria-pressed',String(toggle===control));
+        $('.math3').innerHTML=calculation(i,Number(control.dataset.pick));
+        break;
+      case 'rules':
+        focusBlock($('.unit3 summary'));break;
+      case 'locate':{
+        const target=$('#card-'+i);
+        target.open=true;focusBlock(target.querySelector('summary'));break;
+      }
       case 'compare':
         for(const toggle of view.querySelectorAll('.switch3 button'))toggle.setAttribute('aria-pressed',String(toggle===control));
         $('.solution3').innerHTML=comparisonText(i,Number(control.dataset.pick));
@@ -433,6 +573,12 @@
     }
   }
   view.addEventListener('click',async e=>{
+    const jump=e.target.closest('.jump3');
+    if(jump&&location.hash===jump.hash&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+      e.preventDefault();
+      const selected=$('#selected3');
+      selected.open=true;focusBlock(selected.querySelector('summary'));return;
+    }
     if(e.target.closest('.tile3[href="#topics"]')){savedOnly=true;topicText='';}
     const control=e.target.closest('button[data-act]');
     if(!control||locked)return;
