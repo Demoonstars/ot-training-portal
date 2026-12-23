@@ -66,6 +66,42 @@ const ebProgress = (() => {
     return state;
   }
 
+  // В III группе номера 291–340 соответствуют 50 задачам прежнего курса.
+  const shiftKey=key(3)+':shift1';
+  function readShift(data){
+    const unique=(list,n)=>Array.isArray(list)?[...new Set(list.filter(v=>index(v,n)))]:[];
+    const state={shift:true,lesson:index(data?.lesson,20)?data.lesson:0,done:unique(data?.done,20),
+      saved:unique(data?.saved,20),missed:unique(data?.missed,341),exam:null};
+    const run=data?.exam;
+    if(!['core','mixed','archive'].includes(run?.mode)||!Array.isArray(run.order)||
+      run.order.length!==size||unique(run.order,341).length!==size||
+      run.order.filter(n=>n>=291).length!==({core:0,mixed:10,archive:50})[run.mode]||
+      !Array.isArray(run.answers)||run.answers.length>size||
+      !Array.isArray(run.variants)||run.variants.length!==size)return state;
+    if(!run.variants.every((v,i)=>[3,4,5].includes(v?.length)&&permutation(v,v.length)&&
+      (i>=run.answers.length||index(run.answers[i],v.length))))return state;
+    state.exam={mode:run.mode,order:run.order,variants:run.variants,answers:run.answers};
+    return state;
+  }
+  function shift(){
+    const stored=localStorage.getItem(shiftKey);
+    if(stored)return readShift(JSON.parse(stored));
+    const {lesson,done,exam}=read(3);
+    return readShift({lesson,done,exam:exam&&{...exam,mode:'archive',order:exam.order.map(i=>i+291)}});
+  }
+  function changeShift(expected,change){
+    const commit=()=>{
+      const next=shift();
+      if(expected!==undefined&&JSON.stringify(next.exam)!==expected)return null;
+      change(next);
+      localStorage.setItem(shiftKey,JSON.stringify(next));
+      return next;
+    };
+    return globalThis.navigator?.locks?.request
+      ? navigator.locks.request(shiftKey,commit)
+      : Promise.resolve().then(commit);
+  }
+
   function score(run) {
     return run.answers.filter(a => a === 0).length;
   }
@@ -73,7 +109,7 @@ const ebProgress = (() => {
   function update() {
     document.querySelectorAll('[data-eb-status]').forEach(node => {
       try {
-        const data=read(node.dataset.ebStatus);
+        const data=Number(node.dataset.ebStatus)===3&&localStorage.getItem(shiftKey)?shift():read(node.dataset.ebStatus);
         const {done,practice}=data;
         const exam=Number(node.dataset.ebStatus)===2?null:data.exam;
         if(Number(node.dataset.ebStatus)===2 && practice){
@@ -86,7 +122,7 @@ const ebProgress = (() => {
         node.textContent = exam ? count === size
           ? (score(exam) >= size - 3 ? 'Сдано' : 'Не сдано') + ' · ' + score(exam) + ' из ' + size
           : 'Тест · ' + count + ' из ' + size
-          : done.length ? 'Изучено тем · ' + done.length + (Number(node.dataset.ebStatus) === 2 ? ' из 43' : ' из 5') : node.dataset.default;
+          : done.length ? 'Изучено тем · ' + done.length + (Number(node.dataset.ebStatus) === 2 ? ' из 43' : data.shift?' из 20':' из 5') : node.dataset.default;
       } catch { node.textContent = node.dataset.default; }
     });
   }
@@ -96,7 +132,7 @@ const ebProgress = (() => {
     try {
       return localStorage.getItem('ot-training:eb:1:v1:last') !== null ||
         !!localStorage.getItem('ot-training:eb:1:v1:test') || [2,3].some(group => {
-        const {exam, practice, done, lesson} = read(group);
+        const {exam, practice, done, lesson} = group===3?shift():read(group);
         return (group===3&&exam) || practice || done.length || lesson;
       });
     } catch { return false; }
@@ -115,5 +151,5 @@ const ebProgress = (() => {
       ? navigator.locks.request(key(2),commit)
       : Promise.resolve().then(commit);
   }
-  return {read, score, started, updateCourse, save(group, state) { localStorage.setItem(key(group) + (Number(group) === 2 ? ':pdf' : ''), JSON.stringify(state)); }};
+  return {read, shift, shiftKey, changeShift, score, started, updateCourse, save(group, state) { localStorage.setItem(key(group) + (Number(group) === 2 ? ':pdf' : ''), JSON.stringify(state)); }};
 })();
