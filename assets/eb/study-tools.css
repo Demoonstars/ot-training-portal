@@ -173,3 +173,51 @@ html.winter:not(.light-device,.save-data) .focus-hero3:before{
   .shift-page .eb .focus-top3 a:hover{text-decoration:underline}
 }
 @media print{.eb #view :is(.focus3,.focus-top3,.workshop,.rehearse-link){display:none}}
+
+/* Выделение существенного условия. Текст остаётся в потоке и масштабируется вместе с уроком. */
+.eb #view .rule-insight{
+  --edge:#dc9613;
+  margin:1em 0;padding:clamp(12px,2vw,20px);border:1px solid #efdbac;border-inline-start:4px solid var(--edge);
+  border-radius:14px;background:linear-gradient(112deg,#fff6db,#fffaf0);color:#40321a;
+  line-height:1.55;text-align:left;overflow-wrap:anywhere;break-inside:avoid;
+}
+.eb #view .rule-insight strong{
+  display:flex;align-items:center;gap:8px;color:#684005;line-height:1.36;
+  font-size:1em;letter-spacing:normal;text-transform:none;margin:0;
+}
+.eb #view .rule-insight svg{flex:none;color:#986106}
+.eb #view .rule-insight p{font-size:inherit;line-height:1.6;color:inherit;margin:.42em 0 0;padding:0}
+.eb #view .rule-refs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-block:.6em;line-height:1.5}
+.eb #view .rule-refs a{
+  display:inline-block;max-width:100%;padding:8px 0;color:#155292;font-size:max(14px,.9em);
+  font-weight:650;overflow-wrap:anywhere;white-space:normal;text-underline-offset:4px;text-decoration:underline;
+}
+.basic .eb #view .rule-cases{margin:1em 0 1.65em;border:1px solid #d5e0e7;border-radius:15px;background:#f6f9fc}
+.basic .eb #view .rule-cases > summary,.basic .eb #view .rule-item > summary{
+  cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;
+  line-height:1.45;color:#163655;font-weight:700;font-size:max(15px,.94em);
+  padding:13px clamp(12px,2vw,20px);overflow-wrap:anywhere;
+}
+.basic .eb #view .rule-cases > summary::-webkit-details-marker,
+.basic .eb #view .rule-item > summary::-webkit-details-marker{display:none}
+.basic .eb #view .rule-cases > summary span{
+  display:grid;place-items:center;min-width:28px;height:28px;border-radius:10px;
+  color:#553408;background:#ffe69a;font-variant-numeric:tabular-nums;margin-left:auto;
+}
+.basic .eb #view :is(.rule-cases,.rule-item) > summary::after{
+  content:"";width:8px;height:8px;flex:none;margin:0 4px 4px 2px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.basic .eb #view :is(.rule-cases,.rule-item)[open] > summary::after{transform:rotate(225deg);margin-block:4px 0}
+.basic .eb #view .rule-item{background:#fff;border-top:1px solid #dae5ef;padding:0 clamp(12px,2vw,20px)}
+.basic .eb #view .rule-item:last-child{border-radius:0 0 15px 15px}
+.basic .eb #view .rule-item[open]{padding-bottom:1em}
+.basic .eb #view .rule-item > summary{padding-inline:0;justify-content:space-between}
+.basic .eb #view .rule-item > p{line-height:1.6;margin-block:.85em}
+.basic .eb #view .rule-item .solution{text-align:left}
+@media(hover:hover){
+  .basic .eb #view :is(.rule-cases,.rule-item) > summary:hover,.eb #view .rule-refs a:hover{color:#145ac4}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.light-device,.save-data) .basic .eb #view :is(.rule-cases,.rule-item) > summary::after{transition:transform .16s ease}
+}

@@ -9,7 +9,7 @@
   const docs={
     '№ 903н':'https://www.consultant.ru/document/cons_doc_LAW_372952/',
     '№ 796':'https://www.consultant.ru/document/cons_doc_LAW_374368/',
-    '№ 811':'https://aibukva.ru/docs/prikaz-811-2022',
+    '№ 811':'https://legalacts.ru/doc/prikaz-minenergo-rossii-ot-12082022-n-811-ob-utverzhdenii/',
     '№ 1070':'https://www.consultant.ru/document/cons_doc_LAW_433519/',
     '№ 220н':'https://www.consultant.ru/document/cons_doc_LAW_477698/',
     'ПУЭ':'https://www.eng-in.ru/images/spravka/normativ/PUE.pdf',
@@ -268,19 +268,22 @@
   const sources=`<details class="scope3"><summary>Какие вопросы входят в курс</summary>
     <p>Потребители электроэнергии, III группа до 1000 В. В общей части ${ref('Перечень','раздела V перечня Ростехнадзора от 10.08.2026')} отобрана 291 позиция с обеими отметками. В карточке указан номер внутри блока документа. Узкоспециальные разделы по отдельным видам оборудования в эту подборку не входят.</p>
     <p>Формулировки адаптированы для подготовки. Варианты, разборы и ещё 50 рабочих задач составлены для курса. Порог зачёта и формат попытки установлены порталом.</p>
-    <p>Проверено 23 декабря 2026 года. Откройте разбор, чтобы увидеть пункт или главу. В главах ПУЭ учитывайте область применения и напряжение установки. Приёмы первой помощи отрабатывайте очно с инструктором.</p>
+    <p>Сверка от 26 декабря 2026 года охватывает весь банк из 341 задания. Откройте разбор, чтобы увидеть пункт или главу. В главах ПУЭ учитывайте область применения и напряжение установки. Приёмы первой помощи отрабатывайте очно с инструктором.</p>
     <div class="row3">${Object.keys(docs).slice(0,-1).map(k=>ref(k,k)).join('')}</div></details>`;
   function load(name){
     return new Promise((ok,fail)=>{
       const script=document.createElement('script');
-      script.src='assets/eb/'+name+'.js?v=261223m';
+      script.src='assets/eb/'+name+'.js?v=261226b';
       script.onload=ok;script.onerror=fail;document.head.append(script);
     });
   }
   function questions(){
-    return loading??=Promise.all([load('questions2'),load('shift-items'),load('shift-briefs')]).then(()=>{
+    return loading??=Promise.all([load('questions2'),load('shift-items'),load('shift-briefs'),load('shift-tips')]).then(()=>{
       bank=shiftModel.compile(shiftItems,questions2,lessons);
-      for(const q of bank)indexes[q.topic]+=' '+clean([q.code,q.title,q.source,shiftManual.note(q)[0]].join(' '));
+      for(const q of bank){
+        q.tip??=shiftTips[q.code];
+        indexes[q.topic]+=' '+clean([q.code,q.title,q.source,q.tip,shiftManual.note(q)[0]].join(' '));
+      }
       if(state.exam?.variants.some((v,i)=>v.length!==bank[state.exam.order[i]].options.length)){
         return save(s=>{s.exam=null;},JSON.stringify(state.exam));
       }
@@ -361,6 +364,7 @@
       ${selected>0?`<div class="wrong3">Ваш ответ<br><b>${q.options[selected]}</b></div>`:''}
       <div class="right3${warning?' exception3':''}"><span>${warning?warning[1]:'Верный ответ'}</span><strong>${q.options[0]}</strong></div>
       <p>${q.why}</p>${q.example?`<p>${q.example}</p>`:''}
+      ${ebStudy.insight(q.tip)}
       <div class="between3">${references([q])}
       ${fromLesson?link('item-'+q.id,'Проверить себя','mini3'):''}</div>
       ${inPractice?`<details class="inline3"><summary>${name} ${icon('plus')}</summary>${noteBody(shiftManual.note(q))}</details>`:
@@ -387,7 +391,7 @@
     filter.value=guideDoc;
     filter.onchange=()=>{guideDoc=filter.value;input.oninput();};
     reset.onclick=()=>{input.value=filter.value=guideDoc='';input.oninput();input.focus();};
-    const haystack=bank.map(q=>clean([q.title,...q.options,q.why,q.source,shiftStudy[q.topic].title,...shiftManual.note(q)].join(' ')));
+    const haystack=bank.map(q=>clean([q.title,...q.options,q.why,q.tip,q.source,shiftStudy[q.topic].title,...shiftManual.note(q)].join(' ')));
     let pool,cursor;
     more.onclick=()=>{
       list.insertAdjacentHTML('beforeend',pool.slice(cursor,cursor+16).map(q=>card(q)).join(''));
@@ -435,6 +439,7 @@
           <summary><span>${number(j)}</span>${brief[0]}${icon('plus')}</summary>
           <div class="reading3">
             ${noteBody(brief)}
+            ${selected?ebStudy.insight(first.tip):''}
             <div class="row3 citations3">${references(sources)}</div>
             <div class="row3">${link('item-'+first.id,'Решить задачу','ink3 mini3','test')}
               <button type="button" class="push3 mini3" data-act="locate" data-id="${first.id}">К разбору ${first.code}</button></div>

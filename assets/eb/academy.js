@@ -42,7 +42,7 @@
       const el=document.createElement('script');
       el.onload=resolve;
       el.onerror=()=>{scripts.delete(name);el.remove();reject(Error(name));};
-      el.src='assets/eb/'+name+'.js?v='+(name==='coach'?'261226a':name==='lessons'||name==='cable'?'261222a':'261221d');
+      el.src='assets/eb/'+name+'.js?v='+(['questions2','lessons','library'].includes(name)?'261226b':name==='coach'?'261226a':name==='cable'?'261222a':'261221d');
       document.head.append(el);
     }));
     return scripts.get(name);
@@ -122,7 +122,7 @@
   const progress=(value,max)=>`<progress aria-label="Прогресс" max="${max}" value="${value}"></progress>`;
   const norm=s=>s.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').trim();
 
-  const terms=q=>norm([q.heading,q.title,q.explanation,q.example,q.source,q.options[0]].join(' '));
+  const terms=q=>norm([q.heading,q.title,q.explanation,q.example,q.tip,q.source,q.options[0]].join(' '));
   const savedLabel=()=>ebFinish.glyph(bookmarks?'catalog':'saved-list')+(bookmarks?'Все темы':'Закладки · '+state.saved.length);
   function contents() {
     const list=view.querySelector('#list');
@@ -401,7 +401,7 @@
       <div class="guide-tools"><span role="status" id="guide-count" aria-atomic="true"></span><button type="button" class="btn link" hidden>${ebFinish.glyph('close')} Сбросить</button></div>
       <div class="guide-list"></div>
       <details class="guide-info"><summary>Как устроен справочник</summary>
-      <p class="note">Сверка от 21 декабря 2026 г. Формулировки адаптированы для обучения. Номер задания в курсе может отличаться от номера вопроса в разделе V перечня. Для поиска задания введите его номер со знаком №, например № 15.</p></details>
+      <p class="note">Сверка 151 задания от 26 декабря 2026 г. Формулировки адаптированы для обучения. Номер задания в курсе может отличаться от номера вопроса в разделе V перечня. Для поиска задания введите его номер со знаком №, например № 15.</p></details>
       <a class="btn dark pager" href="#test">Тест · 50 вопросов →</a></section></div>`);
     const field=view.querySelector('#guide-search'),list=view.querySelector('.guide-list');
     const clear=view.querySelector('.guide-tools button'),count=view.querySelector('#guide-count');

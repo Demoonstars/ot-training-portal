@@ -56,5 +56,10 @@ const ebStudy=(()=>{
       };
     }
   }
-  return {toggle,bind,positions,remember,list,connect};
+  // Пояснение относится к конкретной формулировке в учебнике или завершённом разборе.
+  function insight(tip){
+    if(!tip)return '';
+    return `<div class="rule-insight"><strong><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 11l2.4 2.4L14 8"/></svg>На что обратить внимание</strong><p>${tip}</p></div>`;
+  }
+  return {toggle,bind,positions,remember,list,connect,insight};
 })();

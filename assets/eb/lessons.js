@@ -92,7 +92,28 @@ const ebLessons=(()=>{
     const item=sources[i]?.[n];
     return item?link(...item):'';
   }
+  // Для разбора по нескольким пунктам показываем начало соответствующей главы.
+  const pueChapters={
+    '1.1':'https://www.elec.ru/library/direction/pue/glava-1-1.html',
+    '1.2':'https://dipol.school/docs/pue/pue-glava-1-2.pdf#page=1',
+    '1.7':'https://dipol.school/docs/pue/pue-glava-1-7.pdf',
+    '6.1':'https://www.elec.ru/library/direction/pue/glava-6-1.html',
+    '7.6':'https://samelectrik.ru/wp-content/uploads/2019/03/pue-7-7-6.pdf'
+  };
+  const puePages={'1.7.11':5,'1.7.12':5,'1.7.15':6,'1.7.28':6,'1.7.29':6,'1.7.117':30,
+    '1.7.121':31,'1.7.122':32,'1.7.126':32,'1.7.127':33,'1.7.137':35,'7.6.19':5,'7.6.25':5,'7.6.57':11};
+  const sourceLink=(text,url)=>`<a class="source" target="_blank" rel="noopener noreferrer" href="${url}">${text} ↗</a>`;
   function reference(source){
+    if(source.startsWith('ПУЭ')){
+      const found=/(\d\.\d)\.\d+/.exec(source);
+      if(found&&pueChapters[found[1]]){
+        const page=puePages[found[0]];
+        return sourceLink(source,pueChapters[found[1]]+(page?'#page='+page:''));
+      }
+    }
+    if(source==='№ 903н · п. 44.4')return link('toolTable',source);
+    if(source==='№ 1070 · п. 633')return sourceLink(source,'https://www.consultant.ru/document/cons_doc_LAW_433519/41c63aea4ef0349ea0108e53eb80424c3ba9c58a/');
+    if(source.startsWith('№ 220н · прил. 2'))return link('first',source);
     const ref={'№ 796 · п. 47':'check','№ 796 · п. 61':'check','№ 796 · п. 66':'double','№ 796 · п. 87':'brief'};
     const [doc]=source.split(' · ');
     const key=ref[source]||(doc==='ПУЭ'?'pue':doc);
@@ -101,16 +122,26 @@ const ebLessons=(()=>{
   function evidence(q){
     const more=q.id===119?link('fire','ПП РФ № 1479 · п. 372')+link('industrial','Приказ № 528 · область применения'):
       q.id===121?link('line','МЧС · оборванные провода'):'';
-    return `<div class="norms">${reference(q.source)}${more}</div>`;
+    return `<div class="norms">${q.referenceUrl?sourceLink(q.source,q.referenceUrl):reference(q.source)}${q.otherRef?sourceLink(...q.otherRef):''}${more}</div>`;
   }
   function reasoning(q){
-    return `<p>${q.explanation}</p><div class="example"><b>Разберём на примере</b><p>${q.example}</p></div>${evidence(q)}`;
+    return `<p>${q.explanation}</p><div class="example"><b>Разберём на примере</b><p>${q.example}</p></div>${ebStudy.insight(q.tip)}${evidence(q)}`;
   }
   function solution(q){
     return `<div class="solution${q.answerLabel?' exception':''}">
       <b>${q.answerLabel||'Ответ'}</b><p>${q.options[0]}</p></div>${reasoning(q)}`;
   }
   function rule(i,source,question=''){
+    if(i===20){
+      if(question.includes('металлорукав'))return reference('ПУЭ · пп. 1.7.121–1.7.123');
+      if(question.includes('сторонней'))return reference('ПУЭ · п. 1.7.122');
+      if(question.includes('табличный'))return reference('ПУЭ · п. 1.7.126, таблица 1.7.5');
+      if(question.includes('заземлителем'))return reference('ПУЭ · п. 1.7.117');
+      if(question.includes('уравнивания'))return reference('ПУЭ · п. 1.7.137');
+      return reference('ПУЭ · п. 1.7.127');
+    }
+    if(i===38&&question.startsWith('Верхний предел'))return link('toolTable','№ 903н · п. 44.4');
+    if([12,13,14,16,17,18,19,41].includes(i))return reference(source);
     if(i===10&&/открытом воздухе|параллельных кабелей|непосредственно присоединён/.test(question))return reference('№ 1070 · прил. 1');
     if(i===10&&/сооружений для/.test(question))return reference('№ 811 · прил. 1');
     if(i===7&&question.startsWith('Кровотечение остановлено'))return reference('№ 220н · прил. 2, п. 3');

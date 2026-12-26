@@ -210,8 +210,24 @@
   }
   function answer(id,choice=0){
     const q=bank[id];
+    const {tip,source:caption,refs:[primary,other]}=q;
+    const source=(code,text=introSources[code][0])=>`<a href="${introSources[code][1]}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
     const why=choice?`<div class="wrong-hint"><b>В чём ошибка</b><p>${introTraps[id][choice-1]}</p></div>`:'';
-    return `${why}<div class="solution"><b>Верный ответ</b><p>${q.options[0]}</p></div><p>${q.why}</p><p class="note">${q.source}</p>`;
+    return `${why}<div class="solution"><b>Верный ответ</b><p>${q.options[0]}</p></div><p>${q.why}</p>${ebStudy.insight(tip)}
+      <div class="rule-refs">${source(primary,caption)}${other?source(other):''}</div>`;
+  }
+  function alternatives(id){
+    return `<details class="distractors"><summary>Почему другие варианты не подходят</summary>${introTraps[id].map((tip,k)=>`<p><b>${bank[id].options[k+1]}</b></p><p>${tip}</p>`).join('')}</details>`;
+  }
+  function situations(topic,section,selected){
+    const ids=deck(topic).filter(id=>bank[id].section===section);
+    if(!ids.length)return '';
+    const expanded=ids.includes(selected);
+    return `<details class="rule-cases" ${expanded?'open':''}>
+      <summary>Разбор заданий по этому правилу <span>${ids.length}</span></summary>
+      ${ids.map(id=>`<details class="rule-item" data-situation="${id}" ${selected===id?'open':''}>
+        <summary>№ ${id+1} · ${bank[id].ask}</summary>${answer(id)}${alternatives(id)}</details>`).join('')}
+      </details>`;
   }
   function rule(id){
     const q=bank[id],[title,body]=topics[q.topic].parts[q.section-1];
@@ -245,7 +261,7 @@
       box.scrollIntoView({block:'nearest'});
     });
   }
-  function lesson(i,section=0,from=null){
+  function lesson(i,section=0,from=null,selected=null){
     const t=topics[i];
     storage('last',i);
     const origin=from?`<a href="#${from}" class="back-review">← ${from==='training'?'К разбору':'К вопросу'}</a>`:allTopics;
@@ -261,7 +277,7 @@
        ${i===5?'<p class="wire-call">Не приближайтесь. Предупредите людей и звоните 112 из безопасного места.</p>':''}
        <p class="basic-scene">${t.scene}</p>
        <p class="takeaway">${t.rule}</p>
-       ${t.parts.map(([title,body],n)=>`<h2 data-piece>${title}</h2><p>${body}</p>${n===0?exercise(i):''}`).join('')}
+       ${t.parts.map(([title,body],n)=>`<h2 data-piece>${title}</h2><p>${body}</p>${n===0?exercise(i):''}${situations(i,n+1,selected)}`).join('')}
        ${contrast(i)}
        <div class="halt"><b>Где остановиться</b><p>${t.stop}</p></div>
        ${refs(i)}
@@ -384,7 +400,7 @@
   }
   let term='';
   function guide(){
-    menu('Разборы вопросов',`<p>${bank.length} заданий по восьми темам. Найдите ситуацию, откройте разбор и сравните варианты.</p>
+    menu('Разборы вопросов',`<p>${bank.length} заданий по восьми темам. Найдите ситуацию, откройте разбор и сравните варианты. В уроках эти же задания собраны под соответствующими правилами. Сверка от 26 декабря 2026 г.</p>
       <div class="lookup">${glyph('search')}<input type="search" id="guide-search" maxlength="96" aria-label="Поиск заданий" placeholder="Удлинитель, ударило током или № 42"></div>
       <div class="word-list">${['Ударило током','Шаговое напряжение','Удлинитель','СЛР'].map(w=>`<button type="button" data-word>${w}</button>`).join('')}</div>
       <div class="guide-tools"><span id="matches" role="status"></span>${button('clear','Сбросить','link')}</div>
@@ -401,7 +417,7 @@
       'электротравма первая помощь ударило током 112 поражение электрическим током',
       'первая помощь слр реанимация дыхание не дышит без сознания компрессии дефибриллятор'
     ];
-    const indexed=bank.map(q=>norm([q.ask,...q.options,q.why,q.source,topics[q.topic].title,terms[q.topic]].join(' ')));
+    const indexed=bank.map(q=>norm([q.ask,...q.options,q.why,q.source,q.tip,topics[q.topic].title,terms[q.topic]].join(' ')));
     const update=()=>{
       term=field.value;
       const query=norm(term)
@@ -418,7 +434,7 @@
         count+=ids.length;
         return `<details class="chapter" ${term.trim()?'open':''}><summary>${subject(t.icon-1)}<span>${t.title}</span><small>${ids.length}</small></summary>
           ${ids.map(id=>`<details class="concept" data-question="${id}"><summary>№ ${id+1} · ${bank[id].ask}</summary>${answer(id)}
-          <details class="distractors"><summary>Почему другие варианты не подходят</summary>${introTraps[id].map((tip,k)=>`<p><b>${bank[id].options[k+1]}</b></p><p>${tip}</p>`).join('')}</details>
+          ${alternatives(id)}
           <div class="actions">${ruleLink(id,'rule')}${link('topic-'+(i+1),'Проверить себя по теме')}</div></details>`).join('')}</details>`;
       }).join('');
       view.querySelector('#matches').textContent=count?'Найдено · '+count+' из '+bank.length:'Ничего не найдено. Попробуйте другое слово.';
@@ -614,7 +630,7 @@
       if(q){
         returnId=id;
         const from=focus[1]==='review'&&doneTest(attempt())?'training':'guide';
-        return lesson(q.topic,q.section,from);
+        return lesson(q.topic,q.section,from,id);
       }
     }
     if(hash!=='training'&&hash!=='guide')returnId=null;

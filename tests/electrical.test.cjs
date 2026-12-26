@@ -254,7 +254,7 @@ test('II группа · 40 вопросов и 10 задач, сохранен�
 });
 
 test('II группа · 151 разбор с примером, ответом и пунктом документа',()=>{
-  const ui=vm.runInNewContext(source('assets/eb/lessons.js')+'\nebLessons');
+  const ui=vm.runInNewContext(source('assets/eb/study-tools.js')+'\n'+source('assets/eb/lessons.js')+'\nebLessons');
   const {bank,topics}=academy;
   assert.equal(bank.length,151);
   assert.equal(new Set(bank.map(q=>q.example)).size,151);
@@ -265,7 +265,9 @@ test('II группа · 151 разбор с примером, ответом и
     assert.match(q.source,/ · (пп?\. |прил\. )/);
     assert.ok(q.example.length>=60 && q.explanation.length>=80,q.heading);
     const html=ui.solution(q);
-    for(const text of [q.options[0],q.explanation,q.example,q.source])assert.ok(html.includes(text),q.heading);
+    for(const text of [q.options[0],q.explanation,q.example,q.source,q.referenceUrl,q.tip])assert.ok(html.includes(text),q.heading);
+    assert.ok(q.tip.length>40 && html.includes('class="rule-insight"'));
+    if(q.otherRef)for(const text of q.otherRef)assert.ok(html.includes(text),q.heading);
     assert.match(html,/class="source" target="_blank" rel="noopener noreferrer" href="https:\/\//);
     if(q.answerLabel)assert.ok(html.includes('solution exception')&&html.includes(q.answerLabel));
     if([9,16,22,52,55,84].includes(q.id+1))assert.ok(q.answerLabel);

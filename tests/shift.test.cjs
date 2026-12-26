@@ -114,7 +114,10 @@ test('ЭБ III · условия, влияющие на ответ и сохра
   assert.match(item('U66').options[0],/^2 м$/);
   assert.doesNotMatch(item('U3').why,/длительно/);
   assert.match(item('O86').options[0],/заземление провода/);
-  assert.notEqual(original[102].title,item('U3').title);
+  assert.equal(original[102].title,item('U3').title);
+  assert.equal(original[102].options[original[102].correct],item('U3').options[0]);
+  assert.equal(item('U3').options[0],'Свыше 75 %');
+  assert.doesNotMatch(original[102].explanation,/длительно/);
   assert.equal(item('U3').options.length,original[102].options.length);
   assert.equal(manual.terms('ВЛ, РУ и КЛ. ВЛ до 1000 В.').length,3);
   assert.equal(manual.terms('Нужны СЛР и АНД.').length,2);
