@@ -368,5 +368,48 @@ html.winter .shift-page .eb .cap3{background:radial-gradient(ellipse at 85% 0%,#
 }
 @media print{.seal3,.jump3,.lamps3,.fir3{display:none!important}}
 @keyframes north3{from{opacity:.3;transform:translateX(-6%)}to{opacity:1;transform:translateX(3%)}}
+@media(prefers-reduced-motion:no-preference){
+  /* Узкие отражения закреплены на стекле и цоколе макета. */
+  html.winter:not(.light-device,.save-data) .on3.lit3.art3:before,
+  html.winter:not(.light-device,.save-data) .on3.lit3.art3:after{
+    content:'';position:absolute;pointer-events:none;transform-origin:center
+  }
+  html.winter:not(.light-device,.save-data) .on3.lit3.art3:before{
+    left:56%;top:23.6%;width:20%;height:7%;transform:rotate(2deg);
+    background:radial-gradient(ellipse at 63% 70%,#60ffda51,transparent 58%),
+      radial-gradient(ellipse at 33% 48%,#8affdd5c,transparent 40%);
+    animation:glass-north 8s ease-in-out infinite alternate
+  }
+  html.winter:not(.light-device,.save-data) .on3.lit3.art3:after{
+    left:40%;top:78.5%;width:9%;height:4%;
+    background:radial-gradient(ellipse,#fff5c3 0%,#ffd26891 9%,transparent 29%),
+      radial-gradient(ellipse 52% 12%,#ffd28999,transparent);
+    animation:base-glint 11s ease-in-out -1s infinite
+  }
+  html.winter:not(.light-device,.save-data) .on3.lit3 .fir3:before,
+  html.winter:not(.light-device,.save-data) .on3.lit3 .fir3:after{
+    content:'';position:absolute;pointer-events:none;inset:0;
+    background:radial-gradient(circle at 54% 5%,#fff8df 1px,#ffd88ca6 3px,transparent 11px),
+      radial-gradient(circle at 37% 30%,var(--spark)),radial-gradient(circle at 65% 43%,var(--spark)),
+      radial-gradient(circle at 36% 63%,var(--spark)),radial-gradient(circle at 70% 78%,var(--spark));
+    animation:fir-spark 2.67s ease-in-out infinite alternate
+  }
+  html.winter:not(.light-device,.save-data) .on3.lit3 .fir3:after{
+    inset:-4% 29% 86% 37%;animation-delay:-2.1s;
+    background:radial-gradient(ellipse 14% 64%,#fff 2%,transparent),
+      radial-gradient(ellipse 63% 11%,#fff3d4 5%,transparent)
+  }
+}
+@keyframes fir-spark{0%,88%{opacity:.28}55%{opacity:1}100%{opacity:.65}}
+@keyframes glass-north{
+  0%{opacity:.18;transform:translateX(1%) rotate(2deg)}
+  100%{opacity:.87;transform:translateX(37%) translateY(9%) rotate(2deg)}
+}
+@keyframes base-glint{
+  0%,42%,100%{opacity:0}
+  42%{transform:translate(0,-50%)}
+  49%,69%{opacity:.82}
+  73%{transform:translate(461%,77%);opacity:0}
+}
 @keyframes drift3{0%{opacity:0}25%,72%{opacity:.62}100%{opacity:0;transform:translate(-12px,52px)}}
 @media print{.shift-page :is(.trail,header,.push3,.light3,.replay,.sparks){display:none!important}.shift-page .eb :is(.cap3,.score3,.points3,.label3){color:#111}}

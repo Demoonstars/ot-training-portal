@@ -73,17 +73,33 @@
  .basic .toggle i:before{transition:transform .19s}
  .basic .lit-window:after{transition:opacity .32s ease-out}
  .basic .lamp-switch[aria-pressed=false] .lit-window:after{transition-duration:.13s}
- .winter:not(.light-device) .basic .glass-lights i{
+ .winter .basic .at-desk[aria-pressed=true] .glass-lights i{
   position:absolute;display:block;width:2%;aspect-ratio:1;border-radius:50%;opacity:.1;
   background:radial-gradient(circle,#ffffdc,transparent 64%);box-shadow:0 0 9px 3px #ffb64774;
-  animation:warmBulb 2s .15s 2 ease-in-out
+  animation:warmBulb 3.6s ease-in-out infinite
  }
- .basic .glass-lights i:first-child{top:3.3%;left:81%}
- .basic .glass-lights i:nth-child(2){top:6.7%;left:85%;animation-delay:.64s!important}
- .basic .glass-lights i:nth-child(3){top:4.7%;left:91%;animation-delay:.38s!important}
- .basic .glass-lights i:last-child{top:10%;left:96%;animation-delay:.8s!important}
+ .basic .glass-lights i:first-child{top:5.7%;left:81%}
+ .basic .glass-lights i:nth-child(2){top:4.7%;left:90.7%;animation-delay:-.89s!important}
+ .basic .glass-lights i:nth-child(3){top:.1%;left:96%;animation-delay:-2.1s!important}
+ .basic .glass-lights i:last-child{top:9.6%;left:96%;animation-delay:-1.6s!important}
+ /* Тёплые окна на другом берегу и отражение ёлки на эмали. */
+ .winter .basic .at-desk[aria-pressed=true] .glass-lights:before{
+   content:'';position:absolute;inset:30% 9% 37% 71%;
+   background:radial-gradient(ellipse at 34% 15%,#ffb15c66,transparent 19%),
+     radial-gradient(circle at 75% 39%,#ffdc9dca,transparent 12%),
+     radial-gradient(circle at 24% 88%,#ffc26d8f,transparent 11%),
+     radial-gradient(circle at 55% 90%,#ffbb6e9a,transparent 15%);
+   animation:warmBulb 7.1s -2s ease-in-out infinite alternate
+ }
+ .winter .basic .at-desk[aria-pressed=true] .glass-lights:after{
+   content:'';position:absolute;top:24%;left:39.2%;width:7.7%;height:13%;
+   background:radial-gradient(circle at 36% 24%,#fff5b8 0 1%,#ffce7460 4%,transparent 14%),
+     radial-gradient(circle at 69% 58%,#fffbdd 0 1%,#ffce7457 4%,transparent 13%),
+     radial-gradient(circle at 50% 40%,#ffca7147,transparent 43%);
+   animation:warmBulb 3.6s -.9s ease-in-out infinite
+ }
 }
-@keyframes warmBulb{50%{opacity:.9}}
+@keyframes warmBulb{0%,100%{opacity:.16}36%{opacity:.99}59%{opacity:.42}72%{opacity:.65}}
 .basic .eb .dashboard .shortcuts{border-color:#dbe4e2}
 .basic .eb .dashboard .shortcuts a{color:#143d42}
 .basic .eb .field-work{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-block:26px}
@@ -360,17 +376,17 @@ html.winter .basic .eb .quiz .quiz-status{
  html .basic .eb .quiz .quiz-status{border-radius:16px 16px 0 0;padding-block:12px;margin-bottom:16px}
 }
 @media(prefers-reduced-motion:no-preference){
- .winter:not(.light-device) .basic .outside{
+ .winter .basic .at-desk[aria-pressed=true] .outside{
   position:absolute;pointer-events:none;left:71%;top:16%;width:19%;height:44%;overflow:hidden;
   mask-image:linear-gradient(transparent,#000 20%,#000 75%,transparent)
  }
- .winter:not(.light-device) .basic .outside:before,.winter:not(.light-device) .basic .outside:after{
+ .winter .basic .at-desk[aria-pressed=true] .outside:before,.winter .basic .at-desk[aria-pressed=true] .outside:after{
   content:'';position:absolute;inset:-72% -18% 0;
   background:radial-gradient(circle,#fff 0 .65px,transparent 1.5px) 16% 9%/51px 59px,
    radial-gradient(circle,#fff9 0 .8px,transparent 2.3px) 60% 19%/76px 97px;
-  opacity:0;animation:lamp-snow 4.65s linear
+  opacity:0;animation:lamp-snow 6.7s -2.6s linear infinite
  }
- .winter:not(.light-device) .basic .outside:after{background-size:73px 107px,103px 78px;animation-duration:3.85s;animation-delay:.33s}
+ .winter .basic .at-desk[aria-pressed=true] .outside:after{background-size:73px 107px,103px 78px;animation-duration:4.45s;animation-delay:-.55s}
  @keyframes lamp-snow{0%{opacity:0}20%,72%{opacity:.85}100%{opacity:0;transform:translate(-9%,38%)}}
 }
 .basic .eb .reading .quiz label:has(input:checked){background:#e5f7f2;border-color:#118779;box-shadow:inset 0 0 0 1px #118779}

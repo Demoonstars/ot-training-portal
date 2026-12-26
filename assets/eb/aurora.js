@@ -307,6 +307,25 @@
       }else shine(g,x,y,r*(.62+.6*k),.2+.63*k);
     });
   }
+  function glassLights(g,t,age){
+    // Блик скользит по кромке сферы. Вспышка при встряхивании отражается на соседней игрушке.
+    const impulse=age<2.8?sin(PI*age/2.8)**2:0;
+    const angle=-1.87+.42*sin(t*.58)+.59*impulse;
+    const x=1152+198*cos(angle),y=236+198*sin(angle);
+    shine(g,x,y,23+impulse*15,.35+.21*sin(t*1.52)+.4*impulse,ice);
+    shine(g,x,y,5,.72,pearl);
+    shine(g,1404,413,19,.16+.13*sin(t*1.39)+.48*impulse,pearl);
+    shine(g,1432,465,35,.13+.4*impulse,amber);
+    // Падающая звезда за ёлками, слева от опоры.
+    const u=age<2.8?(age-.42)/1.32:((t+4)%18)/1.32;
+    if(u<0||u>=1)return;
+    const k=sin(u*PI),mx=1119-u*95,my=103+u*85;
+    for(let i=0;i<5;i++){
+      g.globalAlpha=k*(1-i*.19);
+      stroke(g,mx+i*6,my-i*5.36,mx+i*6+6,my-(i+1)*5.36,'#d7faff',1.45-.2*i);
+    }
+    shine(g,mx,my,13,k,ice);
+  }
   function atmosphere(globe,g){
     const rand=seed(711);
     const stars=Array.from({length:globe?14:light?18:38},()=>[
@@ -337,6 +356,7 @@
           g.globalAlpha=clamp(.65*sin(yy/276*PI));
           g.fillStyle='#ddf7ff';dot(g,xx,yy+64,.6+r*.56);
         }
+        if(!light)glassLights(g,t,age);
         const glint=144*sin(t*.71);
         shine(g,1152+glint,404-glint*glint*.00037,21,.24+.12*sin(t)+kick);
         shine(g,1305,129,28,.32+.24*sin(t)+kick,ice);
@@ -560,8 +580,11 @@
       cancelAnimationFrame(frame);
       timer=frame=last=0;
     }
+    function inView(){
+      return visible&&!document.hidden&&!root.classList.contains('line-viewing');
+    }
     function allowed(){
-      return visible&&!document.hidden&&host.isConnected&&(running||(manual&&flakes?.active));
+      return inView()&&host.isConnected&&(running||(manual&&flakes?.active));
     }
     function request(){
       if(allowed()&&!frame)frame=requestAnimationFrame(tick);
@@ -596,13 +619,13 @@
     }
     function sync(){
       stop();
-      host.classList.toggle('lit',running&&visible&&!document.hidden);
-      if(!visible||document.hidden){swing?.pause();wink?.pause();}
+      host.classList.toggle('lit',running&&inView());
+      if(!inView()){swing?.pause();wink?.pause();}
       else if(manual||running){
         if(swing?.playState==='paused')swing.play();
         if(wink?.playState==='paused')wink.play();
       }
-      if(tree&&!painted&&visible&&!document.hidden)branchFrame=requestAnimationFrame(branch);
+      if(tree&&!painted&&inView())branchFrame=requestAnimationFrame(branch);
       key.setAttribute('aria-pressed',String(running));
       key.title=running?'Приостановить анимацию обложки':'Оживить обложку';
       request();
@@ -727,7 +750,7 @@
   }
   function refresh(){
     const host=root.classList.contains('winter')&&!reduced.matches&&!still.matches?document.querySelector('.sky'):null;
-    if(host===target)return;
+    if(host===target){scene?.sync();return;}
     reset();
     target=host;
     if(host)enter.observe(host);

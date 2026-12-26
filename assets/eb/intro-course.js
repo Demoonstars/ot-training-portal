@@ -46,7 +46,11 @@
     const [label,url]=introSources[code];
     return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
   }).join('')}</details>`;
+  const lampView=!light&&window.IntersectionObserver?new IntersectionObserver(([entry])=>{
+    entry.target.classList.toggle('at-desk',entry.isIntersecting);
+  }):null;
   function display(html){
+    lampView?.disconnect();
     ebShow.stop();
     key.hidden=true;
     view.innerHTML=html;
@@ -167,6 +171,7 @@
       ${progress(count,8)}<div class="unit-list">${topicCards()}</div></section>
       <a class="coach-link" href="#oral"><span class="coach-icon">${glyph('contents')}</span><span><strong>Подготовьтесь к устному опросу</strong><small>Сначала ответьте вслух. Затем сверьтесь с подсказкой.</small></span><b>→</b></a>
       </div>`);
+    lampView?.observe(view.querySelector('.lamp-switch'));
     if(focus){
       const h=view.querySelector('#units h2');h.focus({preventScroll:true});h.scrollIntoView();
     }

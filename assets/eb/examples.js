@@ -268,10 +268,10 @@ if(typeof ebExamples!=='undefined')window.ebExample=(()=>{
     </section>`;
   }
   // На главной строим только список. Сама схема создаётся при раскрытии.
-  render.library=(topics,first)=>`<details class="bench-library">
+  render.library=(topics,first)=>`<div class="bench-stop"><details class="bench-library">
     <summary><svg width="37" height="37" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M5 31a17 17 0 1 1 30 0zM20 6v4M8 13l3 2m21-2-3 2M5 23h3m24 0h3"/><path d="m22 21 5-7" stroke-width="3"/><circle cx="20" cy="24" r="3"/></svg>
-      <span class="bench-rail" aria-hidden="true"><i></i><i></i></span>
+      <span class="bench-rail" aria-hidden="true"></span>
       <span class="bench-caption"><b>Примеры из уроков</b><small>Меняйте условия и сравнивайте решения</small></span><span class="bench-count">${topics.length}</span>
     </summary>
     <div class="bench-carousel">
@@ -283,7 +283,7 @@ if(typeof ebExamples!=='undefined')window.ebExample=(()=>{
       <div class="bench-preview"></div>
       <a href="#lesson-${first+1}">Открыть урок</a>
     </div>
-  </details>`;
+  </details></div>`;
   function preview(box){
     const select=box.querySelector('select');
     const index=select.selectedIndex;

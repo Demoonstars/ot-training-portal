@@ -1,0 +1,125 @@
+// node tests/rail-browser.cjs — движение миниатюры, управление и ограничения для телефона.
+'use strict';
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-portal/';
+(async()=>{
+ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
+ try {
+ const context=await browser.newContext({viewport:{width:1366,height:900},reducedMotion:'no-preference',locale:'ru-RU'});
+ const page=await context.newPage();page.setDefaultTimeout(5200);
+ let errors=[],external=[];
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))});
+ await context.route('**/*',route=>{
+   const url=route.request().url();
+   if(!url.startsWith(base)||route.request().method()!=='GET'){external.push(url);return route.abort();}
+   const file=path.resolve(root,decodeURIComponent(url.slice(base.length).split(/[?#]/)[0]));
+   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){console.log('missing',url);return route.fulfill({status:404})}
+   return route.fulfill({path:file});
+ });
+ const files=['course-electrical-safety.html','el-group-1.html','el-group-2-materials.html','el-group-3.html'];
+ const size=(width,height)=>page.setViewportSize({width,height});
+ const open=async(i,to,sel)=>{
+   await page.goto(base+files[i]+to);
+   await page.locator(sel).first().waitFor();
+   await page.evaluate(()=>document.fonts.ready);
+ };
+ const winter=async on=>{if(!!await page.locator('html.winter').count()!==on)await page.locator('.season').click()};
+
+ await context.addInitScript(()=>{
+   localStorage.setItem('ot-training:eb:2:winter','1');
+   const mode=location.search;
+   if(mode.includes('lite'))Object.defineProperty(navigator,'hardwareConcurrency',{value:2});
+   if(mode.includes('save'))Object.defineProperty(navigator,'connection',{value:{saveData:true}});
+   // Замеряем фактическую отрисовку, не меняя часы и параметры самого курса.
+   const logs=window.railFrames=[];
+   const prototype=CanvasRenderingContext2D.prototype,draw=prototype.drawImage;
+   prototype.drawImage=function(img,...args){
+     if(img.src&&/\/express-\d+\.webp/.test(img.src)){
+       const m=this.getTransform();
+       logs.push({at:performance.now(),x:m.e,y:m.f+args[5]*m.d,
+         floor:m.f+(args[5]+args[7])*m.d,car:args[1]>0,width:this.canvas.width});
+     }
+     return draw.call(this,img,...args);
+   };
+ });
+ const settle=ms=>page.waitForTimeout(ms);
+ const n=()=>page.evaluate(()=>railFrames.length);
+ const line=page.locator('.bench-rail'),toggle=page.locator('.line-keys .line-toggle');
+ const animated=async()=>{
+   const before=await n();await page.waitForFunction(a=>railFrames.length>a+6,before);
+ };
+ const stopped=async()=>{
+   await settle(180);const count=await n();await settle(320);assert.equal(await n(),count);
+ };
+ const center=()=>line.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+ const card=async(g,query='')=>{
+   await open(g,query,'.bench-library');await center();await toggle.waitFor();
+ };
+ const requests=[];
+ page.on('request',r=>{if(/\/(rail-|line-|express-)\d/.test(r.url()))requests.push(r.url())});
+ const click=sel=>page.locator(sel).click();
+ const fit=async()=>{
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.line-room,.line-keys')].some(el=>el.scrollWidth>el.clientWidth+1)),false);
+ };
+ for(const g of [1,2,3]){
+   await size(1366,800);await card(g);
+   await animated();
+   const frames=await page.evaluate(()=>railFrames.slice(-8));
+   for(let j=0;j<frames.length;j+=2){
+     const a=frames[j],b=frames[j+1];
+     assert.ok(!a.car&&b.car&&a.x<b.x);
+     assert.ok(Math.abs(a.floor-b.floor)<a.width*.006,'Кузова должны опираться на колёса на одной высоте');
+   }
+   assert.ok(frames[0].x>frames.at(-2).x,'Состав едет влево');
+   await toggle.press('Enter');await stopped();await toggle.press('Space');await animated();
+   await page.locator('.line-expand').press('Enter');
+   await page.locator('.line-room[open] canvas').waitFor();
+   assert.equal(await page.locator('html.line-viewing').count(),1);
+   assert.equal(await page.locator('.sky.lit').count(),0,'Обложка не должна работать за панорамой');
+   assert.equal(await page.locator('.bench-library[open]').count(),0);
+   assert.equal(await line.locator('canvas').count(),0);
+   for(const width of [1440,820,390,320]){
+     await size(width,740);await click('.line-zoom');await fit();
+   }
+   for(const i of [1,0,2]){
+     const button=page.locator('.line-route button').nth(i);
+     await button.click();await page.waitForFunction(k=>document.querySelectorAll('.line-route button')[k].ariaPressed==='true',i);
+   }
+   await click('.line-room .line-toggle');await stopped();
+   await page.keyboard.press('Escape');
+   await line.locator('canvas').waitFor();await stopped();
+   assert.equal(await page.locator('html.line-viewing').count(),0);
+   assert.ok(await page.locator('.line-expand:focus').count());
+   await center();await toggle.click();await animated();await fit();
+   await page.locator('.bench-library summary').press('Enter');
+   await page.locator('.bench-library[open] .bench').waitFor();
+   await page.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+   await page.waitForFunction(()=>document.querySelector('.bench-rail').getBoundingClientRect().bottom<0);
+   await stopped();await center();await animated();
+   await page.evaluate(()=>location.hash='lesson-1');
+   await page.waitForSelector('.bench-rail',{state:'detached'});await stopped();
+   await page.evaluate(()=>location.hash='');await center();await animated();
+   assert.equal(await page.locator('.line-keys').count(),1);
+   await winter(false);await page.locator('.line-keys').waitFor({state:'detached'});await stopped();
+   await winter(true);await center();await animated();
+   await page.emulateMedia({reducedMotion:'reduce'});await stopped();
+   await page.emulateMedia({reducedMotion:'no-preference'});await animated();
+   requests.length=0;await card(g,'?lite');
+   assert.equal(requests.length,2,'Нужны только компактный фон и состав');
+   assert.ok(requests.some(r=>r.endsWith('express-320.webp')));
+   assert.ok(requests.some(r=>r.endsWith('line-'+g+'-576.webp')));
+   await animated();await click('.line-expand');await click('.line-route button:last-child');await settle(360);
+   assert.ok(await page.evaluate(()=>railFrames.every(f=>f.width<=576)));
+   assert.ok(!requests.some(r=>/1254|express-640/.test(r)));
+   await page.keyboard.press('Escape');
+   requests.length=0;await open(g,'?save','.bench-stop');await settle(220);
+   assert.deepEqual(requests,[]);assert.equal(await n(),0);
+   assert.equal(await page.locator('.line-keys').count(),0);
+ }
+ console.log('Проверены движение, геометрия, пауза, смена пейзажей, размеры, клавиатура, уход из кадра и в урок, экономия трафика и лёгкий режим');
+ console.log({errors,external});assert.equal(errors.length,0);assert.equal(external.length,0);
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1;});
