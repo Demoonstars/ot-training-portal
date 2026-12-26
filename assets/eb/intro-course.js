@@ -35,10 +35,10 @@
   const link=(hash,title,style='alt')=>`<a class="btn ${style}" href="#${hash}">${title}</a>`;
   const button=(cmd,title,style='alt')=>`<button type="button" class="btn ${style}" data-cmd="${cmd}">${title}</button>`;
   const photos=['cabinet','printer','tear','kettle','exit','storm','phone','kit'];
-  const light=document.documentElement.classList.contains('light-device');
+  const light=document.documentElement.matches('.light-device,.save-data');
   const thumb=(i,small=false)=>{
     const base='assets/eb/intro-'+photos[i];
-    const compact=small&&(light||matchMedia('(max-width:540px)').matches);
+    const compact=light||(small&&matchMedia('(max-width:540px)').matches);
     return `<img loading="lazy" decoding="async" width="600" height="398" src="${base}${compact?'-264':''}.webp" alt="">`;
   };
   const heading=i=>`<div class="chapter-shot"><div><div class="over">I группа · Урок ${i+1} из 8</div><h1>${topics[i].title}</h1></div>${thumb(i)}</div>`;
@@ -71,10 +71,60 @@
       ${thumb(i,true)}<span><small>${done(i)?'✓ Изучено':'Урок 0'+(i+1)}</small><b>${t.title}</b><span>${t.short}</span></span>${glyph('chevron')}</a>`).join('');
   }
   const notice='Результат тренировки не присваивает I группу. Для присвоения нужен инструктаж с устным опросом и при необходимости проверкой навыков.';
+  // Вторая ситуация проверяет перенос правила на новый пример. В экзаменационный банк не входит.
+  const transfer=[
+    ['Ключ от щита оставили вам. Коллега предлагает просто посмотреть, какой автомат отключился.','Щит оставлю закрытым. Передам руководителю, где исчезло питание, и вызову ответственного за обслуживание. Ключ не даёт полномочий.'],
+    ['Новый сотрудник в сухой обуви предлагает ещё раз коснуться корпуса.','Остановлю его. Сухая обувь не гарантирует защиту. Исключу использование прибора, предупрежу остальных и сообщу о неисправности. Если человека уже ударило током, вызову медицинскую помощь.'],
+    ['На вилке прибора виден след нагрева, но розетка выглядит целой. Что передать специалисту?','Назову место, прибор и обнаруженный след. Попрошу проверить и вилку, и розетку. В другую розетку для проверки прибор не включу.'],
+    ['Удлинитель рассчитан на 2 200 Вт. К чайнику на 1 500 Вт хотят добавить прибор на 800 Вт.','Вместе получится 2 300 Вт. Это на 100 Вт больше предела. Не подключу второй прибор. Проверю требования инструкций и разрешённые варианты подключения.'],
+    ['Вода подошла к сетевому фильтру. Дыма пока нет. Можно убрать воду тряпкой?','Не буду заходить в воду, касаться фильтра или вытирать пол рядом. Предупрежу людей и потребую безопасного отключения у специалистов. При угрозе людям вызову 112 из безопасного места.'],
+    ['Вы уже в стороне от провода, а со двора к нему бежит человек.','Предупрежу голосом, не приближаясь. Из безопасного места вызову 112, укажу адрес и ориентиры. Даже если искр нет, подходить нельзя.'],
+    ['Рядом с оборудованием человек без движения. Никто не знает, отключено ли питание.','Останусь в безопасном месте. Предупрежу других, организую вызов 112 и срочное отключение специалистами. До устранения опасности не буду касаться человека или оборудования.'],
+    ['Место безопасно. У взрослого восстановилось нормальное дыхание, но сознания нет. Повороту ничто не мешает.','Прекращу нажатия. Придам устойчивое боковое положение, проконтролирую вызов скорой и буду следить за дыханием. Если нормальное дыхание исчезнет, возобновлю СЛР.']
+  ];
+  function rehearse(repeat){
+    const queue=shuffle(topics.map((_,i)=>i).filter(i=>!repeat||storage('oral-'+i)==='again'));
+    if(!queue.length)return oral();
+    let n=0;
+    function show(){
+      if(n===queue.length){
+        const more=topics.map((_,i)=>i).filter(i=>storage('oral-'+i)==='again');
+        menu('Репетиция завершена',`<p>Вы разобрали ${n} из ${n} ситуаций. Отметки отражают вашу самооценку.</p>
+        ${more.length?`<section class="priority"><b>Повторить · ${more.length}</b>${more.map(i=>link('lesson-'+(i+1),topics[i].title,'link')).join('')}</section>${button('once-more','Повторить сложные','dark')}`:'<p>Теперь попробуйте объяснить те же решения на своём рабочем месте.</p>'}
+        <div class="actions">${link('oral','Устный опрос')}${link('test','К тесту →','dark')}</div><p class="note">${notice}</p>`);
+        const again=view.querySelector('[data-cmd=once-more]');
+        if(again)again.onclick=()=>rehearse(true);
+        return;
+      }
+      const i=queue[n],t=topics[i];
+      const [question,answer]=transfer[i];
+      menu('Как вы поступите?',`<div class="rehearse-top">${thumb(i,true)}<div><b>${t.title}</b><small>Задание ${n+1} из ${queue.length}</small>${progress(n+1,queue.length)}</div></div>
+        <p class="rehearse-prompt">${question}</p>
+        <p class="note">Скажите вслух, что сделаете и почему. Запись голоса не ведётся.</p>
+        ${button('reveal','Сверить ответ →','dark')}
+        <div class="rehearse-key" hidden><div class="takeaway" tabindex="-1"><b>Пример ответа</b><p>${answer}</p></div>
+        <details class="concept"><summary>Что запомнить</summary><p>${t.rule}</p><p>${t.stop}</p></details>
+        <div class="actions">${button('again','Нужно повторить')}${button('ok','Ответил уверенно →','dark')}</div></div>
+        <a class="btn link" href="#oral">← К устному опросу</a>`,'Репетиция · без оценки','rehearsal');
+      const reveal=view.querySelector('[data-cmd=reveal]'),panel=view.querySelector('.rehearse-key');
+      reveal.onclick=()=>{
+        reveal.hidden=true;
+        panel.hidden=false;
+        panel.firstElementChild.focus({preventScroll:true});
+        panel.scrollIntoView({block:'nearest'});
+      };
+      panel.querySelectorAll('button[data-cmd]').forEach(b=>b.onclick=()=>{
+        storage('oral-'+i,b.dataset.cmd);
+        n++;show();
+      });
+    }
+    show();
+  }
   function home(focus){
-    const count=readCount(),next=topics.findIndex((_,i)=>!done(i));
+    const count=readCount();
     const r=attempt(),last=storage('last');
-    const start=Number.isInteger(last)&&topics[last]&&!done(last)?last:next;
+    const first=Number.isInteger(last)&&topics[last]?last:0;
+    const start=topics.map((_,n)=>(first+n)%topics.length).find(i=>!done(i))??-1;
     const hot=doneTest(r)?'Результат':r?'К тесту · '+r.answers.length+'/'+total:'Тест · 20';
     display(`<div class="dashboard">
       <section class="foyer">
@@ -134,7 +184,7 @@
     const [title,desc]=checks[i];
     let tools='';
     if(i===2)tools=link('desk','Осмотреть рабочее место →','');
-    if(i===3)tools=`<div class="load-board">${['Чайник · 1 500 Вт','Обогреватель · 1 000 Вт','Монитор · 60 Вт'].map((s,j)=>`<label><input type="checkbox" value="${[1500,1000,60][j]}">${s}</label>`).join('')}
+    if(i===3)tools=`<div class="load-board">${['Чайник · 1 500 Вт','Обогреватель · 1 000 Вт','Монитор · 60 Вт'].map((s,j)=>`<label><input type="checkbox" value="${[1500,1000,60][j]}">${s}</label>`).join('')}
       <meter aria-label="Сумма мощностей в ваттах" min="0" max="2560" low="1" high="2200" optimum="1500" value="0"></meter><output aria-live="polite">0 из 2 200 Вт</output><small>Даже в пределах мощности проверяйте инструкцию, условия и разрешение на подключение.</small></div>`;
     if(i===5){
       const shoe=`<svg viewBox="0 0 42 95" aria-hidden="true">
@@ -216,7 +266,7 @@
        <div class="halt"><b>Где остановиться</b><p>${t.stop}</p></div>
        ${refs(i)}
        <h2 data-piece>Как поступите вы?</h2>
-       ${deck(i).slice(0,2).map(card).join('')}
+       ${shuffle(deck(i)).slice(0,2).map(card).join('')}
        <section data-piece>${oralCard(i)}</section>
        <div class="actions pager">${link('topic-'+(i+1),'12 вопросов по теме')}${button('done',i===7?'К устному опросу →':'Изучено · дальше →','')}</div>
        <nav class="browse-lessons" aria-label="Переход между уроками">
@@ -291,6 +341,7 @@
   }
   function oral(){
     menu('Репетиция устного опроса',`<p>Ответьте вслух. Откройте пример, сравните его со своим ответом и отметьте темы для повторения. Запись голоса не ведётся.</p>
+      <a class="rehearse-link" href="#speak">${glyph('practice')}<span><b>Репетиция по одной карточке</b><small>8 новых ситуаций · ответьте без подсказки</small></span>${glyph('chevron')}</a>
       <div class="oral-tracker"><b role="status"></b>${button('filter','Только для повторения','alt')}</div>
       ${topics.map((t,i)=>`<section class="oral-item" data-index="${i}">${oralCard(i)}<div class="self-check">
       <button type="button" data-rating="ok">Ответил уверенно</button>
@@ -306,6 +357,9 @@
       filter.hidden=!again;
       filter.textContent=only?'Все вопросы':'Только для повторения';
       filter.setAttribute('aria-pressed',String(only));
+      const quick=view.querySelector('.rehearse-link');
+      quick.href=only?'#speak-repeat':'#speak';
+      quick.querySelector('small').textContent=only?'Только трудные темы · '+again:'8 новых ситуаций · ответьте без подсказки';
       view.querySelector('.oral-tracker b').textContent='Уверенно · '+values.filter(x=>x==='ok').length+' из 8. Повторить · '+again;
       items.forEach((el,i)=>{
         el.hidden=only&&values[i]!=='again';
@@ -423,7 +477,7 @@
           ${button('start',r?'Новая попытка без ФИО':'Начать без ФИО →',r?'link':'alt')}
         </section>
       </div>
-      <p class="note">В тесте по 2–3 вопроса из каждой темы. Варианты ответов перемешиваются. В самопроверке две соседние попытки не содержат одинаковых вопросов.</p>
+      <p class="note">В тесте по 2–3 вопроса из каждой темы. Варианты ответов перемешиваются. В самопроверке две соседние попытки не содержат одинаковых вопросов. Флажок поможет найти трудные вопросы в разборе.</p>
       ${introExam.legacy(old)&&old.answers.length?link('archive','Старый формат · ответы '+old.answers.length+' из 50','link'):''}
       <p>Для присвоения I группы нужен инструктаж с устным опросом и при необходимости проверкой навыков. Прохождение теста не присваивает группу.</p>
       <div class="actions">${link('oral','Устный опрос')}${link('practice','16 ситуаций')}</div>${refs(0)}`,`I группа · ${bank.length} заданий`,'modes-page intro-choice');
@@ -468,9 +522,11 @@
       <div class="quiz-line"><div class="over">Выберите один ответ</div><span class="answered">${i*100/total}%</span></div>
       <div class="quiz-track">${progress(i,total)}</div></div><h1 id="prompt">${q.ask}</h1>
       ${r.variants[i].map((v,n)=>`<label><b class="letter">${'АБВ'[n]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
+      ${ebStudy.toggle()}
       <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===total-1?'Завершить тест':'Подтвердить ответ →'}</button>
       <a href="#test" class="pause">${glyph('pause')}Сделать перерыв</a></div></form></div>`);
-    const form=view.querySelector('form'),submit=form.querySelector('button');
+    const form=view.querySelector('form'),submit=form.querySelector('button[type=submit]');
+    const marked=ebStudy.bind(form);
     if(i>0)form.querySelector('.quiz-track').style.setProperty('--lit',((i-.5)*100/total)+'%');
     form.onchange=()=>{submit.disabled=false;};
     form.onsubmit=e=>{
@@ -478,7 +534,9 @@
       const v=new FormData(form).get('answer');
       if(v===null||submit.disabled||!r.variants[i].includes(Number(v)))return;
       submit.disabled=true;
-      const next={...r,answers:[...r.answers,Number(v)]};
+      const next={...r,answers:[...r.answers]};
+      ebStudy.remember(next,marked());
+      next.answers.push(Number(v));
       if(doneTest(next))next.finishedAt=Date.now();
       storeTest(r,next,()=>{if(form.isConnected)doneTest(next)?summary(next,true):question();});
     };
@@ -529,6 +587,7 @@
         <button type="button" class="replay" aria-label="Повторить салют" title="Повторить салют"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg></span></button></div></div>`:dial(sum)}
       <div class="quiz-track complete" aria-hidden="true">${progress(total,total)}</div></div>
       ${errors?button('mistakes',glyph('mistakes')+' Разобрать '+errors+' '+(errors%10===1&&errors!==11?'ошибку':[2,3,4].includes(errors%10)&&![12,13,14].includes(errors)?'ошибки':'ошибок'),'discuss'):''}
+      ${ebStudy.list(r,bank)}
       ${safety.length?`<div class="priority"><b>Повторите в первую очередь</b>${safety.map(i=>`<a href="#lesson-${i+1}">${topics[i].title} →</a>`).join('')}</div>`:''}
       <p class="note">${notice}</p>
       <div class="actions pager">${link('oral','Устный опрос','dark')}${link('test','К условиям')}${button('export','Скачать результат · CSV','alt')}${button('print','Печать','link')}</div>
@@ -542,6 +601,7 @@
       showItem(view.querySelector('[data-question="'+returnId+'"]'));returnId=null;
     }
     view.querySelector('[data-cmd=export]').onclick=()=>saveAttempt(r);
+    ebStudy.connect(view,r,id=>view.querySelector(`[data-question="${id}"]`));
     if(ok)ebShow.result(view.querySelector('.spark-stage'),fresh);
     if(errors)view.querySelector('[data-cmd=repeat]').onclick=()=>practice(wrong,'Повторение ошибок','training');
   }
@@ -564,6 +624,7 @@
     }
     if(['practice','simulator-block'].includes(hash))return practice(topics.flatMap((_,i)=>shuffle(deck(i)).slice(0,2)),'Ситуации');
     if(hash==='oral')return oral();
+    if(hash==='speak'||hash==='speak-repeat')return rehearse(hash==='speak-repeat');
     if(hash==='first-aid')return firstAid();
     if(hash==='guide')return guide();
     if(hash==='memo')return memo();

@@ -17,7 +17,7 @@
       <p>В учебном банке 121 вопрос по разделу V перечня и 30 дополнительных ситуаций. Для II группы до 1000 В выбраны позиции с обеими отметками по напряжению и группе. Специальные разделы по отдельным видам оборудования требуют отдельной подготовки. Номера пунктов без указания приказа относятся к Правилам № 903н.</p>
       <a target="_blank" rel="noopener noreferrer" href="https://bazanpa.ru/rostekhnadzor-perechen-ot10082026-h7217878/">Перечень от 10.08.2026 · полная таблица по группам ↗</a>
       ${references.map(([id, title]) => `<a target="_blank" rel="noopener noreferrer" href="https://www.consultant.ru/document/cons_doc_LAW_${id}/">${title} ↗</a>`).join('')}
-      <a target="_blank" rel="noopener noreferrer" href="https://82.mchs.gov.ru/deyatelnost/poleznaya-informaciya/rekomendacii-naseleniyu/esli-vy-obnaruzhili-oborvannye-elektricheskie-provoda">МЧС · Оборванные провода ↗</a>
+      <a target="_blank" rel="noopener noreferrer" href="https://82.mchs.gov.ru/deyatelnost/poleznaya-informaciya/dopolnitelnye-stranicy/god-kultury-bezopasnosti/azy-bezopasnosti/esli-vy-obnaruzhili-oborvannye-elektricheskie-provoda">МЧС · Оборванные провода ↗</a>
       <a target="_blank" rel="noopener noreferrer" href="https://mchs.gov.ru/deyatelnost/bezopasnost-grazhdan/serdechno-legochnaya-reanimaciya-slr_3">МЧС · Сердечно-лёгочная реанимация ↗</a>
       <a target="_blank" rel="noopener noreferrer" href="https://docs.cntd.ru/document/1200193070">ГОСТ Р 50571.4.41-2022 · Защита от поражения током ↗</a>
       <a target="_blank" rel="noopener noreferrer" href="https://openstax.org/books/physics/pages/19-1-ohms-law">OpenStax · Закон Ома (на английском) ↗</a>
@@ -33,7 +33,7 @@
   const label='Тренировка · 50 вопросов';
   const indices=topics.map((_,i)=>i);
   const lessonLink=i=>'#lesson-'+(i+1);
-  const back='<a href="#materials">← Все темы</a>';
+  const back='<a href="#topics">← Все темы</a>';
   let state={lesson:0,done:[],saved:[],cards:[],practice:null};
   let filter='',bookmarks=false,offline=false,searchTimer;
   const scripts=new Map();
@@ -42,7 +42,7 @@
       const el=document.createElement('script');
       el.onload=resolve;
       el.onerror=()=>{scripts.delete(name);el.remove();reject(Error(name));};
-      el.src='assets/eb/'+name+'.js?v='+(name==='coach'?'261222b':name==='lessons'||name==='cable'?'261222a':'261221d');
+      el.src='assets/eb/'+name+'.js?v='+(name==='coach'?'261226a':name==='lessons'||name==='cable'?'261222a':'261221d');
       document.head.append(el);
     }));
     return scripts.get(name);
@@ -113,6 +113,7 @@
     ebFinish.decorate(view);
     view.querySelectorAll('.devices').forEach(el=>ebLessons.updateDevice(el,0));
     const h=view.querySelector('h1');
+    document.title=h.textContent.trim()+' · II группа | Электробезопасность';
     h.tabIndex=-1;
     h.focus({preventScroll:true});
     window.scrollTo(0,0);
@@ -153,9 +154,35 @@
     const links=hits.length?`<details class="chapter" open><summary>Разборы вопросов · ${hits.length}</summary>${hits.map(q=>`<a class="row" href="#note-${q.id+1}">${q.heading}<span>›</span></a>`).join('')}</details>`:'';
     view.querySelector('#list').innerHTML=quick+links+parts.join('')||(bookmarks&&!state.saved.length?'<p class="empty">Откройте урок и нажмите «В закладки». Сохранённые темы появятся здесь.</p>':bank.length?'<p>Подходящих тем нет. Измените запрос или покажите все темы.</p>':'<p>Поиск по тексту…</p>');
   }
-  function home(){
-    const next=[0,1,2,3,4].find(i=>!state.done.includes(i));
-    const resume=state.done.length||state.lesson;
+  // Номера совпадают с оглавлением. У каждого маршрута есть собственная ссылка.
+  const plans=[
+    {title:'Первая помощь',icon:8,lead:'Коллега у станка не отвечает',
+      cue:'Можно ли подойти? Чем будут отличаться действия при сохранённом дыхании и при его отсутствии?',steps:[6,7,9,10]},
+    {title:'Инструмент',icon:40,lead:'Нужно работать в сыром помещении',
+      cue:'Какие условия меняют выбор инструмента? Сверьте класс и способ защиты, затем вспомните, что проверить до пуска.',steps:[14,3,41,4]},
+    {title:'Защита',icon:15,lead:'Повреждена изоляция кабеля',
+      cue:'Когда корпус может оказаться под напряжением? От чего защищают автомат и УЗО? Зачем различать N и PE?',steps:[15,16,17,18]},
+    {title:'Бригада',icon:32,lead:'Вам предлагают выйти на замену',
+      cue:'Какие документы и полномочия нужны? Определите, у кого есть право допуска и как проверить состав бригады.',steps:[29,31,33,34]}
+  ];
+  const planOf=(p,i)=>plans[p-1]?.steps.includes(i+1)?plans[p-1]:null;
+  const planPage=(p,n)=>n?'#lesson-'+n+'-p'+p:'#plan-'+p;
+  function planPanel(p){
+    const plan=plans[p-1];
+    const finished=plan.steps.filter(n=>state.done.includes(n-1)).length;
+    return `<section class="workshop" aria-label="Подборки по рабочим ситуациям">
+      <div class="workshop-choices">${plans.map(({title},i)=>`<a href="#plan-${i+1}" ${p===i+1?'aria-current="true"':''}>${title}</a>`).join('')}</div>
+      <div class="workshop-grid">
+        <div class="workshop-case"><div>${ebFinish.subject(plan.icon)}<span>Ситуация 0${p} / 04</span></div>
+        <h2 tabindex="-1">${plan.lead}</h2><p>${plan.cue}</p></div>
+        <div class="workshop-tasks"><div>Изучено тем <b>${finished} из ${plan.steps.length}</b></div>
+        ${plan.steps.map((n,i)=>`<a href="${planPage(p,n)}"><b ${state.done.includes(n-1)?'class="read" aria-label="Изучено"':''}>${state.done.includes(n-1)?'✓':i+1}</b><span>${topics[n-1].title}</span>${ebFinish.glyph('chevron')}</a>`).join('')}
+        <a class="workshop-go" href="#check-${p}">Вопросы по ситуации ${ebFinish.glyph('chevron')}</a></div>
+      </div></section>`;
+  }
+  function home(p){
+    const next=ebProgress.nextTopic(state,topics.length);
+    const resume=state.opened||state.done.length||state.lesson;
     const run=state.practice;
     const learned=state.done.length;
     display(`<div class="dashboard">
@@ -168,7 +195,7 @@
         <div class="cover-copy"><div class="eyebrow">II группа <span>до 1000 В</span></div>
           <h1>Электробезопасность</h1>
           <p>${learned?`Изучено тем · ${learned} из 43`:'Пять основных уроков для старта.'}<br>${run?(done(run)?`Последний результат · ${ebProgress.score(run)} из 50`:`Отвечено · ${run.answers.length} из 50`):'43 темы и 151 задание с объяснениями.'}</p>
-          <div class="actions"><a class="btn" href="${lessonLink(next??0)}">${next===undefined?'Повторить основы':next===0?'Начать с нуля':'Продолжить · шаг '+(next+1)} →</a>
+          <div class="actions"><a class="btn" href="${lessonLink(Math.max(0,next))}">${next<0?'Повторить основы':!resume?'Начать с нуля':'К теме '+(next+1)} →</a>
           <a class="btn alt" data-icon="${run&&done(run)?'score':'practice'}" href="${run?'#training':'#test'}">${run?(done(run)?'Мой результат':'Продолжить тест'):'Тест · 50'}</a></div>
         </div>
       </section>
@@ -182,6 +209,7 @@
       <a class="coach-link" href="#coach">
         <span class="coach-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9 16 3 29 9 16 15Z M3 15l13 6 13-6 M3 21l13 7 13-7"/></svg></span>
         <span><strong>Пять вопросов за раз</strong><small>${state.cards.some(Boolean)?'Верно · '+state.cards.filter(x=>x===1).length+' из 151':'Выберите тему и сразу разберите ответ'}</small></span><b>→</b></a>
+      ${planPanel(p||1)}
       ${ebFinish.awards(state)}
       <div class="columns"><section class="paper catalog">
         <div class="split"><h2>Учебник</h2><strong>${learned} из 43</strong></div>
@@ -207,6 +235,12 @@
     input.value=filter;
     input.oninput=()=>{filter=input.value;clearTimeout(searchTimer);searchTimer=setTimeout(contents,105);};
     contents();
+    if(p){
+      const box=view.querySelector('.workshop');
+      box.querySelector('[aria-current]').focus({preventScroll:true});
+      box.scrollIntoView({block:'start'});
+      document.title=plans[p-1].lead+' · Ситуации | II группа';
+    }
   }
   function graphic(u){
     const custom=ebLessons.graphic(topics.indexOf(u));
@@ -305,15 +339,18 @@
     return `<svg aria-hidden="true" width="18" height="19" viewBox="0 0 24 24" fill="${saved?'#ffcd56':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5z"/></svg>${saved?'В закладках':'В закладки'}`;
   }
   let earnedSteps=false;
-  function lesson(i){
+  function lesson(i,p){
+    const plan=planOf(p,i);
+    const step=plan?.steps.indexOf(i+1);
     const u=topics[i], next=i+1<topics.length?lessonLink(i+1):'#test';
     state.lesson=i;
-    change(s=>{s.lesson=i;});
-    display(`<div class="reading reader"><div class="split tools">${back}
+    change(s=>{s.lesson=i;s.opened=true;});
+    display(`<div class="reading reader"><div class="split tools">${plan?`<a href="#plan-${p}">← К ситуации</a>`:`<a href="#topics-${i+1}">← ${bookmarks?'Закладки':filter.trim()?'К поиску':'Все темы'}</a>`}
       <button type="button" data-action="text-size" class="type-control" aria-label="Увеличенный текст урока" title="Увеличенный текст урока" aria-pressed="${document.documentElement.classList.contains('large-reading')}">Аа</button>
       <button type="button" class="btn link" data-action="star" aria-pressed="${state.saved.includes(i)}">${bookmark(state.saved.includes(i))}</button></div>
       <article class="paper lesson"><div class="lesson-head">${ebFinish.subject(i)}<div><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема&nbsp;${i+1}&nbsp;из&nbsp;43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1></div></div>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:''}
-      ${earnedSteps?ebFinish.ribbon(0):''}
+        ${plan?`<a class="workshop-step" href="#plan-${p}">${plan.lead} · ${step+1} из ${plan.steps.length}</a>`:''}
+        ${earnedSteps?ebFinish.ribbon(0):''}
       ${i===0?'<aside class="margin-rule"><b>Что даёт II группа</b><p>Проверка знаний подтверждает уровень подготовки. Конкретную работу поручают с учётом должности и условий допуска. Самостоятельно осматривать электроустановку с одной лишь II группой нельзя.</p><a target="_blank" rel="noopener noreferrer" href="https://www.consultant.ru/document/cons_doc_LAW_372952/f002825645c84a651180e58ed2ef07d95d32a468/">Приказ № 903н, пп. 3.4 и 3.5 ↗</a></aside>':''}
       ${topicsBank[i].length?action('worked',ebFinish.glyph('guide')+'К заданиям · '+topicsBank[i].length+' ↓','link'):''}
       ${ebMentor.before(i)}
@@ -334,7 +371,8 @@
       ${i<5||topicsBank[i].length?`<section class="related"><h2>Закрепите материал</h2><a class="btn alt" href="#coach-${i+1}">${i<5?'Пять вопросов по шагу':'Проверить себя по теме'} →</a>${topicsBank[i].length?`<h2 id="worked" tabindex="-1">Задания по теме · ${topicsBank[i].length}</h2><p class="note">Откройте разбор или раскройте все сразу, чтобы сравнить похожие условия. В каждом разборе есть пример и ссылка на норму.</p>${action('expand-worked','Все разборы по теме','link')}${topicsBank[i].map(worked).join('')}`:''}</section>`:''}
       <div class="actions pager"><a class="btn dark" href="#test">Тест · 50 вопросов</a>
       ${action('done',state.done.includes(i)?'Изучено ✓ · дальше':'Изучено · дальше →','')}</div>
-      <div class="split pager">${i?`<a href="${lessonLink(i-1)}">← Назад</a>`:back}<a href="${next}">${topics[i+1]?.title||label} →</a></div></article>${sources()}</div>`);
+      ${plan?`<div class="split pager"><a href="${planPage(p,plan.steps[step-1])}">← Назад</a><a href="${planPage(p,plan.steps[step+1])}">${topics[plan.steps[step+1]-1]?.title||'К ситуации'} →</a></div>`:
+      `<div class="split pager">${i?`<a href="${lessonLink(i-1)}">← Назад</a>`:back}<a href="${next}">${topics[i+1]?.title||label} →</a></div>`}</article>${sources()}</div>`);
     indexLesson();
     const cable=view.querySelector('.cable');
     if(cable)showCable(cable);
@@ -443,7 +481,7 @@
       <div class="brief"><div>
       <div class="over">II группа · до 1000 В</div>
       <h1>Тренировка</h1>
-      <p>Без анкеты и отправки данных. Тест можно прервать и продолжить в этом браузере.</p></div>
+      <p>Без анкеты и отправки данных. ${offline?'Ответы доступны до обновления страницы.':'Сохранённую попытку можно продолжить в этом браузере.'} Отметьте сложные вопросы флажком, чтобы найти их в разборе.</p></div>
       <figure class="scheme"><figcaption>Условия зачёта</figcaption><div class="metrics">
         <b>50<small>вопросов</small></b><b>47<small>верных для зачёта</small></b><b>3<small>ошибки максимум</small></b></div></figure></div>
       <p class="note">Это условия портала. Состав заданий и порог на проверке знаний могут отличаться. Тренировка не присваивает группу.</p>
@@ -473,18 +511,20 @@
       <form class="paper quiz" aria-labelledby="prompt"><div class="quiz-status"><div class="quiz-line"><div class="over">${q.applied?'Рабочая ситуация':'Выберите один ответ'}</div><span class="answered">${i*2}%</span></div>
       <div class="quiz-track">${progress(i,50)}<span aria-hidden="true"></span></div></div><h1 id="prompt">${q.title}</h1>
       ${r.variants[i].map((v,index)=>`<label><b class="letter">${"АБВГД"[index]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
+      ${ebStudy.toggle()}
       <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Подтвердить ответ →'}</button><a href="#test" class="pause">Сделать перерыв</a></div>
       <details class="stop-run"><summary>Управление попыткой</summary>Ответы сохраняются в этом браузере, если хранилище доступно. ${action('cancel','Отменить попытку','link')}</details>
       </form></div>`);
-    const form=view.querySelector('form');
+    const form=view.querySelector('form'),marked=ebStudy.bind(form);
     if(i>0)form.querySelector('.quiz-track').style.setProperty('--lit',(2*i-1)+'%');
-    form.onchange=()=>{form.querySelector('button').disabled=!form.elements.answer.value;};
+    form.onchange=()=>{form.querySelector('button[type=submit]').disabled=!form.elements.answer.value;};
     form.onsubmit=async e=>{
       e.preventDefault();
-      const answer=new FormData(e.target).get('answer');
+      const answer=new FormData(e.target).get('answer'),flagged=marked();
       if(answer===null||r.answers.length!==i||!r.variants[i].includes(Number(answer)))return;
-      form.querySelector('button').disabled=true;
+      form.querySelector('button[type=submit]').disabled=true;
       if(!await change(s=>{
+        ebStudy.remember(s.practice,flagged);
         s.practice.answers.push(Number(answer));
         if(done(s.practice)&&ebProgress.score(s.practice)===50)s.perfect=true;
       },expected)||!form.isConnected)return;
@@ -576,6 +616,7 @@
     </div>
     ${score===50?ebFinish.ribbon(1)+`<div class="next-week">${state.reviewAt?ebFinish.reminder(state):action('schedule','Вернуться через неделю','')}</div>`:''}
     ${total?`<button type="button" class="btn discuss" data-action="mistakes">Разобрать ${total} ${plural} ↓</button>`:''}
+    ${ebStudy.list(r,bank)}
     ${critical.length?`<section class="priority"><b>Повторите в первую очередь</b>${critical.map(({q})=>`<a href="#note-${q.id+1}">${q.heading} →</a>`).join('')}<a href="#lesson-5">Практикум по электротравме →</a></section>`:''}
     ${r.revision!==2?'<p class="note">Тренировка начата до обновления формулировок. Балл сохранён. Ниже приведены актуальные варианты и объяснения.</p>':''}
     <p class="note result-note">Без отправки данных. ${notice}</p>
@@ -590,6 +631,7 @@
       ${ebLessons.solution(q)}</div>
       <a href="#note-${q.id+1}">Повторить · ${q.heading} →</a></details>`).join('')}
     </section></div>`);
+    ebStudy.connect(view,r,id=>view.querySelector('[data-reviewed="'+id+'"]'));
     if(reviewItem!==null){
       const target=view.querySelector('[data-reviewed="'+reviewItem+'"]');
       reviewItem=null;
@@ -706,7 +748,8 @@
         }
         if(i===4&&!s.reviewDone)schedule(s);
       });
-      if(button.isConnected)location.hash=i+1<topics.length?lessonLink(i+1):'#test';
+      const p=Number(location.hash.split('-p')[1]),plan=planOf(p,i);
+      if(button.isConnected)location.hash=plan?planPage(p,plan.steps[plan.steps.indexOf(i+1)+1]):i+1<topics.length?lessonLink(i+1):'#test';
     }
     if(cmd==='practice'||cmd==='mixed')return startPractice(cmd==='mixed');
     if(cmd==='clear-practice'||cmd==='cancel'){
@@ -733,24 +776,56 @@
       return;
     }
     if(['#test','#consent','#profile','#exam'].includes(hash)||hash.startsWith('#practice-'))return intro();
-    const match=/^#(lesson|note|drill)-(\d+)$/.exec(hash);
+    const catalog=/^#topics(?:-(\d+))?$/.exec(hash);
+    if(catalog){
+      if(!catalog[1]){filter='';bookmarks=false;}
+      home();
+      const current=view.querySelector('#list a[href="#lesson-'+Number(catalog[1])+'"]');
+      if(current){
+        const section=current.closest('details');
+        if(section)section.open=true;
+        current.setAttribute('aria-current','location');
+        current.focus({preventScroll:true});
+        current.scrollIntoView({block:'center'});
+      }else{
+        const title=view.querySelector('.catalog h2');
+        title.tabIndex=-1;
+        title.focus({preventScroll:true});
+        view.querySelector('.catalog').scrollIntoView({block:'start'});
+      }
+      return;
+    }
+    const p=Number(/^#plan-(\d+)$/.exec(hash)?.[1]);
+    if(plans[p-1]){
+      const current=view.querySelector('.workshop');
+      if(!current)return home(p);
+      current.outerHTML=planPanel(p);
+      const next=view.querySelector('.workshop');
+      next.querySelector('[aria-current]').focus({preventScroll:true});
+      if(next.getBoundingClientRect().top<65)next.scrollIntoView({block:'start'});
+      document.title=plans[p-1].lead+' · Ситуации | II группа';
+      return;
+    }
+    const check=Number(/^#check-(\d+)$/.exec(hash)?.[1]);
+    const plan=plans[check-1];
+    const match=/^#(lesson|note|drill)-(\d+)(?:-p(\d+))?$/.exec(hash);
     const coach=/^#coach(?:-(\d+))?$/.exec(hash);
-    if(match||coach||hash==='#training'||hash==='#guide'){
+    if(match||coach||plan||hash==='#training'||hash==='#guide'){
       if(!bank.length){
         view.innerHTML='<p role="status">Загружаем учебный материал…</p>';
         try{await material();}catch{if(hash===location.hash)unavailable();return;}
         if(hash!==location.hash)return;
         load();
       }
-      if(coach){
+      if(coach||plan){
         try{await script('coach');}catch{if(hash===location.hash)unavailable();return;}
-        if(hash===location.hash)ebCoach({display,view,state,change,origin,topic:Number(coach[1])-1});
+        if(hash===location.hash)ebCoach({display,view,state,change,origin,topic:Number(coach?.[1])-1,plan,check});
         return;
       }
       if(hash==='#guide')return guide();
       if(hash==='#training')return question();
       const i=Number(match[2])-1;
-      if(match[1]==='lesson'&&topics[i])return lesson(i);
+      if(match[1]==='lesson'&&topics[i])return lesson(i,Number(match[3]));
       if(match[1]==='note'&&bank[i])return note(bank[i]);
       if(match[1]==='drill'&&bank[i])return drill(bank[i]);
     }

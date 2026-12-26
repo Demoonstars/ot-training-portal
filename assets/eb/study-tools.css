@@ -1,0 +1,175 @@
+/* Личная отметка в тренировке. На странице именного теста эти стили не подключены. */
+.eb #view .study-pin,.eb #view .study-back{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  padding:9px 13px;border-radius:12px;background:#f0f5f9;color:#274761;
+  font:inherit;font-size:14px;font-weight:650;line-height:1.35;box-shadow:none;
+  border:1px solid #d5e0e9;cursor:pointer;margin:12px 0 4px;max-width:100%;
+}
+.eb #view .study-pin[aria-pressed=true]{color:#673607;border-color:#ce8826;background:linear-gradient(130deg,#fff1bc,#ffe6ab)}
+.eb #view .study-pin[aria-pressed=true] svg{fill:#ffbe47;stroke:#854511}
+.eb #view .study-list{background:#fffaee;border:1px solid #e8c68b;border-radius:15px;overflow:hidden;margin:16px 0;scroll-margin-top:94px}
+.eb #view .study-list summary{display:flex;align-items:center;gap:9px;font-size:16px;line-height:1.38;color:#65370b;min-height:54px;padding:12px 16px;font-weight:700;cursor:pointer}
+.eb #view .study-list summary svg,.eb #view .study-pin svg{flex:none}
+.eb #view .study-list summary:after{content:'+';font-size:20px;margin-left:auto}
+.eb #view .study-list[open]>summary:after{content:'−'}
+.eb #view .study-list p{margin:0 16px 14px;color:#405368;font-size:15px;line-height:1.48}
+.eb #view .study-list button{display:block;width:100%;padding:15px 16px;line-height:1.46;border:none;border-top:1px solid #eadcbe;border-radius:0;text-align:left;background:white;color:#1b344c;box-shadow:none;font-size:16px;font-weight:530;cursor:pointer}
+.eb #view .study-list button strong{display:block;font-size:14px;margin-bottom:4px;color:#804800}
+.eb #view .study-list :is(button,summary):focus-visible{outline:3px solid #2268a0;outline-offset:-4px}
+.eb #view :is(.answered-item,.card3)>summary{scroll-margin-block:102px}
+@media(hover:hover){
+  .eb #view .study-pin:hover,.eb #view .study-list button:hover,.eb #view .study-back:hover{background:#fff3d3;border-color:#c89436}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.light-device,.save-data) .study-pin[aria-pressed=true] svg{animation:mark-pin .26s ease-out;transform-origin:25% 80%}
+}
+@keyframes mark-pin{0%{transform:rotate(-17deg)}60%{transform:rotate(8deg)}100%{transform:none}}
+@media print{.eb #view :is(.study-list,.study-pin,.study-back){display:none}}
+
+/* I группа — устная репетиция */
+.basic .eb #view .rehearse-link,.basic .eb #view .rehearse-top{
+  display:flex;align-items:center;gap:14px;padding:18px;border-radius:17px;
+  background:radial-gradient(ellipse at 98% 0%,#285d74,transparent 58%),linear-gradient(108deg,#11233a,#19354d);
+  color:#fff;box-shadow:inset 0 1px 2px #ffffff42,0 6px 16px #132f4d0d;line-height:1.35;
+  text-decoration:none;margin:15px 0 20px;isolation:isolate;position:relative;overflow:hidden
+}
+html.winter:not(.light-device,.save-data) .basic .eb #view :is(.rehearse-link,.rehearse-top):before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:url(fir-640.webp) right top/50% auto no-repeat;opacity:.72;
+  mask-image:linear-gradient(110deg,transparent 51%,#000)
+}
+.basic .eb #view .rehearse-link>svg{color:#ffe28c;width:24px;height:24px;flex:none}
+.basic .eb #view .rehearse-link>svg:last-child{margin-left:auto}
+.basic .eb #view :is(.rehearse-link,.rehearse-top) b{font-size:clamp(17px,2.4vw,21px);color:white;letter-spacing:-.02em}
+.basic .eb #view :is(.rehearse-link,.rehearse-top) small{display:block;color:#ffebae;font-size:15px;margin-top:5px}
+.rehearse-top img{width:clamp(82px,22%,140px);height:auto;aspect-ratio:1.24;object-fit:cover;border-radius:11px;box-shadow:0 2px 6px #0005}
+.rehearse-top>div{flex:1}
+.basic .eb #view .rehearse-top progress{width:100%;margin:12px 0 0;height:6px;display:block}
+.basic .eb #view .rehearse-prompt{font-size:clamp(19px,2.5vw,25px);font-weight:620;line-height:1.46;color:#152f4c;text-wrap:pretty}
+.basic .eb #view .rehearsal [hidden]{display:none}
+.basic .eb #view .rehearse-key{scroll-margin-block:85px 14px}
+.basic .eb #view .rehearse-key .takeaway{outline:none;margin-top:0}
+.basic .eb #view .rehearsal .actions{margin-top:14px}
+.basic .eb #view .rehearsal a[href="#oral"]{display:flex;width:fit-content;margin-top:18px}
+@media(max-width:500px){
+  .basic .eb #view :is(.rehearse-link,.rehearse-top){padding:15px 12px;gap:9px}
+  .basic .eb #view .rehearse-link>svg:last-child{width:16px}
+  .basic .eb #view .rehearsal .actions button,.basic .eb #view [data-cmd=reveal]{width:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.light-device,.save-data) .rehearse-key:not([hidden]){animation:answer-in .24s ease-out}
+}
+@keyframes answer-in{from{opacity:.15;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* II группа. На узком экране четыре переключателя всегда видны. */
+.eb #view .workshop{
+  padding:clamp(12px,2.4vw,25px);margin:20px auto;color:#f9fbff;
+  background:radial-gradient(ellipse at 42% 100%,#1d5365,transparent 58%),linear-gradient(112deg,#0e2036,#173956);
+  box-shadow:inset 0 1px 2px #ffffff38,0 6px 15px #132f4d0f;
+  border-radius:24px;scroll-margin-block:86px 10px;overflow:hidden;isolation:isolate;position:relative
+}
+.eb .workshop:before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background-image:linear-gradient(to right,#a8d7f315 1px,transparent 1px),linear-gradient(to bottom,#a8d7f315 1px,transparent 1px);
+  background-size:24px 24px;mask-image:linear-gradient(118deg,#000 5%,transparent 65%)
+}
+html.winter:not(.light-device,.save-data) .eb .workshop:after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:url(fir-640.webp) right top/57% auto no-repeat;opacity:.76;
+  mask-image:linear-gradient(110deg,transparent 47%,#000)
+}
+.workshop-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;border-radius:16px;background:#081827d9;padding:5px}
+.eb #view .workshop-choices a{
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 5px;
+  min-height:44px;font-size:clamp(14px,1.8vw,16px);font-weight:620;line-height:1.26;
+  border-radius:11px;color:#edfbff;text-decoration:none;border:1px solid transparent
+}
+.eb #view .workshop-choices a[aria-current]{
+  background:linear-gradient(114deg,#ffbf32,#ffe596 44%,#ffb724 100%);color:#15283a;
+  box-shadow:inset 0 -3px 1px #dd8707a6,inset 0 2px 2px #ffffff52,0 2px 4px #0e1520b0
+}
+.workshop-grid{display:grid;grid-template-columns:1fr 1.12fr;gap:clamp(16px,4vw,52px);align-items:center;padding-top:20px}
+.workshop-case{padding:0 12px}
+.workshop-case>div{display:flex;align-items:center;gap:14px;font-weight:700;color:#ffdd91;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.eb #view .workshop-case .seal{width:53px;height:53px;position:relative;inset:auto;flex:none}
+.eb #view .workshop-case .seal svg{width:64%;height:64%}
+.eb #view .workshop-case h2{color:white;font-size:clamp(22px,2.65vw,31px);line-height:1.18;margin:15px 0 10px;text-wrap:balance}
+.eb #view .workshop-case p{font-size:clamp(16px,1.7vw,18px);color:#e4f2ff;line-height:1.5;margin:0;text-wrap:pretty}
+.workshop-tasks{background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 7px 16px #04142f29}
+.workshop-tasks>div{display:flex;justify-content:space-between;color:#435871;font-size:14px;line-height:1.4;margin-bottom:6px}
+.eb #view .workshop-tasks a{
+  display:flex;gap:10px;align-items:center;padding:10px 0;line-height:1.33;min-height:47px;
+  font-size:clamp(15px,1.6vw,16px);font-weight:600;color:#152f4c;text-decoration:none;border-top:1px solid #e4ecf1
+}
+.workshop-tasks a b{background:#edf4fa;border-radius:50%;height:26px;width:26px;flex:none;display:grid;place-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.workshop-tasks a b.read{color:#14513f;background:#d3f6e8}
+.eb #view .workshop-tasks a svg{margin-left:auto;flex:none}
+.eb #view .workshop-tasks a.workshop-go,.eb #view a.workshop-step{background:#fff0c7;color:#663d05;padding:10px 14px;border:1px solid #f3cf86;border-radius:12px;margin-top:6px}
+.eb #view a.workshop-step{display:flex;min-height:44px;font-weight:650;align-items:center;font-size:15px;line-height:1.36;justify-content:center;margin:15px 0}
+.eb #view .workshop-choices a:focus-visible{outline:2px solid white;outline-offset:1px}
+.eb #view .catalog a.row[aria-current=location]{
+  background:#fff3cd;color:#4e3605;border-radius:10px;box-shadow:inset 4px 0 #e9950b;padding-inline:12px
+}
+@media(hover:hover){
+  .eb #view .workshop-choices a:hover{border-color:#ffda8b}
+  .eb #view .workshop-tasks a:hover{color:#91520a;text-decoration:underline}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.light-device,.save-data) .workshop-grid{animation:answer-in .26s ease-out}
+}
+@media(max-width:760px){
+  .workshop-grid{grid-template-columns:1fr;gap:15px;padding-top:16px}
+  .workshop-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .eb #view .workshop-case .seal{width:39px;height:39px}
+  .eb #view .workshop-case h2{margin:10px 0 7px}
+  .workshop-case{padding-inline:6px}
+  .workshop-tasks{padding:12px}
+  .eb #view .workshop-tasks a{gap:7px}
+  .eb #view .workshop-tasks a.workshop-go{padding:10px}
+}
+
+/* III группа. Из результата — в схемы по отмеченным вопросам и ошибкам. */
+.shift-page .eb #view .quiz3 .study-pin{margin-block:0}
+.shift-page .eb .card3 .study-back{margin:0 12px 14px;max-width:calc(100% - 24px)}
+.shift-page .eb .focus3{margin:20px auto;border-radius:20px;box-shadow:0 6px 16px #132f4d0e;overflow:hidden}
+.focus-hero3{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;isolation:isolate;position:relative;
+  background:radial-gradient(ellipse at 86% 22%,#19466a,transparent 58%),linear-gradient(137deg,#102542,#091932);
+  padding:clamp(17px,3vw,30px);box-shadow:inset 0 1px 2px #ffffff38
+}
+html.winter:not(.light-device,.save-data) .focus-hero3:before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:url(fir-640.webp) right top/57% auto no-repeat;opacity:.85;
+  mask-image:linear-gradient(111deg,transparent 40%,#000)
+}
+.shift-page .eb #view .focus-hero3 .label3{color:#ffce85;letter-spacing:.065em;line-height:1.4}
+.shift-page .eb #view .focus-hero3 .label3 svg{flex:none}
+.shift-page .eb #view .focus-hero3 h2{color:#fff;font-size:clamp(21px,2.4vw,27px);line-height:1.23;margin:12px 0 8px;text-wrap:pretty}
+.shift-page .eb #view .focus-hero3 p{color:#e1effc;line-height:1.5;margin:0 0 17px;font-size:16px}
+.shift-page .eb #view .focus-hero3 .display3{
+  display:block;position:relative;right:auto;top:auto;width:min(28%,180px);flex:none;transform:none!important
+}
+.shift-page .eb .focus-list3{border:1px solid #d5e0e9;border-radius:0 0 20px 20px;background:#fff}
+.shift-page .eb .focus-list3 summary,.shift-page .eb .focus-list3 a{
+  min-height:50px;padding:15px 20px;line-height:1.4;font-size:16px;color:#1d354f;font-weight:650;cursor:pointer
+}
+.shift-page .eb .focus-list3 a{display:flex;align-items:center;gap:12px;text-decoration:none;border-top:1px solid #e6ecf2}
+.shift-page .eb .focus-list3 b{flex:none;white-space:nowrap;min-width:32px;text-align:center;color:#81430c;font-size:14px;background:#ffedc5;padding:6px;border-radius:10px;font-variant-numeric:tabular-nums}
+.shift-page .eb .focus-list3 small{display:block;color:#4b6178;font-size:14px;font-weight:510;margin-top:3px}
+.shift-page .eb .focus-list3 svg{flex:none;margin-left:auto}
+.shift-page .eb .focus-top3{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;font-size:14px;flex-wrap:wrap;margin-bottom:15px;color:#824909}
+.shift-page .eb .focus-top3 a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:620;text-decoration:none}
+.shift-page .eb .focus-top3+.cap3{margin-top:0;border-radius:17px}
+.shift-page .eb .focus-top3 span{font-size:14px;line-height:1.4;padding:6px 10px;background:#fff2d6;border-radius:8px}
+@media(max-width:620px){
+  .shift-page .eb #view .focus-hero3 .display3{display:none}
+  .shift-page .eb .focus-list3 a,.shift-page .eb .focus-list3 summary{padding:12px}
+  .shift-page .eb .focus-list3 a{gap:7px}
+  .shift-page .eb #view .quiz3 .between3:last-child{gap:12px}
+  .shift-page .eb #view .quiz3 .study-pin{flex:auto}
+}
+@media(hover:hover){
+  .shift-page .eb .focus-list3 a:hover{background:#fffaef}
+  .shift-page .eb .focus-top3 a:hover{text-decoration:underline}
+}
+@media print{.eb #view :is(.focus3,.focus-top3,.workshop,.rehearse-link){display:none}}

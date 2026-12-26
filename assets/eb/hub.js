@@ -50,24 +50,13 @@ document.addEventListener("DOMContentLoaded", function() {
       } catch (e) { return null; }
     }
 
-    function refreshIntro(){
-      try {
-        const done=Array.from({length:8},(_,i)=>localStorage.getItem('ot-training:eb:1:v1:read-'+i)==='true');
-        const count=done.filter(Boolean).length;
-        const el=document.getElementById('elGroup1BtnLabel');
-        el.textContent=count?'Изучено тем · '+count+' из 8':'8 тем · 96 заданий';
-        return count>0||!!localStorage.getItem('ot-training:eb:1:v1:test20')||!!localStorage.getItem('ot-training:eb:1:v1:last');
-      }catch{return false;}
-    }
-    let introStarted=refreshIntro();
-
     const passportCourses = [
       { title: 'Охрана труда (Комплекс)', icon: '🛡️', url: 'course-ot.html', page: readStorageKey('program_a_pdf_page') || readStorageKey('ot_intro_pdf_page') },
       { title: 'Пожарная безопасность', icon: '🔥', url: 'course-fire-safety.html', page: readStorageKey('fire_intro_pdf_page') },
       { title: 'Первая помощь', icon: '🩹', url: 'course-first-aid.html', page: readStorageKey('ot-training:aid:v1:started') },
       { title: 'Действия при угрозе БПЛА', icon: '🚁', url: 'course-bpla.html', page: readStorageKey('bpla_pdf_page') },
       { title: 'ГО и защита от ЧС', icon: '📢', url: 'course-gochs.html', page: readStorageKey('gochs_pdf_page') },
-      { title: 'Электробезопасность', icon: '⚡', url: 'course-electrical-safety.html', page: introStarted?1:null },
+      { title: 'Электробезопасность', icon: '⚡', url: 'course-electrical-safety.html', page:null },
       { title: 'Гигиеническое обучение', icon: '🧼', url: 'course-hygiene.html', page: readStorageKey('hygiene_pdf_page') },
       { title: 'Наставничество', icon: '🛎️', url: 'course-mentorship.html', page: readStorageKey('mentor_pdf_page') },
       { title: 'Управление конфликтами', icon: '🧠', url: 'course-conflict.html', page: readStorageKey('conflict_pdf_page') }
@@ -82,16 +71,19 @@ document.addEventListener("DOMContentLoaded", function() {
       passportCourses.forEach(c => { if (c.page !== null && c.page >= 1) activeCount++; });
       const pct = Math.round((activeCount / passportCourses.length) * 100);
       if (qPassportPct) qPassportPct.textContent = `${pct}%`;
+      const progressText=`Начато курсов на портале · ${activeCount} из ${passportCourses.length} (${pct}%)`;
+      qPassportBtn?.setAttribute('title',progressText);
+      qPassportBtn?.setAttribute('aria-label','Открыть паспорт обучения. '+progressText);
       if (qRingFill) {
         const circumference = 62.83;
         const offset = circumference - (pct / 100) * circumference;
         qRingFill.style.strokeDashoffset = `${offset}`;
       }
       if (qPassportRank) {
-        if (pct === 0) qPassportRank.textContent = 'Готов к старту';
-        else if (pct < 40) qPassportRank.textContent = `В процессе (${activeCount}/9)`;
-        else if (pct < 80) qPassportRank.textContent = `Активный (${activeCount}/9)`;
-        else qPassportRank.textContent = `Профи ОТ (${activeCount}/9)`;
+        qPassportRank.textContent = `Начато курсов · ${activeCount} из ${passportCourses.length}`;
+
+
+
       }
       if (qPassportList) {
         qPassportList.innerHTML = passportCourses.map(c => `
@@ -103,10 +95,9 @@ document.addEventListener("DOMContentLoaded", function() {
       }
     }
     function refreshPassport(){
-      introStarted=refreshIntro();
       try{
         const entry=passportCourses.find(c=>c.url==='course-electrical-safety.html');
-        entry.page=introStarted||ebProgress.started()?1:null;
+        entry.page=ebProgress.started()?1:null;
       }catch{}
       renderDigitalPassport();
     }
@@ -122,7 +113,18 @@ document.addEventListener("DOMContentLoaded", function() {
       { title: 'Провод на земле и шаговое напряжение', tag:'Урок 6 · I группа', words:'упал лежит обрыв провода линия лэп', icon:'⚡', url:'el-group-1.html#lesson-6' },
       { title: 'Именной тест · I группа', tag:'По приглашению', words:'код есть отчет фио журнал должность', icon:'▤', url:'el-group-1-record.html' },
       { title: 'Осмотреть рабочее место', tag: 'осмотр провод 1 группа', icon: '⌕', url: 'el-group-1.html#desk' },
+      { title: 'Карточки устной репетиции', tag:'I группа', words:'без подсказки восемь ситуаций', icon:'◉', url:'el-group-1.html#speak' },
       { title: 'Тренировка устного опроса', tag: 'инструктаж 1 группа', icon: '◉', url: 'el-group-1.html#oral' },
+      { title: 'Как получить II группу', tag:'II группа', words:'стаж обучение часы 72 требования',icon:'▤',url:'el-group-2-materials.html#lesson-1' },
+      { title: 'Пять вопросов с разбором', tag:'II группа', words:'подготовка короткая тренировка',icon:'⑤',url:'el-group-2-materials.html#coach' },
+      { title: 'У станка человек без сознания', tag:'Ситуации · II группа', words:'первая помощь коллега не отвечает',icon:'✚',url:'el-group-2-materials.html#plan-1' },
+      { title: 'Инструмент в сыром помещении', tag:'Ситуации · II группа', words:'влажность класс инструмента',icon:'▤',url:'el-group-2-materials.html#plan-2' },
+      { title: 'Защита при повреждении изоляции', tag:'Ситуации · II группа', words:'кабель корпус автомат узо n pe',icon:'ϟ',url:'el-group-2-materials.html#plan-3' },
+      { title: 'Замена в бригаде', tag:'Ситуации · II группа', words:'наряд допуск состав бригады',icon:'▤',url:'el-group-2-materials.html#plan-4' },
+      { title: 'Подготовка места со снятием напряжения', tag:'II группа', words:'шесть 6 меры шаги порядок плакаты 16 1',icon:'⑥',url:'el-group-2-materials.html#lesson-35' },
+      { title: 'Стаж и требования к образованию',tag:'III группа',words:'как получить условия месяц',icon:'◷',url:'el-group-3.html#lesson-1' },
+      { title: 'Быстрый повтор · 20 схем', tag:'III группа', words:'схема ситуации практика',icon:'↻',url:'el-group-3.html#scene-1' },
+      { title: 'Как различить TN-C и TN-S',tag:'III группа',words:'защита pen pe схемы заземление',icon:'↻',url:'el-group-3.html#scene-14' },
       { title: 'Главная страница СДО', tag: 'Дашборд', icon: '🏠', url: 'index.html' },
       { title: 'Каталог всех программ (9)', tag: 'Реестр', icon: '📚', url: 'programs.html' },
       { title: 'Инструкции по обучению', tag: 'Регламент', icon: '📋', url: 'instructions.html' },
@@ -189,13 +191,17 @@ document.addEventListener("DOMContentLoaded", function() {
     }
     function renderSearchModalList(query = '') {
       const normalize=text=>text.toLowerCase().replaceAll('ё','е').replace(/напрежен/g,'напряжен')
-        .replace(/[^а-яa-z0-9]+/g,' ').trim();
+        .replace(/[^а-яa-z0-9]+/g,' ').trim()
+        .replace(/(^| )(iii|треть[а-я]+|3(?: я)?)(?= |$)/g,'$1 3')
+        .replace(/(^| )(ii|втор[а-я]+|2(?: я)?)(?= |$)/g,'$1 2')
+        .replace(/(^| )(i|перв[а-я]+|1(?: я)?) (?=групп)/g,'$1 1 ')
+        .replace(/групп[а-я]*/g,'группа').trim();
       const q=normalize(query.slice(0,160)).replace(/.*(?:шибанул|ударил|стукнул|дернул|бьет|било|удар)[а-я]* (?:электрическим )?током.*/,'электротравма')
         .replace(/.*(?:провод[а-я]* (?:оборвал|упал|лежит)|(?:обрыв|оборван|упал)[а-я]* провод).*/,'провод на земле');
       const words=q.split(' ').filter(x=>!['что','как','если','делать','меня','я','в','на','и'].includes(x));
       const filtered=searchItems.filter(i=>{
         const text=normalize([i.title,i.tag,i.words].join(' '));
-        return words.every(w=>text.includes(w));
+        return words.every(w=>/^[123]$/.test(w)?text.split(' ').includes(w):text.includes(w));
       });
       searchResultsList.innerHTML = filtered.length === 0
         ? `<div class="search-empty">Попробуйте другое слово или выберите раздел выше.</div>`

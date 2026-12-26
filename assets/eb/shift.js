@@ -44,6 +44,11 @@
   const lite=document.documentElement.matches('.light-device,.save-data');
   // Быстрый повтор живёт в открытой вкладке, отдельно от зачёта и отметок уроков.
   const practiceAnswers=shiftStudy.map(()=>null);
+  const allTopics=shiftStudy.map((_,i)=>i);
+  let reviewKey,reviewAnswers,focusTopics;
+  const selection=()=>focusTopics||allTopics;
+  const solutions=()=>focusTopics?reviewAnswers:practiceAnswers;
+  const sceneLink=i=>(focusTopics?'focus-':'scene-')+(i+1);
   let diagrams;
   const loadScenes=()=>diagrams??=load('shift-scenes').catch(()=>{diagrams=null;});
   const readyScenes=()=>typeof shiftScenes!=='undefined';
@@ -54,7 +59,7 @@
     return `<picture class="model3 part3-${i%4}" aria-hidden="true">${detail}<img width="352" height="352" decoding="async" ${small?'loading="lazy"':''} alt="" src="assets/eb/lessons3/compact-${sheet}.webp"></picture>`;
   }
   function sceneOption(i){
-    const status=practiceAnswers[i];
+    const status=solutions()[i];
     return number(i)+' · '+(status===null?'':status?'Готово · ':'Повторить · ')+shiftStudy[i].title;
   }
   function sceneTitle(i,quick=false){
@@ -62,13 +67,13 @@
     const zoom=`<button type="button" class="push3 glass3 mini3" data-act="font" aria-label="Увеличенный текст" aria-pressed="${view.classList.contains('large3')}">Аа</button>`;
     return `<div class="cap3 exhibit3">
       <div class="display3">${exhibit(i)}</div><div class="trim3" aria-hidden="true"><i></i><i></i><i></i></div>
-      ${label((quick?'Быстрый повтор':state.done.includes(i)?'Изучено · Тема':'Тема')+' '+number(i)+' из 20 · '+chapters[section(i)])}
+      ${label(quick&&focusTopics?'По итогам теста · '+(focusTopics.indexOf(i)+1)+' из '+focusTopics.length:(quick?'Быстрый повтор':state.done.includes(i)?'Изучено · Тема':'Тема')+' '+number(i)+' из 20 · '+chapters[section(i)])}
       <h1>${shiftStudy[i].title}</h1>
       <div class="row3">
       ${quick?`${link(lessonLink(i),'Открыть урок','glass3 mini3','guide')}
-        <label class="picker3 push3 glass3 mini3">Все схемы
+        <label class="picker3 push3 glass3 mini3">${focusTopics?'Мои темы':'Все схемы'}
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          <select id="scene-picker3" aria-label="Выбрать схему">${shiftStudy.map((_,j)=>`<option value="${j+1}" ${j===i?'selected':''}>${sceneOption(j)}</option>`).join('')}</select>
+          <select id="scene-picker3" aria-label="Выбрать схему">${selection().map(j=>`<option value="${j+1}" ${j===i?'selected':''}>${sceneOption(j)}</option>`).join('')}</select>
         </label>${zoom}`:
         `<button type="button" class="push3 glass3 mini3" data-act="mark" data-id="${i}" aria-pressed="${saved}">${icon('mark')}<span>${saved?'В закладках':'В закладки'}</span></button>
         ${zoom}${button('rules',icon('guide')+' К правилам','glass3 mini3')}`}
@@ -134,8 +139,8 @@
     const [,answer,,why,code]=shiftScenes.cases[i];
     const ok=control.dataset.answer==='true';
     if($('.quick3')){
-      practiceAnswers[i]=ok;
-      $('#scene-picker3').options[i].textContent=sceneOption(i);
+      solutions()[i]=ok;
+      $('#scene-picker3').selectedOptions[0].textContent=sceneOption(i);
       $('.recap3').innerHTML=recap(i);
     }
     for(const choice of view.querySelectorAll('.decisions3 button'))choice.setAttribute('aria-pressed',String(choice===control));
@@ -151,24 +156,35 @@
     if(result.getBoundingClientRect().bottom>innerHeight)result.scrollIntoView({block:'nearest'});
   }
   function recap(i){
-    const count=practiceAnswers.filter(Boolean).length;
-    const missed=practiceAnswers.findIndex((status,j)=>j!==i&&status===false);
-    return `<div class="meter3">Решено за этот повтор <b>${count} из 20</b>${bar(count,20)}</div>
-      ${missed!==-1?link('scene-'+(missed+1),'Повторить задачу '+number(missed),'mini3','repeat'):''}`;
+    const list=selection(),answers=solutions();
+    const count=list.filter(j=>answers[j]).length;
+    const missed=list.find(j=>j!==i&&answers[j]===false);
+    return `<div class="meter3">Решено за этот повтор <b>${count} из ${list.length}</b>${bar(count,list.length)}</div>
+      ${missed!==undefined?link(sceneLink(missed),'Повторить задачу '+number(missed),'mini3','repeat'):''}`;
   }
-  function quick(i){
+  function quick(i,plan){
     if(!readyScenes()){
       show(`<section class="sheet3"><h1>Не удалось загрузить схемы</h1>${link(lessonLink(i),'Читать урок')} ${button('reload','Обновить')}</section>`);return;
     }
-    const next=i===19?link('test','К тесту','gold3'):link('scene-'+(i+2),'Следующий пример','gold3');
+    if(plan){
+      focusTopics=plan.map(item=>item.topic);
+      const key=JSON.stringify(state.exam);
+      if(reviewKey!==key){reviewKey=key;reviewAnswers=shiftStudy.map(()=>null);}
+    }
+    const list=selection(),pos=list.indexOf(i);
+    const next=pos+1<list.length?link(sceneLink(list[pos+1]),'Следующий пример','gold3'):
+      plan?link('exam','К результату','gold3','test'):link('test','К тесту','gold3');
+    const prev=pos?link(sceneLink(list[pos-1]),'Назад','','back'):
+      plan?link('exam','К результату','','back'):link('topics','Все темы','','grid');
     show(`<article class="sheet3 quick3">
+      ${plan?`<div class="focus-top3"><a href="#exam">${icon('back')} Мой результат</a><span>${counts(plan[pos])}</span></div>`:''}
       ${sceneTitle(i,true)}${compare(i)}${scenario(i)}
       <div class="between3 recap3" aria-live="polite">${recap(i)}</div>
       <div class="row3 finish3">
-        ${i?link('scene-'+i,'Назад','','back'):link('topics','Все темы','','grid')}${next}
+        ${plan&&list.length===1?'':prev}${next}
       </div>
     </article>`);
-    $('#scene-picker3').onchange=e=>go('scene-'+e.target.value);
+    $('#scene-picker3').onchange=e=>go(sceneLink(Number(e.target.value)-1));
   }
   function comparisonText(i,choice){
     const [,answer,reason]=shiftCompare[i][2+choice];
@@ -220,6 +236,15 @@
   };
   let local=false,state,bank,loading,observer,version=0,practice,lit=true,celebrate=false,locked=false;
   let guideText='',topicText='',savedOnly=false,guideDoc='';
+  const prefs='ot-training:eb:3:';
+  try{
+    lit=localStorage.getItem(prefs+'light')!=='0';
+    view.classList.toggle('large3',localStorage.getItem(prefs+'zoom')==='1');
+  }catch{}
+  function rememberSetting(control,key,on){
+    control.setAttribute('aria-pressed',String(on));
+    try{localStorage.setItem(prefs+key,on?'1':'0');}catch{}
+  }
   const indexes=shiftStudy.map(o=>clean([o.title,...o.body,o.ref,o.example].join(' ')));
   function read(){
     if(local)return state;
@@ -272,6 +297,7 @@
   }
   function home(){
     const count=state.done.length,run=state.exam;
+    const next=ebProgress.nextTopic(state,shiftStudy.length);
     const resume=run&&run.answers.length<50;
     const dock=(to,k,title,sub)=>`<a class="tile3" href="#${to}"><span>${icon(k)}</span><div><b>${title}</b><small>${sub}</small></div>${icon('out')}</a>`;
     show(`<section class="hero3">
@@ -279,7 +305,7 @@
       <div class="copy3">${label(icon('bolt')+' Электробезопасность')}
         <h1>III группа</h1><div class="volt3">до 1000 В</div>
         <p>Подготовка персонала потребителей.<br>От допуска бригады до первой помощи.</p>
-        <div class="row3">${link(lessonLink(state.lesson),state.lesson||count?'Продолжить':'Начать обучение','gold3')}
+        <div class="row3">${link(lessonLink(Math.max(next,0)),next<0?'Повторить курс':state.opened||state.lesson||count?'Продолжить':'Начать обучение','gold3')}
         ${link(resume?'exam':'test',resume?'Тест · '+run.answers.length+'/50':'Тест · 50','glass3','test')}</div>
       </div>
       <button class="light3" type="button" data-act="light" aria-pressed="${lit}" aria-label="Подсветка макета" title="Подсветка макета">${icon('bulb')}</button>
@@ -287,7 +313,7 @@
       <div class="dock3">${dock('tasks','tasks','Рабочая смена','5 ситуаций с разбором')}
         ${dock('scene-1','repeat','Быстрый повтор','20 схем и 20 задач')}
         ${dock('guide','guide','Банк вопросов','291 вопрос и 50 задач')}
-        ${run?dock('test','test',resume?'Прерванный тест':'Итоги теста',resume?'Ответов · '+run.answers.length+' из 50':'Верно · '+ebProgress.score(run)+' из 50'):dock('topics','mark','Мои закладки','Сохранено тем · '+state.saved.length)}
+        ${run?dock('exam','test',resume?'Прерванный тест':'Итоги теста',resume?'Ответов · '+run.answers.length+' из 50':'Верно · '+ebProgress.score(run)+' из 50'):dock('topics','mark','Мои закладки','Сохранено тем · '+state.saved.length)}
       </div>
       ${state.missed.length?`<div class="alert3">${link('mistakes','Отработать ошибки · '+state.missed.length,'','repeat')}</div>`:''}
       ${syllabus(true)}${sources}`);
@@ -488,7 +514,7 @@
       <div class="row3 foot3">${link('topics','Все темы','','grid')}${link('test','К тесту','gold3')}</div>
       </article>`);
     if(current)focusBlock($('#selected3 summary'));
-    save(s=>{s.lesson=i;});
+    save(s=>{s.lesson=i;s.opened=true;});
   }
   function test(){
     const run=state.exam,n=run?.answers.length;
@@ -497,12 +523,12 @@
       `<div class="metrics3"><b>50 <small>вопросов</small></b><b>47 <small>верных для зачёта</small></b><b>3 <small>ошибки допустимы</small></b></div>`)}
       ${run?`<div class="sample3 between3"><b>${modeName[run.mode]} · ${n===50?'Верно '+ebProgress.score(run)+'/50':'Ответов '+n+'/50'}</b>${link('exam',n===50?'Мой результат':'Продолжить','gold3')}</div>`:''}
       <h2>${run?'Новая попытка':'Выберите тренировку'}</h2>
-      <p>Вопросы и ответы перемешиваются. В каждой подборке есть задания по допуску, подготовке места и первой помощи. Разбор откроется после завершения.</p>
+      <p>Вопросы и ответы перемешиваются. В каждой подборке есть задания по допуску, подготовке места и первой помощи. Разбор откроется после завершения. Чтобы быстро найти трудные вопросы, отметьте их флажком.</p>
       ${option('core','Общая часть','50 вопросов из 291 по перечню Ростехнадзора')}
       ${option('mixed','С рабочими задачами','40 вопросов и 10 задач на применение правил')}
       <div id="confirm3" hidden class="sample3" role="group" aria-label="Замена попытки"><p>Новая попытка заменит текущую. Отметки уроков и список ошибок сохранятся.</p>
       <div class="row3">${button('cancel','Отмена')}${button('replace','Начать заново','gold3')}</div></div>
-      <p>Без анкеты и отправки данных. На этом устройстве сохраняется последняя попытка. Можно прерваться и продолжить с того же вопроса.</p>
+      <p>Без анкеты и отправки данных. ${local?'Ответы доступны до обновления страницы.':'В браузере сохраняется последняя попытка. Можно продолжить с того же вопроса.'}</p>
       ${state.missed.length?link('mistakes','Отработать ошибки · '+state.missed.length,'','repeat'):''}${sources}</section>`);
   }
   function question(run,practiceMode=false){
@@ -511,15 +537,16 @@
     show(`<section class="sheet3 quiz3">
       <div class="between3">${label(practiceMode?'Самопроверка':modeName[run.mode])}
         ${link(practiceMode?practice.back:'test',practiceMode?'Выйти':'Пауза','mini3','back')}</div>
-      <div class="counter3">${n+1} из ${total} ${bar(n+1,total)}</div>
+      <div class="counter3">${n+1} из ${total} ${bar(n,total)}</div>
       ${alertLabel(q)}
       <h1 id="task3">${q.title}</h1>
       <div class="options3" role="radiogroup" aria-labelledby="task3">${choices}</div>
       <div id="feedback3" tabindex="-1"></div>
-      <div class="between3"><span>${practiceMode?'С разбором сразу':'Один верный ответ'}</span>
+      <div class="between3">${practiceMode?'<span>С разбором сразу</span>':ebStudy.toggle()}
       <button class="push3 gold3" data-act="answer" disabled>${practiceMode?'Проверить':n===49?'Завершить тест':'Ответить'}${icon('next')}</button></div>
       </section>`);
     $('.options3').onchange=()=>{$('[data-act="answer"]').disabled=false;};
+    if(!practiceMode)ebStudy.bind(view);
   }
   function track(s,id,value){
     if(value===0)s.missed=s.missed.filter(v=>v!==id);
@@ -531,7 +558,12 @@
     const q=bank[run.order[run.answers.length]],value=Number(selected.value);
     const active=version;
     if(!practice){
-      const ok=await save(s=>{s.exam.answers.push(value);track(s,q.id,value);},JSON.stringify(run));
+      const flagged=$('.study-pin').getAttribute('aria-pressed')==='true';
+      const ok=await save(s=>{
+        ebStudy.remember(s.exam,flagged);
+        s.exam.answers.push(value);
+        track(s,q.id,value);
+      },JSON.stringify(run));
       if(!ok||active!==version)return;
       if(state.exam.answers.length===50){celebrate=true;result(state.exam);}
       else question(state.exam);
@@ -558,6 +590,35 @@
       ${wrong.length?button('again','Повторить ошибки'):link('test','К тесту')}</div>
       ${wrong.map(id=>card(bank[id],run.answers[run.order.indexOf(id)])).join('')}</section>`);
   }
+  // Считаем по завершённой попытке. Упражнения и повтор не переписывают результат.
+  function reviewTopics(run){
+    if(run?.answers.length!==50)return [];
+    const marked=new Set(ebStudy.positions(run));
+    const rows=allTopics.map(topic=>({topic,miss:0,pin:0}));
+    run.order.forEach((id,j)=>{
+      const row=rows[bank[id].topic];
+      if(run.answers[j])row.miss++;
+      if(marked.has(j))row.pin++;
+    });
+    const urgent=r=>Number(r.miss>0&&[3,4,5,6].includes(r.topic));
+    return rows.filter(r=>r.miss||r.pin).sort((a,b)=>urgent(b)-urgent(a)||b.miss-a.miss||b.pin-a.pin);
+  }
+  const counts=row=>[row.miss?'Ошибок · '+row.miss:'',row.pin?'Отмечено · '+row.pin:''].filter(Boolean).join(' / ');
+  function reviewPanel(run){
+    const plan=reviewTopics(run);
+    if(!plan.length)return '';
+    const first=plan[0].topic;
+    return `<section class="focus3">
+      <div class="focus-hero3"><div>
+        ${label(icon('repeat')+' Повтор по результату')}
+        <h2>${shiftStudy[first].title}</h2>
+        <p>${plan.length===1?'Сравните условия на схеме и решите задачу.':'Начните с этой темы. Повторите остальные по схемам и решите по одной задаче.'} Балл за тест не изменится.</p>
+        ${link('focus-'+(first+1),'Начать повтор','gold3')}
+      </div>${lite?'':`<div class="display3">${exhibit(first,true)}</div>`}</div>
+      <details class="focus-list3"><summary>Темы для повтора · ${plan.length}</summary>
+       ${plan.map(row=>`<a href="#focus-${row.topic+1}"><b>${number(row.topic)}</b><span>${shiftStudy[row.topic].title}<small>${counts(row)}</small></span>${icon('next')}</a>`).join('')}
+      </details></section>`;
+  }
   function result(run){
     const score=ebProgress.score(run),pass=score>=47;
     const errors=run.order.filter((id,j)=>run.answers[j]!==0);
@@ -572,10 +633,13 @@
       <div class="row3">${errors.length?button('review','Разбор ошибок · '+errors.length,'gold3'):link('tasks','Решить рабочие задачи','gold3')}
         ${link('test','Новая попытка','','repeat')}</div>
       <p>${pass?'Поздравляем! Вы прошли учебный тест.':'Для зачёта нужно 47 верных ответов. Разберите ошибки и попробуйте ещё раз.'}</p>
+      ${ebStudy.list(run,bank)}
       ${urgent.length?`<aside class="sample3">${label('Особое внимание · безопасность')}${urgent.map(i=>link(lessonLink(i),shiftStudy[i].title,'mini3')).join('')}</aside>`:''}
+      ${reviewPanel(run)}
       <section id="review3" tabindex="-1">${errors.length?`<div class="between3"><h2>Разбор ошибок</h2>${link('retry','Повторить','ink3','repeat')}</div>${review}`:''}
       <details class="scope3"><summary>Верные ответы · ${score}</summary>${run.order.filter((_,j)=>!run.answers[j]).map(id=>card(bank[id])).join('')}</details></section>
       ${link('materials','К курсу','','back')}</section>`);
+    ebStudy.connect(view,run,id=>$('#card-'+id));
     if(pass)ebShow.result($('.score3'),celebrate);
     celebrate=false;
   }
@@ -590,9 +654,9 @@
   }
   async function route(){
     const active=++version;
-    practice=null;state=read();
+    practice=null;focusTopics=null;state=read();
     const key=location.hash.slice(1);
-    const [,type,num]=/^(lesson|practice|item|rule|scene)-(\d+)$/.exec(key)||[];
+    const [,type,num]=/^(lesson|practice|item|rule|scene|focus)-(\d+)$/.exec(key)||[];
     const i=Number(num)-1;
     const validTopic=i>=0&&i<shiftStudy.length;
     if(key==='topics'){
@@ -605,16 +669,24 @@
       if(version===active)quick(i);
       return;
     }
-    if(!(validTopic&&['lesson','practice'].includes(type))&&!(('item'===type||'rule'===type)&&Number(num)<341)&&
+    if(validTopic&&type==='focus'&&state.exam?.answers.length!==50){test();return;}
+    if(!(validTopic&&['lesson','practice','focus'].includes(type))&&!(('item'===type||'rule'===type)&&Number(num)<341)&&
       !['guide','exam','tasks','mistakes','retry'].includes(key)){home();return;}
     if(!bank)show('<div class="sheet3" role="status">Открываем материалы…</div>');
-    try{await Promise.all([questions(),(type==='lesson'||type==='rule')&&loadScenes()]);}
+    try{await Promise.all([questions(),(type==='lesson'||type==='rule'||type==='focus')&&loadScenes()]);}
     catch{
+      if(version!==active)return;
       show('<div class="sheet3"><h1>Не удалось загрузить вопросы</h1><p>Проверьте соединение и обновите страницу. Сохранённая попытка останется на устройстве.</p>'+button('reload','Обновить','gold3')+'</div>');
       return;
     }
     if(version!==active)return;
-    if(type==='lesson')lesson(i);
+    if(type==='focus'){
+      const plan=reviewTopics(state.exam);
+      if(plan.some(row=>row.topic===i))quick(i,plan);
+      else if(state.exam?.answers.length===50)result(state.exam);
+      else test();
+    }
+    else if(type==='lesson')lesson(i);
     else if(type==='rule')lesson(bank[Number(num)].topic,bank[Number(num)]);
     else if(type==='practice')begin(shiftModel.mix(bank.filter(q=>q.topic===i)).slice(0,5),lessonLink(i));
     else if(type==='item')begin([bank[Number(num)]],lessonLink(bank[Number(num)].topic));
@@ -658,9 +730,9 @@
         $('.solution3').innerHTML=comparisonText(i,Number(control.dataset.pick));
         break;
       case 'light':
-        lit=$('.art3').classList.toggle('lit3');control.setAttribute('aria-pressed',String(lit));break;
+        lit=$('.art3').classList.toggle('lit3');rememberSetting(control,'light',lit);break;
       case 'font':
-        control.setAttribute('aria-pressed',String(view.classList.toggle('large3')));break;
+        rememberSetting(control,'zoom',view.classList.toggle('large3'));break;
       case 'mark':
         await save(s=>{s.saved=s.saved.includes(i)?s.saved.filter(v=>v!==i):s.saved.concat(i);});
         control.setAttribute('aria-pressed',String(state.saved.includes(i)));

@@ -56,8 +56,11 @@ async function winter(tab){
   await tab.waitForSelector('.let-snow');
   for(const width of [320,390,768,1440]){
     await tab.setViewportSize({width,height:844});
-    const plate=await tab.locator('.plate').boundingBox();
-    const snow=await tab.locator('.drift').boundingBox();
+    // При смене ширины шрифт и обложка могут поменять размеры между двумя обращениями к браузеру.
+    const [plate,snow]=await tab.locator('.plate .drift').evaluate(canvas=>[
+      canvas.closest('.plate').getBoundingClientRect().toJSON(),
+      canvas.getBoundingClientRect().toJSON()
+    ]);
     assert.ok(Math.abs((snow.x-plate.x)/plate.width-944/1540)<.001);
     assert.ok(Math.abs((snow.y-plate.y)/plate.height-28/550)<.001);
     assert.ok(Math.abs(snow.width/snow.height-416/364)<.002);
@@ -392,6 +395,69 @@ async function basicCourse(context){
   await page.close();
 }
 
+// Входы с карточек и повтор в анонимном режиме. Все запросы обслуживает локальный маршрут.
+async function studyRoutes(context){
+  const page=await context.newPage(),errors=[];
+  page.setDefaultTimeout(7500);
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:320,height:740});
+  await page.goto(base+'el-group-1.html#oral');
+  await page.click('.rehearse-link');
+  await page.click('.rehearsal [data-cmd=reveal]');
+  const prompt=await page.textContent('.rehearse-prompt');
+  await page.click('.rehearse-key [data-cmd=again]');
+  assert.notEqual(await page.textContent('.rehearse-prompt'),prompt);
+  await page.goto(course+'#plan-1');
+  for(let n=1;n<=4;n++){
+    await page.click('.workshop-choices a[href="#plan-'+n+'"]');
+    await page.waitForSelector('.workshop-choices [href="#plan-'+n+'"][aria-current]');
+    assert.equal(await page.locator('.workshop-tasks a[href^="#lesson-"]').count(),4);
+    await page.click('.workshop-tasks a[href^="#lesson-"]');
+    await page.click('.tools [href="#plan-'+n+'"]');
+    await page.click('.workshop-go');
+    await page.click('[data-pick="0"]');
+    await page.waitForSelector('.instant:not([hidden])');
+    await page.click('.coach [href="#plan-'+n+'"]');
+  }
+  await page.goto(course+'#lesson-43');
+  await page.click('.tools [href="#topics-43"]');
+  await page.waitForSelector('#list a[href="#lesson-43"]:focus');
+
+  await page.goto(base+'el-group-3.html#test');
+  await page.click('[data-act=mixed]');
+  for(let i=0;i<50;i++){
+    await page.waitForFunction(n=>document.querySelector('.counter3')?.textContent.startsWith(n+' из 50'),i+1);
+    await page.evaluate(n=>{
+      if(n===0||n===49)document.querySelector('.study-pin').click();
+      document.querySelector('.variant3 input[value="'+(n<3?1:0)+'"]').click();
+      document.querySelector('[data-act=answer]').click();
+    },i);
+  }
+  await page.waitForSelector('.score3.pass3');
+  await page.reload();
+  await page.click('.study-list summary');
+  assert.equal(await page.locator('.study-list button').count(),2);
+  await page.click('[data-marked="49"]');
+  await page.click('.scope3[open] .card3[open] .study-back');
+  await page.waitForSelector('[data-marked="49"]:focus');
+  const attempt=()=>page.evaluate(()=>JSON.stringify(ebProgress.shift().exam));
+  const before=await attempt();
+  const links=await page.locator('.focus-list3 a').evaluateAll(nodes=>nodes.map(a=>a.hash));
+  assert.ok(links.length>0&&links.length<=4);
+  assert.equal(new Set(links).size,links.length);
+  await page.click('.focus3 .gold3');
+  for(const hash of links){
+    await page.waitForURL(u=>u.hash===hash);
+    await page.click('.quick3 [data-answer="true"]');
+    await page.waitForSelector('.resolved3');
+    await page.click('.finish3 .gold3');
+  }
+  await page.waitForSelector('.score3.pass3');
+  assert.equal(await attempt(),before);
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
   try{
@@ -479,6 +545,8 @@ async function run(){
     assert.ok(repeat.reviewDone&&!repeat.reviewAt);
     await first.goto(course+'#test');
     await first.click('[data-action=practice]');
+    await first.click('.quiz .study-pin');
+    assert.ok(await first.isDisabled('.quiz button[type=submit]'));
     await advance(first,0,3);
     await first.click('.pause');
     await first.click('[href="#training"]');
@@ -507,6 +575,7 @@ async function run(){
     await first.waitForSelector('.pass h1:has-text("47 из 50")');
     assert.equal(await first.locator('.incorrect .answer-state').count(),3);
     assert.equal(await first.locator('.correct .answer-state').count(),47);
+    assert.equal(await first.locator('.study-list [data-marked="0"]').count(),1);
     await first.waitForSelector('.replay.playing');
     await first.locator('.replay').hover();
     await first.waitForSelector('.medallion.moving');
@@ -527,8 +596,9 @@ async function run(){
     await first.waitForSelector('[data-reviewed="'+reviewed+'"][open]>summary:focus');
     await lightWinter(context);
     await basicCourse(context);
+    await studyRoutes(context);
     assert.deepEqual(blocked,[]);
-    console.log('I группа, практикум, кабель, справочник, оглавление, навигация, поиск, повторение, две вкладки, закладки, шар, салют, облегчённая зима, пауза и отсутствие отправки проверены');
+    console.log('I–III группы, практикум, устная репетиция, маршруты, разборы, флажки, повтор, две вкладки, закладки, шар, салют, облегчённая зима и отсутствие отправки проверены');
   }finally{await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

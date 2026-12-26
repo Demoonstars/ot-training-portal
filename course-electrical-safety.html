@@ -53,15 +53,16 @@
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/eb/polar.js?v=261221d"></script>
   <script defer src="assets/eb/aurora.js?v=261223b"></script>
-  <script defer src="assets/eb/station.js?v=261222a"></script>
+  <script defer src="assets/eb/station.js?v=261226a"></script>
   <link rel="stylesheet" href="assets/eb/hub.css?v=261223a">
-  <script defer src="assets/eb/progress.js?v=261223e"></script>
+  <script defer src="assets/eb/progress.js?v=261226a"></script>
   <link rel="stylesheet" href="assets/eb/course.css">
 
   <link rel="stylesheet" href="assets/eb/polar.css?v=261222c">
   <link rel="stylesheet" href="assets/eb/programs.css?v=261222b">
   <link rel="stylesheet" href="assets/eb/amber.css?v=261223b">
-  <script defer src="assets/eb/hub.js?v=261223a"></script>
+  <link rel="stylesheet" href="assets/eb/paths.css?v=261226a">
+  <script defer src="assets/eb/hub.js?v=261226a"></script>
   <script defer src="assets/eb/compass.js?v=261223a"></script>
 </head>
 <body class="masterpiece-theme polar-hub">
@@ -152,7 +153,7 @@
               <h4 class="q-pass-title"><span aria-hidden="true">🎓</span> Цифровой паспорт СДО</h4>
               <span class="q-pass-rank" id="qPassportRank">Старт обучения</span>
             </div>
-            <div class="passport-hint">Автоматическая сводка изученных материалов в вашем браузере:</div>
+            <div class="passport-hint">Здесь показана доля начатых курсов в этом браузере.</div>
             <div class="q-pass-list" id="qPassportList"></div>
           </div>
         </div>
@@ -178,36 +179,42 @@
           </div>
         </div>
         <div id="choose-group" class="choose" tabindex="-1"><h2>Выберите группу</h2><a href="el-group-1.html#first-aid"><span aria-hidden="true">✚</span> Первая помощь</a></div>
+        <nav class="group-jump" aria-label="Быстрый переход к карточке группы">
+          <a href="#group-1">I группа</a><a href="#group-2">II группа</a><a href="#group-3">III группа</a>
+        </nav>
         <div class="programs">
-          <article class="program group-one">
+          <article class="program group-one" id="group-1" tabindex="-1">
             <div class="equipment" aria-hidden="true"></div><div class="level">Инструктаж</div>
             <h3>I группа</h3>
-            <div class="scope-line" id="elGroup1BtnLabel">8 тем · 96 заданий</div>
-            <p>Работа с офисной и бытовой техникой. Для неэлектротехнического персонала.</p>
+            <div class="scope-line" id="elGroup1BtnLabel" data-eb-status="1" data-default="8 тем · 96 заданий">8 тем · 96 заданий</div>
+            <p>Для неэлектротехнического персонала. Осмотр техники и действия при опасности.</p>
+            <div class="waypoint" data-route="1"><a href="el-group-1.html#desk"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h17v5M2 5v12h6m-2 3h4m-2-3v3m13 1-3-3m1-3a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>Осмотреть рабочее место</a></div>
             <div class="pass-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Зачёт от <b>17 из 20</b><a href="el-group-1-record.html" class="with-code" aria-label="Именной тест I группы по коду приглашения"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>С ФИО</a></div>
             <div class="entry"><a class="enter" href="el-group-1.html" id="elGroup1StartBtn" aria-label="Обучение, I группа">Обучение <span aria-hidden="true">→</span></a>
             <a class="exam-link" href="el-group-1.html#test" aria-label="Тест I группы, с ФИО или без анкеты, 20 вопросов">Тест · 20</a></div>
           </article>
-          <article class="program group-two">
+          <article class="program group-two" id="group-2" tabindex="-1">
             <div class="equipment" aria-hidden="true"></div><div class="level">До 1000 В</div>
             <h3>II группа</h3>
             <div class="scope-line" data-eb-status="2" data-default="43 темы · 151 задание">43 темы · 151 задание</div>
-            <p>Работа в электроустановках в составе бригады. Начните с пяти основных тем.</p>
+            <p>Основы работы в бригаде. Инструменты, защита и первая помощь.</p>
+            <div class="waypoint" data-route="2"><a href="el-group-2-materials.html#coach"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM8 14l3 3 5-6"/></svg>Пять вопросов с разбором</a></div>
             <div class="pass-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Зачёт от <b>47 из 50</b></div>
             <div class="entry"><a class="enter" href="el-group-2-materials.html" aria-label="Обучение, II группа">Обучение <span aria-hidden="true">→</span></a>
             <a class="exam-link" href="el-group-2-materials.html#test" aria-label="Тест, II группа, 50 вопросов">Тест · 50</a></div>
           </article>
-          <article class="program group-three">
+          <article class="program group-three" id="group-3" tabindex="-1">
             <div class="equipment" aria-hidden="true"></div><div class="level">До 1000 В</div>
             <h3>III группа</h3>
-            <div class="scope-line" data-eb-status="3" data-default="20 тем · 291 вопрос + 50 задач">20 тем · 291 вопрос + 50 задач</div>
-            <p>Допуск, подготовка места и надзор. С 18 лет при необходимом стаже со II группой.</p>
+            <div class="scope-line" data-eb-status="3" data-default="20 тем · 341 задание">20 тем · 341 задание</div>
+            <p>Подготовка места, допуск и надзор. Для присвоения нужны стаж во II группе и возраст от 18 лет.</p>
+            <div class="waypoint" data-route="3"><a href="el-group-3.html#scene-1"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v5H3zM15 5h6v5h-6zM9 16h6v5H9zM6 10v3h12v-3m-6 3v3"/></svg>Сравнить 20 схем</a></div>
             <div class="pass-line"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Зачёт от <b>47 из 50</b></div>
             <div class="entry"><a class="enter" href="el-group-3.html" aria-label="Обучение, III группа">Обучение <span aria-hidden="true">→</span></a>
             <a class="exam-link" href="el-group-3.html#test" aria-label="Тест, III группа, 50 вопросов">Тест · 50</a></div>
           </article>
         </div>
-        <p class="fineprint"><b>До трёх ошибок в каждой тренировке.</b> Группу определяют по характеру работы. Результат на сайте не присваивает группу и не даёт допуска к работе.</p>
+        <p class="fineprint"><b>В тесте можно сделать до трёх ошибок.</b> Если сомневаетесь, какую группу выбрать, уточните у руководителя. Учебный результат не присваивает группу и не даёт допуска к работе.</p>
       </section>
       <div class="course-layout">
         <div class="course-content">

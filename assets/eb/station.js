@@ -10,6 +10,20 @@
   const counter=lab.querySelector('#poteuProgressCounter');
   const repeat=lab.querySelector('#poteuRepeat');
   const first=message.textContent;
+  const why=[
+    'Задача первого шага — отделить место работы от всех источников питания.',
+    'Теперь исключают повторное включение. Устное предупреждение эту меру не заменяет.',
+    'Запрет виден там, откуда аппарат могут включить. Плакат дополняет блокировку.',
+    'Положение выключателя не доказывает, что на частях, подлежащих заземлению, нет напряжения.',
+    'Заземление выполняют после проверки отсутствия напряжения. Переставлять эти шаги опасно.',
+    'Обозначают заземление и границы работы. Подготовка места сама по себе не даёт разрешения начать работу.'
+  ];
+  function explain(button,text){
+    const note=document.createElement('span');
+    note.className='step-reason';
+    note.textContent=text;
+    button.querySelector('span').append(note);
+  }
   const hints=[
     'Сначала отделяют место работы от источников питания.',
     'После отключения нужно исключить повторную подачу напряжения.',
@@ -50,6 +64,7 @@
     if(buttons[0]===previous)buttons.push(buttons.shift());
     buttons.forEach(button=>{
       button.classList.remove('step-done','step-wrong');
+      button.querySelector('.step-reason')?.remove();
       button.removeAttribute('aria-disabled');
       button.querySelector('.poteu-step-badge').textContent='Выбрать';
     });
@@ -68,6 +83,7 @@
     const previous=list.querySelector('.step-wrong');
     if(previous){
       previous.classList.remove('step-wrong');
+      previous.querySelector('.step-reason')?.remove();
       previous.querySelector('.poteu-step-badge').textContent='Выбрать';
     }
     const ok=Number(button.dataset.stepOrder)===count+1;
@@ -78,11 +94,13 @@
       button.classList.add('step-wrong');
       badge.textContent='Пока рано';
       message.textContent='Попробуйте ещё раз. '+hints[count];
+      explain(button,hints[count]);
       return;
     }
     button.classList.add('step-done');
     button.setAttribute('aria-disabled','true');
     lights[count].classList.add('on');
+    explain(button,why[count]);
     count++;
     badge.textContent='✓ Шаг '+count;
     counter.textContent=count+' / 6';

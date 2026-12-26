@@ -16,7 +16,7 @@ const introSources={
  device:['ГОСТ Р 58698-2019, раздел 7','https://meganorm.ru/mega_doc/norm/gost-r_gosudarstvennyj-standart/2/gost_r_58698-2019_mek_61140_2016_natsionalnyy_standart.html'],
  fire:['Правила противопожарного режима № 1479, пп. 2, 32, 35','https://www.consultant.ru/document/cons_doc_LAW_363263/b11c1bbb813db6f4226f2a435e143d8a55401128/'],
  cable:['МЧС об удлинителях','https://25.mchs.gov.ru/deyatelnost/press-centr/novosti/5820928'],
- wire:['МЧС об оборванных проводах','https://82.mchs.gov.ru/deyatelnost/poleznaya-informaciya/rekomendacii-naseleniyu/esli-vy-obnaruzhili-oborvannye-elektricheskie-provoda'],
+ wire:['МЧС об оборванных проводах','https://82.mchs.gov.ru/deyatelnost/poleznaya-informaciya/dopolnitelnye-stranicy/god-kultury-bezopasnosti/azy-bezopasnosti/esli-vy-obnaruzhili-oborvannye-elektricheskie-provoda'],
  gap:['МЧС о дистанции до провода','https://53.mchs.gov.ru/deyatelnost/press-centr/novosti/5832383'],
  aid:['Приказ Минздрава № 220н, приложение 2','https://www.consultant.ru/document/cons_doc_LAW_477698/b3bff558c42175d685ba919d095586a664ff2f7d/'],
  manual:['Минздрав, пособие «Первая помощь»','https://static-0.minzdrav.gov.ru/system/attachments/attaches/000/080/130/original/Учебное_пособие_для_учащихся.pdf?1766135281='],
@@ -40,7 +40,7 @@ const introLessons=[
  {
   title:'Чем опасен ток',short:'Прикосновение и влага',icon:11,refs:['shock','device','place','manual','work'],
   scene:'Принтер работает как обычно, но коллега почувствовал покалывание от металлической панели. Как понять, опасна ли она?',
-  rule:'Проверять рукой нельзя. Покалывание уже достаточно, чтобы прекратить работу, предупредить людей и сообщить о неисправности.',
+  rule:'Проверять рукой нельзя. Даже лёгкого покалывания достаточно, чтобы прекратить работу, предупредить людей и сообщить о неисправности.',
   parts:[
    ['Как замыкается цепь','Напряжение — это разность потенциалов между точками. Если тело соединяет эти точки, через него может пройти ток. Одна рука касается неисправного корпуса, ноги стоят на проводящем полу. Обратный путь уже есть, даже если вторая рука свободна.'],
    ['Два способа попасть под напряжение','Прямое прикосновение — контакт с токоведущей частью, например с оголённой жилой. При косвенном прикосновении ток проходит через доступный корпус, на который из-за повреждения попало напряжение. Прибор может продолжать работать. Если корпус «щиплет», прекратите использование, предупредите коллег и немедленно сообщите непосредственному руководителю. Не позволяйте проверять корпус касанием.'],

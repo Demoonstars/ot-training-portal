@@ -1,0 +1,81 @@
+/* Выбор группы. Карточка сохраняет обе основные ссылки и отдельный вход с ФИО. */
+#groups .group-jump{display:none}
+#choose-group:focus{outline:none}
+#choose-group:focus-visible h2{outline:2px solid #33709e;outline-offset:3px;border-radius:4px}
+#groups .program{scroll-margin-block-start:92px}
+#groups .programs .program p{line-height:1.42;margin:16px 0 12px}
+#groups .programs .scope-line{font-size:13px;font-variant-numeric:tabular-nums}
+#groups .program .pass-line{margin-top:3px}
+#groups .waypoint{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}
+#groups .waypoint a,#groups .group-jump a{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex:auto;
+  min-height:44px;min-width:0;padding:7px 10px;
+  color:#183952;font-size:14px;font-weight:650;line-height:1.32;
+  background:linear-gradient(115deg,#eef5fa,#f3f6fa);border:1px solid #d5e0eb;
+  border-radius:12px;box-shadow:inset 0 1px #fff;text-decoration:none;
+}
+#groups .waypoint a{justify-content:space-between}
+#groups .waypoint a:after{
+  content:"";width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;
+  transform:rotate(45deg);margin-right:4px;flex:none
+}
+#groups .waypoint svg{flex:none;color:#285071}
+#groups .program .equipment{width:clamp(70px,29%,116px);right:5%}
+#groups .equipment[style*="--read-arc"]:after{
+  background:conic-gradient(var(--rim) 0 var(--read-arc),transparent var(--read-arc)),
+    repeating-conic-gradient(rgb(var(--alloy) / .4) 0deg 1.1deg,transparent 1.6deg 10deg);
+  mask-image:radial-gradient(circle,transparent 59%,#000 60% 65%,transparent 66%);
+  animation:none!important
+}
+#groups .programs .program p{text-wrap:balance}
+@media(max-width:760px){#groups .program .equipment{width:min(26%,83px)}}
+#groups .waypoint:not(.returning) a{justify-content:start}
+#groups .waypoint:not(.returning) a:after{margin-left:auto}
+#groups .waypoint.returning a{
+  color:#fff;background:linear-gradient(135deg,#203f59,#0b253d);border-color:#17344d;
+  box-shadow:0 2px 3px #0f2c4619,inset 0 1px #fff2;font-variant-numeric:tabular-nums
+}
+#groups .waypoint.returning a:after{border-color:var(--honey)}
+#groups .waypoint a:focus-visible,#groups .group-jump a:focus-visible{outline:3px solid #2676bd;outline-offset:2px}
+#groups .program:target{box-shadow:0 0 0 3px var(--shade),0 10px 24px #132b4910}
+#groups .group-jump a:before{content:'';height:11px;width:11px;border:1px solid #b67a23;border-radius:4px;background:var(--tone);box-shadow:inset 0 1px #fffa}
+#groups .group-jump a:first-child{--tone:#ffec92}
+#groups .group-jump a:nth-child(2){--tone:#ffcb54}
+#groups .group-jump a:nth-child(3){--tone:#ffac52}
+#poteu-trainer .step-reason{display:block;color:#b9f4e3;font-size:14px;font-weight:490;line-height:1.45;margin:6px 0 0}
+#poteu-trainer .step-wrong .step-reason{color:#7b310c}
+#poteu-trainer .poteu-step-btn{scroll-margin-block:110px}
+@media(min-width:761px) and (max-width:1020px){
+  #groups .waypoint a{padding:7px 8px;gap:5px;font-size:13px}
+  #groups .programs .scope-line{max-width:68%;min-height:38px}
+  #groups .programs .program p{margin-top:8px}
+}
+@media(max-width:760px){
+  #groups .group-jump{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0 14px}
+  #groups .group-jump a{background:#fff;font-size:14px;padding:8px 3px;box-shadow:0 2px 4px #2135490c}
+  #groups .programs .program p{margin:12px 0;font-size:15px}
+  #groups .program{scroll-margin-block-start:78px}
+  #groups .waypoint a{font-size:14px}
+}
+@media(max-width:360px){
+  #groups .waypoint a,#groups .group-jump a{font-size:13px;gap:6px}
+  #groups .programs .scope-line{font-size:12px}
+}
+@media(max-width:540px) and (max-height:800px){
+  #groups .sky-copy{padding-top:clamp(95px,27vw,140px);padding-bottom:14px}
+  #groups .programs .program{padding:13px 15px}
+  #groups .choose{margin-block:7px 4px}
+  #groups .group-jump{margin-block:4px 10px}
+  #groups .programs .program p{margin-block:8px 9px;text-wrap:pretty}
+  #groups .program .equipment{width:24%;top:10px}
+  #groups .program h3{margin-top:7px}
+}
+@media(hover:hover){
+  #groups .waypoint a:hover,#groups .group-jump a:hover{border-color:#b87b1c;box-shadow:0 3px 11px #3720001a}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.light-device,.save-data) #groups .waypoint a:after{transition:transform .18s ease-out}
+  html:not(.light-device,.save-data) #groups .waypoint a:is(:hover,:focus-visible):after{transform:translateX(3px) rotate(45deg)}
+  html:not(.light-device,.save-data) #poteu-trainer .step-reason{animation:path-open .18s ease-out}
+}
+@keyframes path-open{from{opacity:.1;transform:translateY(-3px)}to{opacity:1;transform:none}}

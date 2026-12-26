@@ -5,6 +5,14 @@ const ebProgress = (() => {
   const index = (n, limit) => Number.isInteger(n) && n >= 0 && n < limit;
   const permutation = (a, n) => Array.isArray(a) && a.length === n &&
     new Set(a).size === n && a.every(i => index(i, n));
+  function readMarks(target,run){
+    if(Array.isArray(run.marked)){
+      const selected=new Set(run.marked.slice(0,size));
+      const marks=target.answers.map((_,i)=>i).filter(i=>selected.has(i));
+      if(marks.length)target.marked=marks;
+    }
+    return target;
+  }
 
   function read(group) {
     const current = Number(group) === 2 && localStorage.getItem(key(group) + ':pdf');
@@ -13,6 +21,7 @@ const ebProgress = (() => {
     const state = { done: [], lesson: 0, exam: null };
     if (Array.isArray(data?.done)) state.done = [...new Set(data.done.filter(n => index(n, limit)))];
     if (index(data?.lesson, limit)) state.lesson = data.lesson;
+    if(data?.opened===true)state.opened=true;
     const run = data?.exam;
     if (Number(group) === 2) {
       // v1 хранит задания из другой базы. Сохраняем отметки чтения, не переносим чужие ключи.
@@ -33,7 +42,7 @@ const ebProgress = (() => {
           const exam={order,variants,answers};
           if(id===undefined){
             if(run.revision===2)exam.revision=2;
-            return exam;
+            return readMarks(exam,run);
           }
           if(typeof id==='string' && /^EB2-[a-f0-9]{32}$/.test(id) &&
             typeof owner==='string' && /^[a-f0-9]{64}$/.test(owner) &&
@@ -73,6 +82,7 @@ const ebProgress = (() => {
     const state={shift:true,lesson:index(data?.lesson,20)?data.lesson:0,done:unique(data?.done,20),
       saved:unique(data?.saved,20),missed:unique(data?.missed,341),exam:null};
     const run=data?.exam;
+    if(data?.opened===true)state.opened=true;
     if(!['core','mixed','archive'].includes(run?.mode)||!Array.isArray(run.order)||
       run.order.length!==size||unique(run.order,341).length!==size||
       run.order.filter(n=>n>=291).length!==({core:0,mixed:10,archive:50})[run.mode]||
@@ -80,7 +90,7 @@ const ebProgress = (() => {
       !Array.isArray(run.variants)||run.variants.length!==size)return state;
     if(!run.variants.every((v,i)=>[3,4,5].includes(v?.length)&&permutation(v,v.length)&&
       (i>=run.answers.length||index(run.answers[i],v.length))))return state;
-    state.exam={mode:run.mode,order:run.order,variants:run.variants,answers:run.answers};
+    state.exam=readMarks({mode:run.mode,order:run.order,variants:run.variants,answers:run.answers},run);
     return state;
   }
   function shift(){
@@ -106,34 +116,95 @@ const ebProgress = (() => {
     return run.answers.filter(a => a === 0).length;
   }
 
+  // Сначала возвращаем человека к открытой теме, затем ищем ближайшую неизученную.
+  function nextTopic({lesson,done},total){
+    for(let n=0;n<total;n++){
+      const i=(lesson+n)%total;
+      if(!done.includes(i))return i;
+    }
+    return -1;
+  }
+  function interruptedIntro(){
+    const ns='ot-training:eb:1:v1:';
+    const get=id=>{try{return JSON.parse(localStorage.getItem(ns+id));}catch{return null;}};
+    const done=Array.from({length:8},(_,i)=>i).filter(i=>get('read-'+i)===true);
+    const last=get('last'),test=get('test20');
+    const valid=Array.isArray(test?.order)&&test.order.length===20&&new Set(test.order).size===20&&
+      test.order.every(id=>index(id,96))&&Array.isArray(test.variants)&&test.variants.length===20&&
+      test.variants.every(a=>permutation(a,3))&&Array.isArray(test.answers)&&test.answers.length<=20&&
+      test.answers.every(a=>index(a,3));
+    return {lesson:index(last,8)?last:0,opened:index(last,8),done,practice:valid?test:null};
+  }
+  function overview(group){
+    const data=group===1?interruptedIntro():group===2?read(2):shift();
+    const total=[0,8,43,20][group],length=group===1?20:50;
+    const run=group===3?data.exam:data.practice;
+    const answers=run?.answers.length;
+    return {
+      total,length,answers,correct:answers===length?score(run):null,
+      next:data.opened||data.done.length||data.lesson?nextTopic(data,total):-1,
+      completed:data.done.length
+    };
+  }
+  const shortcuts=new Map();
   function update() {
-    document.querySelectorAll('[data-eb-status]').forEach(node => {
-      try {
-        const data=Number(node.dataset.ebStatus)===3&&localStorage.getItem(shiftKey)?shift():read(node.dataset.ebStatus);
-        const {done,practice}=data;
-        const exam=Number(node.dataset.ebStatus)===2?null:data.exam;
-        if(Number(node.dataset.ebStatus)===2 && practice){
-          node.textContent='Тренировка · '+(practice.answers.length<size
-            ? practice.answers.length+' из 50'
-            : (score(practice)>=47?'Зачёт':'Незачёт')+' '+score(practice)+'/50');
-          return;
+    document.querySelectorAll('[data-eb-status]').forEach(node=>{
+      const group=Number(node.dataset.ebStatus);
+      const slot=node.parentElement?.querySelector('.waypoint');
+      if(!slot){
+        // В старой разметке видна только строка состояния.
+        node.textContent=node.dataset.default||'';
+        try{
+          const {total,length,answers,correct,completed}=overview(group);
+          if(answers!==undefined){
+            const finish=correct!==null,pass=correct>=length-3;
+            const badge=group===2?'Тренировка · '+(finish?(pass?'Зачёт ':'Незачёт '):''):
+              (finish?(pass?'Сдано':'Не сдано'):'Тест')+' · ';
+            node.textContent=badge+(correct??answers)+(group===2&&finish?'/':' из ')+length;
+          }else if(completed)node.textContent='Изучено тем · '+completed+' из '+total;
+        }catch{}
+        return;
+      }
+      if(!shortcuts.has(slot))shortcuts.set(slot,slot.firstElementChild);
+      const initial=shortcuts.get(slot);
+      const file=initial.getAttribute('href').split('#')[0];
+      const dial=node.parentElement.querySelector('.equipment');
+      dial?.style.removeProperty('--read-arc');
+      // Вставляем только подписи, рассчитанные из чисел. Данные именного режима не читаем.
+      const items=[];
+      function add(target,title,description){
+        const link=document.createElement('a');
+        link.href=file+'#'+target;
+        link.textContent=title;
+        link.setAttribute('aria-label',description+', группа '+'I'.repeat(group));
+        items.push(link);
+      }
+      node.textContent=node.dataset.default;
+      try{
+        const {total,length,next,completed,answers,correct}=overview(group);
+        if(completed)dial?.style.setProperty('--read-arc',completed/total+'turn');
+        if(next>=0)add('lesson-'+(next+1),'Тема '+(next+1),'Продолжить с темы '+(next+1));
+        if(answers!==undefined){
+          const ready=answers===length;
+          const name=ready?(correct>=length-3?'Зачёт':'Незачёт'):'Тест';
+          const value=ready?correct:answers;
+          add(group===3?'exam':'training',name+' · '+value+'/'+length,
+            (ready?'Итоги тренировки, '+name+', верно ':'Продолжить тренировку, отвечено ')+value+' из '+length);
         }
-        const count = exam?.answers.length;
-        node.textContent = exam ? count === size
-          ? (score(exam) >= size - 3 ? 'Сдано' : 'Не сдано') + ' · ' + score(exam) + ' из ' + size
-          : 'Тест · ' + count + ' из ' + size
-          : done.length ? 'Изучено тем · ' + done.length + (Number(node.dataset.ebStatus) === 2 ? ' из 43' : data.shift?' из 20':' из 5') : node.dataset.default;
-      } catch { node.textContent = node.dataset.default; }
+        if(completed||next>=0)node.textContent='Изучено тем · '+completed+' из '+total;
+      }catch{ /* Без хранилища остаются обычные ссылки. */ }
+      slot.classList.toggle('returning',items.length>0);
+      slot.replaceChildren(...(items.length?items:[initial]));
     });
   }
   window.addEventListener('pageshow', update);
-  window.addEventListener('storage', update);
+  window.addEventListener('storage',e=>{if(!e?.key||e.key.startsWith('ot-training:eb:'))update();});
   function started() {
     try {
-      return localStorage.getItem('ot-training:eb:1:v1:last') !== null ||
-        !!localStorage.getItem('ot-training:eb:1:v1:test') || [2,3].some(group => {
-        const {exam, practice, done, lesson} = group===3?shift():read(group);
-        return (group===3&&exam) || practice || done.length || lesson;
+      const intro=interruptedIntro();
+      return intro.opened||!!intro.done.length||!!intro.practice||!!localStorage.getItem('ot-training:eb:1:v1:test')||[2,3].some(group => {
+        const {exam, practice, done, lesson, opened} = group===3?shift():read(group);
+        return (group===3&&exam) || practice || done.length || lesson || opened;
       });
     } catch { return false; }
   }
@@ -151,5 +222,5 @@ const ebProgress = (() => {
       ? navigator.locks.request(key(2),commit)
       : Promise.resolve().then(commit);
   }
-  return {read, shift, shiftKey, changeShift, score, started, updateCourse, save(group, state) { localStorage.setItem(key(group) + (Number(group) === 2 ? ':pdf' : ''), JSON.stringify(state)); }};
+  return {read, nextTopic, overview, shift, shiftKey, changeShift, score, started, updateCourse, save(group, state) { localStorage.setItem(key(group) + (Number(group) === 2 ? ':pdf' : ''), JSON.stringify(state)); }};
 })();

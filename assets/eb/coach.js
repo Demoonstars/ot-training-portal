@@ -1,6 +1,6 @@
 'use strict';
 // Короткие занятия не создают зачётную попытку и не меняют её балл.
-function ebCoach({display,view,state,change,origin,topic}){
+function ebCoach({display,view,state,change,origin,topic,plan,check}){
   const {bank,topics,shuffle}=academy;
   const clues=[
     'Начните с того, что может угрожать вам. Ворота проводят ток.',
@@ -34,7 +34,7 @@ function ebCoach({display,view,state,change,origin,topic}){
     'Сначала выясните, кто создал комиссию.',
     'Разберитесь, какие темы человек не прошёл вовремя.'
   ];
-  const back='<a href="#materials">← К учебнику</a>';
+  const back=plan?`<a href="#plan-${check}">← К ситуации</a>`:'<a href="#materials">← К учебнику</a>';
   const cards=state.cards;
   const ok=q=>cards[q.id]===1;
   const missed=q=>cards[q.id]===2;
@@ -58,6 +58,10 @@ function ebCoach({display,view,state,change,origin,topic}){
     [122,123,124,125,126]
   ];
   if(topics[topic])groups.push([topics[topic].title,path[topic]?.map(id=>bank[id-1])||bank.filter(q=>q.topic===topic)]);
+  if(plan){
+    const ids=new Set(plan.steps.flatMap(n=>path[n-1]||[]));
+    groups.push([plan.title,bank.filter(q=>plan.steps.includes(q.topic+1)||ids.has(q.id+1))]);
+  }
   function menu(){
     groups[8][1]=bank.filter(missed);
     const total=bank.filter(ok).length,errors=bank.filter(missed).length;
@@ -87,21 +91,21 @@ function ebCoach({display,view,state,change,origin,topic}){
           <div class="actions pager"><button type="button" class="btn" data-again>${wrong.length?'Исправить ошибки':'Ещё одно занятие'}</button>
           <a href="#test">Тренировка</a></div></section></div>`);
         view.querySelector('[data-again]').onclick=()=>{
-          if(!wrong.length)return menu();
+          if(!wrong.length)return plan?begin(9):menu();
           groups[8][1]=wrong;
           begin(8);
         };
         return;
       }
       const q=queue[i];
-      display(`<div class="reading coach"><div class="split"><a href="#coach" class="coach-back">← Выбор темы</a><b>${i+1} из ${queue.length}</b></div>
+      display(`<div class="reading coach"><div class="split">${plan?back:'<a href="#coach" class="coach-back">← Выбор темы</a>'}<b>${i+1} из ${queue.length}</b></div>
         <section class="paper"><div class="over">${name}</div>
         <progress value="${i}" max="${queue.length}" aria-label="Вопросы занятия"></progress><h1>${q.title}</h1>
         <details class="clue"><summary>На что смотреть</summary>
           <p>${q.applied?clues[q.id-121]:`Тема — «${q.heading}». ${topics[q.topic].tip||'Выделите условие, которое меняет решение. Сравните, к кому относится каждый вариант.'}`}</p></details>
         ${shuffle([...q.options.keys()]).map((id,j)=>`<button type="button" class="response" data-pick="${id}"><span>${'АБВГД'[j]}</span>${q.options[id]}</button>`).join('')}
         <div class="instant" tabindex="-1" hidden></div></section></div>`);
-      view.querySelector('.coach-back').onclick=e=>{if(location.hash==='#coach'){e.preventDefault();menu();}};
+      if(!plan)view.querySelector('.coach-back').onclick=e=>{if(location.hash==='#coach'){e.preventDefault();menu();}};
       const choices=view.querySelectorAll('[data-pick]');
       choices.forEach(b=>b.onclick=async()=>{
         view.querySelector('.clue').open=false;
