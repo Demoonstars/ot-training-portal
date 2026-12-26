@@ -41,7 +41,7 @@
     const compact=light||(small&&matchMedia('(max-width:540px)').matches);
     return `<img loading="lazy" decoding="async" width="600" height="398" src="${base}${compact?'-264':''}.webp" alt="">`;
   };
-  const heading=i=>`<div class="chapter-shot"><div><div class="over">I группа · Урок ${i+1} из 8</div><h1>${topics[i].title}</h1></div>${thumb(i)}</div>`;
+  const heading=i=>`<div class="chapter-shot"><div><div class="over">I группа · Урок ${i+1} из 8</div><h1>${topics[i].title}</h1>${window.ebExample?.position(i)||''}</div>${thumb(i)}</div>`;
   const refs=i=>`<details class="basic-sources"><summary>Документы и памятки</summary>${topics[i].refs.map(code=>{
     const [label,url]=introSources[code];
     return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
@@ -152,6 +152,7 @@
         <a href="#oral">${glyph('case')}Устный опрос</a>
         <a href="#memo">${glyph('guide')}Памятка</a>
       </div>
+      ${window.ebExample?.library(topics,2)||''}
       <section class="field-work" aria-label="Практикум">
         <a href="#desk" class="inspect">
           <img src="assets/eb/intro-office-576.webp" alt="" width="576" height="384" decoding="async">
@@ -276,7 +277,8 @@
       <article class="paper lesson">${heading(i)}
        ${i===5?'<p class="wire-call">Не приближайтесь. Предупредите людей и звоните 112 из безопасного места.</p>':''}
        <p class="basic-scene">${t.scene}</p>
-       <p class="takeaway">${t.rule}</p>
+       <p class="takeaway">${i===5?'Опасным может оказаться и грунт. Ток растекается по земле, поэтому можно пострадать, даже не коснувшись провода.':t.rule}</p>
+       ${window.ebExample?.(i)||''}
        ${t.parts.map(([title,body],n)=>`<h2 data-piece>${title}</h2><p>${body}</p>${n===0?exercise(i):''}${situations(i,n+1,selected)}`).join('')}
        ${contrast(i)}
        <div class="halt"><b>Где остановиться</b><p>${t.stop}</p></div>
@@ -296,6 +298,9 @@
     key.hidden=false;
     key.onclick=()=>{toc.open=true;toc.querySelector('summary').focus({preventScroll:true});toc.scrollIntoView();};
     const parts=[article,...article.querySelectorAll('[data-piece]')];
+    const example=document.createElement('button');
+    example.type='button';example.dataset.part='example';example.textContent='Пример с пояснением';
+    if(article.querySelector('.bench'))toc.querySelector('button').after(example);
     if(section){
       const target=parts[section];
       target.classList.add('from-question');
@@ -317,7 +322,7 @@
         toc.open=matchMedia('(min-width:1060px)').matches;
         toc.querySelector('[aria-current]')?.removeAttribute('aria-current');
         b.setAttribute('aria-current','location');
-        const node=parts[Number(b.dataset.part)];node.tabIndex=-1;node.focus({preventScroll:true});node.scrollIntoView();
+        const node=b===example?article.querySelector('.bench'):parts[Number(b.dataset.part)];node.tabIndex=-1;node.focus({preventScroll:true});node.scrollIntoView();
       };
     }
     view.querySelectorAll('.challenge').forEach(el=>bindAnswer(el,+el.dataset.item));

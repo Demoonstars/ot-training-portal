@@ -1,0 +1,116 @@
+/* Возврат из урока сразу ставит карточки под шапкой. */
+html:has(#choose-group:target){scroll-behavior:auto!important}
+/* Обложки программ. В атласе три полосы 3:1. По краям оставляем запас на округление пикселей. */
+#groups .programs .program{
+  --inset:clamp(16px,1.65vw,23px);
+  --art:url(covers-480.webp);
+  padding:0 var(--inset) var(--inset);
+  border-color:#d5dbe0;border-radius:22px;background:#fff;
+  box-shadow:0 12px 25px -19px #12294f55,0 2px 6px #26375a07
+}
+#groups .programs .program:is(:focus-within,:hover,:target){border-color:var(--rim);box-shadow:0 0 0 2px var(--paper-tint),0 12px 30px -18px #3a2f1e59}
+#groups .program-cover{
+  --row:0.6%;--lamp:73% 37%;
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  margin-inline:calc(-1 * var(--inset));padding:16px var(--inset);
+  min-height:clamp(122px,10.4vw,144px);border-radius:21px 21px 0 0;
+  background:#0b1c34;border-bottom:3px solid var(--honey)
+}
+#groups .group-two .program-cover{--row:50%;--lamp:82% 18%}
+#groups .group-three .program-cover{--row:99.45%;--lamp:88% 49%}
+#groups .portrait{
+  position:absolute;z-index:-2;inset:0;
+  background:linear-gradient(90deg,#06162ae8,#091a32c7 37%,transparent 68%),var(--art) 70% var(--row)/auto 305% no-repeat
+}
+#groups .portrait:after,#groups .portrait:before{content:'';position:absolute;inset:0;pointer-events:none}
+#groups .portrait:before{background:radial-gradient(ellipse 29% 56% at var(--lamp),#ffcb6873,transparent 65%);opacity:.28}
+#groups .portrait:after{background:linear-gradient(111deg,transparent 36%,#ffffff30 49%,transparent 57%);transform:translateX(-104%)}
+#groups .program .program-cover .level{
+  display:flex;align-items:center;gap:7px;align-self:flex-start;border-radius:7px;
+  background:#091a31;box-shadow:inset 0 1px #fff1;border:1px solid #ffffff3d;
+  color:var(--light);font-size:11px;letter-spacing:.065em;line-height:1.3;padding:5px 8px
+}
+#groups .program-cover .level:before{background:radial-gradient(circle at 30% 20%,#fff,var(--honey) 46%,var(--rim));box-shadow:0 0 8px var(--honey)}
+#groups .programs .program h3{margin:9px 0 3px;color:#fff;letter-spacing:-.043em;font-size:clamp(26px,2.4vw,35px)}
+#groups .programs .program .scope-line{font-size:13px;font-weight:550;min-height:0;max-width:80%;color:#e2edfa;text-shadow:0 1px 5px #03142b}
+#groups .programs .program .equipment{width:24px;right:9px;top:9px;z-index:0;opacity:0;background:#092037;border-radius:100%;mix-blend-mode:normal;transform:none}
+#groups .program-cover .equipment[style*="--read-arc"]{opacity:1}
+#groups .programs .program .equipment:after{inset:0;background:conic-gradient(var(--honey) var(--read-arc,0turn),#6c7f8e 0);mask-image:radial-gradient(circle,transparent 41%,#000 46% 60%,transparent 65%)}
+#groups .program-cover .equipment:before{display:none}
+#groups .programs .program p{text-wrap:pretty;margin:15px 0 17px;line-height:1.48}
+#groups .waypoint:not(.returning) a{background:linear-gradient(145deg,var(--paper-tint),#fff);border-color:var(--shade);box-shadow:inset 0 1px #fff}
+#groups .waypoint:not(.returning) svg{color:var(--brown)}
+#groups .same-case{border:1px solid #d5dce2;margin-top:18px;border-radius:17px;background:#fff;color:#11283e;font-family:var(--type)}
+#groups .same-case summary{display:flex;align-items:center;gap:11px;cursor:pointer;list-style:none;padding:14px 20px;font-size:17px;font-weight:700;line-height:1.3}
+#groups .same-case summary::-webkit-details-marker{display:none}
+#groups .same-case svg{flex:none;width:24px;height:24px;color:#995708}
+#groups .same-case summary span{font-size:14px;color:#475d74;font-weight:480}
+#groups .same-case summary:after{content:'';margin-left:auto;flex:none;width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(135deg) translate(-2px,2px)}
+#groups .same-case[open] summary:after{transform:rotate(-45deg)}
+#groups .case-photo{position:relative;isolation:isolate;background:#10263e;
+  display:grid;gap:5px;padding:22px 30% 22px 22px;color:#edf6ff;font-size:16px;line-height:1.5}
+#groups .case-photo:before{content:'';position:absolute;inset:0 0 0 auto;width:min(34%,355px);background:url(intro-tear-264.webp) right center/cover no-repeat;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 42%)}
+#groups .case-photo b{font-size:21px;color:#ffda76;letter-spacing:-.03em}
+#groups .same-case nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px}
+#groups .same-case nav a{display:flex;flex-direction:column;gap:8px;line-height:1.5;border:1px solid #dce5ed;color:#32485f;padding:14px;font-size:15px;border-radius:12px}
+#groups .same-case nav a:hover{background:#fffae9;border-color:#dea94d}
+#groups .same-case nav strong{color:#11283e;font-size:17px}
+#groups .same-case nav b{color:#0a5487;margin-top:auto}
+#groups .same-case nav b:after{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 0 1px 6px}
+@media(min-resolution:1.3dppx),(min-width:465px) and (max-width:760px){
+  html:not(.light-device,.save-data) #groups .programs .program{--art:url(covers-900.webp)}
+}
+@media(min-width:761px) and (max-width:1030px){
+  #groups .programs .program{--inset:13px}
+  #groups .programs .program .scope-line{font-size:12px;max-width:100%}
+  #groups .programs .program h3{font-size:24px}
+  #groups .portrait{background:linear-gradient(90deg,#06162ae8,#091a32c7 43%,transparent 77%),linear-gradient(0deg,#05162ae0,transparent 35%),var(--art) 59% var(--row)/auto 305% no-repeat}
+}
+@media(max-width:760px){
+  #groups .programs .program{--inset:16px;border-radius:18px}
+  #groups .program-cover{border-radius:17px 17px 0 0;min-height:0;padding-block:13px}
+  #groups .programs .program h3{margin:6px 0 2px}
+  #groups .programs .program p{margin:11px 0 13px}
+  #groups .same-case nav{grid-template-columns:1fr}
+  #groups .same-case summary{font-size:16px;padding:14px;gap:8px}
+  #groups .same-case summary span{display:none}
+  #groups .case-photo{padding:15px 15px 124px}
+  #groups .case-photo:before{inset:auto 0 0;width:100%;height:130px;background-size:auto 155%;background-position:center;mask-image:linear-gradient(transparent,#000 35%),linear-gradient(90deg,transparent 0%,#000 29% 71%,transparent);mask-composite:intersect}
+}
+@media(min-width:395px) and (max-width:760px){
+  #groups .portrait{background-position:0,100% var(--row)}
+  #groups .portrait:before{background:linear-gradient(90deg,#0b1c34 0%,transparent 70%);opacity:1}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  html:not(.light-device,.save-data) #groups .portrait,html:not(.light-device,.save-data) #groups .portrait:before{transition:transform .65s cubic-bezier(.2,.7,.25,1),opacity .45s}
+  html:not(.light-device,.save-data) #groups .program:is(:hover,:focus-within) .portrait{transform:scale(1.055)}
+  html:not(.light-device,.save-data) #groups .program:is(:hover,:focus-within) .portrait:before{opacity:1}
+  html:not(.light-device,.save-data) #groups .program:is(:hover,:focus-within) .portrait:after{animation:panel-shine .86s ease-out}
+}
+@keyframes panel-shine{to{transform:translateX(105%)}}
+html.winter:not(.save-data) #groups .program-cover:before{
+  content:'';position:absolute;inset:-3px 4px auto auto;
+  width:min(65%,236px);height:32px;pointer-events:none;
+  background:url(fir-640.webp) center top/140% auto no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 24% 84%,transparent),linear-gradient(#000 52%,transparent);mask-composite:intersect
+}
+html.winter:not(.save-data) #groups .program-cover:after{
+  content:'';position:absolute;right:11%;top:3px;width:40%;height:22px;pointer-events:none;
+  background:radial-gradient(circle at 20% 46%,#fffbdd 1px,#ffbb4eaa 3px,transparent 11px),
+    radial-gradient(circle at 53% 24%,#fff 1px,#ffbd42ab 2px,transparent 8px),
+    radial-gradient(circle at 84% 21%,#fff 1px,#ffc44bd1 2px,transparent 8px)
+}
+@media(prefers-reduced-motion:no-preference){
+  html.winter:not(.light-device,.save-data) #groups .program-cover:after{animation:panel-bulb 2.3s ease-in-out alternate 2}
+  html.winter:not(.light-device,.save-data) #groups .group-two .program-cover:after{animation-delay:-.7s}
+  html.winter:not(.light-device,.save-data) #groups .group-three .program-cover:after{animation-delay:-1.6s}
+  html:not(.light-device,.save-data) #groups .same-case[open] nav a{animation:show-path .29s ease-out backwards}
+  html:not(.light-device,.save-data) #groups .same-case[open] nav a:nth-child(2){animation-delay:.06s}
+  html:not(.light-device,.save-data) #groups .same-case[open] nav a:nth-child(3){animation-delay:.12s}
+}
+@keyframes panel-bulb{from{opacity:.15}to{opacity:1}}
+@keyframes show-path{from{opacity:.5;transform:translateY(-5px)}}
+@media(forced-colors:active){
+  #groups .portrait{display:none}
+  #groups .program .program-cover,#groups .programs .program .level{border:1px solid CanvasText}
+}

@@ -150,7 +150,7 @@ const ebProgress = (() => {
   function update() {
     document.querySelectorAll('[data-eb-status]').forEach(node=>{
       const group=Number(node.dataset.ebStatus);
-      const slot=node.parentElement?.querySelector('.waypoint');
+      const slot=(node.closest?.('.program')||node.parentElement)?.querySelector('.waypoint');
       if(!slot){
         // В старой разметке видна только строка состояния.
         node.textContent=node.dataset.default||'';
@@ -183,7 +183,7 @@ const ebProgress = (() => {
       try{
         const {total,length,next,completed,answers,correct}=overview(group);
         if(completed)dial?.style.setProperty('--read-arc',completed/total+'turn');
-        if(next>=0)add('lesson-'+(next+1),'Тема '+(next+1),'Продолжить с темы '+(next+1));
+        if(next>=0)add('lesson-'+(next+1),(answers===undefined?'Продолжить · тема ':'Тема ')+(next+1),'Продолжить с темы '+(next+1));
         if(answers!==undefined){
           const ready=answers===length;
           const name=ready?(correct>=length-3?'Зачёт':'Незачёт'):'Тест';

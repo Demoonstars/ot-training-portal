@@ -68,7 +68,7 @@
     return `<div class="cap3 exhibit3">
       <div class="display3">${exhibit(i)}</div><div class="trim3" aria-hidden="true"><i></i><i></i><i></i></div>
       ${label(quick&&focusTopics?'По итогам теста · '+(focusTopics.indexOf(i)+1)+' из '+focusTopics.length:(quick?'Быстрый повтор':state.done.includes(i)?'Изучено · Тема':'Тема')+' '+number(i)+' из 20 · '+chapters[section(i)])}
-      <h1>${shiftStudy[i].title}</h1>
+      <h1>${shiftStudy[i].title}</h1>${quick?'':window.ebExample?.position(i)||''}
       <div class="row3">
       ${quick?`${link(lessonLink(i),'Открыть урок','glass3 mini3','guide')}
         <label class="picker3 push3 glass3 mini3">${focusTopics?'Мои темы':'Все схемы'}
@@ -319,6 +319,7 @@
         ${run?dock('exam','test',resume?'Прерванный тест':'Итоги теста',resume?'Ответов · '+run.answers.length+' из 50':'Верно · '+ebProgress.score(run)+' из 50'):dock('topics','mark','Мои закладки','Сохранено тем · '+state.saved.length)}
       </div>
       ${state.missed.length?`<div class="alert3">${link('mistakes','Отработать ошибки · '+state.missed.length,'','repeat')}</div>`:''}
+      ${window.ebExample?.library(shiftStudy,12)||''}
       ${syllabus(true)}${sources}`);
     const art=$('.art3');
     if('IntersectionObserver' in window){
@@ -494,11 +495,13 @@
     show(`<article class="sheet3 reader3">
       ${sceneTitle(i)}
       <div class="tabs3" role="group" aria-label="Разделы урока">
+        ${window.ebExample?button('scroll-demo','Пример','mini3'):''}
         ${button('scroll-notes','Конспект','mini3')}
         ${button('scroll-scene','Схема','mini3')}
         ${button('scroll-practice','Самопроверка','mini3')}
         <a class="push3 mini3" href="#scene-${i+1}">Быстрый повтор ${icon('next')}</a>
       </div>
+      ${window.ebExample?.(i)||''}
       ${steps?`<div class="steps3">${steps}</div>`:''}
       ${glossary(topic,pool)}
       <div class="prose3" tabindex="-1">${parts}</div>
@@ -713,10 +716,11 @@
         magnify(control);break;
       case 'decide':
         decide(i,control);break;
+      case 'scroll-demo':
       case 'scroll-scene':
       case 'scroll-notes':
       case 'scroll-practice':{
-        const element=$({'scroll-scene':'.contrast3','scroll-notes':'.prose3','scroll-practice':'.topicPractice3'}[action]);
+        const element=$({'scroll-demo':'.bench','scroll-scene':'.contrast3','scroll-notes':'.prose3','scroll-practice':'.topicPractice3'}[action]);
         element.tabIndex=-1;focusBlock(element);break;
       }
       case 'calc':

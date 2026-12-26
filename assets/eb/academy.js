@@ -206,6 +206,7 @@
       </div>
       ${ebFinish.reminder(state)}
       ${ebFinish.route(state.done)}
+      ${window.ebExample?.library(topics,12)||''}
       <a class="coach-link" href="#coach">
         <span class="coach-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9 16 3 29 9 16 15Z M3 15l13 6 13-6 M3 21l13 7 13-7"/></svg></span>
         <span><strong>Пять вопросов за раз</strong><small>${state.cards.some(Boolean)?'Верно · '+state.cards.filter(x=>x===1).length+' из 151':'Выберите тему и сразу разберите ответ'}</small></span><b>→</b></a>
@@ -298,7 +299,7 @@
   // Содержание выводится по реальным заголовкам. При смене урока отключаем наблюдение.
   function indexLesson(){
     const article=view.querySelector('article.lesson');
-    const targets=[...article.querySelectorAll(':scope>.lesson-head h1,:scope>h2,:scope>.case,:scope>.situation,:scope>.related')];
+    const targets=[...article.querySelectorAll(':scope>.lesson-head h1,:scope>.bench,:scope>h2,:scope>.case,:scope>.situation,:scope>.related')];
     const nav=document.createElement('details');
     nav.className='outline';
     nav.open=matchMedia('(min-width:1060px)').matches;
@@ -315,7 +316,7 @@
     for(const node of targets){
       const b=document.createElement('button');
       b.type='button';
-      b.textContent=node.matches('h1')?'Начало урока':node.matches('.case')?'На практике':node.matches('.situation')?'Самопроверка':node.matches('.related')?'Закрепить материал':node.textContent.trim();
+      b.textContent=node.matches('h1')?'Начало урока':node.matches('.bench')?'Пример с пояснением':node.matches('.case')?'На практике':node.matches('.situation')?'Самопроверка':node.matches('.related')?'Закрепить материал':node.textContent.trim();
       b.onclick=()=>{
         if(!matchMedia('(min-width:1060px)').matches)nav.open=false;
         node.tabIndex=-1;
@@ -348,11 +349,12 @@
     display(`<div class="reading reader"><div class="split tools">${plan?`<a href="#plan-${p}">← К ситуации</a>`:`<a href="#topics-${i+1}">← ${bookmarks?'Закладки':filter.trim()?'К поиску':'Все темы'}</a>`}
       <button type="button" data-action="text-size" class="type-control" aria-label="Увеличенный текст урока" title="Увеличенный текст урока" aria-pressed="${document.documentElement.classList.contains('large-reading')}">Аа</button>
       <button type="button" class="btn link" data-action="star" aria-pressed="${state.saved.includes(i)}">${bookmark(state.saved.includes(i))}</button></div>
-      <article class="paper lesson"><div class="lesson-head">${ebFinish.subject(i)}<div><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема&nbsp;${i+1}&nbsp;из&nbsp;43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1></div></div>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:''}
+      <article class="paper lesson"><div class="lesson-head">${ebFinish.subject(i)}<div><div class="over">${i<5?`Шаг ${i+1} из 5 · II группа до 1000 В`:`${u.section} · Тема&nbsp;${i+1}&nbsp;из&nbsp;43 ${ebFinish.context(i,'')}`}</div><h1>${u.title}</h1>${window.ebExample?.position(i,i<5?5:43)||''}</div></div>${i<5?`<div class="steps-nav" aria-label="Основной курс">${topics.slice(0,5).map((t,j)=>`<a href="#lesson-${j+1}" aria-label="Шаг ${j+1}. ${t.title}" aria-current="${i===j?'step':'false'}" class="${state.done.includes(j)?'read':''}">${j+1}</a>`).join('')}</div>`:''}
         ${plan?`<a class="workshop-step" href="#plan-${p}">${plan.lead} · ${step+1} из ${plan.steps.length}</a>`:''}
         ${earnedSteps?ebFinish.ribbon(0):''}
       ${i===0?'<aside class="margin-rule"><b>Что даёт II группа</b><p>Проверка знаний подтверждает уровень подготовки. Конкретную работу поручают с учётом должности и условий допуска. Самостоятельно осматривать электроустановку с одной лишь II группой нельзя.</p><a target="_blank" rel="noopener noreferrer" href="https://www.consultant.ru/document/cons_doc_LAW_372952/f002825645c84a651180e58ed2ef07d95d32a468/">Приказ № 903н, пп. 3.4 и 3.5 ↗</a></aside>':''}
       ${topicsBank[i].length?action('worked',ebFinish.glyph('guide')+'К заданиям · '+topicsBank[i].length+' ↓','link'):''}
+      ${window.ebExample?.(i)||''}
       ${ebMentor.before(i)}
       ${u.rows?`<p>${u.summary}</p>${graphic(u)}${compare(u)}<h2>Ключевые правила</h2>
         <p class="note">Раскройте ситуацию, чтобы увидеть правило и пример его применения.</p>
