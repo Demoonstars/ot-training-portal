@@ -375,6 +375,7 @@ html.winter .basic .eb .quiz .quiz-status{
 @media(max-width:600px){
  html .basic .eb .quiz .quiz-status{border-radius:16px 16px 0 0;padding-block:12px;margin-bottom:16px}
 }
+.basic .paper-village .attic{display:none}
 /* Окно привязано к исходному кадру 1152 × 768. Падающий снег уходит за
    стойку лампы и хвою. Двигаются только две маленькие готовые текстуры. */
 @media screen and (forced-colors:none) and (prefers-reduced-motion:no-preference){
@@ -443,6 +444,52 @@ html.winter .basic .eb .quiz .quiz-status{
     radial-gradient(ellipse 11% 11% at 84% 24%,#ffdc9381,transparent),
     radial-gradient(ellipse 13% 14% at 35% 90%,#ffe0ae99,transparent);
   animation:warmBulb 5.7s -3s ease-in-out infinite alternate
+ }
+ /* Дальняя улица в просвете между крышами. Свет фар на снегу
+    появляется раньше самих огней и пропадает за трубой. */
+ .basic .at-desk .street-lights{
+  position:absolute;left:32%;top:63.6%;width:68%;height:11%;overflow:hidden;
+  clip-path:polygon(0 0,100% 0,100% 73%,83% 75%,82% 55%,71% 53%,70% 74%,
+   58% 76%,57% 47%,48% 47%,47% 69%,27% 38%,0 28%);
+  mask-image:linear-gradient(90deg,transparent,#000 22%,#000 85%,transparent)
+ }
+ .basic .at-desk .street-lights:before{
+  content:'';position:absolute;inset:23% auto 20% 0;width:38%;
+  background:radial-gradient(ellipse 32% 21% at 32% 59%,#bcddff95,transparent),
+    radial-gradient(ellipse 17% 49% at 53% 34%,#fffbdd 4%,#ffe8bea8 30%,transparent 75%),
+    radial-gradient(ellipse 9% 29% at 44% 34%,#fff8df 10%,#ffecc5a8 50%,transparent),
+    radial-gradient(ellipse 10% 27% at 93% 36%,#ffc492,#ff58386b 65%,transparent);
+  animation:street-crossing 12s -.4s linear infinite
+ }
+ .basic .at-desk .house-lights{
+  position:absolute;inset:74% 8% 7% 15%;
+  background:radial-gradient(ellipse 4% 19% at 25% 31%,#ffde97b8,#ffba706b 61%,transparent),
+    radial-gradient(ellipse 4% 19% at 75% 70%,#ffe4b9da,#ffbf8596 51%,transparent);
+  animation:evening-room 17s -2s ease-out infinite
+ }
+ /* Силуэт за переплётом мансарды бумажной деревни. */
+ .basic .at-desk[aria-pressed=true] .paper-village .attic{
+  display:block;position:absolute;overflow:hidden;
+  left:54.17%;top:38.89%;width:5.56%;height:13.49%
+ }
+ .basic .at-desk[aria-pressed=true] .attic path:first-child{
+  transform-origin:50% 100%;animation:attic-watch 15s 1.68s ease-in-out infinite both
+ }
+ @keyframes attic-watch{
+  0%,56%,100%{transform:translateY(90%);opacity:0}
+  6%,46%{transform:translateY(0);opacity:.84}
+  11%,19%{transform:translateX(-12%) rotate(-7deg);opacity:.8}
+  27%,36%{transform:translate(12%,4%) rotate(9deg);opacity:.84}
+ }
+ @keyframes street-crossing{
+  0%{transform:translate(269%,35%)}
+  42%,100%{transform:translate(-101%,-24%)}
+ }
+ @keyframes evening-room{
+  0%,20%,83%,100%{opacity:0}
+  21%,81%{opacity:1}
+  36%,59%{opacity:.82}
+  41%{opacity:.29}
  }
  .basic .at-desk[aria-pressed=true] .lamp-shimmer{
   position:absolute;left:56%;top:68%;width:25%;height:19%;

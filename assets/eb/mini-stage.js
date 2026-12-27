@@ -12,7 +12,7 @@
   function load(name){
     if(!files.has(name)){
       const s=document.createElement('script');
-      s.src=new URL('mini-'+name+'.js?v=261228d',base);
+      s.src=new URL('mini-'+name+'.js?v=261229a',base);
       files.set(name,new Promise((resolve,reject)=>{
         s.onload=resolve;
         s.onerror=()=>{files.delete(name);s.remove();reject(Error(name));};
@@ -29,7 +29,7 @@
       if(window.Worker&&location.protocol!=='file:'){
         let worker,timer;
         try{
-          worker=new Worker(new URL('mini-mesh.js?v=261228d',base));
+          worker=new Worker(new URL('mini-mesh.js?v=261229a',base));
           return await new Promise((resolve,reject)=>{
             worker.onmessage=e=>resolve(e.data);
             worker.onerror=e=>{e.preventDefault();reject(Error('Web Worker'));};
@@ -44,14 +44,14 @@
         }
       }
       if(!needed())return;
-      await Promise.all(['mesh',...(air?['air']:['train','bogie'])].map(load));
+      await Promise.all(['mesh','cast',...(air?['air']:['train','bogie'])].map(load));
       if(needed())return window.ebMiniMesh(kind,!lite);
     }
     function build(){
       if(!window.WebGL2RenderingContext)return Promise.resolve();
       if(engine&&!engine.lost())return Promise.resolve(engine);
       if(loading)return loading;
-      loading=load('light').then(async()=>{
+      loading=Promise.all([load('light'),load('pose')]).then(async()=>{
         if(!needed())return;
         const surface=document.createElement('canvas');
         const renderer=window.ebMiniLight(surface,air,!lite);

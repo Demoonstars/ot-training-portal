@@ -40,6 +40,18 @@
     paint(c.getContext('2d'));
     return c;
   }
+  // Для маленьких фигур заранее запекаем контуры, свет и складки одежды.
+  // В цикле остаётся поворачивать готовые слои вокруг точек опоры.
+  function detail(w,h,paint){
+    return tile(w*3,h*3,p=>{
+      p.scale(3,3);
+      paint((color,path)=>{p.fillStyle=color;p.fill(new Path2D(path));},(x,y,colors)=>{
+        const g=p.createLinearGradient(0,0,x,y);
+        colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+        return g;
+      });
+    });
+  }
   function halo(color){
     return tile(80,80,c=>{
       const g=c.createRadialGradient(40,40,0,40,40,40);
@@ -362,6 +374,109 @@
         shine(color,px,py,7+2*z,alpha);shine(white,px,py,2.4+z*.8,alpha);
       }
     }
+    // Снегирь на изгибе кронштейна. При наклоне головы лапки остаются
+    // на снежной шапке, а с края осыпается несколько кристаллов.
+    const plumage=detail(38,21,(fill,shade)=>{
+      fill('#3e302b','M9 15L10 19L6 20H11L11 15M14 15L16 19L13 20H17L16 15');
+      fill('#152039','M21 7L37 17L35 18L36 20L19 13Z');
+      fill(shade(13,13,['#ffce87','#e95026','#902221','#e6c6a9']),'M1 7Q5 -5 19 4L24 12Q8 23 1 7');
+      fill(shade(2,11,['#ccd5de','#636a7c','#162036']),'M8 3Q15 -.4 24 6L29 14L18 11Q10 10 8 3');
+      fill('#e7e8e5','M14 6L23 7L25 9L17 8');
+      fill('#939cae','M19 10L32 16L26 12M21 5L28 11L24 8');
+    });
+    const bill=detail(15,13,fill=>{
+      fill('#0d1421','M0 5L4 3C10 -3 16 4 14 8L10 6L6 12L4 8L1 7Z');
+      fill('#c4cde4','M0 5L4 3L4 4.5ZM7 4h1.3v1.3H7Z');
+    });
+    function bullfinch(t){
+      if(leftEdge>486||rightEdge<423)return;
+      const time=(t+1.4)%4.7;
+      const dip=Math.exp(-((time-1.6)**2)*28)+.7*Math.exp(-((time-2.15)**2)*35);
+      c.save();c.globalCompositeOperation='source-over';
+      c.drawImage(plumage,432,32,38,21);
+      c.translate(438,37);c.rotate(-dip*.85+.09*sin(t*3.1));
+      c.drawImage(bill,-12,-9,15,13);c.restore();
+      if(!lite&&time>1.61&&time<3){
+        for(let i=0;i<8;i++){
+          const age=time-1.61-.04*i;
+          if(age>0&&age<1)shine(white,429+4*sin(i*3.4)+13*age,54+age*age*(101+4*i),1.6,.8*(1-age));
+        }
+      }
+    }
+    // Дальний склон. Шкивы идут по касательной к тросу, а подвесная
+    // кабина сохраняет вертикаль и слегка качается при смене направления.
+    const gondola=detail(36,37,(fill,shade)=>{
+      fill('#16263b','M10 1h2l5 8h5v4h-3v-2h-4Z');
+      fill(shade(35,0,['#19233c','#803636','#c03b24','#531d28']),'M7 11H28Q35 13 34 22L33 32Q28 37 7 35Q2 33 2 22Q2 13 7 11');
+      fill('#abc7de','M2 14Q6 10 9 10H27Q32 10 34 14Z');
+      fill('#19253d','M4 16H32V28H5Z');
+      fill(shade(0,28,['#376380','#f4ac52','#ffeaad','#a35a2a']),'M5 17H10V26H6ZM12 17H20V26H12ZM22 17H27V26H22ZM29 17H31V26H29Z');
+      fill('#622f26','M16 26Q14 20 17 20Q20 21 18 23L20 26M22 26Q22 21 25 21L26 26Z');
+      fill('#f5bf69','M5 29H32V30H5Z');
+    });
+    const rope=new Path2D('M141 58Q627 119 1113 48');
+    function cableway(t){
+      if(leftEdge>=1113||rightEdge<=141)return;
+      const phase=(t-20)*.091,u=.5+.485*sin(phase),x=141+972*u,y=58+122*u-132*u*u;
+      c.save();c.globalCompositeOperation='source-over';
+      c.strokeStyle='#0c243d9c';c.lineWidth=1.15;c.stroke(rope);
+      const opacity=.86*ease(clamp((Math.min(u,1-u)-.06)*20));
+      if(opacity>0&&x+23>leftEdge&&x-23<rightEdge){
+        c.globalAlpha=opacity;c.translate(x,y);
+        c.save();c.rotate(Math.atan((122-264*u)/972));
+        c.fillStyle='#19243b';c.fillRect(-10,-1.7,20,3.8);c.restore();
+        c.rotate(.047*sin(2.61*t)+.042*sin(phase));
+        c.drawImage(gondola,-18,0,36,37);
+        c.globalCompositeOperation='lighter';c.globalAlpha=.52*opacity;
+        c.drawImage(gold,-25,0,50,45);
+      }
+      c.restore();
+    }
+    // Контровой свет платформы слева, холодный край со стороны леса.
+    const platform=detail(62,74,(fill,shade)=>{
+      fill('#151627','M11 41L18 41L16 69L15 72H5L6 70L10 68L12 56ZM18 42H25L24 55L27 72H16L17 70L21 68L17 55Z');
+      fill('#534758','M14 53L11 68L12 54L16 48ZM20 55L22 68L23 67Z');
+      fill('#dda26a','M11 6Q10 2 19 4L20 19L13 20L14 12L11 12L11 10L9 9Z');
+      fill(shade(24,0,['#f6b96f','#575063','#121829']),'M10 7Q11 -2 19 1Q25 2 23 11L21 15L14 14L13 8Z');
+      fill('#704535','M10 5Q17 5 24 9L24 11L10 7Z');
+      fill(shade(27,0,['#e2af6c','#40536e','#0f1729','#2b3751']),'M7 48L9 32Q6 18 13 15L22 14Q30 15 29 32L32 47Q19 50 7 48');
+      fill('#d78844','M9 28Q6 18 12 16Q9 20 9 28M8 48L10 32L10 44Z');
+      fill('#10172a','M21 21L24 34L29 43L32 42L30 29L27 19L31 24L34 42L31 46L26 44L21 33Z');
+      fill('#a82b20','M10 13L22 12L24 18L16 19L13 32L10 27L13 19L9 17Z');
+      fill('#eb9750','M10 14L11 17L21 16L9 13M13 21L12 25L14 21');
+      fill('#1b1b2c','M30 43H32L40 55L38 57Z');
+      fill(shade(48,0,['#d09757','#833d23','#3b1d1b']),'M29 56L46 50L50 65L33 71Z');
+      fill('#c28047','M29 56L46 50L46 51L30 57ZM32 55L33 55L37 69L36 70ZM41 53L42 52L46 66L45 67Z');
+      fill('#151423','M33 69H37V73H33Z');
+    });
+    const child=detail(25,49,(fill,shade)=>{
+      fill('#132035','M7 29L12 29L11 48H3L7 45ZM12 30H18L19 48H12L15 45Z');
+      fill('#e4aa64','M6 9L15 8V16H6Z');
+      fill(shade(19,0,['#ffd082','#b73d22','#61232a']),'M4 9Q5 2 9 3Q6 -1 12 0Q15 0 14 3Q20 3 19 13L10 12L10 9Z');
+      fill('#fbdca5','M4 8Q16 7 19 11V13Q14 10 4 10Z');
+      fill(shade(20,0,['#ed9149','#ab3220','#591d28']),'M3 32L6 16L14 13Q22 15 24 26L21 29L18 26L21 33Q11 36 3 32');
+      fill('#ddaa70','M4 15L18 12L17 16L6 18Z');
+    });
+    const sleeve=detail(8,19,fill=>{
+      fill('#741f1d','M1 18L.5 9L2 6Q0 1 3 .3Q6 0 6 6L8 10L7 18Z');
+      fill('#ffd091','M1 18L.5 8L6 7L6 9L2 9Z');
+    });
+    function farewell(t){
+      if(leftEdge>1091||rightEdge<976)return;
+      c.save();c.globalCompositeOperation='source-over';
+      shine(shadow,1051,358,56,.78,4.7);
+      shine(shadow,1021,358,21,.79,3.6);
+      c.drawImage(platform,1028,286,62,74);
+      c.drawImage(child,1009,310,25,49);
+      c.translate(1018,329);c.rotate(-.8+.41*sin(5.96*t));
+      c.drawImage(sleeve,-4,-17,8,19);
+      c.restore();
+      if(!lite){
+        const u=(t*.32+.31)%1,v=(t*.41+.14)%1;
+        shine(cloud,1037-24*u,296-12*u,7+17*u,.56*sin(Math.PI*u),4+10*u);
+        shine(cloud,1015-15*v,322-8*v,6+12*v,.48*sin(Math.PI*v),4+9*v);
+      }
+    }
     const villageLamps=[[464,130],[1149,124],[996,243],[1128,243]];
     const stationLamps=[[235,194],[554,264],[666,248],[851,264]];
     const bridgeLamps=[[361,251],[584,249],[779,250],[1041,249]];
@@ -385,6 +500,7 @@
         star(x,y,16+6*sin(5*j),.51+.45*sin(t*(1.4+j%3*.55)+j*11));
       }
       if(id===0){
+        bullfinch(t);
         lamp(464,130,348,t,1.26);
         shine(gold,1128,246,79,.36+.14*cos(t*1.1));
         shine(gold,1153,121,67,.23+.14*sin(t*1.2));
@@ -403,14 +519,17 @@
             c.restore();
           }
         }
-      }else if(id===1)northernLights(t);
-      else{
+      }else if(id===1){
+        northernLights(t);
+        cableway(t);
+      }else{
         const time=(t+1.43)%6;
         salute(time,988,84,86,gold);
         if(!lite)salute(time-1.1,849,100,63,ice);
         salute((time+3.1)%6,1122,82,72,gold);
         for(const [x,y] of stationLamps)lamp(x,y,367,t,x===235?1.13:.77);
         clock(t);
+        farewell(t);
         shine(gold,582,151,62,.18+.06*sin(t));
         if(!lite){
           shine(cloud,803+113*sin(t*.49),329,239,.23,39);
@@ -471,6 +590,64 @@
         }
       }
     }
+    // Координаты внутри второго ряда express-320 / express-640.
+    // Между импостом и подоконником остаётся 23 единицы высоты.
+    const panes=[144.5,202.5,260.5,318,375.5];
+    let travellers;
+    function passengers(t){
+      if(!travellers){
+        const profile=(hat)=>detail(12,13,(fill,shade)=>{
+          fill(shade(10,0,['#271014','#482023','#d77839']),'M3 13L4 9Q.2 6 2 3Q4 .3 7 1.4Q10 1.8 9.5 5L11 7L10 7.5L9.4 10Q9 11 7 10L8 13Z');
+          fill('#2e1214','M3 10Q-.5 6 2 2Q5 -1 9 1Q11 2 10 4L7 3L6 6Q4 5 5 8Z');
+          fill('#d99756','M1.1 4Q1 .5 5 .4Q8 -.2 10 2Q5 -.3 1.1 4');
+          if(hat)fill('#68211c','M1 7Q0 3 2 1Q8 -2 10 3L11 5Q5 4 1 7');
+        });
+        travellers={
+          hair:profile(false),cap:profile(true),
+          coat:detail(18,14,(fill,shade)=>{
+            fill(shade(18,0,['#bf6d30','#3c1b19','#271519','#72371e']),'M.5 14Q0 4 6 3L5 1L12 0L13 3Q16 4 17.5 14Z');
+            fill('#aa4d25','M4 3L13 1L12 4L7 5L11 12L5 7Z');
+            fill('#f1a35a','M11.5 4Q16 2 17 10Q15 5 11.5 4');
+          }),
+          book:detail(13,9,fill=>{
+            fill('#6d261d','M.3 .8L6 3L12 .1L11 6L6 9L1 6Z');
+            fill('#ffd577','M0 0L6 2L12 .1L6 4Z');
+          }),
+          mitten:detail(7,14,fill=>{
+            fill('#5e2219','M.5 14L2 6Q0 1 3 .3Q5 0 5 5Q8 3 5.2 7L6 14Z');
+            fill('#fbb560','M1 7L6 6L6 8L1 9Z');
+          })
+        };
+      }
+      const {coat,hair,cap,book,mitten}=travellers;
+      function seat(p,i,offset,facing,tilt,knit=false,size=1){
+        p.save();p.translate(panes[i]+offset,-84.6);p.scale(facing*size,size);
+        p.drawImage(coat,-9,-12,18,12);
+        p.translate(0,-10);p.rotate(tilt);
+        p.drawImage(knit?cap:hair,-6,-12,12,13);
+        p.restore();
+      }
+      function seated(p,time){
+        seat(p,1,-8,1,.06+.16*sin(time*2.35),true);
+        seat(p,1,8,-1,.1*sin(time*3.1),false,.91);
+        seat(p,3,6,-1,.49+.03*cos(time*1.37),false,.93);
+        seat(p,4,-8,1,.21+.16*cos(time*1.88));
+        seat(p,4,7,-1,-.22+.14*sin(time*1.83),true,.76);
+      }
+      if(lite){
+        // На слабом телефоне оставляем движение в первом и третьем окне.
+        // Пять других фигур занимают один слой размером около 80 КБ.
+        if(!travellers.still)travellers.still=tile(424,48,p=>{
+          p.scale(2,2);p.translate(-183,108);seated(p,0);
+        });
+        c.drawImage(travellers.still,183,-108,212,24);
+      }else seated(c,t);
+      seat(c,0,-6,1,.29+.085*sin(t*1.67));
+      c.drawImage(book,panes[0]-1,-94+sin(t*1.67)*.34,13,9);
+      seat(c,2,-4,1,-.12+.09*sin(t*2.14),true);
+      c.save();c.translate(panes[2]+7,-87);c.rotate(.22+.39*sin(t*6.2));
+      c.drawImage(mitten,-3.5,-14,7,14);c.restore();
+    }
     function stock(atlas,coach,d,t){
       const unit=atlas.width/480;
       const row=coach?211:0,h=coach?atlas.height/unit-row:208;
@@ -487,12 +664,13 @@
         for(let x=left;x<right-.01;x+=segment)c.quadraticCurveTo(x+segment/2,roof+14,x+segment,roof);
         c.strokeStyle='#431f0e';c.lineWidth=1.35;c.stroke();
       }
+      if(coach)passengers(t);
       c.globalCompositeOperation='lighter';
       if(coach){
-        for(let i=0;i<5;i++){
-          const x=150+i*59;
-          shine(gold,x,-99,46,.42+.14*sin(t*2.7+i*1.6),59);
-          shine(white,x,-111,12,.87);
+        for(let i=0;i<panes.length;i++){
+          const x=panes[i];
+          shine(gold,x,-99,46,.2+.042*sin(t*2.7+i*1.6),59);
+          shine(white,x,-114,12,.87);
           if(!lite)shine(gold,x,-1,43,.27,6);
         }
         shine(red,461,-50,28,.98);shine(white,461,-50,5);

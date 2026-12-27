@@ -235,6 +235,24 @@ void main(){
     vec3 cold=vec3(.66,.83,1.)*ice*(.6+.4*micro);
     float opacity=clamp(.11+.65*f+.29*ice+.033*view.r,0.,.9);
     vec3 reflected=lacquer((view+sky)*(.092+.31*f)+cold*.47);
+#if !defined(AIR) && !defined(COMPACT)
+    // Тонкая струя над чашкой. Пересечение луча с плоскостью столика
+    // сохраняет положение пара относительно посуды при повороте камеры.
+    if(abs(V.z)>.22&&rest.x>653.&&rest.x<875.){
+      float z=sign(rest.z),dir=rest.x>826.?1.:-1.;
+      vec3 cup=rest.xyz-V*((rest.z-z*(37.+dir*3.))/V.z);
+      float dx=cup.x-736.;
+      float mid=736.+58.*floor(dx/58.+.5);
+      float y=cup.y-99.5;
+      float u=cup.x-mid;
+      if(abs(u)<12.&&abs(mid-794.)>.1&&y>0.&&y<13.){
+        float flow=clock*2.7+.61*mid-y*.59;
+        float mist=u-dir*(4.+.61*sin(mid*dir))+sin(flow)*(.23+.07*y);
+        float plume=exp2(-mist*mist/(.42+.061*y))*(1.-y/13.)*smoothstep(0.,1.4,y);
+        reflected+=vec3(.9,.77,.61)*plume*(.47+.28*sin(flow+clock));
+      }
+    }
+#endif
     pixel=vec4(reflected*(opacity+.065),opacity);
     return;
   }
@@ -333,6 +351,107 @@ void main(){
   }
   pixel=vec4(lacquer(color*exposure*.57),1.);
   if(shutter>0.)pixel*=shutter;
+}`;
+  // Все люди укладываются в один вызов. Вершины остаются в статической
+  // сетке, раз за кадр передаём только набор матриц 3 × 4 (до 3,4 КБ).
+  const salonVertex=header+`
+layout(location=0) in vec3 position;
+layout(location=1) in vec4 normal;
+layout(location=2) in vec4 paint;
+layout(location=3) in vec4 surface;
+uniform mat3x4 joints[72];
+uniform float time;
+uniform float sway;
+out vec3 local;
+flat out int bone;
+out vec3 point;
+out vec3 N;
+out vec3 cloth;
+void main(){
+  int id=int(surface.w*255.+.5);
+  mat3x4 body=joints[id];
+  bone=id%8;
+  local=position;
+  // Моргание с разной длительностью пауз. Мелкие черты двигаются локально.
+  if(id%8==1){
+    float person=float(id/8);
+    if(local.y>3.1&&local.y<3.78&&local.x>1.82&&abs(local.z)>.72){
+      float blink=smoothstep(.03,.113,abs(mod(time+person*1.774,3.8+person*.18)-.83));
+      local.y=mix(3.43,local.y,blink);
+    }
+#ifndef AIR
+    if((id==17||id==25)&&local.y<2.1&&local.x>2.36){
+      float t=mod(time+.26,8.33);
+      float speech=id==17?t:t-3.68;
+      float talking=smoothstep(.25,1.,speech)*(1.-smoothstep(2.93,3.67,speech));
+      local.y-=talking*(.096+.072*sin(21.*time)+.038*sin(12.4*time));
+    }
+#endif
+  }
+  vec3 p=vec4(local,1.)*body;
+  N=normalize(vec4((normal.xyz*255.-128.)/127.,0.)*body);
+  cloth=paint.rgb;
+  point=p+vec3(0.,sway,0.);
+  gl_Position=project(point);
+}`;
+  const salonPixel=header+`
+in vec3 local;
+flat in int bone;
+uniform sampler2D grain;
+in vec3 point;
+in vec3 N;
+in vec3 cloth;
+uniform float time;
+out vec4 pixel;
+void main(){
+  vec3 n=normalize(N);
+  vec3 v=normalize(transpose(eye)*vec3(0.,0.,lens)+subject-point);
+#ifdef AIR
+  float forward=point.x<790.?1.:-1.;
+  float table=smoothstep(182.,227.,point.y);
+#else
+  float forward=sign(29.-mod(point.x-591.,58.));
+  float table=smoothstep(89.,111.,point.y);
+#endif
+  float s=sign(point.z);
+  vec3 l=normalize(vec3(forward,.87,-.37*s));
+  float nv=abs(dot(n,v));
+  float key=clamp(.24+.76*dot(n,l),0.,1.);
+  float back=max(0.,dot(n,normalize(vec3(-forward,.4,-.54*s))));
+  float edge=pow(1.-nv,3.);
+  vec3 albedo=pow(cloth,vec3(2.2));
+#ifndef COMPACT
+  // Ткань матовая, светлая кромка волос на фоне тёплого плафона.
+  vec2 tex=vec2(local.x+.6*local.z,.34*local.z+local.y);
+  vec2 flecks=texture(grain,tex*.18).rg-.5;
+  float strand=texture(grain,vec2(tex.x*.46,tex.y*.021)).b-.5;
+  float clothLight=(flecks.x*.31+flecks.y*.14);
+  float occlusion=1.;
+  if(bone==1){
+    // Тёплая полутень под волосами и рассеянный свет на щеке.
+    float cheek=smoothstep(.35,2.1,abs(local.z))*exp2(-pow(abs(local.y-2.67),2.));
+    float skin=smoothstep(.61,.79,cloth.r)*smoothstep(.23,.53,cloth.g);
+    albedo*=mix(1.+strand*.41+clothLight*.41,1.+clothLight*.3,skin);
+    albedo*=mix(vec3(1.),vec3(1.13,.77,.71),skin*cheek*.8);
+    occlusion*=1.-.33*skin*smoothstep(3.21,4.87,local.y);
+    occlusion*=.69+.31*smoothstep(.21,1.93,local.y);
+  }else{
+    albedo*=1.+clothLight;
+    if(bone==0)occlusion*=1.-.34*smoothstep(13.,18.7,local.y);
+  }
+  albedo*=occlusion;
+#endif
+  float cool=(.45+.19*sin(time*1.41+point.x*.036))*max(0.,n.z*s);
+  vec3 lit=vec3(.224,.137,.116)+vec3(1.,.57,.31)*(1.96*key+.75*back);
+  lit+=vec3(.49,.74,1.08)*cool;
+  vec3 rgb=albedo*lit*(.51+.49*table);
+  rgb+=vec3(.77,.344,.094)*edge*(.025+.28*back+.13*key)*table;
+#ifndef COMPACT
+  float glint=pow(max(0.,dot(n,normalize(l+v))),10.);
+  rgb+=albedo*glint*.26+vec3(.089,.043,.018)*glint*table;
+#endif
+  rgb+=vec3(.004,.003,.006);
+  pixel=vec4(pow(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),vec3(.4545)),1.);
 }`;
   const lightVertex=header+`
 layout(location=0) in vec4 dotSize;
@@ -523,6 +642,7 @@ void main(){}`);
       g.uniform3fv(s.subject,target);
       g.uniform2f(s.size,w,h);g.uniform1f(s.lens,lens);
     }
+    let wheelTime=0;
     const carriage=id=>id==='cab'||id==='pane-cab'?1:id==='coach'||id==='pane-coach'?-.81:0;
     function draw(s,angle,d,track,pass='opaque'){
       g.bindVertexArray(vao);
@@ -539,6 +659,11 @@ void main(){}`);
         let move=empty,rot=I;
         if(id.startsWith('wheel'))rot=wheels;
         if(id==='propeller')rot=prop;
+        if(id.startsWith('helm-')){
+          const a=globalThis.ebMiniHelm(wheelTime,id==='helm-near'?1:-1);
+          const x=cos(a),y=sin(a);
+          rot=[x,y,0,-y,x,0,0,0,1];
+        }
         const shift=carriage(id);
         if(shift)move=[0,d*shift,0];
         if(s!==depth)g.uniform1f(s.pinned,shift?1:0);
@@ -572,7 +697,9 @@ void main(){}`);
     }
     // Сборка сетки и компиляция трёх программ идут параллельно. Если драйвер
     // поддерживает опрос, ждём готовности, не блокируя интерфейс через LINK_STATUS.
-    const programs=[solid,bulbs,depth];
+    const salon=program(salonVertex.replace(header,header+modes),salonPixel.replace(header,header+modes));
+    const programs=[solid,bulbs,depth,salon];
+    let pose,cast;
     async function ready(){
       if(!parallel)return;
       const deadline=performance.now()+4000;
@@ -589,7 +716,10 @@ void main(){}`);
       g.bufferData(g.ARRAY_BUFFER,mesh.triangles*3*24,g.STATIC_DRAW);
       let offset=0;
       for(const {id,pivot,chunks,count} of mesh.groups.values()){
-        items.push({id,pivot,offset,count});
+        if(id==='salon'){
+          cast={offset,count};
+          pose=globalThis.ebMiniPose(mesh.actors);
+        }else items.push({id,pivot,offset,count});
         for(const chunk of chunks){
           g.bufferSubData(g.ARRAY_BUFFER,offset*24,chunk);offset+=chunk.length/6;
         }
@@ -641,6 +771,7 @@ void main(){}`);
       const eye=basis(yaw,pitch),height=span*canvas.height/canvas.width;
       // Косоугольная проекция сохраняет линию касания обеих тележек на плоском фоне.
       if(rail){eye[0]=1;eye[1]=0;eye[4]=1;}
+      wheelTime=time;
       const s=solid,lamp=fine?(fixture||lampAt(time,travel,scene)):null;
       const traced=fine&&trace(lamp,time,angle,sway,track);
       g.viewport(0,0,canvas.width,canvas.height);
@@ -664,6 +795,15 @@ void main(){}`);
       g.uniform1f(s.panes,0);
       g.uniform1f(s.shutter,0);
       draw(s,angle,sway,track);
+      if(cast){
+        // Переплёт уже записан в глубину. Блики стекла накрывают пассажиров последними.
+        project(salon,eye,target,span,height,lens);
+        if(fine)g.uniform1i(salon.grain,0);
+        g.uniformMatrix3x4fv(salon['joints[0]'],false,pose(time));
+        g.uniform1f(salon.time,time);g.uniform1f(salon.sway,air?0:-.81*sway);
+        g.drawArrays(g.TRIANGLES,cast.offset,cast.count);
+        g.useProgram(s.p);
+      }
       if(!air||fine){
         g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
         g.enable(g.CULL_FACE);g.depthMask(false);

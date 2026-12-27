@@ -81,7 +81,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
      return keys.getBoundingClientRect().top+1>=rail.getBoundingClientRect().bottom&&
        Array.from(keys.children).every(b=>b.getBoundingClientRect().height>=44);
    }),'На телефоне управление должно находиться под поездом');
-   if(mobile)assert.ok(!requests.some(r=>/mini-(mesh|light|train|air|bogie)\.js$/.test(r)));
+   if(mobile)assert.ok(!requests.some(r=>/mini-(mesh|light|train|air|bogie|cast|pose)\.js$/.test(r)));
    if(!i){await visible('.festival-key');await enter('.festival-key');}
    if(!mobile||!i)await page.waitForFunction(k=>vehicleFrames.filter(v=>v[0]===k).length>3,kind);
    await enter(button);await visible(scene);await geometry();
@@ -95,7 +95,19 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    const expected=i?'Купе':'Фара';
    await enter('.mini-cuts button:last-child');
    assert.equal(await page.locator('.mini-cuts [aria-pressed=true]').textContent(),expected);
+   if(!i)await enter('.mini-cuts button:nth-child(2)');
+   const totalViews=i?5:3;
+   const visit=new Set();
+   for(let j=0;j<totalViews;j++){
+     visit.add(await page.locator('#mini-title').innerText());
+     await enter('.mini-next');
+   }
+   assert.equal(visit.size,totalViews,'Все ракурсы доступны с клавиатуры');
+   await enter('.mini-prev');
+   assert.equal(await page.locator('#mini-title').innerText(),i?'Купе 2 из 5':'Штурман');
+   await geometry();
    await enter('.mini-in');await enter('.mini-out');await enter('.mini-home');
+   await gone('.mini-browse');
    await page.keyboard.press('ArrowLeft');
    const r=await mesh.boundingBox();
    await page.mouse.move(r.x+r.width*.5,r.y+r.height*.5);await page.mouse.down();

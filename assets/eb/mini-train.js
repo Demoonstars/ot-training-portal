@@ -147,7 +147,7 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
         bar(f,'gold',s*(a-.29*d),-.38*b,-3.2,d*.83,.97,2.38);
       }
     }
-    const drop=h*(panoramic ? .143 : .19);
+    const drop=h*(panoramic ? .325 : .19);
     if(panoramic||w>=21)bar(f,'bronze',0,drop-1.05,1.95,2*a+1.6,1.18,1.09);
     if(fine){
       bar(f,'gold',0,-h/2+.92,2.05,w-3.7,.73,1.25);
@@ -447,7 +447,11 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       box('brass',[x,88,s*37],[3,12,3]);
       box('ivory',[x,94,s*37],[16,2.1,23]);
       for(const t of sides){
-        box('pearl',[x+t*4,96.8,s*37],[3.25,3.54,3.25]);
+        if(x===620||x===794){
+          const h=t===1?4.7:6.5;
+          box(t===1?'pine':'scarlet',[x+t*4,95+h/2,s*37],[5.7,h,5.7]);
+          box('gold',[x+t*4,95+h/2,s*37],[.85,h+.06,5.91]);
+        }else if(x!==852||s!==1||t>0)box('pearl',[x+t*4,96.8,s*37],[3.25,3.54,3.25]);
         bar(f,'ivory',t*16,-3,37,2.8,4,1.62);
       }
       return;
@@ -476,6 +480,8 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
     box('wood',[x,94,s*37],[16,2.8,23]);
     box('ivory',[x,95.59,s*37],[16.4,.78,23.2]);
     for(const t of sides){
+      // Чашка у окна в последнем купе уже в руке пассажира.
+      if(x===852&&s===1&&t<0)continue;
       const cx=x+t*(4+.61*sin(x*t)),cz=s*(37+t*3);
       if(x===620||x===794){
         const m=t>0?'pine':'scarlet',h=t>0?5.24:7.31;

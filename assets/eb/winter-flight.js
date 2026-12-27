@@ -115,6 +115,35 @@ window.ebWinterValley=({host,plate,light})=>{
   const lights=[[225,458],[258,446],[289,442],[314,467],[356,488],[408,495],[459,491],
     [509,470],[552,444],[609,444],[644,468],[686,484],[933,482],[972,466],[1005,443],
     [1068,444],[1111,469],[1158,484],[1207,486],[1257,481],[1298,461],[1332,438]];
+  // В запасном WebP свет уже запечён в стёклах. Рамы и нижние перила
+  // перекрывают силуэты. У 3D-модели своя рубка и своя перспектива.
+  const panes=new Path2D(),crew=new Path2D(
+    'M-19 25Q-18 9-14 8L-7 5 -8 1Q-15-10-9-17Q-1-24 8-17L13-15 9-13 9-9 12-5 9-4Q10 1 5 1L5 5Q17 7 18 18L20 26Z'
+  );
+  for(const mid of [696,792,888]){
+    panes.moveTo(mid-30,811);panes.lineTo(mid-30,784);
+    panes.bezierCurveTo(mid-30,746,mid+30,746,mid+30,784);
+    panes.lineTo(mid+30,811);panes.closePath();
+  }
+  function cabin(t,fade){
+    g.save();g.clip(panes);
+    g.globalAlpha=fade*.9;
+    g.fillStyle='#281314';
+    const lean=sin(1.7*t+.33*sin(4*t));
+    g.save();g.translate(884+4*lean,788+1.5*lean);g.rotate(.085*lean);
+    g.fill(crew);
+    // Отблеск на фуражке и рукав у приборной панели.
+    g.strokeStyle='#ffae56';g.lineWidth=2;
+    g.beginPath();g.moveTo(-8,-18);g.quadraticCurveTo(0,-24,10,-16);g.stroke();
+    g.strokeStyle='#311716';g.lineWidth=7;
+    g.beginPath();g.moveTo(11,14);g.lineTo(23,18);g.lineTo(33,8+lean*7);g.stroke();
+    g.restore();
+    // Второй человек проходит из среднего окна в кормовое, за переплётом.
+    const step=ease((t-4.1)/3.3),walk=sin(step*PI);
+    g.translate(803-112*step,792+walk*2.7*sin(step*9*PI)+1.2*sin(2*t));
+    g.scale(-.89,.91);g.rotate(.053*sin(t*2.4));g.fill(crew);
+    g.restore();
+  }
   function propeller(t){
     // Эллипс вращения за кормой, короткие шлейфы трёх лопастей.
     g.save();g.translate(-2,461);
@@ -171,7 +200,7 @@ window.ebWinterValley=({host,plate,light})=>{
       halo(x,y,35+52*pulse,.16+.83*pulse);
       if(!light&&pulse>.69)glint(x,y,104*(pulse-.69));
     }
-    for(const x of [615,694,794,890,962])halo(x,789,114,.26+.11*cos(4*t-x));
+    for(const x of [615,694,794,890,962])halo(x,789,96,.17+.075*cos(4*t-x));
     const flash=pow(.5+.5*sin(3.7*t),10);
     halo(804,195,94,flash);
     const frost=pow(.5+.5*sin(t*1.83),7);
@@ -358,6 +387,7 @@ window.ebWinterValley=({host,plate,light})=>{
     else{
       propeller(angle);
       g.drawImage(ship,0,0,1536,1024);
+      if(w>127)cabin(time,fade*ease((w-127)/82));
     }
     g.restore();
     // Плотный корпус даже вдали не просвечивает. На прогалине между

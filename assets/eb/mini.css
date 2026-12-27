@@ -116,6 +116,24 @@ body .mini-room.unavailable .mini-tools{display:none}
 @media(max-height:340px) and (orientation:landscape){
   body .mini-room .mini-tools .mini-home{display:none}
 }
+/* При осмотре пассажиров стрелки остаются по краям стекла, вдали от лиц. */
+.mini-room .mini-browse{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;
+  padding-inline:clamp(4px,1.3vw,16px);pointer-events:none
+}
+body .mini-room .mini-browse button{
+  pointer-events:auto;border-radius:50%;border:1px solid #ffdc9c96;color:#ffe1a0;
+  background:linear-gradient(160deg,#18374be8,#02101eea);box-shadow:0 2px 6px #0005,inset 0 1px #fff3
+}
+body .mini-room .mini-browse button:hover{border-color:#ffe7b0;background:#18384f}
+body .mini-room .mini-browse button:active{background:#ffcf6a;color:#061629}
+body .mini-room .mini-cuts button[data-interior]:not([aria-pressed=true]){
+  color:#ffe6a9;border-color:#ffce745e
+}
+body .mini-room.mini-idle .mini-toggle{
+  color:#142840;border-color:#ffe19d;background:linear-gradient(#ffedb4,#ffc14a);
+  box-shadow:inset 0 -2px #ad6d1d
+}
 @media print,(forced-colors:active){
   .mini-call,.mini-room{display:none!important}
 }

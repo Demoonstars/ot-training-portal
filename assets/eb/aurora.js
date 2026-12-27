@@ -290,7 +290,7 @@
   }
   // Туман состоит из двух полупрозрачных прядей. Рельеф каждой запечён
   // в небольшой текстуре, движение и растяжение зависят от высоты.
-  let vapor,polarGlow,flurry;
+  let vapor,polarGlow,flurry,corona;
   function cloud(){
     const h=layer(null,'',216,46),r=seed(141);
     for(let i=0;i<94;i++){
@@ -305,6 +305,121 @@
     g.globalAlpha=clamp(opacity);
     g.drawImage(sprite,x-w*.5,y-h*.5,w,h);
   }
+
+  // В слое света нельзя получить тёмный силуэт. Оставляем под ним только
+  // небольшой участок у луны или поляну внутри шара. В паузах буфер пуст.
+  function wildlife(plate,globe){
+    if(light)return null;
+    const [x,y,w,h]=globe?[1068,318,144,63]:[1302,17,232,133];
+    const g=layer(plate,'',w,h,globe?1.5:1);
+    if(!g)return null;
+    const sw=globe?1540:1680,sh=globe?550:560;
+    Object.assign(g.canvas.style,{left:100*x/sw+'%',top:100*y/sh+'%',width:100*w/sw+'%',height:100*h/sh+'%'});
+    g.translate(-x,-y);
+    let coat,shade;
+    if(globe){
+      coat=g.createRadialGradient(-1,-9,2,-1,-9,15);
+      for(const [p,c] of [[0,'#fff8e4'],[.36,'#d7e3ed'],[.65,'#92aac4'],[.88,'#496889'],[1,'#2c415f']])coat.addColorStop(p,c);
+      shade=bloom([[0,'#101d37eb'],[.55,'#1b2e5196'],[1,'#26325300']]);
+    }
+    let dirty=false;
+    return (t,age)=>{
+      const s=globe?(t+1)%24:(t+15)%28;
+      if(dirty)g.clearRect(x,y,w,h);
+      dirty=s<(globe?16:4.7);
+      if(!dirty)return;
+      g.save();
+      if(globe)clearing(g,s,age,coat,shade);
+      else nightFlight(g,s/4.7);
+      g.restore();
+    };
+  }
+  // Сова пересекает диск луны. За двумя взмахами следует планирование;
+  // кисть крыла запаздывает относительно плеча, маховые перья расходятся.
+  function nightFlight(g,u){
+    const x=1520-203*u,y=59+50*u-10*sin(PI*u);
+    const phase=u*63+1.25,stroke=clamp((abs(u-.68)-.08)*7);
+    const elbow=.29+stroke*(.04+sin(phase));
+    const tip=.11+stroke*(.11+sin(phase-.71));
+    const k=sin(PI*u),roll=.54*sin(u*8.2-1.9);
+    g.translate(x,y+1.25*stroke*sin(phase+.3));
+    g.scale(.64+.31*u,.64+.31*u);
+    g.rotate(-.16);
+    g.globalAlpha=clamp(4*k)*.97;
+    g.fillStyle='#061326';
+    function wing(side){
+      const joint=-12*elbow+9*side*roll,outer=-19*tip+joint+7*side*roll;
+      const wind=9*side;
+      g.beginPath();g.moveTo(-6,-2);
+      g.quadraticCurveTo(-4+wind*.4,joint*.7,-8+wind*.65,joint);
+      g.bezierCurveTo(-9+wind,(joint+outer)*.5,-4+wind*1.3,outer,1+wind*1.45,outer);
+      for(let j=0;j<6;j++){
+        const px=1+wind*1.45+j*2.5,py=outer+(j-1)**2*(joint-outer)*.031;
+        g.quadraticCurveTo(px+2.8,py,px-1.6,py+(joint-outer)*.22);
+      }
+      g.quadraticCurveTo(8+wind*.8,joint,5,2);g.fill();
+    }
+    wing(1);
+    g.beginPath();g.moveTo(-14,-.2);g.lineTo(-11,-1.7);g.bezierCurveTo(-10,-8,-4,-8,4,-3);
+    g.lineTo(16,-3);g.quadraticCurveTo(18,0,16,3);g.lineTo(5,2);
+    g.quadraticCurveTo(-10,6,-12,0);g.fill();
+    wing(-1);
+  }
+  // Шесть прыжков между ёлками и домиком. В полёте тело вытягивается,
+  // тень на поляне становится мягче, а уши отклоняются назад.
+  function clearing(g,s,age,coat,shade){
+    const n=min(6,s<2.1?s/.7:3+max(0,s-4.9)/.7);
+    const hop=sin(PI*(n%1)),x=1091+16*n,y=363-n*2.35+sin(n)*1.5;
+    const snow=age<6?clamp((age-3)*.51)+clamp(1-age*1.1):1;
+    // Углубления и светлая кромка следов остаются позади на несколько секунд.
+    for(let i=1;i<=n;i++){
+      const a=snow*clamp((10+i-s)*.4);
+      if(!a)continue;
+      const px=1091+i*16,py=363-i*2.35+sin(i)*1.5;
+      g.globalAlpha=a*.61;
+      for(let j=0;j<2;j++){
+        stroke(g,px-2+j*3,py+1,px+j*3,py+.5,'#fff9e7',1.9);
+        stroke(g,px-2+j*3,py,px+j*3,py-.4,'#254667',1.55);
+      }
+    }
+    if(n===6)return;
+    const a=clamp(min(n,6-n)*1.4),ears=.19*sin(s*4.3)+hop*.91;
+    haze(g,x-2,y,23+hop*6,7+hop*2,a*(.91-.51*hop),shade);
+    g.translate(x,y-5.3-7*hop);
+    g.rotate(-.12-.13*hop*cos(n*tau));g.scale(1+.19*hop,1-.17*hop);
+    g.globalAlpha=a;
+    g.fillStyle='#dbeaff';dot(g,-7.3,-1,1.7);
+    for(let i=0;i<2;i++){
+      g.save();g.translate(3+i*1.7,-6);g.rotate(-.57+.39*i-.77*ears);
+      g.fillStyle=i?'#99a9c0':'#485e79';g.beginPath();g.ellipse(0,-3.6,1.3,5,0,0,tau);g.fill();
+      stroke(g,.4,-1,.3,-6,'#dde3e4',.9);
+      g.fillStyle='#16283e';dot(g,0,-8,.81);g.restore();
+    }
+    g.fillStyle=coat;g.beginPath();g.moveTo(-7,1);
+    g.bezierCurveTo(-7,-6,-2,-5,1,-5);g.bezierCurveTo(5,-11,8,-8,9,-4);
+    g.quadraticCurveTo(9,-2,6,-2);g.bezierCurveTo(5,6,-6,5,-7,1);g.fill();
+    g.fillStyle='#223954';dot(g,6.25,-5.65,.78);dot(g,8.9,-4.4,.51);
+    stroke(g,-4,2,-2-8*hop,4,'#7087a1',2.2);
+    stroke(g,3,1.8,5+3*hop,4,'#e1ecf3',1.8);
+  }
+
+  // Снег соскальзывает с реальной заснеженной кромки лапы. Крупные
+  // комочки падают первыми, пыль подхватывает запоздавший порыв ветра.
+  function powder(g,t,x,y){
+    if(t>2.65)return;
+    for(let i=0;i<20;i++){
+      const z=sin(14.07*i)*.5+.5,age=t-(1-z)*.37;
+      if(age<=0)continue;
+      const f=age/(2.25-1.11*z);
+      if(f>=1)continue;
+      const px=x+11*sin(i*7.8)-age*(22+14*cos(i)+33*(1-z));
+      const py=y+52*age*age*(1+2*z);
+      const radius=1.5+z*2.7;
+      haze(g,px,py,2*radius,radius*(2+3*f),.81*sin(PI*f)**.57,flurry);
+    }
+    const u=t/2.65;
+    haze(g,x-79*u,y+77*u*u,38+86*u,17+41*u,.64*sin(PI*u)**1.4);
+  }
   // Холодный свет идёт от сияния, тёплый просвечивает через туман снизу.
   // Отблеск на снегу остаётся на поверхности склона.
   function valleyWeather(g,t){
@@ -313,6 +428,14 @@
     haze(g,960+68*drift,378+5*gust,418,67,.12+.07*pulse);
     haze(g,964+31*gust,406,174,25,.22+.08*gust,amber);
     if(light)return;
+    // Световой венец усиливается, когда тонкие облака закрывают луну.
+    corona??=bloom([[0,'#e8ffff00'],[.22,'#cdedff16'],[.31,'#83d8ff75'],
+      [.35,'#f9d4c350'],[.39,'#e394ab27'],[.43,'#a4aef409'],[.51,'#8bd2ff34'],[.58,'#ffa0a11f'],[.75,'#a0deff00']]);
+    const cloudiness=exp(-((drift*2.44)**2));
+    shine(g,1437,71,146+8*gust,.14+.72*cloudiness,corona);
+    // На каждой ветке свой интервал между осыпями.
+    powder(g,(t+13.8)%18,1522,131);
+    powder(g,(t+8.9)%25,1528,287);
     haze(g,1110+47*sin(.35*t),437+gust*3,245,34,.21);
     haze(g,839+26*gust,340+drift*4,280,42,.14);
     haze(g,978+59*drift,291,350,123,.12+.27*pulse,polarGlow);
@@ -353,6 +476,16 @@
     haze(g,1437,462,64,16,.21+.24*pulse,polarGlow);
     haze(g,1140+67*sin(.54*t),393,116,7,.55+.23*pulse,glint);
     haze(g,1130+62*sin(.54*t),476,138,9,.18+.14*pulse,pearl);
+    // Снег за настоящим окном комнаты. Правый край стекла и рама
+    // остаются перед снежинками; у фонарей за окном хлопья теплеют.
+    for(let i=0;i<12;i++){
+      const z=(i*17%13)/13,y=(i*53+t*(32+44*z))%306;
+      const x=1439+(i*31+t*11+8*sin(i+t))%108;
+      if(x>1534||abs(y-125+(x-1430)*.14)<12)continue;
+      const a=clamp(min(1534-x,y-.1,304-y)/18),r=2+5*z;
+      haze(g,x,y,r*2,r*2.6,.59*a,z>.7?mist:flurry);
+      if(y>187)haze(g,x,y,r*3.1,r*3.1,.37*a,glint);
+    }
   }
   // Дальний лес подсвечен внизу, свет не ложится поверх опоры и текста.
   const village=[
@@ -546,7 +679,7 @@
     }
     shine(g,mx,my,13,k,ice);
   }
-  function atmosphere(globe,g){
+  function atmosphere(globe,g,nature){
     const rand=seed(711);
     vapor??=cloud();
     polarGlow??=bloom([[0,'#83ffefba'],[.46,'#3fdcdc75'],[1,'#30b8e100']]);
@@ -558,6 +691,7 @@
     const flakes=Array.from({length:light?15:36},()=>[rand()*1000,rand()*575,rand()*1.7+.53,rand()*6]);
     return (t,kick=0,age=9)=>{
       g.clearRect(globe?820:640,0,globe?720:1040,globe?550:560);
+      nature?.(t,age);
       if(!globe){
         northernLights(g,t);
         valleyWeather(g,t);
@@ -941,9 +1075,6 @@
         painted=true;
       }else branchFrame=requestAnimationFrame(branch);
     }
-    // Свечение добавляется поверх хвои, снег имеет свой независимый слой.
-    plate.append(lamps.canvas);
-    if(glass)plate.append(glass.canvas);
     gold??=halo(true);ice??=halo(false);
     amber??=bloom([[0,'#ffc554cb'],[.3,'#ff9b2682'],[1,'#ff851300']]);
     pearl??=bloom([[0,'#fff2c2b9'],[.32,'#b7eeff56'],[1,'#5494ff00']]);
@@ -951,7 +1082,10 @@
     glint??=bloom([[0,'#fffbeacc'],[.34,'#ffd18860'],[1,'#ffaf4300']]);
     mist??=bloom([[0,'#e1f4ffce'],[.46,'#c7e4ff73'],[1,'#a2dbff00']]);
     lamps.translate(globe?-820:-640,0);
-    const paint=atmosphere(globe,lamps),flakes=glass&&snow(glass);
+    const paint=atmosphere(globe,lamps,wildlife(plate,globe)),flakes=glass&&snow(glass);
+    // Свечение, отражения и летящий снег всегда ближе зрителю, чем силуэты.
+    plate.append(lamps.canvas);
+    if(glass)plate.append(glass.canvas);
     const show=globe?null:valleyShow(host,plate,lamps);
     const resize=show&&window.ResizeObserver?new ResizeObserver(()=>{
       if(show.active)show.project();

@@ -147,11 +147,18 @@
             <span class="lit-window" aria-hidden="true"></span>
             <span class="paper-stage" aria-hidden="true">
               <span class="glass-lights"><i></i><i></i><i></i><i></i></span>
-              <span class="outside"><i class="roof-air"></i><i class="roof-glow"></i></span>
+              <span class="outside">
+                <i class="roof-air"></i><i class="roof-glow"></i>
+                <i class="street-lights"></i><i class="house-lights"></i>
+              </span>
               <span class="lamp-shimmer"></span>
               <span class="paper-book">
                 <span class="paper-village">
                   <i class="paper-star"></i><i class="paper-windows"></i>
+                  <svg class="attic" viewBox="0 0 28 34" focusable="false" aria-hidden="true">
+                    <path fill="#48261d" d="M3 35Q2 27 7 24Q10 22 9 18Q6 16 7 12L6 5L11 9Q14 8 16 9L21 5L20 12Q21 15 18 18Q17 21 21 25Q25 27 24 35Z"/>
+                    <path stroke="#975322" stroke-width="1.5" d="M14 0V34M0 12H28M0 24H28"/>
+                  </svg>
                   <i class="paper-smoke"></i><i class="paper-dust"></i>
                 </span>
               </span>

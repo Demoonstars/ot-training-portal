@@ -11,7 +11,7 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
   // Название, точка, азимут, угол подъёма, ширина и высота кадра.
   const shots=air?[
     ['Общий вид',[771,476,0],.49,.12,1680,945],
-    ['Гондола',[805,227,29],.26,-.12,805,488],
+    ['Рубка',[790,226,82],.04,.046,366,180],
     ['Орнамент',[805,603,221],.14,.11,521,388],
     ['Винт',[123,572,0],-.9,.24,784,749],
     ['Фара',[1097,248,4],.54,.038,338,217]
@@ -20,9 +20,13 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     ['Кабина',[104,93,0],-.95,.14,331,232],
     ['Колёса',[129,32,49],-.21,.14,207,110],
     ['Токоприёмник',[296,190,0],-.41,.31,254,144],
-    ['Купе',[736,100,35],-.09,.06,159,112]
+    ['Купе',[736,109,38],-.05,.034,85,54]
   ];
-  const paths={x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
+  const inside=air?1:4;
+  const windows=air?['Штурман','Рубка','Капитан']:['Купе 1 из 5','Купе 2 из 5','Купе 3 из 5','Купе 4 из 5','Купе 5 из 5'];
+  const middle=air?1:2;
+  let focus=middle;
+  const paths={prev:'M15 5L8 12l7 7',next:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
     plus:'M4 12h16M12 4v16',minus:'M4 12h16',spin:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
     home:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'};
   const svg=name=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
@@ -39,9 +43,18 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     </div>
     <div class="mini-cuts" role="group" aria-label="Крупные планы">${shots.map(([label])=>`<button type="button">${label}</button>`).join('')}</div>`;
   const el=name=>dialog.querySelector('.mini-'+name);
+  const heading=dialog.querySelector('#mini-title');
+  heading.setAttribute('aria-live','polite');
+  const browse=document.createElement('div');
+  browse.className='mini-browse';
+  browse.innerHTML=control('prev','prev',air?'Предыдущее окно':'Предыдущее купе')+
+    control('next','next',air?'Следующее окно':'Следующее купе');
+  browse.firstElementChild.onclick=()=>select(inside,false,(focus+windows.length-1)%windows.length);
+  browse.lastElementChild.onclick=()=>select(inside,false,(focus+1)%windows.length);
   const stage=el('stage'),cuts=[...el('cuts').children],toggle=el('toggle'),turn=el('turn');
   const {min,max,exp,PI}=Math;
   const clamp=(n,lo,hi)=>min(hi,max(lo,n));
+  cuts[inside].dataset.interior='';
   let mesh,raf=0,next=0,last=0,dead=false,slot=0,clock=0,velocity=0;
   let playing=!lite&&!reduced.matches,rotating=false,slow=lite,load=0,angle=0;
   let camera,goal;
@@ -49,21 +62,32 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
   let poster;
   function controls(){
     const label=playing?'Приостановить движение':'Запустить движение';
+    dialog.classList.toggle('mini-idle',!playing);
     toggle.title=label;toggle.setAttribute('aria-label',label);
     toggle.innerHTML=svg(playing?'pause':'play');
     turn.setAttribute('aria-pressed',String(rotating));
   }
-  function select(index,instant=false){
+  function select(index,instant=false,windowIndex=middle){
+    focus=windowIndex;
     slot=index;
+    const interior=index===inside&&!poster;
+    heading.textContent=interior?windows[focus]:title;
+    if(interior&&mesh){if(!browse.isConnected)stage.append(browse);}
+    else browse.remove();
     const [,point,yaw,pitch,w,h]=shots[index];
     rotating=false;velocity=0;
     goal=[...point,yaw,pitch,w,h,1];
+    if(interior&&focus!==middle){
+      const offset=focus-middle;
+      goal=air?[790+offset*100.67,227,86,offset*.026,.058,170,102,1]:
+        [736+offset*58,109,38,.037*offset,.04,85,54,1];
+    }
     if(!camera||instant||reduced.matches)camera=goal.slice();
     else camera[3]=yaw+Math.atan2(Math.sin(camera[3]-yaw),Math.cos(camera[3]-yaw));
     cuts.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     if(poster){
       poster.alt=title+' — '+shots[index][0];
-      poster.src='assets/eb/mini-'+(air?'air':'train')+'-'+index+'.webp?v=261228d';
+      poster.src='assets/eb/mini-'+(air?'air':'train')+'-'+index+'.webp?v=261229a';
       return;
     }
     controls();request();
@@ -132,7 +156,7 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     return Math.hypot(a.x-b.x,a.y-b.y)||1;
   }
   stage.onpointerdown=e=>{
-    if(e.button!==0||!mesh)return;
+    if(e.button!==0||!mesh||browse.contains(e.target))return;
     stage.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
     velocity=0;orbit(0,0);
@@ -160,7 +184,7 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     if(e.ctrlKey||e.metaKey)return;
     e.preventDefault();zoom(exp(-clamp(e.deltaY,-150,150)*.0019));
   },{passive:false});
-  stage.ondblclick=()=>select(slot);
+  stage.ondblclick=e=>{if(!browse.contains(e.target))select(slot,false,focus);};
   dialog.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const keys={ArrowLeft:()=>orbit(-.19,0),ArrowRight:()=>orbit(.19,0),ArrowUp:()=>orbit(0,.14),
@@ -212,7 +236,9 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     const {canvas}=mesh;
     canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',title+'. Вращение стрелками, масштаб клавишами плюс и минус.');
-    stage.replaceChildren(canvas);resize.observe(stage);fit();
+    stage.replaceChildren(canvas);
+    if(slot===inside)stage.append(browse);
+    resize.observe(stage);fit();
     canvas.addEventListener('webglcontextlost',()=>{if(!dead)failure();},{once:true,signal:controller.signal});
   }).catch(failure);
   return {close};

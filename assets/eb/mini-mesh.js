@@ -46,7 +46,9 @@
   globalThis.ebMiniMesh=(kind,fine)=>{
     const groups=new Map(),lights=[],materials=new Map();
     const slices=4096*6;
-    let group,last,color;
+    let group,last,color,bone=-1;
+    // У персонажей свободный байт четвёртого атрибута хранит номер сустава.
+    function joint(index){bone=index;}
     function part(id,pivot=zero){
       if(!groups.has(id))groups.set(id,{id,pivot,chunks:[],size:0});
       group=groups.get(id);
@@ -65,6 +67,7 @@
       b[j++]=128+127*n[0]+.5;b[j++]=128+127*n[1]+.5;b[j++]=128+127*n[2]+.5;
       b[j++]=n[3]===1?255:0;
       b.set(color,j);
+      if(bone>=0)b[j+7]=bone;
       group.size+=6;
     }
     function tri(mat,a,b,c,na,nb,nc){
@@ -215,13 +218,15 @@
     const api={fine,drift,box,ball,rod,pipe,torus,lathe,prism,part,glow,tri};
     if(kind==='air')globalThis.ebMiniAir(api);
     else{globalThis.ebMiniTrain(api);globalThis.ebMiniBogie(api);}
+    part('salon');
+    const actors=globalThis.ebMiniCast({...api,joint},kind==='air');
     let triangles=0;
     for(const [k,g] of groups){
       if(!g.size){groups.delete(k);continue;}
       g.chunks[g.chunks.length-1]=g.f.subarray(0,g.size%slices||slices);
       g.count=g.size/6;triangles+=g.count/3;delete g.f;delete g.b;
     }
-    return {groups,lights,triangles};
+    return {groups,lights,triangles,actors};
   };
 })();
 
@@ -229,8 +234,9 @@
 // модулей фиксирован. Передаём владение буферами без копирования всей модели.
 if(typeof importScripts==='function'&&typeof window==='undefined'){
   self.onmessage=({data:{air,fine}})=>{
-    if(air)importScripts('mini-air.js?v=261228d');
-    else importScripts('mini-train.js?v=261228d','mini-bogie.js?v=261228d');
+    importScripts('mini-cast.js?v=261229a');
+    if(air)importScripts('mini-air.js?v=261229a');
+    else importScripts('mini-train.js?v=261229a','mini-bogie.js?v=261229a');
     const model=self.ebMiniMesh(air?'air':'train',fine);
     const buffers=[];
     for(const part of model.groups.values())for(const chunk of part.chunks)buffers.push(chunk.buffer);

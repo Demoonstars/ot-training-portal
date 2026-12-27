@@ -19,7 +19,34 @@
     g.fillRect(0,0,64,64);
     return c;
   }
-  function model(ctx){
+  // В слое света с режимом screen тени пропадут. Маленькое окно
+  // диспетчерской лежит отдельно поверх фотографии и под холстом.
+  function controlRoom(){
+    const glass=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    glass.setAttribute('viewBox','0 0 94 40');
+    glass.setAttribute('preserveAspectRatio','none');
+    glass.setAttribute('aria-hidden','true');
+    Object.assign(glass.style,{position:'absolute',left:'80.375%',top:'52.7736%',
+      width:'5.875%',height:'5.997%',pointerEvents:'none',overflow:'hidden'});
+    glass.innerHTML=`
+      <defs><clipPath id="dispatch-panes">
+        <path d="M2 3h16v29H2ZM20 3h16v29H20ZM39 3h16v29H39ZM58 3h16v29H58ZM77 3h15v29H77Z"/>
+      </clipPath></defs>
+      <g transform="skewY(3)" clip-path="url(#dispatch-panes)">
+        <path fill="#482318" stroke="#b65d22" stroke-width=".6"
+          d="M-7 37Q-8 22-4 20L-1 19V17L-3 16L-3.1 14.4L-4.3 14L-3 12.2
+             C-4 6 6 5 5.3 12.5Q5 15 3 17L4 19Q10 19 9 37Z"/>
+        <path stroke="#b5762b" stroke-width="1.1" d="M0 13H94M0 23H94M10 1V33M28 1V33M47 1V33M66 1V33M84 1V33"/>
+      </g>`;
+    const figure=glass.querySelector('g path');
+    return {glass,walk(x,t){
+      // На середине пути дежурный задерживается у стола.
+      const step=sin(x*.48),lean=sin(t*3)*.65+step*.73;
+      glass.style.opacity=String(ease((102-x)/10)*ease((x+10)/9));
+      figure.setAttribute('transform','translate('+x+' '+lean+')');
+    }};
+  }
+  function model(ctx,room){
     const gold=bloom('255,153,41'),white=bloom('255,243,203'),frost=bloom('153,214,255'),ruby=bloom('255,60,14');
     const steam=bloom('243,221,202'),teal=bloom('50,235,184');
     const prism=new Path2D('M614 194L1500 215V504L614 452Z');
@@ -88,6 +115,24 @@
         glow(teal,x,200+(x-1171)*.025,97,.53,2.1);
       }
     }
+    function highway(t){
+      // Свет в просветах между деревьями на другом берегу, за витриной.
+      const x=1524-111*t,y=143+(x-870)*.022;
+      const open=ease((1515-x)/38)*ease((x-868)/34)*(1-ease((x-1072)/29)*ease((1208-x)/28));
+      if(open<.03)return;
+      const shine=open*(.79+.18*cos(x*.11));
+      glow(frost,x-12,y+4,42,shine*.57,6.8);
+      glow(white,x,y,10.6,shine);
+      glow(white,x-4,y,5.6,shine);
+      glow(ruby,x+17,y-.8,8,shine*.91);
+      glow(white,x+17,y-.8,2,shine*.7);
+      glow(frost,x-2,y+2,18,.77*shine,1.3);
+      ctx.save();ctx.clip(lid);
+      const h=172+(x-870)*.029;
+      glow(frost,x-13,h,37,.62*shine,5.6);
+      glow(ruby,x+9,h,14,.49*shine,3.8);
+      ctx.restore();
+    }
     function cityNight(t){
       aurora(t,false);
       ctx.save();ctx.clip(skyline);
@@ -113,6 +158,7 @@
         glow(frost,x,y,2.6+5*near,(.27+.38*near)*shade);
       }
       ctx.restore();aurora(t,true);
+      if(!lite)highway(t);
     }
     // Вытянутые кромки отражённого света по волокнам полированной столешницы.
     function reflection(x,y,intensity){
@@ -141,9 +187,19 @@
         glow(gold,mirror,532+(mirror-850)*.05,74,level,6);
         reflection(mirror,549+(mirror-650)*.045,level);
       }
+      const visitor=105-52*ease((t-1.42)/1.93)-68*ease((t-3.69)/2.46);
+      room?.walk(visitor,t);
       for(let j=0;j<5;j++){
         const s=ease((t-1.23-j*.09)/.18);
-        glow(gold,1296+j*18,369+j,21,.78*s,31);
+        const x=1296+j*18;
+        const cast=room?1-.87*ease(1-Math.abs(x-1286-visitor)/16):1;
+        glow(gold,x,369+j,21,.78*s*cast,31);
+        if(room){
+          // Перекрытый силуэтом свет гаснет и в проекции окна на снег.
+          const spread=(j-2)*1.8;
+          glow(white,x+spread,419+j,11,.48*s*cast,12);
+          glow(gold,x+spread*1.6,425+j,18,.46*s*cast,9);
+        }
       }
       glow(gold,1338,421,118,.51*ease((t-1.42)*2),28);
     }
@@ -267,7 +323,7 @@
       '<path d="M10 5C9 11 8 12 2 13c6 1 7 2 8 8 1-6 2-7 8-8-6-1-7-2-8-8ZM18 2v6m-3-3h6m-1 12v4m-2-2h4"/>'+
       '<path d="M6 6H18V18H6Z" fill="currentColor"/></svg><span>Оживить макет</span>';
     hero.append(button);hero.classList.add('winter-model3');
-    let canvas,paint,raf=0,due=0,last=0,elapsed=0,slow=lite,busy=0,on=art.classList.contains('lit3');
+    let canvas,paint,room,raf=0,due=0,last=0,elapsed=0,slow=lite,busy=0,on=art.classList.contains('lit3');
     const duration=lite?5.8:6.62;
     function fit(){
       if(!canvas)return;
@@ -290,7 +346,7 @@
     function stop(){
       pause();resize.disconnect();
       if(!canvas)return;
-      canvas.remove();canvas=paint=null;
+      room?.glass.remove();canvas.remove();canvas=paint=room=null;
       button.lastElementChild.textContent='Оживить макет';
       button.setAttribute('aria-label','Оживить макет');
       button.classList.remove('playing3');
@@ -321,7 +377,11 @@
       const ctx=canvas.getContext('2d');
       if(!ctx){canvas=null;button.remove();hero.classList.remove('winter-model3');return;}
       canvas.className='winter-glass3';
-      paint=model(ctx);elapsed=last=0;
+      if(!lite){
+        room=controlRoom();
+        art.append(room.glass);
+      }
+      paint=model(ctx,room);elapsed=last=0;
       button.lastElementChild.textContent='Остановить';
       button.setAttribute('aria-label','Остановить анимацию макета');
       button.classList.add('playing3');

@@ -405,7 +405,7 @@ globalThis.ebMiniAir=({fine,drift,box,ball,rod,lathe,part,glow,tri})=>{
   // обстановка рубки. При повороте камеры меняется видимая часть интерьера.
   function cabin(at,w,H,m,N,shape,room){
     const upper=289,mid=222;
-    const inset=room<0?15:31;
+    const inset=room<0?15:room===1?31:46;
     const yaw=Math.atan2(N[0],N[2]);
     function block(material,x,y,z,width,height,depth,tilt=0){
       box(material,at(x,y,z),[width,height,depth],0,[0,yaw,tilt]);
@@ -426,6 +426,26 @@ globalThis.ebMiniAir=({fine,drift,box,ball,rod,lathe,part,glow,tri})=>{
     for(let k=0;k<shape.length;k++){
       const j=(k+1)%shape.length,a=shape[k],b=shape[j];
       quad('wood',a,b,add(b,N,-inset-2),add(a,N,-inset-2),sub(center,a));
+    }
+    if(!fine){
+      wall('window',-w,H,w,m+w,-inset);
+      if(room===0||room===2){
+        const lx=(room===0?-1:1)*21*Math.sign(at(1,0)[0]-at(0,0)[0]||1);
+        rod('brass',at(lx,265,-12),at(lx,244,-12),1,1,6);
+        rod('lamp',at(lx,235,-12),at(lx,246,-12),9,4.6,7);
+      }
+      if(room===0||room===2)block('wood',0,200,-12,2*w,4,19);
+      if(room===0){
+        if(N[2])part(N[2]>0?'helm-near':'helm-far',at(0,210,-6));
+        wire('brass',seq(13,t=>at(16*sin(t*tau),210+16*cos(t*tau),-6)),2.3,4);
+        for(let j=0;j<3;j++){
+          const x=18*cos(j*PI/3),y=18*sin(j*PI/3);
+          rod('wood',at(x,210+y,-6),at(-x,210-y,-6),1.62,1.62,5);
+        }
+        part('body');
+      }
+      if(room===1)for(let k=0;k<4;k++)rod('pine',at(0,193+10*k,-18),at(0,218+10*k,-18),17-3*k,.2,7);
+      return;
     }
     part('pane-air');
     for(let k=0;k<shape.length;k++){
@@ -477,21 +497,23 @@ globalThis.ebMiniAir=({fine,drift,box,ball,rod,lathe,part,glow,tri})=>{
       block('wood',0,201,-15,w*1.67,4,21);
       block('brass',0,203,-5,w*1.67,1.4,1.1);
       if(room===0){
-        const p=at(0,218,-17);
-        const knots=seq(20,t=>at(17*sin(t*tau),218+17*cos(t*tau),-17));
+        const p=at(0,210,-6);
+        if(N[2])part(N[2]>0?'helm-near':'helm-far',p);
+        const knots=seq(20,t=>at(16*sin(t*tau),210+16*cos(t*tau),-6));
         wire('brass',knots,2.2,6);
         for(let j=0;j<4;j++){
           const x=21*cos(PI*j/4),y=21*sin(PI*j/4);
-          rod('wood',at(x,218+y,-17),at(-x,218-y,-17),1.38,1.38,6);
+          rod('wood',at(x,210+y,-6),at(-x,210-y,-6),1.38,1.38,6);
         }
         rod('gold',p,add(p,N,5),4.8,4,8);
+        part('body');
       }else{
-        block('brass',-7,222,-27,23,26,2);
-        block('ivory',-7,222,-25,19,22,2);
-        for(let j=0;j<6;j++)block(j%2?'wood':'pine',-9,206+j*2.7,-14,19-(j%3)*2,2.55,11);
+        block('brass',-7,222,-42,23,26,2);
+        block('ivory',-7,222,-40,19,22,2);
+        for(let j=0;j<6;j++)block(j%2?'wood':'pine',-12,206+j*2.7,-23,19-(j%3)*2,2.55,11);
       }
     }
-    const lampX=room===1?-12:12;
+    const lampX=room===1?-12:(room===0?-1:1)*21*Math.sign(at(1,0)[0]-at(0,0)[0]||1);
     rod('brass',at(lampX,278,-11),at(lampX,248,-11),1,1,6);
     rod('window',at(lampX,233,-11),at(lampX,248,-11),10.4,5.4,12);
     ball('lamp',at(lampX,233,-11),4.6,8,4);
@@ -499,9 +521,7 @@ globalThis.ebMiniAir=({fine,drift,box,ball,rod,lathe,part,glow,tri})=>{
     glow(at(lampX,233,-9),45,'gold',.5*room);
   }
   const wallBase=[213,170,99,62],wallTop=[213,289,99,62];
-  // В экономном режиме оставляем цветное стекло с переплётом.
-  if(!fine)loft('wine',wallBase,wallTop);
-  else cap('wood',wallTop,true);
+  cap('wood',wallTop,true);
   const corners=belt(...wallBase);
   for(let i=0;i<8;i++){
     const a=corners[i],b=corners[(i+1)%8],u=unit(sub(b,a)),N=[u[2],0,-u[0]];
@@ -519,13 +539,15 @@ globalThis.ebMiniAir=({fine,drift,box,ball,rod,lathe,part,glow,tri})=>{
       const shape=[at(-w,H,1.4),...arc,at(w,H,1.4)];
       const line=shape.concat([shape[0]]);
       const room=i%2?-1:count===3?(i===0?j:2-j):i===6?0:2;
-      if(fine)cabin(at,w,H,m,N,shape,room);
-      else for(let k=1;k<shape.length-1;k++)tri('window',shape[0],shape[k+1],shape[k]);
+      cabin(at,w,H,m,N,shape,room);
       wire('brass',line,4.7);
       if(fine){
         wire('gold',line.map(p=>add(p,N,2)),2.9);
-        rod('bronze',at(-w,m+3,4),at(w,m+3,4),1.8,1.8,6);
-        for(const d of both)rod('brass',at(0,m,4),at(d*w*.707,m+w*.707,4),1.9,1.9,6);
+        const bar=room===0||room===2?199:m+3;
+        rod('bronze',at(-w,bar,4),at(w,bar,4),1.48,1.48,6);
+        const apex=room===0||room===2?m+21:m;
+        for(const d of both)rod('brass',at(0,apex,4.8),at(d*w*.683,m+w*.732,4.8),1.6,1.6,6);
+        if(room===0||room===2)stud(at(0,apex,4.8),N,3.54);
         rod('gold',at(-w-3,H-1,4),at(w+3,H-1,4),3.7,3.7,6);
         if(j>0)rod('brass',at(-L*.5,172,3),at(-L*.5,290,3),3.8,3.8,8);
         for(const d of both)leaf(at,0,182,w*d*.77,0,4.4,4,1);
@@ -541,8 +563,9 @@ globalThis.ebMiniAir=({fine,drift,box,ball,rod,lathe,part,glow,tri})=>{
           rod('bronze',add(add(f,N,3),up,-2.5),add(add(f,N,3),up,2.5),.85,.85,4);
         }
       }
-      rod('bronze',at(0,!fine||room<0?H:m+3,4.8),at(0,m+w,4.8),1.9,1.9,fine?6:4);
-      if(!fine||room<0)glow(at(0,221,6),44,'gold',i+j);
+      rod('bronze',at(0,room<0?H:room===1?m:fine?m+21:m+w*.79,4.8),at(0,m+w,4.8),1.9,1.9,fine?6:4);
+      if(room<0)glow(at(0,221,6),44,'gold',i+j);
+      else if(!fine)glow(at(0,253,0),24,'gold',i+j);
     }
   }
   loft('brass',[210,284,96,60],[244,294,123,64],[245,300,125,65]);
