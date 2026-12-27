@@ -25,6 +25,29 @@ html.winter #groups .panorama .mini-call:focus-visible{outline:2px solid white;o
   .eb-page .mini-call svg{display:none!important}
   .eb-page .line-room .line-head strong{font-size:14px;min-width:0;overflow-wrap:anywhere}
 }
+/* На телефоне управление занимает полосу сразу под рельсами. Процентный
+   отступ от верха рассчитывается от ширины панорамы, как и aspect-ratio. */
+@media screen and (max-width:570px){
+  html.line-enabled.winter:not(.save-data) #view .bench-stop .bench-rail.line-running{margin-bottom:46px}
+  html.line-enabled.winter [data-group] #view .bench-stop .line-keys{
+    inset:0 0 auto;box-sizing:border-box;margin-top:calc(100% * 390 / 1254);
+    height:46px;align-items:center;padding:0 6px;gap:0;
+    background:linear-gradient(105deg,#142c40,#0c1e33 60%,#0b1a2c);
+    border-bottom:1px solid #7998aa46;box-shadow:inset 0 1px #ffdc9140
+  }
+  .eb-page #view .bench-stop .line-keys button{
+    display:flex;align-items:center;justify-content:center;flex:1;gap:6px;
+    font-family:inherit;font-weight:650;font-size:13px;line-height:1.2
+  }
+  .eb-page #view .bench-stop .line-keys button:before{inset:5px 3px;border-color:#acc4db4d}
+  .eb-page #view .bench-stop .line-keys .line-toggle:after{content:"Пуск"}
+  .eb-page #view .bench-stop .line-keys .line-toggle[aria-label^="Приостановить"]:after{content:"Пауза"}
+  .eb-page #view .bench-stop .line-keys .line-expand{flex:1.32}
+  .eb-page #view .bench-stop .line-keys .line-expand:after{content:"Панорама"}
+  .eb-page #view .bench-stop .line-keys .mini-call{flex:.84;color:#ffdf91}
+  .eb-page #view .bench-stop .line-keys .mini-call:before{border-color:#eab45694}
+  .eb-page #view .bench-stop .line-keys .mini-call svg{display:block!important}
+}
 html.mini-open{overflow:hidden}
 html.mini-open body.polar-hub,html.winter.light-device body.polar-hub{animation-play-state:paused!important}
 body dialog.mini-room{

@@ -76,6 +76,11 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await open(i,mobile?'?lite':'',i?'.bench-rail':button);
    if(i)await page.locator('.bench-rail').first().scrollIntoViewIfNeeded();
    await visible(button);
+   if(mobile&&i)assert.ok(await page.evaluate(()=>{
+     const keys=document.querySelector('.line-keys'),rail=document.querySelector('.bench-rail');
+     return keys.getBoundingClientRect().top+1>=rail.getBoundingClientRect().bottom&&
+       Array.from(keys.children).every(b=>b.getBoundingClientRect().height>=44);
+   }),'На телефоне управление должно находиться под поездом');
    if(mobile)assert.ok(!requests.some(r=>/mini-(mesh|light|train|air|bogie)\.js$/.test(r)));
    if(!i){await visible('.festival-key');await enter('.festival-key');}
    if(!mobile||!i)await page.waitForFunction(k=>vehicleFrames.filter(v=>v[0]===k).length>3,kind);
