@@ -170,12 +170,18 @@
       ray([[0,'#9661fb00'],[.25,'#835ce923'],[.55,'#098bde61'],[.71,'#00cbba86'],[.82,'#45ffc8e6'],[.86,'#20eaa372'],[1,'#23bccc00']]),
       ray([[0,'#3228f900'],[.32,'#9464f636'],[.65,'#337dd878'],[.81,'#40ecd7df'],[.91,'#2ba5d335'],[1,'#398dff00']])
     ];
-    const step=light?9:5;
+    const step=light?10:6;
     g.save();
     if(mini){
       // Дальний свет под стеклом, только в области неба внутри шара.
-      g.beginPath();g.arc(1152,236,182,0,tau);g.clip();
-      g.translate(644,68);g.scale(.44,.49);
+      g.beginPath();g.arc(1152,236,188,0,tau);g.clip();
+      // Тонкая тёмная опора остаётся на переднем плане. Подсветка неба
+      // за ней доходит до дальних гор по обоим краям шара.
+      g.beginPath();g.moveTo(947,17);g.lineTo(1350,17);g.lineTo(1350,224);
+      g.lineTo(1277,201);g.lineTo(1234,232);g.lineTo(1172,247);g.lineTo(1156,81);
+      g.lineTo(1148,81);g.lineTo(1131,250);g.lineTo(1025,223);g.lineTo(947,240);
+      g.closePath();g.clip();
+      g.translate(370,46);g.scale(.8,.71);
     }
     for(let i=0;i<(mini?1:2);i++){
       const n=i?285:480,x0=i?838:736;
@@ -186,9 +192,9 @@
         const y=(i?245:218)-(i?70:154)*u+23*wave+fold*(i?8:17);
         const h=(i?80:150)+22*sin(slide*2.35)+31*wave+8*sin(x*.31+t);
         const energy=.52+.28*fold+.16*sin(33*u+wave*3+t*.7)+.09*sin(.45*x-t);
-        const k=clamp((mini ? .96 : i ? .74 : 1)*sin(PI*u)*energy);
+        const k=clamp((mini ? .85 : i ? .74 : 1)*sin(PI*u)*energy);
         const width=step*(4.8+.75*wave);
-        g.globalAlpha=k*.46;
+        g.globalAlpha=k*(mini ? .38:.47);
         g.drawImage(curtains[i],x+x0-width/2,y-.82*h,width,h);
         if(!light&&k>.12){
           const thread=.6+.4*sin(145*u+fold*9-t*.94);
@@ -200,20 +206,38 @@
     g.restore();
   }
 
-  // Две фары движутся по изгибам дороги в долине.
+  // Встречные машины идут по серпантину. Кривая проходит через привязки
+  // на дороге, касательная не скачет на стыках и направляет пятно света.
   const road=[[915,395],[946,399],[961,405],[922,412],[954,418],[958,423],[924,435],[884,443],
     [862,450],[860,454],[869,461],[910,471],[948,479],[991,494],[1017,506],[1012,512],[984,522]];
+  function roadPosition(i,f,axis){
+    const a=road[max(0,i-1)][axis],b=road[i][axis],c=road[i+1][axis],d=road[min(16,i+2)][axis];
+    return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
+  }
+  function traffic(g,p,tail){
+    const i=Math.floor(p),f=p-i,r=4.5+.55*p;
+    const x=roadPosition(i,f,0),y=roadPosition(i,f,1);
+    const dx=roadPosition(i,f+.02,0)-x,dy=roadPosition(i,f+.02,1)-y;
+    const v=clamp(min(p,16-p)),width=r*.12;
+    g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));
+    g.translate(0,tail?-width:width);
+    if(!tail){
+      g.globalAlpha=v*.72;
+      g.drawImage(pearl,0,-r*.33,r*2.6,r*.66);
+    }
+    shine(g,0,0,r*(tail ? .77 : 1),v,tail?tailLamp:ice);
+    if(!light){
+      g.fillStyle=tail?'#ff7b5b':'#fffbea';
+      dot(g,0,-width,r*.085);dot(g,0,width,r*.085);
+    }
+    g.restore();
+  }
+  let tailLamp;
   function headlights(g,t){
-    const p=(t*.54+7)%(road.length-1),i=Math.floor(p),f=p-i;
-    const [x,y]=road[i],[u,v]=road[i+1],r=5+.49*p;
-    const cx=x+f*(u-x),cy=y+f*(v-y),power=clamp(min(p,16-p));
-    shine(g,cx,cy,r,power,ice);
-    if(light)return;
-    // Свет ложится вдоль дороги. Издали пара фар сливается в одну точку.
-    g.save();g.translate(cx,cy);g.rotate(Math.atan2(v-y,u-x));g.globalAlpha=power*.59;
-    g.drawImage(pearl,0,-r*.31,r*2.7,r*.62);
-    g.fillStyle='#fffee2';g.globalAlpha=power;
-    dot(g,0,-p*.096,r*.106);dot(g,0,p*.096,r*.106);g.restore();
+    tailLamp??=bloom([[0,'#ffb38f'],[.19,'#ff3e1b'],[.54,'#ff59176f'],[1,'#ff4a0800']]);
+    traffic(g,(t*.88+7)%16,false);
+    traffic(g,(t*-.67%16+28.6)%16,true);
+    if(!light)traffic(g,(t*.77+.83)%16,false);
   }
 
   const cab=[
@@ -253,12 +277,82 @@
     shine(g,x,y,9,k);
   }
   function chimney(g,t){
-    const cycle=(t*.237)%1;
-    for(let i=0;i<9;i++){
-      const u=(cycle+i/9)%1;
-      const x=1260+u*(8*sin(t*.71-u*2.7)-10*u);
-      shine(g,x,284-u*43,4+12*u,.19*(1-u),mist);
+    // У каждой порции пара свой возраст. Порыв достигает верхушки струи
+    // с задержкой, поэтому дым изгибается, не качаясь целиком.
+    const cycle=(t*.19)%1,n=light?6:14;
+    for(let i=0;i<n;i++){
+      const u=(cycle+i/n)%1;
+      const x=1260+u*(11*sin(t*.86-u*2.7)-38*u+2.9*sin(16*u-t*2.1));
+      const r=3+15*u;
+      g.globalAlpha=(light ? .39 : .24)*clamp(u*10)*(1-u*u);
+      g.drawImage(mist,x-r*1.35,285-u*52-r,2.7*r,2*r);
     }
+  }
+  // Туман состоит из двух полупрозрачных прядей. Рельеф каждой запечён
+  // в небольшой текстуре, движение и растяжение зависят от высоты.
+  let vapor,polarGlow,flurry;
+  function cloud(){
+    const h=layer(null,'',216,46),r=seed(141);
+    for(let i=0;i<94;i++){
+      const x=r()*184+16,y=25+4*sin(x*.05)+6*(r()-.5);
+      const radius=5+14*r();
+      h.globalAlpha=.48*sin(PI*x/216)**2;
+      h.drawImage(mist,x-1.6*radius,y-radius,3.2*radius,2*radius);
+    }
+    return h.canvas;
+  }
+  function haze(g,x,y,w,h,opacity,sprite=vapor){
+    g.globalAlpha=clamp(opacity);
+    g.drawImage(sprite,x-w*.5,y-h*.5,w,h);
+  }
+  // Холодный свет идёт от сияния, тёплый просвечивает через туман снизу.
+  // Отблеск на снегу остаётся на поверхности склона.
+  function valleyWeather(g,t){
+    const pulse=.5+.5*sin(.57*t+.62*sin(t*.31));
+    const drift=sin(.22*t),gust=sin(.52*t+2.68);
+    haze(g,960+68*drift,378+5*gust,418,67,.12+.07*pulse);
+    haze(g,964+31*gust,406,174,25,.22+.08*gust,amber);
+    if(light)return;
+    haze(g,1110+47*sin(.35*t),437+gust*3,245,34,.21);
+    haze(g,839+26*gust,340+drift*4,280,42,.14);
+    haze(g,978+59*drift,291,350,123,.12+.27*pulse,polarGlow);
+    haze(g,1442+drift*143,78+12*gust,261,53,.28);
+    haze(g,1412+drift*100,92+6*gust,148,34,.16);
+    // Засветка снега, сорванного ветром с двух горных гребней.
+    for(const [x,y,a] of [[1472,170,0],[1017,271,.45]]){
+      for(let j=0;j<3;j++){
+        const u=(t*.14+a+j/3)%1;
+        haze(g,x-12-72*u,y+2-11*u+u*5*gust,46+119*u,14+23*u,.33*sin(PI*u));
+      }
+    }
+    g.save();g.translate(1293,501);g.rotate(-.207);
+    haze(g,94*drift,-4,390,44,.3+.36*pulse,polarGlow);
+    haze(g,17+128*drift,9,230,25,.19+.084*gust);
+    haze(g,84+68*gust,-12,203,19,.17);
+    g.restore();
+  }
+  function house(g,t){
+    // Неровный свет камина попадает через окна на веранду и снег у дома.
+    const fire=.5+.29*sin(t*3.3+sin(t*1.51))+.12*cos(t*5.4)+.09*sin(8*t);
+    const pulse=.5+.5*sin(.61*t);
+    const sweep=clamp((t%17-3)/3.1);
+    for(let i=0;i<3;i++){
+      const x=[1226,1244,1270][i],k=1-exp(-(((x-1213-74*sweep)/8)**2));
+      haze(g,x,321,14,24,.34+.61*fire*k,glint);
+      haze(g,x-4,350,16+fire*4,31,.31+.34*k*fire,amber);
+    }
+    haze(g,1210,351,90,17,.14+fire*.22,amber);
+    haze(g,1183-45*pulse,356,146,23,.21+.51*pulse,polarGlow);
+    chimney(g,t);
+    if(light)return;
+    haze(g,1068+17*sin(t*.44),239,130,21,.18);
+    haze(g,1235+21*sin(t*.38),230,173,29,.19);
+    // Зеркальный отблеск ручья света в лаке у самой подставки.
+    haze(g,1405,532,83,9,.31+.25*fire,amber);
+    haze(g,1405,517,24,46,.45+.26*fire,amber);
+    haze(g,1437,462,64,16,.21+.24*pulse,polarGlow);
+    haze(g,1140+67*sin(.54*t),393,116,7,.55+.23*pulse,glint);
+    haze(g,1130+62*sin(.54*t),476,138,9,.18+.14*pulse,pearl);
   }
   // Дальний лес подсвечен внизу, свет не ложится поверх опоры и текста.
   const village=[
@@ -301,7 +395,7 @@
     if(globe){
       farLights.forEach(([x,y,r],i)=>shine(g,x,y,r*1.3,.28+.16*sin(t*.87+i*1.6),bokeh));
       shine(g,1241,352,41,.16+.05*sin(t*.91)+kick*.27,amber);
-      if(!light)chimney(g,t);
+      house(g,t);
     }else{
       // Блики на гранях стеклянных игрушек и заснеженном склоне.
       const k=.5+.4*sin(t*1.17);
@@ -454,6 +548,9 @@
   }
   function atmosphere(globe,g){
     const rand=seed(711);
+    vapor??=cloud();
+    polarGlow??=bloom([[0,'#83ffefba'],[.46,'#3fdcdc75'],[1,'#30b8e100']]);
+    flurry??=bloom([[0,'#fff'],[.35,'#f1ffffec'],[.6,'#d7f0ff98'],[1,'#c7e9ff00']]);
     const stars=Array.from({length:globe?14:light?18:38},()=>[
       globe?1010+rand()*266:734+rand()*731,globe?106+rand()*120:12+rand()*166,
       rand()*8+5,rand()*tau
@@ -463,9 +560,10 @@
       g.clearRect(globe?820:640,0,globe?720:1040,globe?550:560);
       if(!globe){
         northernLights(g,t);
+        valleyWeather(g,t);
         headlights(g,t);
-        meteor(g,t+7);
-        shine(g,1437,71,97,.26+.1*sin(t*.71),ice);
+        if(!light)meteor(g,t+7);
+        shine(g,1437,71,125,.31+.15*sin(t*.53),mist);
       }
       if(globe){
         northernLights(g,t,true);
@@ -497,11 +595,17 @@
         shine(g,981,458,22,.24+.19*sin(t*.82)+kick);
         shine(g,1288,397,19,.3+.2*sin(t*.97)+kick);
       }else{
-        g.fillStyle='#fffded';
+        // Скорость, резкость и порыв связаны с глубиной. Ближние к объективу
+        // хлопья теряют фокус, на правом краю подхватывают цвет гирлянды.
+        const breeze=24*sin(t*.54)+6*sin(t*.79);
         for(const [x,y,r,p] of flakes){
-          const yy=(y+t*(12+r*14))%575;
-          g.globalAlpha=clamp(.38+.24*sin(t+p));
-          dot(g,652+x+15*sin(yy*.014+p),yy-5,r*.86);
+          const yy=(y+t*(16+r*r*17))%575-7;
+          const xx=653+((x+t*r*8+1060+r*(breeze+8*sin(yy*.023+p)))%1000);
+          const lit=clamp(1-abs(xx-1580)/101);
+          const near=clamp((r-1.53)*1.44),radius=.98+r*.78+near*4;
+          const a=(.55+.18*sin(t*1.61+p))*(1-.49*near);
+          haze(g,xx,yy,radius*2,radius*2+r*.85,a,flurry);
+          if(lit>0&&!light)shine(g,xx,yy,radius*2.7,lit*.68,amber);
         }
       }
       g.globalAlpha=1;

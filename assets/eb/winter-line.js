@@ -130,39 +130,79 @@
         p.drawImage(ice,x-r,y-r*.61,2*r,r*1.22);
       }
     });
-    const flakes=Array.from({length:lite?19:86},(_,i)=>({
-      x:Math.random()*W,y:Math.random()*470,depth:(i%4+1)/4,w:Math.random()+.6
+    // У взвеси нет резкой границы. Один профиль переиспользуем для тумана
+    // в долине, конденсата на платформе и остатков дыма от залпов.
+    const cloud=tile(128,70,p=>{
+      for(let j=0;j<21;j++){
+        const x=64+32*sin(j*4.8),y=35+12*cos(j*2.7),r=15+11*sin(j*3.1)**2;
+        p.globalAlpha=.38;
+        p.drawImage(ice,x-r,y-r*.82,2*r,r*1.64);
+      }
+    });
+    const defocus=tile(24,24,p=>{
+      const disk=p.createRadialGradient(12,12,0,12,12,12);
+      disk.addColorStop(0,'#fff');disk.addColorStop(.38,'#f1faffd8');
+      disk.addColorStop(.69,'#d7edff60');disk.addColorStop(1,'#c3ddff00');
+      p.fillStyle=disk;p.fillRect(0,0,24,24);
+    });
+    // Блики имеют постоянные координаты на насте. Камера увозит их
+    // немного быстрее самих шпал, свет фар проявляет их только на миг.
+    const crust=lite?null:tile(352,18,p=>{
+      for(let j=0;j<91;j++){
+        const x=6+340*((j*.618)%1),y=8+6*cos(j*5.42);
+        const r=1+(j%5);
+        p.globalAlpha=.33+.19*sin(j*1.74);
+        p.drawImage(white,x-r,y-1.6,r*2,3.2);
+      }
+    });
+    const flakes=Array.from({length:lite?21:88},(_,i)=>({
+      x:W*((i*.61803)%1),y:420*((i*.4573+.63)%1),depth:(i%4+1)/4,
+      w:1+.45*cos(i*27),phase:2.4*i
     }));
+    // В переходах виден лишь участок каждой панорамы. Отсекаем дальние
+    // источники до подготовки команд Canvas, особенно в крупном плане.
+    let leftEdge=-Infinity,rightEdge=Infinity;
     function shine(sprite,x,y,r,a=1,ry=r){
+      if(x+r<=leftEdge||x-r>=rightEdge||a<.008){c.globalAlpha=1;return;}
       c.globalAlpha=clamp(a);c.drawImage(sprite,x-r,y-ry,r*2,ry*2);c.globalAlpha=1;
     }
     function star(x,y,r,a){
+      if(x+r<=leftEdge||x-r>=rightEdge)return;
       shine(gold,x,y,r,a);shine(white,x,y,r*.2,a);
       if(!lite&&a>.72){
         shine(white,x,y,r*.83,(a-.72)*2,1.45);
         shine(white,x,y,1.2,(a-.72)*1.6,r*.81);
       }
     }
-    function snow(t,near,drift,lampX,lampY,speed){
-      c.fillStyle=near?'#fff':'#c3dff7';
-      const breeze=sin(t*.72)*12;
+    function snow(t,near,drift,lampX,lampY,sweep,from,to,edge,rail){
+      const breeze=sin(t*.72)*17+8*sin(t*1.27+.6);
       for(const f of flakes){
         if((f.depth>.7)!==near)continue;
-        // При движении камеры ближние хлопья проходят быстрее далёких.
-        const x=(f.x+35*t*f.depth+breeze+9*sin(t*f.w+f.y)+drift*f.depth)%(W+40)-20;
-        const y=(f.y+(25+f.depth*74)*t*f.w)%(H+40)-20;
-        const r=f.w*(.8+1.5*f.depth);
+        // Мелкие хлопья оседают медленнее. С продвижением камеры след
+        // ближнего хлопья удлиняется за время одной выдержки.
+        const a=t*f.w+f.phase;
+        const x=(f.x+(35*t+breeze+drift)*f.depth+11*sin(a))%(W+40)-20;
+        const y=(f.y+(27+f.depth*66)*t*f.w+6*cos(a*1.37))%(H+40)-20;
+        const r=f.w*(1.15+1.9*f.depth),blur=sweep*f.depth;
+        // У каждого хлопья свой фон даже когда в кадре две локации.
+        const scene=x>=edge?from:to,local=x-edge+(x>=edge?0:W);
+        let lit=0;
+        for(const [u,v] of lights[scene]){
+          const dx=Math.abs(local-u);
+          if(dx<85){
+            const dy=y-rail+lines[scene].y-v;
+            lit=Math.max(lit,1-dx*dx/7225-dy*dy/12100);
+          }
+        }
         const ahead=lampX-x;
         const beamDepth=lampY+ahead*.15-y;
         if(near&&ahead>0&&ahead<240&&Math.abs(beamDepth)<9+ahead*.19){
-          const light=(1-ahead/310)*(1-Math.abs(beamDepth)/(14+ahead*.22));
-          shine(gold,x,y,r*4.2,light*.9);
-          shine(white,x,y,1+r*(1+speed*.65),.62+light,r);
-        }else if(near&&r>2.65)shine(ice,x,y,r*3,.52);
-        else{
-          c.globalAlpha=.26+f.depth*.53;
-          c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
+          lit=Math.max(lit,(1-ahead/310)*(1-Math.abs(beamDepth)/(14+ahead*.22)));
         }
+        const focus=f.depth===1&&f.w>1.17?2.16:1;
+        const strength=(.29+f.depth*.45+.17*sin(a*2.1)+lit)/focus;
+        if(lit>.13)shine(gold,x,y,r*4.7,lit*.68);
+        shine(lit>.15?white:defocus,x,y,r*focus+blur,strength,r*focus+.46*f.depth);
       }
       c.globalAlpha=1;
     }
@@ -185,42 +225,157 @@
         shine(white,x,y,3.8+v*2,speed*(1-v)*.68,1.9+v*2);
       }
     }
+    // У занавеса сияния наиболее яркая часть вдоль нижней кромки.
+    // Верх отдельной складки сходит на нет в холодном синем свете.
+    const veil=tile(64,112,p=>{
+      const vertical=p.createLinearGradient(0,0,0,112);
+      vertical.addColorStop(0,'#4276e100');vertical.addColorStop(.59,'#238ad177');
+      vertical.addColorStop(.84,'#29e9cecd');vertical.addColorStop(.92,'#46ffb7fa');
+      vertical.addColorStop(1,'#58ffd000');
+      p.fillStyle=vertical;p.fillRect(0,0,64,112);
+      const horizontal=p.createLinearGradient(0,0,64,0);
+      horizontal.addColorStop(0,'#0000');horizontal.addColorStop(.52,'#000');horizontal.addColorStop(1,'#0000');
+      p.globalCompositeOperation='destination-in';p.fillStyle=horizontal;p.fillRect(0,0,64,112);
+    });
+    const ridge=new Path2D('M144 -20H1060V31L953 36L830 70L683 107L531 149L415 114L345 88L294 63L144 70Z');
+    const deck=[361,414,468,529,584,638,687,734,779,825,877,932,987,1041,1087];
+    const arch=[[551,369],[577,351],[612,326],[651,305],[696,291],[736,282],[782,275],[813,276],[853,280],[903,291],[927,307],[950,316],[976,338],[1001,365],[1025,390]];
     function northernLights(t){
-      for(let j=0;j<(lite?5:18);j++){
-        const x=281+j*(lite?115:32)+30*sin(t*.68+j*.52);
-        const y=70+29*sin(x/158-1.42)+13*cos(t*.81+x*.04)-(x-325)*.11;
-        shine(aqua,x,y-18,62,.17+.16*sin(.011*x+1.38*t),66);
+      c.save();c.clip(ridge);
+      const count=lite?12:37;
+      c.transform(1,0,-.31,1,0,0);
+      for(let j=0;j<count;j++){
+        const u=(j+.5)/count;
+        const x=208+752*u+26*sin(t*.65+u*5);
+        if(x+107<leftEdge||x-163>rightEdge)continue;
+        const y=67-49*u+70*sin(4*u)*sin(3.2*u)+13*cos(t*.94+15*u)+9*cos(t*.71-36*u);
+        const w=780/count*(2.2+.67*sin(t*.81+31*u)),h=89+34*cos(22*u-.8*t);
+        c.globalAlpha=sin(Math.PI*u)*(.29+.16*cos(t+u*20));
+        c.drawImage(veil,x-w*.5,y-h,w,h);
       }
-      for(let j=0;j<16;j++){
-        const x=362+48.1*j;
-        star(x,251,29,.57+.4*cos(t*2.7+j*.57));
-        if(!lite&&j<13)shine(gold,425+45*j,278+.00129*(350-45*j)**2,17,.47+.41*cos(t*2.3-j*.9));
+      c.restore();
+      const tide=.5+.5*cos(.92*t);
+      shine(aqua,445+139*sin(.66*t),108,247,.08+.08*tide,74);
+      shine(cloud,401+114*sin(.25*t),186,294,.27,44);
+      if(!lite){
+        shine(cloud,539+83*cos(.31*t),194,229,.18,29);
+        shine(aqua,516,236,262,.22*tide,11);
       }
+      for(const x of deck){
+        const pulse=.5+.5*cos(t*1.6-x*.018);
+        star(x,251,27,.45+.37*pulse*pulse);
+      }
+      for(let j=0;j<arch.length;j+=lite?2:1){
+        const [x,y]=arch[j];
+        shine(gold,x,y,23,.32+.33*cos(t*1.73-j*.43));
+      }
+    }
+    // Слабый боковой ветер увлекает более старую часть струйки.
+    function vapor(x,y,t,k,wind,alpha=1){
+      if(x+116<leftEdge||x-116>rightEdge)return;
+      const count=lite?3:7;
+      for(let j=0;j<count;j++){
+        const u=(t*.19+j/count)%1,spread=k*(9+36*u);
+        const drift=k*(wind*u*u+7*u*sin(t*1.43-6*u)+4*sin(.87*t+u*1.5));
+        shine(cloud,x+drift,y-k*89*u,spread*1.43,alpha*.28*sin(u*Math.PI),spread);
+      }
+    }
+    const shaft=tile(128,142,p=>{
+      // Пучок фонаря с полутенью в снегопаде. Однократная растеризация.
+      const g=p.createLinearGradient(0,0,0,142);
+      g.addColorStop(0,'#fffada22');g.addColorStop(.12,'#ffc4710c');
+      g.addColorStop(.86,'#ffc58304');g.addColorStop(1,'#ffb15600');
+      p.fillStyle=g;
+      for(let j=0;j<10;j++){
+        const r=21+4.6*j;
+        p.beginPath();p.moveTo(59,0);p.lineTo(69,0);
+        p.lineTo(64+r,142);p.lineTo(64-r,142);p.fill();
+      }
+    });
+    function lamp(x,y,floor,t,scale){
+      if(x+161<leftEdge||x-161>rightEdge)return;
+      const a=.79+.08*sin(.9*t+x)+.04*sin(2.4*t+y);
+      const r=92*scale;
+      c.globalAlpha=a;c.drawImage(shaft,x-r,y,r*2,floor-y+10);
+      shine(gold,x,y,r,.49*a);
+      shine(white,x,y,r*.92,.28*a,2.4);
+      shine(gold,x,floor,r*1.34,.49*a,15);
+      shine(white,x,floor+7,r*.56,.41*a,2.1);
+    }
+    // Стрелки замерзают вместе с поездом на паузе. Исходные ободок и
+    // римские цифры сохранены, новая механика занимает центр циферблата.
+    function clock(t){
+      if(610<leftEdge||554>rightEdge)return;
+      c.save();c.translate(582,151);c.transform(.82,-.016,.03,1,0,0);
+      c.globalCompositeOperation='source-over';
+      c.fillStyle='#ffedbd';c.beginPath();c.arc(0,0,17.1,0,TAU);c.fill();
+      const time=10*3600+8*60+38+t;
+      const hand=(angle,r,w,color)=>{
+        c.save();c.rotate(angle);
+        c.fillStyle=color;c.beginPath();c.moveTo(0,-r);
+        c.lineTo(w,-r*.63);c.lineTo(w*.44,4);
+        c.lineTo(-w*.44,4);c.lineTo(-w,-r*.63);c.fill();
+        c.restore();
+      };
+      hand(time*TAU/43200,14,2.3,'#351709');
+      hand(time*TAU/3600,19.5,1.55,'#351709');
+      hand(time*TAU/60,21,.78,'#b63010');
+      c.fillStyle='#46200d';c.beginPath();c.arc(0,0,2.2,0,TAU);c.fill();
+      c.restore();
     }
     // Летящие искры сначала замедляются от сопротивления воздуха, затем осыпаются.
     function salute(t,x,y,size,color){
-      if(t<0||t>3.1)return;
+      if(t<0||t>3.8||x+size*2<leftEdge)return;
       if(t<.68){
         const lift=200*(1-t/.68)**1.55;
         shine(gold,x,y+lift+10,2.1,1,18);shine(white,x,y+lift,7);
         return;
       }
-      const u=t-.68,fade=clamp(1.14-u*.48);
-      shine(color,x,y,size*.89,fade*.33);shine(white,x,y,26,1-u*2.5);
-      const n=lite?15:49,rad=size*(1-Math.exp(-u*2.04));
+      const u=t-.68,flash=Math.exp(-5*u),fade=ease(clamp((3.1-u)*.58));
+      // Общий импульс взрыва на куполе, в тумане, окнах и на насте.
+      shine(color,x,y,size*1.72,.12*fade+.55*flash);
+      shine(white,x,y,37,flash);
+      shine(color,x,363,193,.37*flash+.14*fade,18);
+      if(!lite){
+        shine(color,574,79,73,.53*flash);
+        shine(color,375,151,108,.27*flash);
+        shine(cloud,x+u*19,y-5*u,size*(.45+u*.58),.29*fade,size*(.38+u*.25));
+      }
+      if(u>2.66||x-size*1.1>rightEdge)return;
+      const n=lite?18:53,rad=size*(1-Math.exp(-u*2.14));
       for(let j=0;j<n;j++){
-        const a=j*2.4,r=rad*(.56+.42*sin(j*91));
-        const dx=r*cos(a),dy=r*sin(a);
-        const px=x+dx+u*5,py=y+dy+u*u*15;
-        const alpha=fade*(.85+.15*sin(u*15+j));
+        const alpha=ease(clamp((2.12+.54*sin(35*j)-u)*.88))*(.83+.17*sin(u*16+j*1.3));
+        if(alpha<.025)continue;
+        // Проекция сферического разлёта, сопротивление воздуха и баллистика.
+        const a=j*2.39996+x,z=1-(2*j+1)/n;
+        const r=rad*Math.sqrt(1-z*z)*(.94+.09*sin(j*2.41));
+        const dx=r*cos(a),dy=r*sin(a),gravity=u*u*18;
+        const px=x+dx+u*9,py=y+dy+gravity;
         if(!lite){
           c.strokeStyle=color===gold?'#ffd282':'#a6eeff';
-          c.globalAlpha=alpha*.72;c.lineWidth=1.6;
-          c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px-dx*.09,py-dy*.09-u*4,px-dx*.21,py-dy*.21-u*6);c.stroke();
-          if(j%3===0)shine(color,px-dx*.28,py-dy*.28-u*7,4.2,alpha*.67);
+          const tail=.46/(1+u*4);
+          c.globalAlpha=alpha*.86;c.lineWidth=1.2+.49*z;
+          c.beginPath();c.moveTo(px,py);
+          c.quadraticCurveTo(px-dx*tail*.4,py-dy*tail*.4-gravity*.16,px-dx*tail-1,py-dy*tail-gravity*.24);c.stroke();
+          if(j%3===0)shine(color,px-dx*tail*1.3,py-dy*tail*1.3-gravity*.3,3.8,alpha*.51);
         }
-        shine(color,px,py,6,alpha);shine(white,px,py,2.6,alpha);
+        shine(color,px,py,7+2*z,alpha);shine(white,px,py,2.4+z*.8,alpha);
       }
+    }
+    const villageLamps=[[464,130],[1149,124],[996,243],[1128,243]];
+    const stationLamps=[[235,194],[554,264],[666,248],[851,264]];
+    const bridgeLamps=[[361,251],[584,249],[779,250],[1041,249]];
+    const lights=[villageLamps,bridgeLamps,stationLamps];
+    // Из проекции ближнего фонаря в координаты кузова, с учётом наклона
+    // камеры и увеличения на мосту. На мосту свет идёт из-под настила.
+    function fixture(u,from,to,edge,x,scale,yaw,slope,pitch){
+      const id=u<.5?from:to;
+      const [lx,ly]=lights[id][id===1?1:0];
+      const z=211;
+      const a=(lx+edge-(u<.5?0:W)-x)/scale+z*sin(yaw);
+      const b=(lines[id].y-ly)/scale+(a-494)*sin(yaw)*sin(pitch)+(z-39)*slope;
+      const overlap=2*Math.min(u,1-u);
+      return [a,b,z,(id===1?1.32:2.34)*(1-overlap**4)];
     }
     function night(id,t){
       c.globalCompositeOperation='lighter';
@@ -230,22 +385,37 @@
         star(x,y,16+6*sin(5*j),.51+.45*sin(t*(1.4+j%3*.55)+j*11));
       }
       if(id===0){
-        shine(gold,464,130,117,.48+.14*sin(t*2));
-        shine(gold,468,348,148,.66,17);
-        shine(gold,1128,246,79,.44+.3*cos(t*1.1));
-        shine(gold,1153,121,67,.37+.2*sin(t*1.2));
-        if(!lite)for(let j=0;j<5;j++)shine(gold,510+j*42,154-11*j,28,.32+.3*sin(t*.95+j*2));
+        lamp(464,130,348,t,1.26);
+        shine(gold,1128,246,79,.36+.14*cos(t*1.1));
+        shine(gold,1153,121,67,.23+.14*sin(t*1.2));
+        vapor(709,183,t,.82,35);
+        if(!lite){
+          vapor(552,209,t+2,.65,46);
+          shine(cloud,655+190*sin(t*.28),302,272,.26,40);
+          for(let j=0;j<5;j++)shine(gold,510+j*42,154-11*j,28,.25+.21*sin(t*.95+j*2));
+          // Мягкая тень за освещёнными стёклами мансарды.
+          const u=(t/7.1)%1;
+          if(u<.55){
+            c.save();c.globalCompositeOperation='source-over';
+            c.beginPath();c.rect(1129,107,48,36);c.clip();
+            const x=1112+84*ease(u/.55);
+            shine(shadow,x,128,11,.54,12);shine(shadow,x,145,21,.58,15);
+            c.restore();
+          }
+        }
       }else if(id===1)northernLights(t);
       else{
         const time=(t+1.43)%6;
         salute(time,988,84,86,gold);
         if(!lite)salute(time-1.1,849,100,63,ice);
-        salute(time-2.9,1122,82,72,gold);
-        for(const [x,y] of [[235,194],[554,264],[666,248],[851,264]]){
-          shine(gold,x,y,85,.42+.14*sin(1.55*t+x));
-          shine(gold,x,367,62,.5,10);
+        salute((time+3.1)%6,1122,82,72,gold);
+        for(const [x,y] of stationLamps)lamp(x,y,367,t,x===235?1.13:.77);
+        clock(t);
+        shine(gold,582,151,62,.18+.06*sin(t));
+        if(!lite){
+          shine(cloud,803+113*sin(t*.49),329,239,.23,39);
+          vapor(595,339,t+.6,.86,37);
         }
-        shine(gold,582,151,64,.28+.16*sin(t));
       }
       c.globalCompositeOperation='source-over';
     }
@@ -383,8 +553,41 @@
         if(rail>y)c.fillRect(0,y-rail,W,rail-y+1);
         if(rail-y+h<H)c.fillRect(0,h-1,W,H-h+y-rail+1);
       }
+      c.beginPath();c.rect(0,0,W,h);c.clip();
       c.drawImage(img,0,0,W,h);
+      leftEdge=lo-x;rightEdge=hi-x;
       night(id,t);
+      leftEdge=-Infinity;rightEdge=Infinity;
+      c.restore();
+    }
+    // Собственная тень на ближнем насте меняет наклон при проезде фонаря.
+    // На мосту за рельсом уже начинается решётка, там виден лишь узкий кант.
+    function foreground(distance,rail,x,scale,rise,from,to,edge){
+      let light=0,skew=0;
+      const mid=x+scale*492;
+      for(let j=0;j<=1;j++){
+        for(const source of lights[j?to:from]){
+          const dx=(mid-edge+j*W-source[0])/510;
+          const w=Math.max(0,1-dx*dx);
+          light+=w;skew+=dx*w;
+        }
+      }
+      const near=1-rise,drift=distance*14*352/(3*W);
+      c.save();c.translate(x,rail);c.scale(scale,scale);
+      const shade=.12+.14*Math.min(1,light);
+      c.transform(1,0,skew*1.63,1,0,0);
+      for(const center of [237,736]){
+        shine(shadow,center,9+7*near,348,shade,9+22*near);
+        shine(shadow,center,7,271,.26,6+6*near);
+      }
+      c.restore();
+      if(!crust||near<.02)return;
+      c.save();c.globalCompositeOperation='lighter';
+      for(let pos=drift%352-352;pos<W;pos+=352){
+        const beam=clamp(1-Math.abs(x-108-pos-176)/255);
+        c.globalAlpha=near*(.26+.71*beam);
+        c.drawImage(crust,pos,rail+8);
+      }
       c.restore();
     }
     const treeLights=[[.28,.41],[.40,.485],[.252,.566],[.75,.506],[.13,.695],[.60,.703],[.625,.73],[.49,.302],[.66,.35]];
@@ -444,7 +647,9 @@
       if(plates[from])landscape(plates[from],from,edge,rail,t,lo,lo+width);
       if(plates[to])landscape(plates[to],to,edge-W,rail,t,lo,lo+width);
       const drift=(distance+edge-W*u)*4*(W+40)/(3*W);
-      snow(t,false,drift,0,0,speed);
+      const q=clamp((u-.108)/.784),sweep=11*q*(1-q)*speed;
+      snow(t,false,drift,0,0,sweep,from,to,edge,rail);
+      foreground(distance+edge-W*u,rail,x,scale,rise,from,to,edge);
       c.save();
       // Вид со стороны кабины. Видимая ширина междурельсья соответствует
       // заднему плану. Колёса катятся по z=39, токосъёмная планка по z=0.
@@ -463,7 +668,8 @@
       c.translate(x,rail);c.scale(scale,scale);
       const rolling=model?.frame(zoom>1||c.canvas.width>900?1680:840,zoom>1||c.canvas.width>900?444:222,
         {yaw,pitch,span:1120,target:[494,112-39*slope,0],angle,time:t,
-          travel:s,scene,plates,sway,rail:true,lens:1e6});
+          travel:s,scene,plates,sway,rail:true,lens:1e6,
+          lamp:lite?null:fixture(u,from,to,edge,x,scale,yaw,slope,pitch)});
       c.drawImage(contact,(rolling?offset:0)-66,-24);
       if(rolling){
         c.drawImage(rolling,-66,-260,1120,296);
@@ -477,6 +683,14 @@
         c.restore();
       }
       powder(t,speed,rolling?offset:0);
+      if(!lite){
+        // Мелкая ледяная пыль и пар у ходовой части. Над полотном в штиль
+        // остаётся лёгкая взвесь, при разгоне поток уносит её к хвосту.
+        c.globalCompositeOperation='lighter';
+        shine(cloud,83+45*sin(t*.77),-6,139,.095+.06*speed,23);
+        shine(cloud,938+68*speed+43*sin(t*1.18),-9,127+58*speed,.09+.13*speed,29);
+        if(speed<.95)vapor(416,-22,t,.75,55,1-ease(speed));
+      }
       c.restore();
       if(through)trees(plates[1],from===1?edge:edge-W,rail-lines[1].y,lo,lo+width);
       if(u>.08&&u<.92){
@@ -485,7 +699,7 @@
         crossing(t,from,edge,rail,fir,x);
         c.globalAlpha=1;
       }
-      snow(t,true,drift,x+scale*(rolling?11+offset:29),rail-scale*60,speed);
+      snow(t,true,drift,x+scale*(rolling?11+offset:29),rail-scale*60,sweep,from,to,edge,rail);
     };
   }
 

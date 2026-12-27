@@ -78,17 +78,17 @@
   background:radial-gradient(circle,#ffffdc,transparent 64%);box-shadow:0 0 9px 3px #ffb64774;
   animation:warmBulb 3.6s ease-in-out infinite
  }
- .basic .glass-lights i:first-child{top:5.7%;left:81%}
- .basic .glass-lights i:nth-child(2){top:4.7%;left:90.7%;animation-delay:-.89s!important}
- .basic .glass-lights i:nth-child(3){top:.1%;left:96%;animation-delay:-2.1s!important}
- .basic .glass-lights i:last-child{top:9.6%;left:96%;animation-delay:-1.6s!important}
+ .basic .glass-lights i:first-child{top:5.77%;left:81.03%}
+ .basic .glass-lights i:nth-child(2){top:4.73%;left:90.94%;animation-delay:-.89s!important}
+ .basic .glass-lights i:nth-child(3){top:.18%;left:95.9%;animation-delay:-2.1s!important}
+ .basic .glass-lights i:last-child{top:9.83%;left:95.9%;animation-delay:-1.6s!important}
  /* Тёплые окна на другом берегу и отражение ёлки на эмали. */
  .winter .basic .at-desk[aria-pressed=true] .glass-lights:before{
    content:'';position:absolute;inset:30% 9% 37% 71%;
    background:radial-gradient(ellipse at 34% 15%,#ffb15c66,transparent 19%),
      radial-gradient(circle at 75% 39%,#ffdc9dca,transparent 12%),
-     radial-gradient(circle at 24% 88%,#ffc26d8f,transparent 11%),
-     radial-gradient(circle at 55% 90%,#ffbb6e9a,transparent 15%);
+     radial-gradient(circle at 15% 89%,#ffc26d8f,transparent 11%),
+     radial-gradient(circle at 55% 88%,#ffbb6e9a,transparent 15%);
    animation:warmBulb 7.1s -2s ease-in-out infinite alternate
  }
  .winter .basic .at-desk[aria-pressed=true] .glass-lights:after{
@@ -375,19 +375,101 @@ html.winter .basic .eb .quiz .quiz-status{
 @media(max-width:600px){
  html .basic .eb .quiz .quiz-status{border-radius:16px 16px 0 0;padding-block:12px;margin-bottom:16px}
 }
-@media(prefers-reduced-motion:no-preference){
- .winter .basic .at-desk[aria-pressed=true] .outside{
-  position:absolute;pointer-events:none;left:71%;top:16%;width:19%;height:44%;overflow:hidden;
-  mask-image:linear-gradient(transparent,#000 20%,#000 75%,transparent)
+/* Окно привязано к исходному кадру 1152 × 768. Падающий снег уходит за
+   стойку лампы и хвою. Двигаются только две маленькие готовые текстуры. */
+@media screen and (forced-colors:none) and (prefers-reduced-motion:no-preference){
+ .basic .outside{display:none}
+ .winter:not(.save-data) .basic .at-desk[aria-pressed=true] .outside{
+  display:block;pointer-events:none;
+  position:absolute;left:68.14%;top:11.72%;width:23.52%;height:51.56%;overflow:hidden;
+  clip-path:polygon(9% 0,23% 0,31% 13%,43% 5%,62% 7%,74% 18%,88% 16%,99% 29%,
+   99% 100%,0 95%,0 90%,23% 61%,29% 61%,34% 57%,35% 52%,33% 48%,27% 46%,14% 45%,9% 41%);
+  mask-image:linear-gradient(transparent,#000 13%,#000 89%,transparent)
  }
- .winter .basic .at-desk[aria-pressed=true] .outside:before,.winter .basic .at-desk[aria-pressed=true] .outside:after{
-  content:'';position:absolute;inset:-72% -18% 0;
-  background:radial-gradient(circle,#fff 0 .65px,transparent 1.5px) 16% 9%/51px 59px,
-   radial-gradient(circle,#fff9 0 .8px,transparent 2.3px) 60% 19%/76px 97px;
-  opacity:0;animation:lamp-snow 6.7s -2.6s linear infinite
+ .basic .at-desk .outside:before,.basic .at-desk .outside:after{
+  content:'';position:absolute;inset:-100% -15% 0;
+  background-image:
+   radial-gradient(circle at 16% 7%,#eadfd8be .55px,transparent 1.6px),
+   radial-gradient(circle at 69% 13%,#d1ebff .6px,transparent 1.35px),
+   radial-gradient(circle at 26% 17%,#fff .8px,transparent 1.5px),
+   radial-gradient(circle at 41% 28%,#d5eaffb5 .87px,transparent 1.63px),
+   radial-gradient(circle at 73% 26%,#fff 0,transparent 1.87px),
+   radial-gradient(circle at 84% 39%,#d5eaffcf .6px,transparent 1.51px),
+   radial-gradient(circle at 55% 33%,#e0f6ffda .6px,transparent 1.82px),
+   radial-gradient(circle at 28% 42%,#cbdcf9 .74px,transparent 1.51px),
+   radial-gradient(circle at 49% 53%,#ffd894 .6px,transparent 1.9px),
+   radial-gradient(circle at 75% 59%,#deeeff .56px,transparent 1.35px),
+   radial-gradient(circle at 10% 47%,#fff 0,transparent 1.6px),
+   radial-gradient(circle at 15% 67%,#d1ebff .82px,transparent 1.87px),
+   radial-gradient(circle at 57% 64%,#fff 0,transparent 1.65px),
+   radial-gradient(circle at 41% 74%,#deeeff .61px,transparent 1.45px),
+   radial-gradient(circle at 31% 82%,#fff .7px,transparent 1.51px),
+   radial-gradient(circle at 71% 89%,#ffe4be .52px,transparent 1.78px),
+   radial-gradient(circle at 89% 78%,#cbdcf9 .51px,transparent 1.4px),
+   radial-gradient(circle at 49% 95%,#fff 0,transparent 1.81px);
+  background-size:100% 50%;opacity:.74;animation:lamp-snow 8.6s -3.76s linear infinite
  }
- .winter .basic .at-desk[aria-pressed=true] .outside:after{background-size:73px 107px,103px 78px;animation-duration:4.45s;animation-delay:-.55s}
- @keyframes lamp-snow{0%{opacity:0}20%,72%{opacity:.85}100%{opacity:0;transform:translate(-9%,38%)}}
+ .basic .at-desk .outside:after{
+  background-image:
+   radial-gradient(circle at 30% 10%,#ffffffa6 .6px,transparent 2.9px),
+   radial-gradient(ellipse 2.4px 3.4px at 57% 16%,#c9e8ffca,transparent),
+   radial-gradient(circle at 74% 33%,#f2f4ffce .4px,transparent 2.6px),
+   radial-gradient(ellipse 3px 4px at 26% 39%,#e8f4ffab,transparent),
+   radial-gradient(circle at 52% 47%,#fff6debd .63px,transparent 3px),
+   radial-gradient(ellipse 2.9px 3.6px at 84% 61%,#e8f4ffae,transparent),
+   radial-gradient(circle at 33% 68%,#ffffffc0 .55px,transparent 2.6px),
+   radial-gradient(circle at 64% 79%,#ffffffd6 .71px,transparent 3px),
+   radial-gradient(circle at 24% 87%,#cbe2f9b9 .6px,transparent 3px),
+   radial-gradient(ellipse 3px 5px at 48% 95%,#fff8,transparent);
+  animation:lamp-snow 4.65s -.83s linear infinite;opacity:.91
+ }
+ /* Дым над дымоходом правой крыши. Вторая струя заполняет промежуток
+    между завихрениями первой. Обе стартуют ниже границы трубы. */
+ .basic .at-desk .roof-air{
+  position:absolute;left:68%;top:47%;width:31%;height:23%;pointer-events:none
+ }
+ .basic .at-desk .roof-air:before,.basic .at-desk .roof-air:after{
+  content:'';position:absolute;inset:0;opacity:0;transform-origin:53% 100%;
+  background:radial-gradient(ellipse at 46% 80%,#e6f4ff98,transparent 29%),
+    radial-gradient(ellipse at 59% 51%,#e7f2ff91,transparent 42%),
+    radial-gradient(ellipse at 49% 27%,#dbecff8e,transparent 42%);
+  animation:roof-stream 4.8s -.7s ease-out infinite
+ }
+ .basic .at-desk .roof-air:after{animation-delay:-3.1s}
+ .basic .at-desk .roof-glow{
+  position:absolute;inset:32% 1% 4% 12%;
+  background:radial-gradient(ellipse 8% 10% at 45% 52%,#fff4cace,#ffb25888 39%,transparent),
+    radial-gradient(ellipse 18% 7% at 37% 57%,#ffdb9266,transparent),
+    radial-gradient(ellipse 11% 11% at 84% 24%,#ffdc9381,transparent),
+    radial-gradient(ellipse 13% 14% at 35% 90%,#ffe0ae99,transparent);
+  animation:warmBulb 5.7s -3s ease-in-out infinite alternate
+ }
+ .basic .at-desk[aria-pressed=true] .lamp-shimmer{
+  position:absolute;left:56%;top:68%;width:25%;height:19%;
+  background:radial-gradient(ellipse 22% 8% at 46% 21%,#fff8c5a6,transparent),
+    radial-gradient(ellipse 18% 6% at 45% 60%,#ffcd82da,transparent),
+    radial-gradient(ellipse 12% 32% at 28% 78%,#ffb94777,transparent);
+  animation:brass-shift 4.8s ease-in-out infinite alternate
+ }
+ @keyframes lamp-snow{
+  0%{transform:translate(0,0)}
+  21%{transform:translate(5%,10.5%)}
+  51%{transform:translate(-8%,25.5%)}
+  68%{transform:translate(-5%,34%)}
+  85%{transform:translate(-7%,42.5%)}
+  100%{transform:translate(0,50%)}
+ }
+ @keyframes roof-stream{
+  0%{transform:scale(.24);opacity:0}
+  22%{opacity:.58}
+  56%{opacity:.38;transform:translate(-29%,-41%) scale(.8)}
+  100%{transform:translate(-89%,-77%) scale(1.48);opacity:0}
+ }
+ @keyframes brass-shift{
+  from{transform:translateX(-4%);opacity:.14}
+  43%{opacity:.82}
+  to{transform:translateX(5%);opacity:.25}
+ }
 }
 .basic .eb .reading .quiz label:has(input:checked){background:#e5f7f2;border-color:#118779;box-shadow:inset 0 0 0 1px #118779}
 .basic .eb .quiz label:has(input:checked) .letter{background:#0b504a;color:white;border-color:#0b504a}

@@ -35,6 +35,9 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     if(kind==='train'){
       assert.ok(groups.has('pane-cab')&&groups.has('pane-coach'));
       assert.equal([...groups.keys()].filter(k=>k.startsWith('wheel')).length,10);
-    }else assert.ok(groups.has('propeller'));
+    }else{
+      assert.ok(groups.has('propeller'));
+      assert.equal(groups.has('pane-air'),fine,'Отдельное стекло рубки только в полной модели');
+    }
   });
 }

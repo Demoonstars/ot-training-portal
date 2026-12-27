@@ -1,7 +1,7 @@
 'use strict';
 // Кузова «Зимнего экспресса». Высота отсчитывается от рельса. Локальная
 // плоскость F(u,v,w) везде обращена наружу, включая торцы и дальний борт.
-globalThis.ebMiniTrain=({fine,box,ball,rod,pipe,torus,tri,part,glow})=>{
+globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
   const {PI,cos,sin,sqrt}=Math,tau=2*PI;
   const sides=[-1,1],round=fine?4:2;
   const face=(x,y,z,nx,nz)=>Object.assign(
@@ -661,5 +661,23 @@ globalThis.ebMiniTrain=({fine,box,ball,rod,pipe,torus,tri,part,glow})=>{
       door(end(x,88,s),true);
     }
   }
-  cab();coach();part('body');
+  cab();coach();
+  // Наметённые полосы остаются на раме и на горизонтальных полках капота.
+  // Между ними виден тёплый металл, входы и вентиляционные щели свободны.
+  if(fine)for(const s of sides){
+    part('cab');
+    for(const [x0,len] of [[25,43],[432,26]]){
+      drift((x,y,z)=>[x0+x,90.68+y,52*s+z],len,1.91,1.42,x0+s);
+    }
+    drift((x,y,z)=>[38+x,89.94+y,s*37+z],31,2.4,3.8,12+s);
+    drift((x,y,z)=>[432+x,89.85+y,s*25+z],16,2.3,12,8+s);
+    part('body');
+    for(const [start,count] of [[23,7],[587,5]]){
+      for(let j=0;j<count;j++){
+        const seed=j*5.7+s+start,left=start+j*63+4*cos(seed);
+        drift((x,y,z)=>[left+x,39.97+y,s*57.2+z],54+11*sin(seed),2.65+.74*cos(seed),3.12,seed,14);
+      }
+    }
+  }
+  part('body');
 };

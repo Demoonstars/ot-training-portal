@@ -21,9 +21,28 @@
   }
   function model(ctx){
     const gold=bloom('255,153,41'),white=bloom('255,243,203'),frost=bloom('153,214,255'),ruby=bloom('255,60,14');
+    const steam=bloom('243,221,202'),teal=bloom('50,235,184');
     const prism=new Path2D('M614 194L1500 215V504L614 452Z');
     const lid=new Path2D('M606 184L724 156L1563 180L1504 211Z');
     const lamps=[[697,310,406,648],[867,304,432,847],[1035,257,410,1066],[1261,245,404,1182]];
+    // Улица за окном имеет другой масштаб, чем макет. Снег за стеклом
+    // проходит мимо заводских труб и скрывается за верхним ребром витрины.
+    const skyline=new Path2D('M871 0H1514V171L871 155Z');
+    const city=[[912,136],[961,125],[1026,137],[1060,139],[1209,144],
+      [1277,134],[1325,137],[1368,125],[1412,150],[1460,137],[1501,127]];
+    const skyFlakes=Array.from({length:lite?13:57},(_,i)=>({
+      x:i*.618034%1,y:i*.754878%1,z:(i*.317+1)%1
+    }));
+    // Градиент каждого столба полярного сияния готовится один раз.
+    const curtain=document.createElement('canvas');
+    curtain.width=14;curtain.height=88;
+    const ray=curtain.getContext('2d');
+    const polar=ray.createLinearGradient(0,0,0,88);
+    for(const [p,c] of [[0,'#366cf500'],[.46,'#00bcff27'],[.78,'#0ebcb675'],[.94,'#50ffb3da'],[1,'#24ffb000']])polar.addColorStop(p,c);
+    ray.fillStyle=polar;ray.fillRect(0,0,14,88);
+    const blend=ray.createLinearGradient(0,0,14,0);
+    blend.addColorStop(0,'#0000');blend.addColorStop(.5,'#000');blend.addColorStop(1,'#0000');
+    ray.globalCompositeOperation='destination-in';ray.fillStyle=blend;ray.fillRect(0,0,14,88);
     const flakes=Array.from({length:lite?42:204},(_,i)=>({
       seed:Math.random(),phase:Math.random()*tau,x:615+Math.random()*874,
       z:Math.random(),size:Math.random()+.52,airborne:i%3===0
@@ -46,6 +65,64 @@
       glow(white,x,y,r*1.31,p,1.8);
       glow(white,x,y,1.6,p,r);
     }
+    function aurora(t,mirror){
+      const count=lite?19:68;
+      ctx.save();
+      ctx.clip(mirror?lid:skyline);
+      // Зеркальное отражение сжато по глубине и лежит в плоскости крышки.
+      if(mirror)ctx.transform(.89,.026,0,-.224,111,172);
+      for(let j=0;j<count;j++){
+        const u=(j+.5)/count;
+        const x=919+488*u;
+        const wav=sin(10*u-1.6*t),fold=sin(29*u+t*2.15);
+        const y=86-47*u+16*wav+5*fold+5*cos(16*u-t);
+        const h=65+26*fold+14*sin(23*u+t*1.63);
+        const width=1240/count;
+        ctx.globalAlpha=(mirror ? .34 : .53)*sin(PI*u)*(.65+.25*wav+.1*sin(j*91+t));
+        ctx.drawImage(curtain,x-width*.5,y-h,width,h);
+      }
+      ctx.restore();
+      if(mirror){
+        const x=1163+158*sin(t*.96);
+        glow(teal,x,187+(x-1163)*.035,171,.32,16);
+        glow(teal,x,200+(x-1171)*.025,97,.53,2.1);
+      }
+    }
+    function cityNight(t){
+      aurora(t,false);
+      ctx.save();ctx.clip(skyline);
+      // Тёплые клубы пара дрейфуют в сторону под действием ветра.
+      const n=lite?4:11;
+      for(let i=0;i<n;i++){
+        const a=(t*.29+i/n)%1;
+        const y=98-52*a-6*a*sin(13*a+t);
+        const radius=7+22*a;
+        glow(steam,1438+a*(45+34*a),y,radius,.41*sin(a*PI),radius*(.75+.17*sin(a*32)));
+      }
+      for(const [x,y] of city)glow(gold,x,y,17,.32+.24*sin(x+t*1.87),10);
+      const signal=.13+.87*Math.pow(.5+.5*cos(t*4.44),5);
+      glow(ruby,1008,93,15,signal);
+      glow(ruby,1398,52,15,signal);
+      glow(ruby,1420,51,13,signal);
+      const wind=12*sin(.83*t);
+      for(const f of skyFlakes){
+        const x=851+(f.x*710+wind+t*(18+43*f.z))%710;
+        const y=(f.y*210+t*(24+54*f.z))%210-20;
+        const near=f.z*f.z;
+        const shade=clamp((167-y)/22);
+        glow(frost,x,y,2.6+5*near,(.27+.38*near)*shade);
+      }
+      ctx.restore();aurora(t,true);
+    }
+    // Вытянутые кромки отражённого света по волокнам полированной столешницы.
+    function reflection(x,y,intensity){
+      if(lite)return;
+      for(let j=0;j<12;j++){
+        const u=j/12;
+        glow(j%3?gold:white,x+6*sin(79*j)-7*u,y+9*j,17+12*cos(j*33),
+          intensity*(.22-.14*u),1.37+u);
+      }
+    }
     function wake(t){
       // Отражения проходят по полированной грани стекла и нижнему латунному канту.
       const u=ease((t-.05)/2.42),power=sin(PI*u);
@@ -62,6 +139,7 @@
         glow(gold,x-10,ground,80,level*.73,25);
         glow(gold,mirror,589,73,level*.61,102);
         glow(gold,mirror,532+(mirror-850)*.05,74,level,6);
+        reflection(mirror,549+(mirror-650)*.045,level);
       }
       for(let j=0;j<5;j++){
         const s=ease((t-1.23-j*.09)/.18);
@@ -100,7 +178,11 @@
         const x=f.x+sin(turn)*breeze*91*depth;
         const floor=433+(x-615)*.056+12*f.z;
         let y;
-        if(f.airborne)y=floor-(f.seed*212+t*(16+f.size*22))%212;
+        if(f.airborne){
+          const sky=197+(x-615)*.024;
+          const phase=(f.seed+t*(.118+.183*depth+.036*f.size))%1;
+          y=sky+(floor-sky)*phase;
+        }
         else{
           const gust=ease((t-.31-(f.x-615)*.0011)*1.6)*(1-ease((t-2.25-f.seed*.59)/1.8));
           if(gust<.03)continue;
@@ -108,9 +190,18 @@
         }
         const alpha=depth*clamp((floor-y)/10)*clamp((y-217)/14);
         if(alpha<.03)continue;
-        const r=f.size*(.77+1.48*f.z);
-        if(f.z>.82)glow(frost,x,y,2.8*r,alpha*.75);
-        ctx.globalAlpha=alpha*.86;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
+        const r=f.size*(.84+1.49*f.z);
+        const spot=x<786?0:x<950?1:x<1150?2:3;
+        const [lx,ly]=lamps[spot],h=Math.max(0,y-ly);
+        const warm=ease((t-.1-.31*spot)*5)*clamp(h/22)*clamp(1-Math.abs(x-lx)/(14+h*.46));
+        const fall=f.airborne?1.35:1;
+        if(f.z>.84&&!lite){
+          glow(warm>.1?gold:frost,x,y,3.8*r,alpha*.66);
+          glow(white,x,y,1.81*r,alpha*.71);
+        }else{
+          ctx.globalAlpha=clamp(alpha*(.72+.28*warm));ctx.fillStyle=warm>.19?'#ffe5ab':'#dcf2ff';
+          ctx.beginPath();ctx.ellipse(x,y,r*.78,r*fall,.54*breeze*cos(turn),0,tau);ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -154,7 +245,7 @@
     }
     return t=>{
       ctx.clearRect(560,0,1040,667);
-      wake(t);flurry(t);tree(t);
+      cityNight(t);wake(t);flurry(t);tree(t);
       fireworks(t-3.08,1115,81,53,gold);
       if(!lite){
         fireworks(t-3.75,956,72,37,frost);
@@ -176,7 +267,7 @@
       '<path d="M10 5C9 11 8 12 2 13c6 1 7 2 8 8 1-6 2-7 8-8-6-1-7-2-8-8ZM18 2v6m-3-3h6m-1 12v4m-2-2h4"/>'+
       '<path d="M6 6H18V18H6Z" fill="currentColor"/></svg><span>Оживить макет</span>';
     hero.append(button);hero.classList.add('winter-model3');
-    let canvas,paint,raf=0,timer=0,last=0,elapsed=0,slow=lite,busy=0,on=art.classList.contains('lit3');
+    let canvas,paint,raf=0,due=0,last=0,elapsed=0,slow=lite,busy=0,on=art.classList.contains('lit3');
     const duration=lite?5.8:6.62;
     function fit(){
       if(!canvas)return;
@@ -190,8 +281,8 @@
     }
     const resize=new ResizeObserver(fit);
     function pause(){
-      clearTimeout(timer);cancelAnimationFrame(raf);
-      timer=raf=last=0;
+      cancelAnimationFrame(raf);
+      due=raf=last=0;
     }
     function allowed(){
       return art.isConnected&&on&&art.classList.contains('on3')&&!hidden&&!document.hidden&&!root.classList.contains('line-viewing');
@@ -207,6 +298,7 @@
     function tick(now){
       raf=0;
       if(!canvas||!allowed()){pause();return;}
+      if(now+.6<due){raf=requestAnimationFrame(tick);return;}
       const gap=last?now-last:0;
       busy=Math.max(0,busy+(gap>80?1:-.35));
       if(busy>=3)slow=true;
@@ -214,11 +306,13 @@
       if(elapsed>=duration){stop();return;}
       canvas.style.opacity=String(ease(elapsed/.18)*ease((duration-elapsed)/.87));
       paint(elapsed);
-      timer=setTimeout(()=>{timer=0;run();},slow?58:25);
+      const interval=1000/(slow?15:30);
+      due=due>now-interval?due+interval:now+interval;
+      raf=requestAnimationFrame(tick);
     }
     function run(){
       if(!canvas||!allowed()){pause();return;}
-      if(!raf&&!timer)raf=requestAnimationFrame(tick);
+      if(!raf)raf=requestAnimationFrame(tick);
     }
     function start(){
       if(canvas||!on)return;

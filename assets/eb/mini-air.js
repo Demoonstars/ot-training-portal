@@ -1,7 +1,7 @@
 'use strict';
 // Ночная почта. Формируем сетку один раз, отдельно от вращающегося винта.
 // X направлена к носу, Y вверх. X=800 — середина оболочки, Y=586 — ось вала.
-globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
+globalThis.ebMiniAir=({fine,drift,box,ball,rod,lathe,part,glow,tri})=>{
   const {PI,cos,sin,hypot,sqrt,abs,min,max}=Math,tau=2*PI;
   const Y=586,both=[1,-1],axis=[1,0,0],up=[0,1,0];
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -401,8 +401,107 @@ globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
     for(const p of belt(95,117,36,19))stud(p,[0,-1,0],4);
   }
 
+  // Арочные окна. За каждым проёмом есть простенки, внутренний откос и
+  // обстановка рубки. При повороте камеры меняется видимая часть интерьера.
+  function cabin(at,w,H,m,N,shape,room){
+    const upper=289,mid=222;
+    const inset=room<0?15:31;
+    const yaw=Math.atan2(N[0],N[2]);
+    function block(material,x,y,z,width,height,depth,tilt=0){
+      box(material,at(x,y,z),[width,height,depth],0,[0,yaw,tilt]);
+    }
+    function wall(mat,l,b,r,t,z=0){
+      quad(mat,at(l,b,z),at(l,t,z),at(r,t,z),at(r,b,z),N);
+    }
+    const half=w/.796;
+    wall('wine',-half,170,half,H);
+    for(const s of both)wall('wine',s*w,H,s*half,upper);
+    for(let k=1;k<shape.length-2;k++){
+      const p=shape[k],q=shape[k+1],a=add(p,up,upper-p[1]),b=add(q,up,upper-q[1]);
+      quad('wine',p,q,b,a,N);
+    }
+    const center=at(0,mid,1.4);
+    const rim=[...N,1],clear=[...N,0];
+    const inside=shape.map(p=>add(center,sub(p,center),.76));
+    for(let k=0;k<shape.length;k++){
+      const j=(k+1)%shape.length,a=shape[k],b=shape[j];
+      quad('wood',a,b,add(b,N,-inset-2),add(a,N,-inset-2),sub(center,a));
+    }
+    part('pane-air');
+    for(let k=0;k<shape.length;k++){
+      const j=(k+1)%shape.length;
+      tri('glass',shape[k],shape[j],inside[j],rim,rim,clear);
+      tri('glass',inside[j],inside[k],shape[k],clear,clear,rim);
+      tri('glass',center,inside[k],inside[j],clear,clear,clear);
+    }
+    part('body');
+    wall(room<0?'wall':'shade',-w,H,w,m+w,-inset);
+    if(room<0){
+      // Цветные переплёты на угловых гранях.
+      for(const s of both)block('wood',s*w*.49,225,-9,2,68,1.1);
+      return;
+    }
+    for(const s of both){
+      block('wood',s*w*.64,225,-inset+1,3.8,78,2);
+      block('brass',s*w*.58,225,-inset+2,1.1,78,1.1);
+    }
+    block('wood',0,237,-inset+1,2*w,4,2);
+    block('wood',0,198,-inset+1,2*w,7,2);
+    // Распашные портьеры с рёбрами складок и латунными подхватами.
+    for(const s of both){
+      let last;
+      for(let i=0;i<6;i++){
+        const d=w*(.97-.062*i),z=-5.4-2.6*(i%2);
+        const row=[at(s*d,H,z),at(s*(w*.42+.56*d),218,z),
+          at(s*d,m+Math.sqrt(w*w-d*d),z)];
+        if(last)for(let k=0;k<2;k++)quad(i%2?'wine':'#cb4624',last[k],last[k+1],row[k+1],row[k],N);
+        last=row;
+      }
+      block('gold',s*w*.86,218,-4,w*.23,2,1);
+    }
+    if(room===1){
+      // Настольная ёлка. Плотность ветвей у вершины ниже, чем у подножия.
+      block('wood',0,196,-15,11,10,9);
+      for(let k=0;k<5;k++){
+        const y=199+8*k,r=17-2.6*k;
+        rod('pine',at(0,y,-17),at(0,y+19,-17),r,.6,10);
+        for(let l=0;l<4;l++){
+          const a=l*.78+k*.68;
+          ball(l%2?'scarlet':'lamp',at(cos(a)*r*.89,y+2.7,-17+sin(a)*r*.89),1.85,6,3);
+        }
+      }
+      ball('lamp',at(0,251,-17),3.7,8,4);
+      glow(at(0,248,-13),25,'gold',2);
+    }else{
+      // Стол, карты на стенах и приборы, смещённые относительно переплёта.
+      block('wood',0,201,-15,w*1.67,4,21);
+      block('brass',0,203,-5,w*1.67,1.4,1.1);
+      if(room===0){
+        const p=at(0,218,-17);
+        const knots=seq(20,t=>at(17*sin(t*tau),218+17*cos(t*tau),-17));
+        wire('brass',knots,2.2,6);
+        for(let j=0;j<4;j++){
+          const x=21*cos(PI*j/4),y=21*sin(PI*j/4);
+          rod('wood',at(x,218+y,-17),at(-x,218-y,-17),1.38,1.38,6);
+        }
+        rod('gold',p,add(p,N,5),4.8,4,8);
+      }else{
+        block('brass',-7,222,-27,23,26,2);
+        block('ivory',-7,222,-25,19,22,2);
+        for(let j=0;j<6;j++)block(j%2?'wood':'pine',-9,206+j*2.7,-14,19-(j%3)*2,2.55,11);
+      }
+    }
+    const lampX=room===1?-12:12;
+    rod('brass',at(lampX,278,-11),at(lampX,248,-11),1,1,6);
+    rod('window',at(lampX,233,-11),at(lampX,248,-11),10.4,5.4,12);
+    ball('lamp',at(lampX,233,-11),4.6,8,4);
+    rod('gold',at(lampX,232,-11),at(lampX,234,-11),10.7,10.7,12);
+    glow(at(lampX,233,-9),45,'gold',.5*room);
+  }
   const wallBase=[213,170,99,62],wallTop=[213,289,99,62];
-  loft('wine',wallBase,wallTop);
+  // В экономном режиме оставляем цветное стекло с переплётом.
+  if(!fine)loft('wine',wallBase,wallTop);
+  else cap('wood',wallTop,true);
   const corners=belt(...wallBase);
   for(let i=0;i<8;i++){
     const a=corners[i],b=corners[(i+1)%8],u=unit(sub(b,a)),N=[u[2],0,-u[0]];
@@ -419,18 +518,22 @@ globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
       const arc=seq(fine?12:6,t=>at(-w*cos(t*PI),m+w*sin(t*PI),1.4));
       const shape=[at(-w,H,1.4),...arc,at(w,H,1.4)];
       const line=shape.concat([shape[0]]);
-      for(let k=1;k<shape.length-1;k++)tri('window',shape[0],shape[k+1],shape[k]);
+      const room=i%2?-1:count===3?(i===0?j:2-j):i===6?0:2;
+      if(fine)cabin(at,w,H,m,N,shape,room);
+      else for(let k=1;k<shape.length-1;k++)tri('window',shape[0],shape[k+1],shape[k]);
       wire('brass',line,4.7);
       if(fine){
         wire('gold',line.map(p=>add(p,N,2)),2.9);
-        for(const y of [211,m])rod('bronze',at(-w,y,4),at(w,y,4),1.8,1.8,6);
+        rod('bronze',at(-w,m+3,4),at(w,m+3,4),1.8,1.8,6);
         for(const d of both)rod('brass',at(0,m,4),at(d*w*.707,m+w*.707,4),1.9,1.9,6);
         rod('gold',at(-w-3,H-1,4),at(w+3,H-1,4),3.7,3.7,6);
         if(j>0)rod('brass',at(-L*.5,172,3),at(-L*.5,290,3),3.8,3.8,8);
         for(const d of both)leaf(at,0,182,w*d*.77,0,4.4,4,1);
         stud(at(0,182,2),N,4);
-        ball('lamp',at(0,219,3),[8,10,8],10,6);
-        for(const y of [209,229])rod('bronze',at(0,y-1.6,7),at(0,y+1.6,7),6,5,8);
+        if(room<0){
+          ball('lamp',at(0,219,3),[7.7,10,7.7],10,6);
+          for(const y of [209,229])rod('bronze',at(0,y-1.6,7),at(0,y+1.6,7),6,5,8);
+        }
         // Расклёпанная фрамуга и два винта в декоративной накладке.
         for(const d of both){
           const f=at(d*.8*w,182,2);
@@ -438,8 +541,8 @@ globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
           rod('bronze',add(add(f,N,3),up,-2.5),add(add(f,N,3),up,2.5),.85,.85,4);
         }
       }
-      rod('bronze',at(0,H,4.8),at(0,m+w,4.8),1.9,1.9,fine?6:4);
-      glow(at(0,221,6),44,'gold',i+j);
+      rod('bronze',at(0,!fine||room<0?H:m+3,4.8),at(0,m+w,4.8),1.9,1.9,fine?6:4);
+      if(!fine||room<0)glow(at(0,221,6),44,'gold',i+j);
     }
   }
   loft('brass',[210,284,96,60],[244,294,123,64],[245,300,125,65]);
@@ -489,6 +592,16 @@ globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
   for(const height of fine?[173,190,209]:[205]){
     const rail=belt(269,height,136,50);
     wire('brass',[...rail,rail[0]],height<205?2:3.2);
+  }
+  if(fine)for(const s of both){
+    // В тени рубки остаются побольше снега и наледи, на поручнях — тонкие гребни.
+    for(const [start,len] of [[579,85],[704,115],[835,58],[937,47]]){
+      drift((x,y,z)=>[start+x,210.7+y,136*s+z],len,4.2,3.4,start+s,17);
+    }
+    for(let i=0;i<5;i++){
+      const left=592+i*81+4*s;
+      drift((x,y,z)=>[left+x,171+y,124*s+z],68+13*sin(i+s),6+1.6*cos(i+s),10.4,i+s,16);
+    }
   }
   const floor=belt(269,171,136,50);
   for(let j=0;j<8;j++){

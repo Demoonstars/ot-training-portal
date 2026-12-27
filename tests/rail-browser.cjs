@@ -28,6 +28,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
  const winter=async on=>{if(!!await page.locator('html.winter').count()!==on)await page.locator('.season').click()};
 
  await context.addInitScript(()=>{
+   if(location.href==='about:blank')return;
    localStorage.setItem('ot-training:eb:2:winter','1');
    const mode=location.search;
    if(mode.includes('lite'))Object.defineProperty(navigator,'hardwareConcurrency',{value:2});
@@ -65,6 +66,12 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await open(g,query,'.bench-library');await center();await toggle.waitFor();
  };
  const requests=[];
+ // Завершаем предыдущий документ, прежде чем считать запросы нового.
+ // Иначе фон и хвоя следующего перегона могут прийти от старого маршрута.
+ const freshPage=async()=>{
+   await page.goto('about:blank');
+   requests.length=0;
+ };
  page.on('request',r=>{if(/\/(rail-|line-|express-|pines-)\d/.test(r.url()))requests.push(r.url())});
  const click=sel=>page.locator(sel).click();
  const fit=async()=>{
@@ -126,7 +133,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await winter(true);await center();await animated();
    await page.emulateMedia({reducedMotion:'reduce'});await stopped();
    await page.emulateMedia({reducedMotion:'no-preference'});await animated();
-   requests.length=0;await card(g,'?lite');
+   await freshPage();await card(g,'?lite');
    assert.equal(requests.length,2,'На старте нужны только компактный фон и состав');
    assert.ok(requests.some(r=>r.endsWith('express-320.webp')));
    assert.ok(requests.some(r=>r.endsWith('line-'+g+'-576.webp')));
@@ -134,13 +141,13 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    assert.ok(await page.evaluate(()=>railFrames.every(f=>f.width<=576)));
    assert.ok(!requests.some(r=>/1254|express-640/.test(r)));
    await page.keyboard.press('Escape');
-   requests.length=0;await open(g,'?save','.bench-stop');await settle(220);
+   await freshPage();await open(g,'?save','.bench-stop');await settle(220);
    assert.deepEqual(requests,[]);assert.equal(await n(),0);
    assert.equal(await page.locator('.line-keys').count(),0);
  }
  // Проезд без нажатий. В облегчённом режиме поезд должен пройти все стыки,
  // завершить круг в начальной точке и остановить отрисовку.
- requests.length=0;
+ await freshPage();
  await card(1,'?lite');
  await page.waitForSelector('.line-keys button[aria-label="Запустить поезд"]',{timeout:49000});
  await stopped();

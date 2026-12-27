@@ -145,9 +145,10 @@
         <div class="lamp-art">
           <button type="button" class="lamp-switch" data-cmd="lamp" aria-label="Свет настольной лампы" aria-pressed="${storage('lamp')!==false}">
             <span class="lit-window" aria-hidden="true"></span>
-            <span class="glass-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="outside" aria-hidden="true"></span>
             <span class="paper-stage" aria-hidden="true">
+              <span class="glass-lights"><i></i><i></i><i></i><i></i></span>
+              <span class="outside"><i class="roof-air"></i><i class="roof-glow"></i></span>
+              <span class="lamp-shimmer"></span>
               <span class="paper-book">
                 <span class="paper-village">
                   <i class="paper-star"></i><i class="paper-windows"></i>

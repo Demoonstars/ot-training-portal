@@ -187,7 +187,32 @@
       }
     }
     function glow(p,r,hue='gold',phase=0){lights.push({p,r,hue,phase,id:group.id});}
-    const api={fine,box,ball,rod,pipe,torus,lathe,prism,part,glow,tri};
+    // Слежавшийся снег на узкой полке. У насыпи отдельные склоны и гребень,
+    // ширина и толщина не повторяются по длине. Концы сходят под поверхность.
+    function drift(at,length,rise,width,seed=0,steps=10){
+      if(!fine)return;
+      const rows=[];
+      for(let i=0;i<=steps;i++){
+        const u=i/steps,x=length*u;
+        const fade=min(1,sqrt(max(0,u*(1-u)*7)));
+        const h=rise*(.83+.14*sin(x*.28+seed)+.12*sin(x*.94+3.1*seed)) * fade;
+        const z=width*(.94+.14*cos(x*.61+seed))*fade;
+        const crest=width*.18*sin(x*.38+seed);
+        const row=[[-1.02,-.16],[-.67,.57],[-.07,1],[.55,.76],[1,.08],[1.03,-.21]];
+        rows.push(row.map(([a,b])=>at(x,h*b-.07*rise,crest+a*(.04+z))));
+      }
+      const normals=rows.map((row,i)=>row.map((p,j)=>{
+        const along=sub(rows[min(steps,i+1)][j],rows[max(0,i-1)][j]);
+        const across=sub(row[min(row.length-1,j+1)],row[max(0,j-1)]);
+        const n=unit(cross(across,along));
+        return n[1]<0?mul(n,-1):n;
+      }));
+      for(let i=1;i<rows.length;i++)for(let j=1;j<rows[i].length;j++){
+        const a=rows[i-1],b=rows[i],u=normals[i-1],v=normals[i];
+        quad('snow',a[j-1],a[j],b[j],b[j-1],u[j-1],u[j],v[j],v[j-1]);
+      }
+    }
+    const api={fine,drift,box,ball,rod,pipe,torus,lathe,prism,part,glow,tri};
     if(kind==='air')globalThis.ebMiniAir(api);
     else{globalThis.ebMiniTrain(api);globalThis.ebMiniBogie(api);}
     let triangles=0;
@@ -204,8 +229,8 @@
 // модулей фиксирован. Передаём владение буферами без копирования всей модели.
 if(typeof importScripts==='function'&&typeof window==='undefined'){
   self.onmessage=({data:{air,fine}})=>{
-    if(air)importScripts('mini-air.js?v=261228b');
-    else importScripts('mini-train.js?v=261228b','mini-bogie.js?v=261228b');
+    if(air)importScripts('mini-air.js?v=261228d');
+    else importScripts('mini-train.js?v=261228d','mini-bogie.js?v=261228d');
     const model=self.ebMiniMesh(air?'air':'train',fine);
     const buffers=[];
     for(const part of model.groups.values())for(const chunk of part.chunks)buffers.push(chunk.buffer);
