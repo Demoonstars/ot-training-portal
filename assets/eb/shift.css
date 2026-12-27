@@ -245,10 +245,10 @@ html.winter .art3.lit3 .fir3{display:block;left:86.2%;top:35%;width:7.7%;height:
     radial-gradient(circle at 31% 49%,var(--spark)),radial-gradient(circle at 53% 40%,var(--spark)),
     radial-gradient(circle at 70% 59%,var(--spark)),radial-gradient(circle at 19% 73%,var(--spark)),
     radial-gradient(circle at 46% 88%,var(--spark)),radial-gradient(circle at 83% 81%,var(--spark))}
-html.winter .art3.lit3 .lamps3{display:block;left:43.45%;top:44.2%;width:36.4%;height:10%;
+html.winter .art3.lit3 .lamps3{display:block;left:41.5%;top:33.7%;width:40%;height:16%;
   --halo:#fff9cb 0 1px,#ffba60ad 3px,#ff940d4d 7px,transparent 15px;
-  background:radial-gradient(circle at 1% 50%,var(--halo)),radial-gradient(circle at 29% 42%,var(--halo)),
-    radial-gradient(circle at 60% 19%,var(--halo)),radial-gradient(circle at 99% 3%,var(--halo))}
+  background:radial-gradient(circle at 5.16% 79.83%,var(--halo)),radial-gradient(circle at 31.7% 74.2%,var(--halo)),
+    radial-gradient(circle at 57.97% 30.2%,var(--halo)),radial-gradient(circle at 93.13% 18.9%,var(--halo))}
 .shift-page .eb .cap3{isolation:isolate;padding-right:clamp(196px,24vw,245px);background:
   radial-gradient(ellipse at 86% 77%,#315571a6,transparent 52%),linear-gradient(108deg,#0a1e35 20%,#12334d 80%,#082238)}
 .shift-page .eb .cap3:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
@@ -413,3 +413,51 @@ html.winter .shift-page .eb .cap3{background:radial-gradient(ellipse at 85% 0%,#
 }
 @keyframes drift3{0%{opacity:0}25%,72%{opacity:.62}100%{opacity:0;transform:translate(-12px,52px)}}
 @media print{.shift-page :is(.trail,header,.push3,.light3,.replay,.sparks){display:none!important}.shift-page .eb :is(.cap3,.score3,.points3,.label3){color:#111}}
+
+/* Праздничная подсветка ограничена правой частью витрины. */
+@media screen and (forced-colors:none){
+  html.winter .art3:not(.lit3)::before{
+    content:'';position:absolute;inset:0;pointer-events:none;
+    clip-path:polygon(37.8% 28%,94% 31.6%,97.6% 27%,97.6% 66%,94% 76%,37.8% 68%);
+    background:linear-gradient(173deg,#05172a30 20%,#041328bc 51%,#021328a8 80%)
+  }
+  .winter-model3 .winter-glass3{
+    position:absolute;right:0;top:0;width:65%;height:100%;pointer-events:none;mix-blend-mode:screen
+  }
+  html.winter .winter-model3 .art3 em{display:none}
+  /* Вместе с финалом сцены останавливаем и фоновое мерцание старой обложки. */
+  .winter-model3 .art3:not(:has(.winter-glass3)) :is(i,b,.fir3,.lamps3),
+  .winter-model3 .art3:not(:has(.winter-glass3))::before,
+  .winter-model3 .art3:not(:has(.winter-glass3))::after,
+  .winter-model3 .art3:not(:has(.winter-glass3)) :is(.fir3,.lamps3)::before,
+  .winter-model3 .art3:not(:has(.winter-glass3)) :is(.fir3,.lamps3)::after{animation-play-state:paused!important}
+  .shift-page .eb .winter-show3{
+    position:absolute;bottom:20px;right:75px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-height:46px;min-width:176px;padding:8px 13px;border-radius:24px;
+    font:inherit;font-size:15px;font-weight:690;letter-spacing:-.02em;line-height:1.2;color:#fff4d7;
+    background:linear-gradient(150deg,#274459ef,#081729f2);border:1px solid #ffdc8d9c;
+    box-shadow:inset 0 1px #fff3,0 3px 8px #0003;cursor:pointer;touch-action:manipulation
+  }
+  .shift-page .eb .winter-show3 svg{color:#ffcf6d;flex:none}
+  .shift-page .winter-show3:not(.playing3) path+path,.shift-page .winter-show3.playing3 path:first-child{display:none}
+  .shift-page .eb .winter-show3:hover{background:#23435e;border-color:#fff1b7}
+  .shift-page .eb .winter-show3:focus-visible{outline:3px solid #ffdc88;outline-offset:3px}
+  .shift-page .eb .winter-show3:active{background:#0b1c2c}
+  @media(min-width:741px) and (max-width:980px){
+    .shift-page .eb .winter-model3 .art3{mask-image:linear-gradient(90deg,transparent 38%,#0003 42%,#000 46%)}
+    .shift-page .eb .winter-model3 .copy3 p{text-shadow:0 1px 3px #051428}
+  }
+  @media(max-width:740px){
+    .shift-page .eb .winter-model3{display:grid;grid-template-columns:1fr auto;column-gap:9px}
+    .shift-page .eb .winter-model3 .art3{mask-image:linear-gradient(180deg,#000 79%,transparent 99%)}
+    .shift-page .winter-model3 .copy3{grid-area:2/1/3/-1}
+    .shift-page .eb .winter-model3 .light3,.shift-page .eb .winter-model3 .winter-show3{
+      position:relative;inset:auto;grid-area:1/1;justify-self:end;z-index:1;min-height:44px
+    }
+    .shift-page .eb .winter-model3 .light3{grid-area:1/2;width:44px;margin-right:6vw}
+    .shift-page .eb .winter-model3 .winter-show3{font-size:14px;min-width:164px}
+  }
+}
+@media print,(forced-colors:active){
+  .shift-page .eb .winter-show3,.winter-glass3{display:none!important}
+}

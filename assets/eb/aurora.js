@@ -269,11 +269,11 @@
   function treeLights(g,globe,t,age){
     const bulbs=globe?strings:village;
     // От нижних веток к верхушке пробегает отсвет от встряхивания.
-    const pulse=globe&&age<3.4;
+    const pulse=globe&&age>3&&age<6.45;
     for(let i=0;i<bulbs.length;i++){
       const [x,y]=bulbs[i];
       const wave=sin(x*.38+y*.21-t*1.36)+.33*sin(t*.57-i*1.73);
-      const front=age-.27-(330-y)*.018;
+      const front=age-3.13-(330-y)*.018-(x>1200 ? .52 : 0);
       const sweep=pulse&&front>0&&front<.84?sin(front*PI/.84)**2:0;
       const high=clamp(.51+.31*wave+.66*sweep),r=globe?6:5;
       const warm=i%8!==5;
@@ -283,10 +283,18 @@
       }
     }
     if(!globe)return;
-    const peak=pulse&&age>1.3&&age<3.3?sin(PI*(age-1.3)/2)**3:0;
+    const peak=pulse&&age>4.22&&age<6.2?sin(PI*(age-4.22)/1.98)**3:0;
     shine(g,1051,248,14+31*peak,.56+.16*sin(t*1.5)+peak);
     if(peak)shine(g,1051,248,58,peak*.5,ice);
     shine(g,1051,343,39,.2+.06*sin(t*1.24)+peak*.27,amber);
+    if(pulse){
+      for(let j=0;j<3;j++){
+        const x=[1226,1244,1268][j],lit=clamp(1-abs(age-4.32-j*.31)*.72);
+        shine(g,x,323,25,lit*.93);
+        if(!light)shine(g,x-4,350,29,lit*.63,amber);
+      }
+      shine(g,1319,273,33,clamp(1-abs(age-5.48)*1.3),ice);
+    }
   }
   function garland(g,globe,t,kick,age){
     treeLights(g,globe,t,age);
@@ -459,7 +467,14 @@
         meteor(g,t+7);
         shine(g,1437,71,97,.26+.1*sin(t*.71),ice);
       }
-      if(globe)northernLights(g,t,true);
+      if(globe){
+        northernLights(g,t,true);
+        if(age>1&&age<3.8){
+          const gleam=sin((age-1)*PI/2.8)**2;
+          shine(g,1152,201,158,gleam*.53,pearl);
+          shine(g,1152,395,61,gleam*.7,ice);
+        }
+      }
       garland(g,globe,t,kick,age);
       for(const [x,y,r,phase] of stars){
         const alpha=sin(t*1.21+phase);
@@ -507,12 +522,134 @@
     }
     return g.canvas;
   }
+  // Шестилучевой кристалл. Грани образуют рёбра из треугольных призм.
+  // Вершины тоже служат точками притяжения для поднятых со дна хлопьев.
+  function icePrism(){
+    const nodes=[],faces=[],points=[],tips=[];
+    const shades=['#123858a8','#20598ad3','#168cc8df','#74d7f0ec','#c1effdf7','#f7ffff'];
+    const edges=['#17668eaf','#3793bfbe','#64deebd3','#8bece4db','#e5fbefeb','#fff7cf'];
+    const golds=['#593714','#b0772b','#dd922c','#ffc859','#fff2c2','#ffffff'];
+    const blue=bloom([[0,'#1ceafaba'],[.33,'#2478ae89'],[.79,'#093d6f36'],[1,'#0c294d00']]);
+    function vertex(a,d,w,z){
+      const p={x:d*sin(a)+w*cos(a),y:-d*cos(a)+w*sin(a),z};
+      nodes.push(p);return p;
+    }
+    function facet(a,b,c,material){
+      const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+      const ex=c.x-a.x,ey=c.y-a.y,ez=c.z-a.z;
+      const nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex;
+      const length=(nz<0?-1:1)/Math.hypot(nx,ny,nz);
+      faces.push({a,b,c,material,nx:nx*length,ny:ny*length,nz:nz*length});
+    }
+    // Каждый луч расколот вдоль оси на светлую и тёмную грань.
+    function blade(a,r,reach,w,side,depth,material){
+      const start=vertex(a,r,0,depth),tip=vertex(a,r+reach,side,depth+1);
+      const h=(side===0 ? .57 : .48)*reach;
+      const q=vertex(a,r+h,side*.5,depth+w*.93);
+      const left=vertex(a,r+h+w*side/reach,.5*side-w,depth);
+      const right=vertex(a,r+h-w*side/reach,.5*side+w,depth);
+      facet(left,start,q,material);facet(right,start,q,material);
+      facet(left,q,tip,material);facet(right,q,tip,material);
+      points.push(start,tip,left,right);
+      return tip;
+    }
+    const crown=vertex(0,0,0,29),rim=[];
+    for(let i=0;i<6;i++){
+      const a=i*PI/3;
+      blade(a+PI/6,14,43,9,0,0,edges);
+      for(const sign of [-1,1]){
+        blade(a,37,35,5.3,36*sign,1,edges);
+        blade(a,63,26,4.2,21*sign,2,shades);
+        if(!light)blade(a,75,17,2.1,14*sign,4,edges);
+      }
+      tips.push(blade(a,9,108,10.5,0,4,shades));
+      blade(a,8,36,9.3,0,13,edges);
+      rim.push(vertex(a+PI/6,16,0,20));
+    }
+    for(let i=0;i<6;i++)facet(crown,rim[i],rim[(i+1)%6],golds);
+    const ease=k=>clamp(k)**2*(3-2*clamp(k));
+    let lx,ly,lz,mid,opacity,ray;
+    function project(t,side){
+      const open=ease((t-.63)/.94),release=ease((t-2.85)/.64);
+      opacity=ease((t-1.11)/.66)*(1-release);
+      const spin=side*(1.71*(1-open)-.17*(t-2.01)-.36*release);
+      const yaw=side*.51*sin(1.91*(t-1.56)),tilt=.28*cos(t*2.35);
+      const ca=cos(spin),sa=sin(spin),cy=cos(yaw),sy=sin(yaw),ct=cos(tilt),st=sin(tilt);
+      const size=.49+.51*open+.16*release;
+      mid=-34+5*sin(t*2.3);
+      ray=side*138*sin(3.83*t);
+      // Мягкая перспектива. Лицевая и дальняя стороны по-разному преломляют свет.
+      for(const n of nodes){
+        const x=ca*n.x-sa*n.y,y=ca*n.y+sa*n.x;
+        const z=cy*n.z-sy*x,d=size*635/(635-z*ct-y*st);
+        n.u=(cy*x+sy*n.z)*d;n.v=(y*ct-z*st)*d+mid;n.depth=z*ct+y*st;
+      }
+      lx=.72*sin(t*3.1+yaw);ly=-.65*cos(t*2.5+tilt);lz=.42+.17*sin(t*5.7);
+    }
+    function draw(g,t,side){
+      if(!opacity)return;
+      shine(g,0,mid,161,opacity*.88,blue);
+      g.save();
+      g.globalAlpha=opacity*.91;g.lineWidth=.89;g.strokeStyle='#d5feffca';g.lineJoin='round';
+      for(const {a,b,c,nx,ny,nz,material} of faces){
+        // Узкий движущийся блик полируется по линии отражения от каждой грани.
+        const distance=(a.u+b.u+c.u)*.333-.14*(a.v+b.v+c.v)-ray;
+        const spec=nx*lx+ny*ly+nz*lz+.64*clamp(1-abs(distance)/16);
+        g.fillStyle=material[Math.floor(clamp(.34+spec*.65)*5.99)];
+        g.beginPath();g.moveTo(a.u,a.v);g.lineTo(b.u,b.v);g.lineTo(c.u,c.v);
+        g.closePath();g.fill();if(!light)g.stroke();
+      }
+      g.restore();
+      for(let j=0;j<tips.length;j++){
+        const tip=tips[j],spark=clamp(.6+.45*sin(t*6-j*1.2));
+        shine(g,tip.u,tip.v,11+spark*18,opacity*spark,j%2?ice:gold);
+      }
+      shine(g,crown.u,crown.v,55,opacity*.76);
+      shine(g,crown.u,crown.v,22,opacity,ice);
+      if(!light)for(let j=0;j<rim.length;j++){
+        const point=rim[j],intensity=opacity*clamp(.24+.87*cos(j*PI/3-t*4.2));
+        shine(g,point.u,point.v,14,intensity,gold);
+        const b=tips[(j+1)%6],q=clamp(1-abs(ray+b.u)*.023);
+        if(q>.24)shine(g,b.u*.62,mid+(b.v-mid)*.68,22,q*opacity,ice);
+      }
+      // Парные отражения кристалла на выпуклой поверхности стекла.
+      if(!light){
+        for(const sign of [-1,1]){
+          const a=(sign>0?5.8:3.58)+side*.17*cos(t*2.9);
+          g.lineWidth=2;g.strokeStyle='#d3ffff';
+          g.globalAlpha=opacity*.46;g.beginPath();g.arc(0,0,188,a-.27,a+.26);g.stroke();
+          shine(g,182*cos(a),182*sin(a),51,opacity*.69,ice);
+        }
+      }
+    }
+    function embers(g,t,side){
+      // Искры скользят по дугам к окошкам домика и двум макушкам.
+      for(let j=0;j<3;j++){
+        const u=(t-3.03-j*.19)/1.32;
+        if(u<=0||u>1.21)continue;
+        const x=j===0?94:j===1?-101:167,y=j===0?86:j===1?13:37;
+        const n=light?4:10;
+        for(let i=0;i<n;i++){
+          const v=u-.21*i/n;
+          if(v<0||v>1)continue;
+          const power=(1-i/n)*clamp(5*v)*clamp((1-v)*9);
+          const px=x*(.38+.62*v)+side*21*sin(v*PI);
+          const py=(j?2:24)*(1-v)+v*y-(j?68:48)*v*(1-v)*4;
+          shine(g,px,py,i===0?16:6,power,j===2?ice:gold);
+          if(i===0&&!light)shine(g,px,py,6,power,ice);
+        }
+      }
+    }
+    return {points,project,draw,embers};
+  }
   function snow(g){
     const balls=[],flake=light?null:crystal();
+    let prism;
     const R=195;
     let elapsed=9,side=1,power=1,look=0,aim=0;
     g.translate(208,208);
     function kick(direction,force=1){
+      prism??=icePrism();
       side=direction||-side;
       power=force;
       look=side*power*.78;
@@ -523,7 +660,10 @@
         balls.push({x:r*cos(a),z:r*sin(a),y:104+random()*26,
           size:.63+random()**3*1.72,phase:tau*random(),spin:random()*2-1});
       }
-      for(const p of balls){
+      for(let i=0;i<balls.length;i++){
+        const p=balls[i];
+        p.node=i%2===0?prism.points[(i*19/2)%prism.points.length]:null;
+        p.released=false;
         p.rest=false;
         const floor=clamp((p.y+55)/120);
         // Новый толчок сохраняет часть текущей скорости. Ближе к дну импульс сильнее.
@@ -539,14 +679,30 @@
       elapsed+=dt;
       look+=(aim-look)*(1-exp(-8*dt));
       const swirl=side*power*exp(-1.23*elapsed),vortex=exp(-.85*elapsed),drag=exp(-2.15*dt);
+      const gather=elapsed>.47&&elapsed<3.51;
+      if(gather)prism.project(elapsed,side);
+      const grip=clamp((elapsed-.47)/.84),spring=10+grip*8;
+      const spiral=side*(1-grip)*5.8;
       for(const p of balls){
         if(p.rest)continue;
         if(p.lag>0){p.lag-=dt;continue;}
         const roll=p.phase+elapsed*(2+p.spin);
         const eddy=sin(.019*p.y+roll*.43+elapsed);
-        p.vx=drag*p.vx+dt*(44*sin(roll)-4.5*p.y*swirl+1.6*p.z*vortex);
-        p.vz=drag*p.vz+dt*(47*cos(roll)-1.6*p.x*vortex);
-        p.vy=drag*p.vy+dt*(79+p.size*46+4.5*p.x*swirl+106*eddy*vortex);
+        if(gather&&p.node&&elapsed<2.86+p.phase*.083){
+          const n=p.node,k=spring*spring;
+          p.vx+=dt*(k*(n.u-p.x)-2*spring*(p.vx+spiral*(p.y+34)));
+          p.vy+=dt*(k*(n.v-p.y)-2*spring*(p.vy-spiral*p.x));
+          p.vz+=dt*(k*(58+n.depth-p.z)-2*spring*p.vz);
+        }else{
+          if(p.node&&elapsed>2.86&&!p.released){
+            p.released=true;
+            p.vx=1.6*p.x+177*sin(p.phase);p.vy=1.38*(p.y+34)+106*cos(p.phase);
+            p.vz=130*p.spin;
+          }
+          p.vx=drag*p.vx+dt*(44*sin(roll)-4.5*p.y*swirl+1.6*p.z*vortex);
+          p.vz=drag*p.vz+dt*(47*cos(roll)-1.6*p.x*vortex);
+          p.vy=drag*p.vy+dt*(79+p.size*46+4.5*p.x*swirl+106*eddy*vortex);
+        }
         p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
         const d2=p.x*p.x+p.y*p.y+p.z*p.z;
         if(d2>R*R){
@@ -556,28 +712,35 @@
           p.vx-=normal*p.x;p.vy-=normal*p.y;p.vz-=normal*p.z;
         }
         const bed=124+p.z*.12;
-        if(p.y>bed){p.y=bed;p.vy=p.vz=p.vx=0;p.rest=true;}
+        if(p.y>bed){p.y=bed;p.vy=p.vz=p.vx=0;p.rest=!p.node||p.released;}
       }
     }
     function draw(dt){
       while(dt>0){const d=min(dt,1/60);step(d);dt-=d;}
       g.clearRect(-208,-208,416,364);
-      if(elapsed>7.5||elapsed>3.6&&balls.every(p=>p.rest)){elapsed=9;balls.length=0;return;}
+      if(elapsed>7.5||elapsed>6.3&&balls.every(p=>p.rest)){elapsed=9;balls.length=0;return;}
       const blur=light?0:exp(-elapsed*3)*.011;
       g.save();
       // Два независимых ограничения исключают следы на подставке и за ободком.
       g.beginPath();g.arc(0,0,197,0,tau);g.clip();
       g.beginPath();g.rect(-200,-200,400,341);g.clip();
+      if(elapsed>1&&elapsed<3.51)prism.draw(g,elapsed,side);
+      if(elapsed>3&&elapsed<5.2)prism.embers(g,elapsed,side);
+      const focal=clamp((elapsed-1.19)*2)*clamp((3.45-elapsed)*2);
       for(const p of balls){
         if(p.rest||p.lag>0)continue;
         const x=p.x,y=p.y,depth=(p.z+R)/(R*2);
         // В задней половине шара снег скрывается за горами, лесом и домиком.
         if(p.z<-40&&y>5+24*sin(x*.047))continue;
-        const alpha=clamp((124+p.z*.12-y)/15)*clamp((7.5-elapsed)*1.6);
+        const alpha=clamp((124+p.z*.12-y)/15)*clamp((7.5-elapsed)*1.6)*(1-focal*(p.node ? .78 : .38));
         if(!alpha)continue;
         const r=p.size*(.6+depth*.8),shineAt=sin(p.phase+elapsed*4.4);
         g.fillStyle=p.spin>.86?'#ffe9b9':depth<.38?'#c4e7ff':'#f6fcff';
         g.globalAlpha=clamp((.59+depth*.41+.14*shineAt)*alpha);
+        if(!light&&p.node&&elapsed>.5&&elapsed<1.46&&r>1.03){
+          const k=sin((elapsed-.5)*PI/.96);
+          stroke(g,x,y,x-.024*p.vx*k,y-.024*p.vy*k,'#97e0ffa8',r*.92);
+        }
         if(flake&&depth>.56&&p.size>1.92){
           g.save();
           g.translate(x,y);
@@ -705,8 +868,11 @@
     function inView(){
       return visible&&!document.hidden&&!root.classList.contains('line-viewing');
     }
+    function festive(){
+      return !!(show?.active||valley?.active);
+    }
     function allowed(){
-      return inView()&&host.isConnected&&(running||(manual&&flakes?.active)||show?.active);
+      return inView()&&host.isConnected&&(running||(manual&&flakes?.active)||festive());
     }
     function request(){
       if(allowed()&&!frame)frame=requestAnimationFrame(tick);
@@ -723,27 +889,31 @@
       last=now;
       if(running)sceneTime+=dt;
       if(show&&!greeted&&running&&!slow&&sceneTime>.85){
-        greeted=true;show.launch();
+        greeted=true;show.launch();valley?.launch();
       }
-      if(show?.active||(running&&now>=nextLight)){
+      if(show?.active||((running||manual)&&now>=nextLight)){
         paint(sceneTime,flakes?.glow,flakes?.age);
-        if(show?.active){
-          show.draw(dt);
-          if(!show.active&&!running)sync();
-        }
+        if(show?.active)show.draw(dt);
         nextLight=now+(slow?(flakes?.active?126:109):38);
       }
       if(flakes?.active){
         flakes.draw(dt);
         if(!flakes.active){
+          if(manual)paint(sceneTime);
           manual=false;
           glass.canvas.classList.remove('fall');
           host.classList.remove('shaken');
         }
       }
+      valley?.tick(dt);
+      if(!globe&&!running&&!festive())sync();
       if(!allowed())return;
       // Ограничиваем число пробуждений, даже если экран поддерживает 120 Гц.
-      scheduled=flakes?.active?(slow?31:10):show?.active?(slow?85:24):slow?112:43;
+      if(flakes?.active)scheduled=slow?31:10;
+      else if(festive()){
+        const delay=valley?.active&&pressure<5?53:85;
+        scheduled=slow?delay:24;
+      }else scheduled=slow?112:43;
       timer=setTimeout(request,scheduled);
     }
     function sync(){
@@ -755,7 +925,7 @@
         if(wink?.playState==='paused')wink.play();
       }
       if(tree&&!painted&&inView())branchFrame=requestAnimationFrame(branch);
-      const playing=running||!!show?.active;
+      const playing=running||festive();
       key.setAttribute('aria-pressed',String(playing));
       key.title=playing?'Приостановить анимацию обложки':'Оживить обложку';
       request();
@@ -764,7 +934,7 @@
       running=value;
       manual=false;
       if(!running){
-        show?.stop();
+        show?.stop();valley?.stop();
         swing?.cancel();wink?.cancel();
         if(flakes){flakes.clear();glass.canvas.classList.remove('fall');}
         host.classList.remove('shaken','lit');
@@ -773,12 +943,12 @@
       sync();
     }
     key.onclick=()=>{
-      setMotion(!(running||show?.active));
+      setMotion(!(running||festive()));
       try{localStorage.setItem(saveKey,running?'1':'0');}catch{}
     };
     if(show){
       show.button.hidden=false;
-      show.button.onclick=()=>{greeted=true;show.launch();sync();};
+      show.button.onclick=()=>{greeted=true;show.launch();valley?.launch();sync();};
       resize?.observe(box);
       if(!running)greeted=true;
     }
@@ -833,6 +1003,7 @@
     box.replaceChildren(plate);
     host.querySelector(globe?'.cover-copy .actions':'.sky-copy').append(key);
     host.classList.add('live');
+    const valley=globe?null:window.ebWinterValley?.({host,plate,light});
     if(!running)paint(0);
     const observer=new IntersectionObserver(entries=>{
       visible=entries[entries.length-1].isIntersecting;
@@ -842,6 +1013,7 @@
     sync();
     return {host,sync,update(){setMotion(motion());},dispose(){
       stop();observer.disconnect();swing?.cancel();wink?.cancel();
+      valley?.dispose();
       if(show){
         resize?.disconnect();show.stop();
         show.button.hidden=true;show.button.onclick=null;

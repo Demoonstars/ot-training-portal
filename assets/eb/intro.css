@@ -431,6 +431,117 @@ html.winter .basic .eb .quiz .quiz-status{
  .basic .eb #comparison div:not([hidden]),.basic .eb .rule-copy[open] p{animation:settle .22s ease-out}
 }
 @media(forced-colors:active){.basic .eb button[aria-pressed=true]{outline:3px solid Highlight}}
+/* Открытка на развороте. Координаты привязаны к фону лампы, включая обрезку cover. */
+.paper-stage{display:none}
+@supports (width:1cqw){
+  @media screen and (forced-colors:none){
+    .winter:not(.save-data) .basic .lamp-switch{container-type:size;overflow:hidden}
+    .winter:not(.save-data) .basic .paper-stage{
+      display:block;position:absolute;pointer-events:none;left:50%;top:50%;
+      width:max(100cqw,150cqh);aspect-ratio:1.5;transform:translate(-50%,-50%)
+    }
+    .basic .paper-book{
+      position:absolute;display:block;width:32.7%;aspect-ratio:2;left:10.7%;top:58.25%;
+      transform:rotate(-2.8deg);opacity:0
+    }
+    .basic [aria-pressed=true] .paper-book{opacity:1}
+    .basic .paper-book:before,.basic .paper-book:after{
+      content:'';position:absolute;left:-4%;bottom:-10%;width:108%;height:39%;
+      background:radial-gradient(ellipse,#ffe79ec4 15%,#ffb13c47 46%,transparent 71%)
+    }
+    .basic .paper-book:after{
+      bottom:-1%;left:-1%;height:13%;width:102%;
+      background:radial-gradient(ellipse,#431d07d6 7%,#612a05bb 43%,transparent 70%)
+    }
+    .basic .paper-village{
+      display:block;position:absolute;z-index:1;inset:0;transform-origin:50% 93.8%;background:50% 50%/100% 100% no-repeat
+    }
+    .winter:not(.save-data) .basic .lamp-switch:is(.used,[aria-pressed=true]) .paper-village{
+      background-image:url(winter-village.webp)
+    }
+    .winter.light-device:not(.save-data) .basic .lamp-switch:is(.used,[aria-pressed=true]) .paper-village{
+      background-image:url(winter-village-lite.webp)
+    }
+    .basic .paper-star,.basic .paper-windows{display:block;position:absolute}
+    .basic .paper-star{
+      left:20.9%;top:-3.7%;width:22%;aspect-ratio:1;
+      background:radial-gradient(closest-side,#fff 1%,#fff5b4ce 9%,#ffbd4f73 30%,transparent 95%);opacity:.73
+    }
+    .basic .paper-star:before{
+      content:'';position:absolute;inset:9%;background:#fffee1;
+      clip-path:polygon(0 50%,46% 46%,50% 0,54% 46%,100% 50%,54% 54%,50% 100%,46% 54%)
+    }
+    .basic .paper-windows{
+      inset:0;opacity:.5;
+      background:radial-gradient(ellipse 7% 15% at 18% 74%,#ffffc6ad,#ffbb3780 35%,transparent),
+        radial-gradient(ellipse 8% 15% at 57% 47%,#fffdd296,#ffbb374d 51%,transparent),
+        radial-gradient(ellipse 8% 15% at 82% 76%,#fffad1b5,#ffbd3757 51%,transparent)
+    }
+  }
+  @media screen and (max-width:760px) and (forced-colors:none){
+    .winter:not(.save-data) .basic .lamp-art{mask-image:linear-gradient(#000 84%,transparent)}
+    .winter:not(.save-data) .basic .lamp-art:before{padding-bottom:min(65%,408px)}
+    .winter:not(.save-data) .basic .foyer-copy{margin-top:-5%}
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .basic .paper-book{transition:opacity .32s ease-out}
+  .basic [aria-pressed=false] .paper-village{transform:perspective(500px) rotateX(-84deg);transition:transform .28s ease-in}
+  .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] .paper-village{
+    animation:open-village 1.48s .23s cubic-bezier(.16,.67,.26,1) backwards
+  }
+  .winter.light-device .basic .used[aria-pressed=true] .paper-village{animation:open-village .85s ease-out backwards}
+  .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] .paper-star{
+    animation:book-light 2.67s 1.16s ease-out backwards
+  }
+  .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] .paper-windows{
+    animation:window-light 2.8s .72s ease-out backwards
+  }
+  .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] :is(.paper-smoke,.paper-dust){
+    position:absolute;display:block;pointer-events:none;opacity:0
+  }
+  .basic .paper-smoke{
+    width:22%;height:47%;left:55%;bottom:79%;transform-origin:40% 100%;
+    background:radial-gradient(ellipse 29% 26% at 42% 74%,#ffebc99c,transparent),
+      radial-gradient(ellipse 28% 42% at 49% 54%,#ffe8c89c,transparent),
+      radial-gradient(ellipse 38% 30% at 61% 30%,#fff2e391,transparent)
+  }
+  .basic .paper-dust{
+    width:108%;height:126%;left:-6%;top:-27%;
+    background:radial-gradient(circle at 8% 65%,#ffe9b9 .8px,transparent 1.7px),
+      radial-gradient(circle at 17% 47%,#ffdfab 1px,#ffb85078 1.4px,transparent 4px),
+      radial-gradient(circle at 29% 27%,#fff1c4 .6px,transparent 1.5px),
+      radial-gradient(circle at 33% 19%,#fffad6 1.1px,#ffb74677 1.5px,transparent 5px),
+      radial-gradient(circle at 43% 36%,#fff3d4 .9px,transparent 1.7px),
+      radial-gradient(circle at 59% 22%,#ffd772 .7px,transparent 1.7px),
+      radial-gradient(circle at 71% 28%,#fff2cb 1px,#ffd7916e 1.4px,transparent 4px),
+      radial-gradient(circle at 80% 47%,#ffe78e 1px,transparent 2px),
+      radial-gradient(circle at 93% 59%,#fff .7px,transparent 1.6px)
+  }
+  .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] .paper-smoke{animation:book-smoke 1.85s .96s ease-out 2}
+  .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] .paper-dust{animation:book-sparks 3s .8s ease-out}
+  .basic .unfolded:not(.at-desk) .paper-stage *,
+  .line-viewing .basic .lamp-switch .paper-stage *{animation-play-state:paused!important}
+  @keyframes open-village{
+    0%{opacity:0;transform:perspective(500px) rotateX(-87deg)}
+    24%{opacity:1}
+    65%{transform:perspective(500px) rotateX(12deg)}
+    83%{transform:perspective(500px) rotateX(-5deg)}
+    100%{transform:perspective(500px) rotateX(0deg)}
+  }
+  @keyframes book-light{0%{opacity:0;transform:scale(.3)}24%{opacity:1;transform:scale(1.7) rotate(37deg)}64%{opacity:.42;transform:scale(.86) rotate(86deg)}}
+  @keyframes window-light{0%{opacity:0}19%,66%{opacity:1}46%{opacity:.27}}
+  @keyframes book-smoke{
+    0%{opacity:0;transform:scale(.26)}
+    29%{opacity:.51}
+    100%{opacity:0;transform:translate(42%,-55%) rotate(27deg) scale(1.28)}
+  }
+  @keyframes book-sparks{
+    0%{opacity:0;transform:translateY(39%) scale(.66)}
+    22%,53%{opacity:1}
+    100%{opacity:0;transform:translate(6%,-18%) scale(1.16) rotate(-8deg)}
+  }
+}
 @media print{.basic .eb .oral-tracker,.basic .eb .self-check,.basic .eb .word-list,.basic .eb .return-link,.basic .eb .lamp-switch{display:none}}
 /* Выбор режима виден до начала любой новой попытки. */
 .basic .eb .intro-choice .paper>h1{margin-bottom:10px}

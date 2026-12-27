@@ -48,6 +48,7 @@
   }).join('')}</details>`;
   const lampView=!light&&window.IntersectionObserver?new IntersectionObserver(([entry])=>{
     entry.target.classList.toggle('at-desk',entry.isIntersecting);
+    if(entry.isIntersecting)entry.target.classList.add('unfolded');
   }):null;
   function display(html){
     lampView?.disconnect();
@@ -146,6 +147,14 @@
             <span class="lit-window" aria-hidden="true"></span>
             <span class="glass-lights" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <span class="outside" aria-hidden="true"></span>
+            <span class="paper-stage" aria-hidden="true">
+              <span class="paper-book">
+                <span class="paper-village">
+                  <i class="paper-star"></i><i class="paper-windows"></i>
+                  <i class="paper-smoke"></i><i class="paper-dust"></i>
+                </span>
+              </span>
+            </span>
             <span class="toggle"><i></i>Лампа</span>
           </button>
         </div>
