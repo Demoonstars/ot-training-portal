@@ -43,7 +43,7 @@ window.ebWinterValley=({host,plate,light})=>{
     k.fillStyle=v;k.fillRect(0,0,72,72);
     return c;
   }
-  const warm=bloom('255,169,48'),moon=bloom('147,215,255');
+  const warm=bloom('255,169,48'),moon=bloom('147,215,255'),ice=bloom('242,251,255');
   function halo(x,y,r,a,texture=warm){
     g.globalAlpha=clamp(a);g.drawImage(texture,x-r,y-r,2*r,2*r);
   }
@@ -61,7 +61,7 @@ window.ebWinterValley=({host,plate,light})=>{
     // Эллипс вращения за кормой, короткие шлейфы трёх лопастей.
     g.save();g.translate(-2,461);
     g.fillStyle='#c3863d';g.fillRect(-18,-9,58,18);
-    g.translate(-13,0);g.scale(.23,1);g.rotate(t*21);
+    g.translate(-13,0);g.scale(.23,1);g.rotate(t);
     for(let i=0;i<3;i++){
       g.rotate(2*PI/3);
       g.fillStyle='#bf7724';g.beginPath();
@@ -83,15 +83,30 @@ window.ebWinterValley=({host,plate,light})=>{
     lamp.beginPath();lamp.moveTo(0,58);lamp.lineTo(216,62-r);lamp.lineTo(216,62+r);
     lamp.lineTo(0,66);lamp.fill();
   }
-  function lighting(t,posed){
+  // Шарниры луча и центр вихря рассчитываются той же перспективной проекцией,
+  // что в mini-light. При повороте носа к зрителю луч укорачивается.
+  function projectPoint(dx,dy,sy,cy,sp,cp){
+    const depth=dx*sy*cp+dy*sp,k=1536/1660/(1-depth/5200);
+    return {x:768+dx*cy*k,y:512+(dx*sy*sp-dy*cp)*k,k,mesh:true};
+  }
+  function lighting(t,start,end,face,alpha){
     g.globalCompositeOperation='lighter';
     g.save();
-    if(posed){
-      g.translate(posed.x,posed.y);g.scale(posed.squeeze,1);g.translate(-1110,-782);
+    g.translate(start.x,start.y);
+    g.rotate(Math.atan2(end.y-start.y,end.x-start.x));
+    const length=Math.hypot(end.x-start.x,end.y-start.y);
+    const strength=alpha*(.58+.42*face);
+    g.globalAlpha=strength;
+    g.drawImage(beam,0,-184*start.k,length,368*start.k);
+    // Снежинки становятся видны только в толще луча.
+    if(!light)for(let i=1;i<=16;i++){
+      const a=(i*.382+t*(.31+i*.014))%1;
+      const h=(.94+.23*sin(i*8.15+t))*sin(i*1.6+t*(1+.06*i))*(1-a);
+      halo(length*(1-a),h*56,4+i%4,strength*.76*sin(a*PI),ice);
     }
-    g.translate(1110,782);g.rotate(.15+.105*sin(.88*t));g.translate(-1110,-782);
-    g.drawImage(beam,1110,557,784,450);g.restore();
-    if(posed)return;
+    g.restore();
+    halo(start.x,start.y,208*start.k,alpha*(.13+.48*face));
+    if(start.mesh)return;
     halo(1110,782,214,.88);glint(1110,782,107);
     for(let i=0;i<lights.length;i+=light?2:1){
       const [x,y]=lights[i],pulse=pow(.5+.5*cos(t*3.1-i*.43),5);
@@ -110,7 +125,7 @@ window.ebWinterValley=({host,plate,light})=>{
   let time=duration,loaded=false,failed=false,boost=0;
   // На планшете текст растёт относительно панорамы. Поднимаем траекторию над
   // подзаголовком, проверяя фактическую длину строк только при смене геометрии.
-  let startX=1000,startY=245,corridor=224;
+  let startX=1000,startY=245,corridor=224,capacity=350,tight=false;
   function project(){
     const r=plate.getBoundingClientRect();
     if(!r.width)return;
@@ -119,15 +134,21 @@ window.ebWinterValley=({host,plate,light})=>{
       range.selectNodeContents(host.querySelector(selector));
       return (range.getBoundingClientRect().right-r.left)*1680/r.width;
     };
-    startX=narrow.matches?1026:max(966,right('h1')+104);
-    startY=narrow.matches?260:338;
     if(narrow.matches){
+      // На телефоне пролетаем между паузой, кнопкой 3D и заголовком. Запас
+      // учитывает нос, гондолу и корму даже в крайних положениях при крене.
       const top=host.querySelector('.mini-call')?.getBoundingClientRect().bottom||r.top+56;
       const bottom=host.querySelector('h1').getBoundingClientRect().top;
-      corridor=((top+bottom)/2-r.top)*560/r.height;
-    }
-    if(!narrow.matches&&right('p')>startX-92){
-      startY=min(201,(host.querySelector('p').getBoundingClientRect().top-r.top)*560/r.height-72);
+      const gap=(bottom-top)*560/r.height;
+      const pause=host.querySelector('.motion-key')?.getBoundingClientRect();
+      startX=pause?max(975,(pause.right-r.left)*1680/r.width+108):1026;
+      capacity=max(126,min(488,(gap-16)*1.59));
+      corridor=min(277,(top-r.top)*560/r.height+gap*.47);
+      startY=corridor+min(34,gap*.12);
+    }else{
+      startX=max(971,right('h1')+124);
+      tight=right('p')>startX-121;
+      startY=tight?min(190,(host.querySelector('p').getBoundingClientRect().top-r.top)*560/r.height-72):334;
     }
   }
   const resize=window.ResizeObserver?new ResizeObserver(()=>{if(time<duration)project();}):null;
@@ -163,46 +184,67 @@ window.ebWinterValley=({host,plate,light})=>{
       time=min(.45,time);plate.append(canvas);
     }
     g.clearRect(800,0,880,400);
-    const u=clamp((time-.54)/(duration-.54)),mobile=narrow.matches;
-    const x=startX+max(145,1226-startX)*u+640*u*u*u;
-    const y=mobile?startY+(corridor-startY)*ease(u/.45)+5*sin(u*12)
-      :startY+(151-startY)*ease(u/.64)+9*sin(u*12)-43*ease((u-.71)/.29);
-    const w=(64+236*u+216*u*u)*(mobile?1.19:1);
-    const fade=ease(u*5.7);
-    if(u>.92)canvas.style.opacity=String(1-ease((u-.92)/.08));
+    const u=clamp((time-.18)/(duration-.18)),mobile=narrow.matches;
+    const climb=ease(u/.53),pass=ease((u-.39)/.56);
+    // В начале видим нос над долиной. По мере сближения растут и угловой
+    // размер, и скорость. Мягкое изменение дифферента опережает подъём.
+    const wind=sin(1.07*time+.4)+.43*sin(1.83*time-.6);
+    const x=startX+(1220-startX)*u+135*u*u+490*u**4;
+    const y=mobile?startY+(corridor-startY)*climb+3.1*wind
+      :startY+((tight?144:151)-startY)*climb+6*wind+pass*22;
+    const w=mobile?84+(capacity-84)*ease((u+.11)/.83)
+      :86+370*ease(1.12*u)+106*u*u;
+    const fade=ease(u*6.4);
+    if(u>.916)canvas.style.opacity=String(1-ease((u-.916)/.084));
     else if(canvas.style.opacity)canvas.style.opacity='';
+    const yaw=.96-1.6*ease((u-.04)/.96)+.026*sin(.83*time);
+    const pitch=.115-.312*ease(u/.68)+.016*cos(1.19*time);
+    const tilt=(mobile?-.036:-.118)*(1-climb)+.018*sin(time*1.07-1.09)
+      +.008*sin(1.83*time-1.63)+.022*sin(pass*PI);
+    // Умеренные обороты уменьшают стробоскопический эффект при редких кадрах.
+    const angle=(light?9.5:13.2)*time+1.48*climb+.37*sin(1.14*time);
+    const hull=model?.frame(690,460,{yaw,pitch,span:1660,angle,time,scene:4,
+      exposure:.8+.23*climb+.07*pass,travel:u*.45,lens:5200});
+    const sy=sin(yaw),cy=cos(yaw),sp=sin(pitch),cp=cos(pitch);
+    const hub=hull?projectPoint(-748,74,sy,cy,sp,cp):{x:0,y:461,k:1};
+    const source=hull?projectPoint(354,-270,sy,cy,sp,cp):{x:1110,y:782,k:1};
+    const tip=hull?projectPoint(1160,-383,sy,cy,sp,cp):{x:1890,y:894};
+    const face=hull?ease((yaw+.09)/.85):.4;
     g.save();g.clip(sky);
-    // Несколько глубин взвешенного снега в потоке за винтом.
+    g.translate(x,y);g.rotate(tilt);g.scale(w/1536,w/1536);g.translate(-768,-512);
+    // Тёплая взвесь у окон. За кормой свободные кристаллы закручиваются
+    // в струе от винта и постепенно рассеиваются в холодной дымке.
     g.globalCompositeOperation='lighter';
-    for(let i=1;i<=(light?9:34);i++){
-      const a=(i*.618+time*.56)%1;
-      const b=1+(i%4);
-      const px=x-w*(.49+a*.75),py=y-w*.032+w*a*(.08+.21*sin(9*a+i));
-      halo(px,py,b*(1.9-a),fade*(1-a)*.86,i%3?moon:warm);
+    halo(799,777,411,fade*.16);
+    for(let i=1;i<=(light?9:32);i++){
+      const a=(i*.618+time*(.54+.014*(i%9)))%1;
+      const phase=i*4.32+a*7.7+time*.65;
+      const swirl=(65+(i%6)*16+128*a)*hub.k;
+      const px=hub.x-(a*1030*cy+swirl*sy*sin(phase))*hub.k;
+      const py=hub.y+swirl*cos(phase)+a*(181+92*a-900*sy*sp);
+      const alpha=fade*ease(6*a)*pow(1-a,1.8);
+      halo(px,py,6+(i%5)*2,alpha*.67,i%5?moon:warm);
+      if(!light)halo(px,py,2.4+i%4,alpha*.84,ice);
     }
-    g.globalCompositeOperation='source-over';g.globalAlpha=fade;
-    g.translate(x,y);g.rotate(-.114+.105*ease(u/.5)+.028*sin(1.72*time));
-    g.scale(w/1536,w/1536);g.translate(-768,-512);
-    // Сначала виден нос, при проходе под камерой открываются корма и винт.
-    const yaw=.86-1.42*ease(u),pitch=.19-.38*ease(u/.69);
-    const hull=model?.frame(690,460,{yaw,pitch,span:1660,angle:time*21,time,travel:u*.58,lens:5200});
-    if(hull){
-      g.drawImage(hull,0,0,1536,1024);
-      const z=354*sin(yaw)*cos(pitch)-270*sin(pitch);
-      const k=1536/1660/(1-z/5200);
-      if(u>.08)lighting(time,{x:768+354*cos(yaw)*k,y:512+(354*sin(yaw)*sin(pitch)+270*cos(pitch))*k,squeeze:cos(yaw)});
-    }else{
-      propeller(time);
+    g.globalCompositeOperation='source-over';g.globalAlpha=fade*(.84+.16*climb);
+    if(hull)g.drawImage(hull,0,0,1536,1024);
+    else{
+      propeller(angle);
       g.drawImage(ship,0,0,1536,1024);
-      if(u>.08)lighting(time);
     }
+    if(u>.08)lighting(time,source,tip,face,ease((u-.08)*9));
     g.restore();
     g.save();g.globalCompositeOperation='lighter';
     if(boost>0){
       halo(x,y,w*.81,boost*.38);boost=max(0,boost-dt*1.45);
     }
-    const reflected=Math.exp(-(((x-1456)/149)**2));
-    halo(1529,141,100,.66*reflected);halo(1560,260,134,.62*reflected);
+    // Луч сначала проходит по хвое, затем огни гондолы дают второй,
+    // тёплый и более широкий отсвет на заснеженных лапах переднего плана.
+    const offset=w/1536,focus=y+offset*(source.y-512);
+    const beamHit=Math.exp(-(((x+offset*(source.x-768)+w*.23-1540)/99)**2));
+    halo(1538,focus+9,min(83,max(1,390-focus)),.52*beamHit);
+    const reflected=Math.exp(-(((x-1501)/163)**2));
+    halo(1529,141,100,.46*reflected);halo(1560,260,134,.57*reflected);
     g.restore();
   }
   return {launch,stop,tick,get active(){return time<duration;},

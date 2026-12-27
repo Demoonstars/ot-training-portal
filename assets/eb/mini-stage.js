@@ -12,7 +12,7 @@
   function load(name){
     if(!files.has(name)){
       const s=document.createElement('script');
-      s.src=new URL('mini-'+name+'.js?v=261228a',base);
+      s.src=new URL('mini-'+name+'.js?v=261228b',base);
       files.set(name,new Promise((resolve,reject)=>{
         s.onload=resolve;
         s.onerror=()=>{files.delete(name);s.remove();reject(Error(name));};
@@ -24,21 +24,46 @@
   function stage(air){
     const kind=air?'air':'train';
     let engine,loading,canvas,stamp,stop,closed=false,view,retired=lite;
+    const needed=()=>!closed&&root.classList.contains('winter')&&(!retired||!!view);
+    async function geometry(){
+      if(window.Worker&&location.protocol!=='file:'){
+        let worker,timer;
+        try{
+          worker=new Worker(new URL('mini-mesh.js?v=261228b',base));
+          return await new Promise((resolve,reject)=>{
+            worker.onmessage=e=>resolve(e.data);
+            worker.onerror=e=>{e.preventDefault();reject(Error('Web Worker'));};
+            worker.onmessageerror=()=>reject(Error('Web Worker'));
+            timer=setTimeout(()=>reject(Error('Web Worker')),7000);
+            worker.postMessage({air,fine:!lite});
+          });
+        }catch{
+          // Встроенные браузеры могут запрещать Worker. Оставляем локальную сборку.
+        }finally{
+          clearTimeout(timer);worker?.terminate();
+        }
+      }
+      if(!needed())return;
+      await Promise.all(['mesh',...(air?['air']:['train','bogie'])].map(load));
+      if(needed())return window.ebMiniMesh(kind,!lite);
+    }
     function build(){
       if(!window.WebGL2RenderingContext)return Promise.resolve();
       if(engine&&!engine.lost())return Promise.resolve(engine);
       if(loading)return loading;
-      const scripts=['mesh','light',...(air?['air']:['train','bogie'])];
-      loading=Promise.all(scripts.map(load)).then(()=>{
-        if(closed||!root.classList.contains('winter')||retired&&!view)return;
-        canvas=document.createElement('canvas');
-        const renderer=window.ebMiniLight(canvas,air,!lite);
+      loading=load('light').then(async()=>{
+        if(!needed())return;
+        const surface=document.createElement('canvas');
+        const renderer=window.ebMiniLight(surface,air,!lite);
         if(!renderer)return;
         try{
-          const mesh=window.ebMiniMesh(kind,!lite);
-          renderer.upload(mesh);canvas.dataset.mesh=kind;canvas.dataset.faces=mesh.triangles;
+          const [mesh]=await Promise.all([geometry(),renderer.ready()]);
+          if(!mesh||!needed()){renderer.destroy();return;}
           if(renderer.lost())throw Error('WebGL');
-          engine=renderer;
+          renderer.upload(mesh);
+          if(renderer.lost())throw Error('WebGL');
+          surface.dataset.mesh=kind;surface.dataset.faces=mesh.triangles;
+          canvas=surface;engine=renderer;
           return renderer;
         }catch(e){renderer.destroy();throw e;}
       }).finally(()=>{loading=null;});

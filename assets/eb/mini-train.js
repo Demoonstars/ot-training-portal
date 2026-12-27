@@ -103,6 +103,7 @@ globalThis.ebMiniTrain=({fine,box,ball,rod,pipe,torus,tri,part,glow})=>{
   }
   const sill=fine?[[0,0],[.44,1.64,'wine'],[1.1,2.38,'gold'],[1.86,2.16,'brass'],[2.26,1.02,'bronze'],[2.58,.26,'wood']]:
     [[0,0],[.85,1.88,'gold'],[2.2,1.35,'brass'],[2.5,.25,'bronze']];
+  let car='cab';
   function windowPane(f,w,h,panoramic=false,curtain=true){
     const r=Math.min(w*.18,4.5);
     // Переход от прямоугольного выреза к литой рамке и внутреннему откосу.
@@ -115,6 +116,18 @@ globalThis.ebMiniTrain=({fine,box,ball,rod,pipe,torus,tri,part,glow})=>{
       quad('wood',f(x-d*a,y-d*b,.26),f(X-d*A,Y-d*B,.26),f(X-d*A,Y-d*B,-2.8),f(x-d*a,y-d*b,-2.8));
     }
     frame(f,w,h,r,sill,null);
+    // Внешний лист стекла. Четвёртая координата нормали задаёт долю запотевания
+    // у уплотнителя. При взгляде с улицы виден только ближайший к зрителю лист.
+    part('pane-'+car);
+    const edge=[...f.normal,1],clear=[...f.normal,0],center=f(0,0,-.81);
+    const pane=corners.map(([x,y,a,b])=>f(x-2.46*a,y-2.46*b,-.81));
+    const inset=corners.map(([x,y,a,b])=>f((x-2.46*a)*.75,(y-2.46*b)*.77,-.81));
+    for(let i=0;i<corners.length;i++){
+      const j=(i+1)%corners.length;
+      quad('glass',pane[i],pane[j],inset[j],inset[i],edge,edge,clear,clear);
+      tri('glass',inset[i],inset[j],center,clear,clear,clear);
+    }
+    part(car);
     const a=w/2-2.7,b=h/2-2.7;
     // Отдельные шторы с рельефными складками и латунными подхватами.
     if(fine&&curtain){
@@ -250,38 +263,55 @@ globalThis.ebMiniTrain=({fine,box,ball,rod,pipe,torus,tri,part,glow})=>{
       }
     }
     quad('wine',[x0,base,-R],[x1,base,-R],[x1,base,R],[x0,base,R]);
-    // Снег ложится по арочной образующей и даёт неровную кромку у желобов.
-    let prev;
-    const divisions=fine?39:5;
-    for(let i=0;i<=divisions;i++){
-      const x=x0+1+(x1-x0-2)*i/divisions;
-      const s=sections.map(({normal},j)=>{
-        const h=1.38+sin(x*.38+j*2.7)*.34+sin(x*.6+j*.4)*.26;
-        const v=p(x,j,h);
-        if(!j||j===n){
-          v[1]+=.8+1.66*sin(x*.32+j);
-          v[2]+=.42*normal[2];
-        }
-        return v;
+    // У тёплых кожухов и на хомутах слой тоньше. У желоба форма
+    // задаётся по нормали к крыше, чтобы снег не уходил внутрь обшивки.
+    const bands=coach?[576,896]:[162,398];
+    const divisions=fine?Math.ceil((x1-x0)/5.8):16;
+    const powder=Array.from({length:divisions+1},(_,i)=>{
+      const x=x0+.65+(x1-x0-1.3)*i/divisions;
+      const end=Math.min(1,Math.min(i,divisions-i)*.51);
+      const band=Math.min(1,...bands.map(k=>Math.abs(x-k)/10));
+      const vent=coach?Math.abs(x-620-58*Math.min(4,Math.max(0,Math.round((x-620)/58)))):
+        Math.min(Math.abs(x-184),Math.abs(x-414));
+      const insulator=Math.min(Math.abs(x-234),Math.abs(x-355));
+      const baseDepth=coach?2.36:2.08;
+      return sections.map(({normal,y,z},j)=>{
+        const slope=Math.abs(normal[2]);
+        const drift=.55*sin(x*.052+z*.094)+.35*cos(x*.113-z*.145)+.26*sin(x*.21+z*.17);
+        const ripple=fine ? .18*sin(x*.476-z*.38)+.12*cos(x*.87+z*.78):0;
+        const offset=(vent*vent+z*z)/420;
+        const clear=coach?1:Math.min(Math.abs(z)/36,(insulator**2+(Math.abs(z)-20)**2)/245);
+        const rise=Math.min(band,offset,clear);
+        const h=(.46+.54*end)*(1.02+rise*(baseDepth-1.02+drift+ripple)+.24*drift);
+        const lip=.92+.53*sin(.27*x+z)+.22*cos(.83*x+.1*z);
+        return [x,y+h*normal[1]+slope*slope*lip,z+h*normal[2]*(1-.59*slope)];
       });
-      if(prev){
-        for(let j=1;j<=n;j++){
-          const a=sections[j-1].normal,b=sections[j].normal;
-          quad('snow',prev[j-1],prev[j],s[j],s[j-1],a,b,b,a);
-        }
-        for(const j of [0,n]){
-          const a=p(prev[j][0],j),b=p(x,j);
-          if(j)quad('snow',a,b,s[j],prev[j]);else quad('snow',b,a,prev[j],s[j]);
-        }
-      }else for(let j=1;j<=n;j++)quad('snow',p(x,j-1),s[j-1],s[j],p(x,j));
-      if(i===divisions)for(let j=1;j<=n;j++)quad('snow',p(x,j),s[j],s[j-1],p(x,j-1));
-      prev=s;
+    });
+    // Свет следует настоящему рельефу намётов, включая обе кромки.
+    const normals=powder.map((row,i)=>row.map((_,j)=>{
+      const a=powder[Math.max(0,i-1)][j],b=powder[Math.min(divisions,i+1)][j];
+      const c=row[Math.max(0,j-1)],d=row[Math.min(n,j+1)];
+      const u=b[1]-a[1],v=b[2]-a[2],w=b[0]-a[0],r=d[1]-c[1],s=d[2]-c[2];
+      const x=r*v-s*u,y=s*w,z=-r*w,length=Math.hypot(x,y,z);
+      return [x/length,y/length,z/length];
+    }));
+    for(let i=1;i<=divisions;i++){
+      const a=powder[i-1],b=powder[i],u=normals[i-1],v=normals[i];
+      for(let j=1;j<=n;j++){
+        quad('snow',a[j-1],a[j],b[j],b[j-1],u[j-1],u[j],v[j],v[j-1]);
+        if(i===1)quad('snow',p(a[0][0],j-1),a[j-1],a[j],p(a[0][0],j));
+        if(i===divisions)quad('snow',p(b[0][0],j),b[j],b[j-1],p(b[0][0],j-1));
+      }
+      for(const j of [0,n]){
+        const c=p(a[j][0],j),d=p(b[j][0],j);
+        if(j)quad('snow',c,d,b[j],a[j]);else quad('snow',d,c,a[j],b[j]);
+      }
     }
     for(const z of [-R,R]){
       rod('bronze',[x0,base-.7,z],[x1,base-.7,z],1.46,1.46,8);
       if(fine)rod('brass',[x0,base-.08,z],[x1,base-.08,z],1.49,1.49,8);
     }
-    if(fine)for(const x of (coach?[576,896]:[162,398])){
+    if(fine)for(const x of bands){
       for(let j=1;j<=n;j++)rod('steel',p(x,j-1,2),p(x,j,2),.67,.67,5);
     }
   }
@@ -567,7 +597,7 @@ globalThis.ebMiniTrain=({fine,box,ball,rod,pipe,torus,tri,part,glow})=>{
     }
   }
   function coach(){
-    part('coach');
+    car='coach';part(car);
     coachwork(507,965,137,76);
     roof(501,971,136.5,20.1,true);
     for(let i=0;i<5;i++)chimney(620+i*58,158,0,10.4);

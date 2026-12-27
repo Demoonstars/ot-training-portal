@@ -108,15 +108,22 @@ globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
       }
     }
   }
-  // Снег лежит только на верхнем секторе. Неровная кромка закрывает швы.
-  if(fine){
-    const n=197,m=15;
+  // Снежная шапка ложится по кривизне оболочки. В экономном режиме
+  // сохраняем весь силуэт, уменьшая только число сечений.
+  {
+    const n=fine?197:40,m=fine?22:8;
     const rows=seq(n,(u,i)=>seq(m,(v,j)=>{
-      const x=262+1095*u+6*sin(17*u+13*v);
-      const depth=.337+.026*sin(69*u+v)+.016*cos(176*u+2*v)+.007*sin(382*u-4*v);
-      const a=PI/2+depth*(v-.5)*2*min(1,.37+.15*min(i,n-i));
-      const edge=min(i,n-i,j,m-j);
-      const h=edge===0?-2:(10+1.5*sin(83*u+18*v)+1.2*sin(19*v-137*u)+.7*cos(429*u+67*v))*min(1,sqrt(edge*.42));
+      const x=262+1095*u+2.7*sin(17*u+3*v);
+      const side=2*v-1,tip=min(1,min(u,1-u)*12);
+      const depth=.345+.037*sin(23*u+2*v)+.026*sin(67*u+2*v)+
+        (fine ? .018*cos(147*u-3*v)+.009*sin(381*u+4*v):0);
+      const a=PI/2+depth*side*(.42+.58*sin(tip*PI*.5));
+      const edge=min(1,min(i,n-i)*.42)*min(1,min(j,m-j)*.42);
+      const drift=11.4+2.2*sin(28*u+4*v)+1.6*cos(10*v-57*u)+1.08*sin(92*u+11*v);
+      const grain=fine?1.12*sin(216*u-16*v)+.62*cos(397*u+39*v):0;
+      // Талая воронка вокруг основания красного маяка.
+      const light=min(1,((x-804)**2+(side*78)**2)/1320);
+      const h=edge===0?-2.8:(4.4+light*(drift+grain-4.4))*sqrt(edge*(2-edge));
       return shell(x,a,h);
     }));
     const normals=seq(n,(_,i)=>seq(m,(_,j)=>unit(cross(
@@ -127,15 +134,6 @@ globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
       tri('snow',a[j],b[j],b[j+1],u[j],v[j],v[j+1]);
       tri('snow',a[j],b[j+1],a[j+1],u[j],v[j+1],u[j+1]);
     }
-    // Наплывы подтаявшего снега вдоль края сугроба.
-    for(let i=1;i<n;i++)for(const j of [0,m]){
-      const r=sin(77*i+41*j);
-      if(r<-.24)continue;
-      const p=rows[i][j];
-      ball('snow',add(p,up,3),[4+2*r,3.8+r,3.8+2*r],6,3);
-    }
-  }else{
-    wire('snow',seq(18,t=>shell(301+991*t,PI/2)),8,4);
   }
   // Рельеф на изогнутой обшивке. У каждого борта своя зеркальная инкрустация.
   for(const side of both){
@@ -446,19 +444,44 @@ globalThis.ebMiniAir=({fine,box,ball,rod,lathe,part,glow,tri})=>{
   }
   loft('brass',[210,284,96,60],[244,294,123,64],[245,300,125,65]);
   loft('red',[245,300,125,65],[211,314,102,58],[175,331,81,41],top);
-  loft('snow',[193,324,91,47],[174,334,82,41],[124,340,50,24]);
-  cap('snow',[124,340,50,24]);
+  // Снег на гондоле огибает восьмигранную крышу. На свесе
+  // соседние поперечные сечения разделяют кромку без разрыва шва.
+  {
+    const profile=fine?[[190,320,89,47],[196,323,94,47],[195,326,94,47],
+      [189,330,91,46],[174,335,84,41],[137,340,61,31],[100,342,42,19],[38,342,14,7]]:
+      [[193,320,92,47],[194,326,93,47],[174,334,82,41],[114,340,47,24]];
+    const rows=profile.map((dims,k)=>{
+      const path=belt(...dims);
+      return path.flatMap((p,i)=>{
+        const cuts=fine?(i%4===0?32:i%2===0?10:7):(i%4===0?6:2);
+        const edge=sub(path[(i+1)%8],p);
+        return Array.from({length:cuts},(_,j)=>{
+          const at=add(p,edge,j/cuts),t=(i+j/cuts)*PI/4;
+          const bump=.9*sin(17*t)+1.2*sin(39*t)+.64*cos(83*t);
+          const lip=k<4?bump*(1-k*.19):0;
+          at[0]+=lip*(at[0]-X)/390;
+          at[1]+=lip+.64*sin(at[0]*.15+at[2]*.08)+.61*cos(at[2]*.27);
+          at[2]+=lip*at[2]/190;
+          return at;
+        });
+      });
+    });
+    const n=rows[0].length,last=rows.length-1,uphill=[X,342,0];
+    const normals=rows.map((row,i)=>row.map((p,j)=>unit(cross(
+      sub(rows[min(i+1,last)][j],rows[max(i-1,0)][j]),
+      sub(row[(j+1)%n],row[(j+n-1)%n])))));
+    for(let i=1;i<=last;i++)for(let j=0;j<n;j++){
+      const k=(j+1)%n,a=rows[i-1],b=rows[i],u=normals[i-1],v=normals[i];
+      tri('snow',a[j],b[j],b[k],u[j],v[j],v[k]);
+      tri('snow',a[j],b[k],a[k],u[j],v[k],u[k]);
+      if(i===last)tri('snow',uphill,b[k],b[j],up,v[k],v[j]);
+    }
+  }
   if(fine){
     for(const s of both){
       for(let i=-6;i<=6;i++){
         const x=X+i*26;
         wire('brass',[[x,300,s*125],[X+i*24,314,s*103],[X+i*21,329,s*81]],1.85);
-      }
-      const rim=seq(43,(t,i)=>[X+272*t-136,325+1.6*sin(i*1.6),s*(90+2.2*sin(i*.88))]);
-      wire('snow',rim,3.4,6);
-      for(let j=1;j<rim.length;j+=2){
-        const p=add(rim[j],up,.5);
-        ball('snow',p,[8,4+2*sin(j*91),5.4],7,4);
       }
     }
   }

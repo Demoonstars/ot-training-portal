@@ -857,13 +857,13 @@
     key.setAttribute('aria-label','Анимация обложки');
     const trigger=host.querySelector('.let-snow');
     const ornament=host.querySelector('.pendant'),badge=trigger?.querySelector('.shake-hint svg');
-    let swing,wink,pressure=0,slow=light,scheduled=0;
+    let swing,wink,pressure=0,slow=light,scheduled=0,flightDue=0;
     let running=motion(),manual=false,visible=false,last=0,sceneTime=0,nextLight=0,frame=0,timer=0;
     function stop(){
       clearTimeout(timer);
       cancelAnimationFrame(branchFrame);
       cancelAnimationFrame(frame);
-      timer=frame=last=0;
+      timer=frame=last=flightDue=0;
     }
     function inView(){
       return visible&&!document.hidden&&!root.classList.contains('line-viewing');
@@ -880,6 +880,10 @@
     function tick(now){
       frame=0;
       if(!allowed())return;
+      // На замедленном процессоре setTimeout может опаздывать на сотни
+      // миллисекунд. Пока летим, пропускаем промежуточные кадры до срока
+      // без вызовов Canvas и WebGL. После пролёта возвращаемся к таймеру.
+      if(flightDue&&now+.6<flightDue){request();return;}
       // При перегрузке устройства оставляем геометрию, снижаем частоту.
       // Единичное долгое событие и возврат из фона не влияют на оценку.
       const busy=last&&now-last>scheduled+41;
@@ -909,11 +913,15 @@
       if(!globe&&!running&&!festive())sync();
       if(!allowed())return;
       // Ограничиваем число пробуждений, даже если экран поддерживает 120 Гц.
+      if(valley?.active){
+        scheduled=1000/(slow?18:30);
+        flightDue=flightDue>now-scheduled?flightDue+scheduled:now+scheduled;
+        request();return;
+      }
+      flightDue=0;
       if(flakes?.active)scheduled=slow?31:10;
-      else if(festive()){
-        const delay=valley?.active&&pressure<5?53:85;
-        scheduled=slow?delay:24;
-      }else scheduled=slow?112:43;
+      else if(festive())scheduled=slow?85:24;
+      else scheduled=slow?112:43;
       timer=setTimeout(request,scheduled);
     }
     function sync(){

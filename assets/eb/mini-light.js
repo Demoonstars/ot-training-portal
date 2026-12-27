@@ -24,6 +24,9 @@ uniform vec3 move;
 uniform vec3 pivot;
 uniform float sleepers;
 uniform mat3 spin;
+out vec4 rest;
+out vec3 anchor;
+uniform float pinned;
 out vec3 p;
 out vec3 n;
 out vec4 pigment;
@@ -34,6 +37,8 @@ void main(){
     float index=floor((p.x+47.)/36.);
     p.x+=sleepers-1080.*floor((36.*index+sleepers+18.)/1080.);
   }
+  rest=vec4(position,normal.w);
+  anchor=mix(p,position,pinned);
   n=spin*(normal.xyz*255.-128.)/127.;
   pigment=paint;finish=surface.xyz;
   gl_Position=project(p);
@@ -58,6 +63,15 @@ uniform vec3 origin;
 uniform float scale;
 uniform float clock;
 uniform float exposure;
+uniform sampler2D nextView;
+uniform float passage;
+uniform float blueHour;
+uniform float platform;
+uniform vec4 lantern;
+uniform float panes;
+uniform float shutter;
+in vec4 rest;
+in vec3 anchor;
 
 out vec4 pixel;
 float power5(float x){return x*x*x*x*x;}
@@ -65,48 +79,69 @@ vec3 lacquer(vec3 v){
   // Плавное сжатие бликов перед переводом в sRGB.
   return pow(clamp((v*(2.51*v+.03))/(v*(2.43*v+.59)+.14),0.,1.),vec3(.4545));
 }
-float reflection(vec3 r,vec3 axis,float width,float height,float rough){
-  vec3 k=normalize(axis);
-  vec3 h=normalize(cross(vec3(0,1,0),k));
-  float x=dot(r,h)/(width+rough*.36);
-  float y=dot(r,cross(k,h))/(height+rough*.26);
-  float a=max(x*x,y*y);
-  return max(0.,dot(r,k))*exp2(-a*(1.16-rough));
+// Пейзаж и ближние огни движутся за окном с разным параллаксом.
+vec3 landscape(vec3 r,float lod){
+#ifdef COMPACT
+  return mix(vec3(.015,.055,.14),vec3(.34,.48,.69),1.-smoothstep(-.25,.2,r.y));
+#else
+  float a=atan(r.x,r.z)*.15915494;
+  vec2 uv=vec2(.5+2.*a+anchor.x*.00081-travel,.78-r.y*.86-anchor.y*.0026);
+#ifdef AIR
+  uv=vec2(.62+a*1.6+anchor.x*.00018-travel*.57,.66-.56*r.y);
+#endif
+  vec3 radiance=textureLod(backdrop,uv,lod).rgb;
+#ifndef AIR
+  if(passage>0.)radiance=mix(radiance,textureLod(nextView,uv,lod).rgb,passage);
+#endif
+  return radiance*radiance*(.62+3.2*radiance*radiance);
+#endif
 }
+// Распределение видимых микрограней. Свет не пробивает тыльную сторону металла.
 float shine(vec3 n,vec3 v,vec3 l,float r){
-  float t=max(0.,dot(n,normalize(l+v)));
-  float a=r*r+.029;
-  float k=t*t*(a*a-1.)+1.;
-  return min(22.,a*a/(k*k+.00009))*.13;
+  float nl=max(0.,dot(n,l));
+  vec3 h=normalize(l+v);
+  float t=max(0.,dot(n,h));
+  float a=r*r+.032;
+  float k=1.-t*t*(1.-a*a);
+  float visibility=nl/(nl*(1.-a)+a);
+  return min(70.,a*a/(k*k+.00005))*visibility*.118;
 }
-vec3 environment(vec3 r,float gloss){
-  // Снег у горизонта, синяя ночь, высокие светлые окна и тёплые ленты света.
-  vec3 sky=mix(vec3(.12,.078,.045),vec3(.16,.27,.54),smoothstep(-.2,.62,r.y));
-  sky+=vec3(.41,.44,.49)*exp(-abs(r.y+.29)*9.);
-  sky+=vec3(2.4,2.1,1.8)*reflection(r,vec3(-.2,.78,.47),.96,.084,gloss);
-  sky+=vec3(.9,1.8,3.)*reflection(r,vec3(.59,.43,-.75),.7,.095,gloss);
-  sky+=vec3(.6,.81,1.35)*reflection(r,vec3(.42,.27,.8),.13,.42,gloss);
-  sky+=vec3(1.7,.79,.27)*reflection(r,vec3(-.88,-.08,.24),.32,.08,gloss);
-  sky+=vec3(2.7,1.8,.85)*reflection(r,vec3(.63,-.23,-.88),.045,.22,gloss);
-  vec2 uv=vec2(atan(r.x,r.z)*.15915494+.5+travel,clamp(.53-.64*r.y,0.,1.));
-  vec3 radiance=textureLod(backdrop,uv,1.22+gloss*4.8).rgb;
-  vec3 bright=pow(radiance,vec3(3.2))*vec3(3.55,2.25,1.77);
-  return sky*.65+bright;
+vec3 environment(vec3 r,float rough){
+  vec3 sky=mix(vec3(.17,.21,.31),vec3(.055,.122,.292),smoothstep(-.28,.6,r.y));
+  // Свет от сугробов внизу, сияние над горами и контровая лунная дуга.
+  float ridge=exp2(-abs(r.y+.31)*(7.-rough*4.));
+  sky+=ridge*vec3(.52,.61,.8);
+  float arc=r.y-.36-r.x*.26;
+  sky+=vec3(.29,1.08,1.65)*exp2(-arc*arc/(.003+rough*rough*.12))*(.55+blueHour);
+  float moon=max(0.,dot(r,normalize(vec3(.52,.65,-.66))));
+  sky+=vec3(.67,.87,1.34)*exp2((moon-1.)*48.)*5.7;
+  float canopy=r.y-.72+.16*r.x;
+  sky+=vec3(.81,1.,1.27)*exp2(-canopy*canopy/(.002+rough*rough*.12))*.92;
+  // Протяжённые огни вдоль улицы. Блик проходит по латуни и подножкам.
+  float glint=cos(6.283185*(travel*3.+r.x*1.05-anchor.x*.00243));
+  float strip=exp2(-abs(r.y+.08)*(11.-6.*rough));
+  sky+=vec3(1.,.51,.157)*strip*(.13+platform*.35+power5(glint*.5+.5)*2.1);
+  return sky*.66+landscape(r,.55+rough*5.8)*(.74+.32*platform);
 }
 vec3 coord(mat3 axes,vec3 normal,vec2 offset){
-  vec3 clip=axes*(p+normal*scale*.00165-origin);
+  vec3 clip=axes*(anchor+normal*scale*.00146-origin);
   return vec3(.25+.25*clip.xy/scale+offset,.49986-clip.z/4600.);
 }
 float shadow(vec3 normal){
   vec3 at=coord(light,normal,vec2(0));
+#ifdef COMPACT
+  return texture(shades,at);
+#else
   vec2 d=vec2(1./float(textureSize(shades,0).x),0.);
   return .25*(texture(shades,at+d.xyy)+texture(shades,at-d.xyy)+texture(shades,at+d.yxy)+texture(shades,at-d.yxy));
+#endif
 }
 void main(){
   vec3 V=normalize(transpose(eye)*vec3(0.,0.,lens)+subject-p);
   vec3 N=normalize(n);
   if(dot(N,V)<0.)N=-N;
-  vec2 uv=vec2(p.x+.713*p.z,p.y-.516*p.z)*540./scale;
+  // Текстуры закреплены на деталях до поворота оси и до сдвига шпал.
+  vec2 uv=vec2(rest.x+.713*rest.z,rest.y-.516*rest.z)*540./scale;
   vec3 noise=texture(grain,uv*.011).rgb-.5;
   float m=finish.x;
   float e=finish.y*3.;
@@ -115,55 +150,145 @@ void main(){
   float varnish=1.-step(.4,abs(kind-1.));
   float frost=1.-step(.4,abs(kind-4.));
   float wood=step(4.5,kind);
-
   vec3 base=pow(pigment.rgb,vec3(2.2));
-  float scratch=texture(grain,uv*vec2(.006,.19)).r-.5;
-  float rough=clamp(pigment.a+noise.r*(.032+frost*.32)+brushed*scratch*.087,.09,.9);
-  float ring=texture(grain,vec2(p.x*.08,p.z*.002)).r;
-  base*=1.+noise.g*(.07+frost*.24)+scratch*brushed*.09+wood*(ring-.5)*.8;
-  N=normalize(N+noise*(.004+brushed*.005+frost*.09+wood*.087));
+  float swath=texture(grain,uv*.00054).g-.5;
+  float water=0.;
+  float scratch=texture(grain,uv*vec2(.003,.051)).r-.5;
+  float ring=texture(grain,vec2(rest.x*.065,rest.z*.0019)).r;
+  float micro=0.;
+#ifndef COMPACT
+  // Удалённый план использует усреднённые mip-уровни, чтобы избежать ряби.
+  vec3 flake=texture(grain,uv*.028).rgb-.5;
+  micro=flake.z;
+  // Неглубокие дорожки талой воды и разница в полировке эмали.
+  vec2 streak=texture(grain,uv*vec2(.0046,.00022)).rg;
+  water=smoothstep(.61,.93,streak.x)*streak.y*varnish;
+  base*=1.+varnish*(swath*.092-water*.15);
+  N+=vec3(swath,swath*.7+noise.g*.18,swath)*(.013*varnish+.013*brushed)+
+     vec3(flake.x,scratch,flake.y)*vec3(.015,.063,.017)*brushed;
+  if(frost>.5){
+    vec3 crust=texture(grain,uv*.0029).rgb-.5;
+    N+=crust*.205+noise*.154+flake*.16;
+    base*=1.+.22*crust.r+.15*swath;
+  }
+#endif
+#ifndef AIR
+  if(panes>.5){
+    float edge=rest.w*rest.w;
+    float ice=clamp(edge*(.69+noise.r*.42+swath*.48+scratch*.32),0.,1.);
+    vec3 sheet=normalize(N+noise*(.003+ice*.081)+vec3(0.,swath*.009,0.));
+    float f=power5(1.-abs(dot(sheet,V)));
+    vec3 r=reflect(-V,sheet);
+    vec3 view=landscape(r,1.52+ice*2.7);
+    float sweep=exp2(-abs(.55-r.y-.52*r.x)*10.);
+    vec3 sky=vec3(.19,.38,.65)*(.13+sweep*.55+blueHour*.22);
+    vec3 cold=vec3(.66,.83,1.)*ice*(.6+.4*micro);
+    float opacity=clamp(.11+.65*f+.29*ice+.033*view.r,0.,.9);
+    vec3 reflected=lacquer((view+sky)*(.092+.31*f)+cold*.47);
+    pixel=vec4(reflected*(opacity+.065),opacity);
+    return;
+  }
+#endif
+  float rough=clamp(pigment.a-water*.053+noise.r*.065+swath*.066+brushed*scratch*.14+frost*micro*.3,.1,.91);
+  base*=1.+noise.g*(.084+frost*.14)+scratch*brushed*.117+wood*(ring-.5)*.8;
+  N=normalize(N+noise*(.004+brushed*.018+wood*.087));
   float nv=max(0.,dot(N,V));
 
   vec3 L=vec3(light[0].z,light[1].z,light[2].z);
-  vec3 rim=normalize(vec3(.48,.65,-.69));
-  vec3 fill=normalize(vec3(.76,.19,.53));
+  vec3 rim=vec3(behind[0].z,behind[1].z,behind[2].z);
+  vec3 fill=vec3(east[0].z,east[1].z,east[2].z);
   float direct=max(0.,dot(N,L)),back=max(0.,dot(N,rim)),foot=max(0.,dot(N,fill));
   float occlusion=shadow(N);
   vec3 other=vec3(texture(shades,coord(behind,N,vec2(.5,0.))),
     texture(shades,coord(west,N,vec2(.5))),
     texture(shades,coord(east,N,vec2(0.,.5))));
-  float ao=.29+.21*other.x+.24*other.y+.26*other.z;
+  float ao=.2+.2*other.x+.18*other.y+.24*other.z+.18*occlusion;
   vec3 diffuse=base*(1.-m*.9);
-  vec3 bounce=mix(vec3(.17,.135,.13),vec3(.43,.58,.85),N.y*.5+.5);
-  vec3 air=vec3(1.18,1.02,.92);
-  vec3 side=vec3(.42,.85,1.97);
-  vec3 cool=air*direct*occlusion+side*back*.88*other.x+.28*foot*other.z;
-  vec3 color=diffuse*(bounce*ao*.74+cool)*.69;
-  vec3 F=mix(vec3(.046),base,m);
-  vec3 fresnel=mix(F,vec3(1.-rough*.58),power5(1.-nv));
+  vec3 bounce=mix(vec3(.18,.16,.17),vec3(.38,.57,.97),N.y*.5+.5);
+  vec3 air=mix(vec3(.94,1.05,1.28),vec3(.49,.76,1.12),blueHour);
+  vec3 side=vec3(.56,1.16,2.1)+vec3(.01,.65,.25)*blueHour;
+  vec3 lamp=vec3(1.,.485,.17);
+  float band=cos(6.283185*(travel*3.-anchor.x*.00243)+.83)*.5+.5;
+  float pool=band*band*band*(.31+.46*platform-.22*blueHour);
+  float warmth=.18+pool;
+#ifdef AIR
+  warmth=.31;
+  side*=1.33;
+#else
+  // Глубина у нижнего края металла и под снежным свесом.
+  float roof=mix(144.,138.,step(475.,anchor.x));
+  float overhang=max(0.,roof-anchor.y);
+  float eaves=exp2(-overhang*.145)*step(anchor.y,roof)*smoothstep(41.,55.,abs(anchor.z));
+  ao*=1.-eaves*.51;
+  // Колёсные арки затеняют верх тележек, свет платформы переходит на снег.
+  float under=smoothstep(8.,34.,anchor.y)*(1.-smoothstep(33.,46.,anchor.y));
+  ao*=1.-under*.48;
+  warmth*=smoothstep(-28.,14.,anchor.y);
+#endif
+  vec3 cool=air*direct*occlusion+side*back*.82*other.x+lamp*warmth*foot*other.z;
+  vec3 color=diffuse*(bounce*ao*.73+cool)*.62;
+  vec3 F=mix(vec3(.037),base,m);
+  vec3 fresnel=mix(F,vec3(1.-rough*.54),power5(1.-nv));
   vec3 R=reflect(-V,N);
-  color+=environment(R,rough)*fresnel*(1.-.86*rough)*(.61+.39*occlusion)*ao*1.38;
-  color+=F*(air*shine(N,V,L,rough)*occlusion+side*shine(N,V,rim,rough)*.82);
-  color+=varnish*(.14*shine(N,V,fill,.13)+.03*shine(N,V,L,.19))*vec3(1.,.89,.8);
-  vec3 local=texture(glowField,(p-origin)/volume+.5).rgb;
-  color+=local*(.44*base+.18*vec3(1.,.49,.17))*(.91+.09*sin(clock*3.1+p.x*.018));
-  color+=base*e*(1.35+.21*sin(clock*2.+p.x*.12));
-  color+=vec3(.5,.71,1.)*pow(1.-nv,4.)*max(0.,N.y)*.27;
-  color+=frost*step(.435,noise.b)*.42;
+  color+=environment(R,rough)*fresnel*(1.-.81*rough)*(.66+.34*occlusion)*ao*1.24;
+  color+=F*(air*shine(N,V,L,rough)*occlusion+side*shine(N,V,rim,rough)*other.x+
+      lamp*warmth*shine(N,V,fill,rough)*other.z);
+#ifndef COMPACT
+  // Единый источник движется от носа к хвосту в координатах модели.
+  // Освещение рассеянное на снегу, на лаке остаётся узкий след.
+  vec3 ray=lantern.xyz-p;
+  vec3 toward=normalize(ray);
+  float distance2=dot(ray,ray);
+  float strength=lantern.w/(1.+distance2*.000041);
+  float facing=max(0.,dot(N,toward));
+  vec3 lit=mix(lamp,vec3(.39,.8,1.),blueHour);
+  color+=strength*lit*(diffuse*facing+F*shine(N,V,toward,rough))*ao;
+#ifdef AIR
+  // Лунная кайма на верхнем шве и свет неба на нижней дуге оболочки.
+  color+=vec3(.38,.72,1.)*pow(1.-nv,3.)*max(0.,dot(N,rim))*.67*other.x;
+#else
+  // Свет неба отражается в лаке у молдингов.
+  float reveal=exp2(-abs(anchor.y-75.)*.075)+.34*exp2(-abs(anchor.y-129.)*.11);
+  color+=varnish*ao*reveal*(vec3(.022,.031,.063)+pool*vec3(.085,.044,.023));
+#endif
+#endif
+  color+=varnish*(.064*shine(N,V,fill,.13)*other.z+.053*shine(N,V,L,.19)*occlusion)*vec3(1.,.89,.8);
+  vec3 local=texture(glowField,(anchor-origin)/volume+.5).rgb;
+  color+=local*(.44*base+.18*vec3(1.,.49,.17))*(.96+.04*sin(clock*3.1+anchor.x*.018));
+#ifndef AIR
+  // Тёплый свет абажуров падает на шторы и столики. Шаг соответствует купе.
+  float inside=(1.-smoothstep(50.,55.,abs(anchor.z)))*smoothstep(584.,614.,anchor.x)*
+    (1.-smoothstep(857.,892.,anchor.x))*smoothstep(70.,92.,anchor.y);
+  vec2 nearest=vec2(mod(anchor.x-591.,58.)-29.,anchor.y-119.);
+  float poolLight=inside*exp2(-dot(nearest,nearest)*.00125);
+  color+=lamp*poolLight*(base*1.03+.032);
+#endif
+  color+=base*e*(1.39+.061*sin(clock*2.+anchor.x*.12));
+  color+=vec3(.5,.71,1.)*pow(1.-nv,4.)*max(0.,N.y)*.25;
+  if(frost>.5){
+    // Рассеянный свет в толще снега и отдельные грани ледяных кристаллов.
+    float fleck=smoothstep(.341,.49,micro)*smoothstep(.21,.89,dot(N,normalize(L+V)));
+    color*=vec3(.87,.95,1.05);
+    color+=vec3(.04,.087,.164)*(1.-occlusion)+occlusion*fleck*vec3(1.4,1.65,1.83);
+    color+=lamp*local*.82+vec3(.37,.49,.59)*power5(1.-nv)*other.x;
+  }
   pixel=vec4(lacquer(color*exposure*.57),1.);
+  if(shutter>0.)pixel*=shutter;
 }`;
   const lightVertex=header+`
 layout(location=0) in vec4 dotSize;
 layout(location=1) in vec4 tint;
+layout(location=2) in float shift;
+uniform float sway;
 uniform float pixels;
 uniform float clock;
 out vec3 color;
 void main(){
-  vec4 q=project(dotSize.xyz);
+  vec4 q=project(dotSize.xyz+vec3(0.,shift*sway,0.));
   q.z-=min(.012,dotSize.w*.00013);
   gl_Position=q;
   gl_PointSize=clamp(dotSize.w*2.*pixels/q.w,2.,220.);
-  color=tint.rgb*(.82+.18*cos(clock*3.1+tint.w));
+  color=tint.rgb*(1.-(.5-.5*cos(clock*3.1+tint.w))*(tint.w==0.?.025:.148));
 }`;
   const lightPixel=`#version 300 es
 precision highp float;
@@ -185,7 +310,7 @@ void main(){
   globalThis.ebMiniLight=(canvas,air,fine)=>{
     const g=canvas.getContext('webgl2',{alpha:true,antialias:fine,stencil:false,powerPreference:'low-power',premultipliedAlpha:true});
     if(!g)return null;
-    const items=[],allocated=[];
+    const items=[],allocated=[],parallel=g.getExtension('KHR_parallel_shader_compile');
     function own(type){
       const o=g['create'+type]();allocated.push(()=>g['delete'+type](o));return o;
     }
@@ -196,39 +321,83 @@ void main(){
         g.shaderSource(s,text);g.compileShader(s);g.attachShader(p,s);g.deleteShader(s);
       }
       g.linkProgram(p);
+      return {p};
+    }
+    function link(loc){
+      const {p}=loc;
       if(!g.getProgramParameter(p,g.LINK_STATUS)){
         throw Error(g.getAttachedShaders(p).map(s=>g.getShaderInfoLog(s)).join(' ')+g.getProgramInfoLog(p));
       }
-      const loc={};
-      for(let j=0;j<g.getProgramParameter(p,g.ACTIVE_UNIFORMS);j++){
+      const total=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);
+      for(let j=0;j<total;j++){
         const name=g.getActiveUniform(p,j).name;
         loc[name]=g.getUniformLocation(p,name);
       }
-      return {p,...loc};
+
     }
-    const solid=program(vertex,fragment),bulbs=program(lightVertex,lightPixel);
+    const modes=(fine?'':'#define COMPACT\n')+(air?'#define AIR\n':'');
+    const solid=program(vertex,fragment.replace(header,header+modes)),bulbs=program(lightVertex,lightPixel);
     const depth=program(vertex,`#version 300 es
 precision highp float;
 void main(){}`);
     const center=air?[768,512,0]:[494,116,0],extent=air?842:572;
     const key=basis(-.73,.91),behind=basis(2.51,.75),east=basis(.66,.32),west=basis(-1.06,-.2);
-    const panorama=own('Texture'),volume=air?[1640,1010,690]:[1100,310,210],field=own('Texture');
-    const env=new Image();
-    g.bindTexture(g.TEXTURE_2D,panorama);
-    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
-    env.onload=()=>{
-      g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,panorama);
-      g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,env);
-      g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
-      g.generateMipmap(g.TEXTURE_2D);
-    };
-    if(fine)env.src='assets/eb/line-1-576.webp';
-    else g.generateMipmap(g.TEXTURE_2D);
+    const volume=air?[1640,1010,690]:[1100,310,210],field=own('Texture');
+    // Пейзажи берём из уже загруженных кадров маршрута. Один раз при первой
+    // встрече подготавливаем отражение. Смена качества не держит в GPU два фона.
+    const scenery=[],env=new Image();
+    let route=air?4:1;
+    function reflectionAt(index,img){
+      g.activeTexture(g.TEXTURE2);
+      if(!scenery[index]){
+        const map=scenery[index]=own('Texture');
+        g.bindTexture(g.TEXTURE_2D,map);
+        g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+        g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.MIRRORED_REPEAT);
+        g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+        g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([75,92,127,255]));
+      }
+      if(img?.naturalWidth){
+        g.bindTexture(g.TEXTURE_2D,scenery[index]);
+        g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,img);
+        g.generateMipmap(g.TEXTURE_2D);
+      }
+      return scenery[index];
+    }
+    const reflected=new Set();
+    function bindSky(scene,plates){
+      if(scene)route=scene;
+      const s=air?4:route;
+      g.uniform1f(solid.blueHour,air ? .71 : max(0,1-Math.abs(2-s)));
+      g.uniform1f(solid.platform,air?0:max(0,1-Math.abs(3-s)));
+      if(!fine)return;
+      // Относительное положение фонарей вычисляется из того же пути, что
+      // и координата поезда. Интенсивность источника падает на стыках.
+      const index=(Math.floor(s)-1)%3,after=(index+1)%3,t=s-Math.floor(s);
+      function get(i){
+        const source=air?env:plates?.[i];
+        if(!reflected.has(i)&&source?.naturalWidth){
+          reflected.add(i);return reflectionAt(i,source);
+        }
+        return scenery[i]||reflectionAt(i);
+      }
+      const a=get(index),b=t>0?get(after):a;
+      g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,a);g.uniform1i(solid.backdrop,2);
+      if(!air){
+        g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,b);g.uniform1i(solid.nextView,4);
+        g.uniform1f(solid.passage,t);
+      }
+    }
+    if(fine&&air){
+      const large=document.querySelector('.panorama')&&getComputedStyle(document.querySelector('.panorama')).getPropertyValue('--art').includes('1680');
+      env.src='assets/eb/horizon-'+(large?'1680':'900')+'.webp';
+    }
     const grain=own('Texture'),atlas=own('Texture'),shadow=own('Framebuffer');
     const noise=new Uint8Array(128*128*4);
     let seed=4130;
     for(let i=0;i<noise.length;i++)noise[i]=(seed=Math.imul(seed,1664525)+1013904223>>>0)>>>24;
     g.bindTexture(g.TEXTURE_2D,grain);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
     g.texImage2D(g.TEXTURE_2D,0,g.RGBA,128,128,0,g.RGBA,g.UNSIGNED_BYTE,noise);
     g.generateMipmap(g.TEXTURE_2D);
     const resolution=fine?2560:1024;
@@ -250,7 +419,7 @@ void main(){}`);
     for(let i=1;i<=3;i++)attrib(i,4,g.UNSIGNED_BYTE,true,24,8+i*4);
     const stars=own('VertexArray'),lampBuffer=own('Buffer');
     g.bindVertexArray(stars);g.bindBuffer(g.ARRAY_BUFFER,lampBuffer);
-    attrib(0,4,g.FLOAT,false,32,0);attrib(1,4,g.FLOAT,false,32,16);
+    attrib(0,4,g.FLOAT,false,36,0);attrib(1,4,g.FLOAT,false,36,16);attrib(2,1,g.FLOAT,false,36,32);
     let count=0;
     function project(s,eye,target,w,h,lens){
       g.useProgram(s.p);
@@ -258,17 +427,25 @@ void main(){}`);
       g.uniform3fv(s.subject,target);
       g.uniform2f(s.size,w,h);g.uniform1f(s.lens,lens);
     }
-    function draw(s,angle,d,track){
+    const carriage=id=>id==='cab'||id==='pane-cab'?1:id==='coach'||id==='pane-coach'?-.81:0;
+    function draw(s,angle,d,track,pass='opaque'){
       g.bindVertexArray(vao);
       const c=cos(angle),v=sin(angle);
       const wheels=[c,v,0,-v,c,0,0,0,1],prop=[1,0,0,0,c,v,0,-v,c];
       for(const {id,pivot,offset,count} of items){
+        if((pass==='glass')!==id.startsWith('pane-'))continue;
+        if(pass==='blur'&&id!=='propeller')continue;
+        // На карту стационарных теней не должны попадать вращающиеся лопасти
+        // и шатуны. Сплошной бандаж остаётся опорой контактной тени колеса.
+        if(s===depth&&(id==='propeller'||id==='sleepers'||id.startsWith('link')))continue;
         if(!track&&(id==='track'||id==='sleepers'))continue;
         g.uniform1f(s.sleepers,id==='sleepers'?((angle*15%1080)+1080)%1080:0);
         let move=empty,rot=I;
         if(id.startsWith('wheel'))rot=wheels;
         if(id==='propeller')rot=prop;
-        if(id==='cab'||id==='coach')move=[0,d*(id==='cab'?1:-.81),0];
+        const shift=carriage(id);
+        if(shift)move=[0,d*shift,0];
+        if(s!==depth)g.uniform1f(s.pinned,shift?1:0);
         if(id==='link0')move=[6.5*c,6.5*v,0];
         if(id==='link1')move=[-6.5*v,6.5*c,0];
         g.uniform3fv(s.move,move);g.uniform3fv(s.pivot,pivot);g.uniformMatrix3fv(s.spin,false,rot);
@@ -278,7 +455,7 @@ void main(){}`);
     // Затухание отдельных ламп в пространстве. Стоимость выборки в кадре
     // остаётся постоянной и не зависит от числа огней.
     function illuminate(lights){
-      const step=air?12:5;
+      const step=(air?12:5)*(fine?1:1.6);
       const [w,h,d]=volume.map(n=>Math.ceil(n/step));
       const grid=new Uint8Array(w*h*d*4);
       for(const {p,r,hue} of lights){
@@ -294,9 +471,22 @@ void main(){}`);
       }
       g.bindTexture(g.TEXTURE_3D,field);
       g.texImage3D(g.TEXTURE_3D,0,g.RGBA8,w,h,d,0,g.RGBA,g.UNSIGNED_BYTE,grid);
+      for(const axis of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T,g.TEXTURE_WRAP_R])g.texParameteri(g.TEXTURE_3D,axis,g.CLAMP_TO_EDGE);
       g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR);
     }
+    // Сборка сетки и компиляция трёх программ идут параллельно. Если драйвер
+    // поддерживает опрос, ждём готовности, не блокируя интерфейс через LINK_STATUS.
+    const programs=[solid,bulbs,depth];
+    async function ready(){
+      if(!parallel)return;
+      const deadline=performance.now()+4000;
+      while(performance.now()<deadline&&!g.isContextLost()&&
+          programs.some(({p})=>!g.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR))){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+      }
+    }
     function upload(mesh){
+      for(const program of programs)link(program);
       illuminate(mesh.lights);
       items.length=0;
       g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,vbo);
@@ -309,7 +499,7 @@ void main(){}`);
         }
       }
       count=mesh.lights.length;
-      const lights=new Float32Array(mesh.lights.flatMap(({p,r,hue,phase})=>[...p,r,...(colors[hue]||colors.gold),phase]));
+      const lights=new Float32Array(mesh.lights.flatMap(({p,r,hue,phase,id})=>[...p,r,...(colors[hue]||colors.gold),phase,carriage(id)]));
       g.bindVertexArray(stars);g.bindBuffer(g.ARRAY_BUFFER,lampBuffer);g.bufferData(g.ARRAY_BUFFER,lights,g.STATIC_DRAW);
       // Карта теней неподвижных деталей нужна только при сборке сцены.
       g.enable(g.DEPTH_TEST);
@@ -324,7 +514,7 @@ void main(){}`);
       }
       g.bindFramebuffer(g.FRAMEBUFFER,null);
     }
-    function render({yaw=0,pitch=0,target=center,span,angle=0,time=0,lens=5e4,sway=0,track=false,exposure=1,travel=0,rail=false}){
+    function render({yaw=0,pitch=0,target=center,span,angle=0,time=0,lens=5e4,sway=0,track=false,exposure=1,travel=0,rail=false,scene=0,plates}){
       const eye=basis(yaw,pitch),height=span*canvas.height/canvas.width;
       // Косоугольная проекция сохраняет линию касания обеих тележек на плоском фоне.
       if(rail){eye[0]=1;eye[1]=0;eye[4]=1;}
@@ -334,16 +524,44 @@ void main(){}`);
       project(s,eye,target,span,height,lens);
       g.uniformMatrix3fv(s.light,false,key);
       g.uniformMatrix3fv(s.behind,false,behind);g.uniformMatrix3fv(s.west,false,west);g.uniformMatrix3fv(s.east,false,east);
-      g.uniform3fv(s.volume,volume);g.uniform1f(s.travel,travel);
-      g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,panorama);g.uniform1i(s.backdrop,2);
+      g.uniform3fv(s.volume,volume);g.uniform1f(s.travel,air?travel:travel*(2/3));
+      bindSky(scene,plates);
+      if(fine){
+        const lane=Math.round(travel),u=travel-lane;
+        if(air)g.uniform4f(s.lantern,1200-travel*1600,879,414,3.8);
+        else if(rail){
+          const stop=((lane%3)+3)%3;
+          const x=[355,464,624][stop],y=[202,243,167][stop];
+          g.uniform4f(s.lantern,494+(x-627+u*1254)/(stop===2 ? .671 : .748),y,211,
+            (stop===2?1.12:1.75)*max(0,1-(u*2)**4));
+        }else g.uniform4f(s.lantern,494+Math.sin(time*.56)*534,224,312,1.08);
+      }
       g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_3D,field);g.uniform1i(s.glowField,3);
       g.uniform3fv(s.origin,center);g.uniform1f(s.scale,extent);
       g.uniform1f(s.clock,time);g.uniform1f(s.exposure,exposure);
       g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,grain);g.uniform1i(s.grain,0);
       g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,atlas);g.uniform1i(s.shades,1);
+      if(!air)g.uniform1f(s.panes,0);
+      g.uniform1f(s.shutter,0);
       draw(s,angle,sway,track);
+      if(!air||fine&&scene===4){
+        g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+        g.enable(g.CULL_FACE);g.depthMask(false);
+        if(!air){
+          g.uniform1f(s.panes,1);
+          draw(s,angle,sway,track,'glass');
+        }else{
+          // Короткая выдержка по дуге. Дублируются только лопасти во время полёта.
+          for(const k of [-2,2,-1,1]){
+            g.uniform1f(s.shutter,Math.abs(k)===1 ? .135 : .071);
+            draw(s,angle+k*.088,0,false,'blur');
+          }
+        }
+        g.disable(g.CULL_FACE);g.disable(g.BLEND);g.depthMask(true);
+      }
       if(count){
         project(bulbs,eye,target,span,height,lens);
+        g.uniform1f(bulbs.sway,sway);
         g.uniform1f(bulbs.clock,time);g.uniform1f(bulbs.pixels,canvas.width/span);
         g.bindVertexArray(stars);
         g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);g.depthMask(false);
@@ -352,6 +570,6 @@ void main(){}`);
       }
       return canvas;
     }
-    return {upload,render,destroy(){env.onload=null;for(const release of allocated)release();},lost:()=>g.isContextLost()};
+    return {ready,upload,render,destroy(){env.onload=null;for(const release of allocated)release();},lost:()=>g.isContextLost()};
   };
 })();

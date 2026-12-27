@@ -31,6 +31,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    localStorage.setItem('ot-training:eb:2:winter','1');
    localStorage.setItem('ot-training:winter:motion','1');
    const mode=location.search;
+   if(mode.includes('noworker'))Object.defineProperty(window,'Worker',{value:undefined});
    if(mode.includes('nogl'))Object.defineProperty(window,'WebGL2RenderingContext',{value:undefined});
    Object.defineProperty(navigator,'hardwareConcurrency',{value:mode.includes('lite')?2:8});
    Object.defineProperty(navigator,'deviceMemory',{value:8});
@@ -76,11 +77,14 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    if(i)await page.locator('.bench-rail').first().scrollIntoViewIfNeeded();
    await visible(button);
    if(mobile)assert.ok(!requests.some(r=>/mini-(mesh|light|train|air|bogie)\.js$/.test(r)));
-   if(!i)await enter('.festival-key');
+   if(!i){await visible('.festival-key');await enter('.festival-key');}
    if(!mobile||!i)await page.waitForFunction(k=>vehicleFrames.filter(v=>v[0]===k).length>3,kind);
    await enter(button);await visible(scene);await geometry();
    const n=await count();
    assert.equal(await mesh.getAttribute('data-mesh'),kind);
+   assert.equal(await page.evaluate(()=>typeof window.ebMiniMesh),'undefined','Сетка должна собираться в отдельном потоке');
+   await page.waitForFunction(()=>{const c=document.querySelector('.mini-room canvas');return c.width>300&&c.height>150;});
+   assert.equal(await mesh.evaluate(c=>c.getContext('webgl2').getError()),0);
    const triangles=Number(await mesh.getAttribute('data-faces'));
    assert.ok(mobile?triangles<60000:triangles>100000);
    const expected=i?'Купе':'Фара';
@@ -107,7 +111,8 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    console.log(kind,i,mobile?'lite':'full',triangles);
  }
  await size(390,830);await page.emulateMedia({reducedMotion:'reduce'});
- await open(0,'','.panorama .mini-call');await enter('.panorama .mini-call');await visible(scene);
+ await open(0,'?noworker','.panorama .mini-call');await enter('.panorama .mini-call');await visible(scene);
+ assert.equal(await page.evaluate(()=>typeof window.ebMiniMesh),'function','Без Worker доступна локальная сборка');
  await visible('.mini-toggle[aria-label="Запустить движение"]');
  await close();await winter(false);assert.equal(await page.locator('.mini-call').isVisible(),false);
  await page.emulateMedia({reducedMotion:'no-preference'});

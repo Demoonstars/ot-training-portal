@@ -63,7 +63,7 @@
       f[j++]=v[0];f[j++]=v[1];f[j++]=v[2];
       j*=4;
       b[j++]=128+127*n[0]+.5;b[j++]=128+127*n[1]+.5;b[j++]=128+127*n[2]+.5;
-      b[j++]=255;
+      b[j++]=n[3]===1?255:0;
       b.set(color,j);
       group.size+=6;
     }
@@ -199,3 +199,17 @@
     return {groups,lights,triangles};
   };
 })();
+
+// Этот же файл служит точкой входа выделенного потока. Набор загружаемых
+// модулей фиксирован. Передаём владение буферами без копирования всей модели.
+if(typeof importScripts==='function'&&typeof window==='undefined'){
+  self.onmessage=({data:{air,fine}})=>{
+    if(air)importScripts('mini-air.js?v=261228b');
+    else importScripts('mini-train.js?v=261228b','mini-bogie.js?v=261228b');
+    const model=self.ebMiniMesh(air?'air':'train',fine);
+    const buffers=[];
+    for(const part of model.groups.values())for(const chunk of part.chunks)buffers.push(chunk.buffer);
+    self.postMessage(model,buffers);
+    self.close();
+  };
+}

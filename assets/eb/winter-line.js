@@ -13,6 +13,17 @@
   ];
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>x*x*(3-2*x);
+  // При удалении камеры на мосту один оборот проходит меньше пикселей пути.
+  // Первообразная ease(t) = t³ − t⁴/2. Интегрируем обратный масштаб, чтобы
+  // в любой точке пути r·dθ·scale = ds и на стыке круга фаза точно совпадала.
+  const bridgeSpan=.243,baseScale=.748,radius=15;
+  const extra=54*TAU*radius-3*W/baseScale;
+  function runningGear(s){
+    const z=clamp(1-Math.abs(2-s)/bridgeSpan),q=z*z*z*(1-.5*z);
+    const scale=1/(1/baseScale+extra*ease(z)/(bridgeSpan*W));
+    const angle=(s*W/baseScale+extra*(s<2?q:1-q))/radius;
+    return {scale,angle};
+  }
   function journey(time){
     // Стоянка и два участка равноускоренного движения у вокзала.
     const t=Math.max(0,time%lap-wait),left=lap-wait-t;
@@ -67,18 +78,18 @@
     c.fillStyle='#948475';c.fillRect(123,20,226,1);
   }
   function headlight(c){
-    const beam=c.createLinearGradient(0,0,330,0);
-    beam.addColorStop(0,'#ffdea800');beam.addColorStop(.6,'#ffe9ae38');beam.addColorStop(1,'#fffadaec');
-    c.fillStyle=beam;c.fillRect(0,0,330,126);
-    c.globalCompositeOperation='destination-in';
-    const edge=c.createLinearGradient(0,0,0,126);
-    edge.addColorStop(0,'#fff0');edge.addColorStop(.5,'#fff');edge.addColorStop(1,'#fff0');
-    c.fillStyle=edge;c.fillRect(0,0,330,126);
-    // Сходящиеся к отражателю края.
-    c.globalCompositeOperation='destination-out';c.fillStyle='#000';
-    for(const y of [0,126]){
-      c.beginPath();c.moveTo(0,y);c.lineTo(330,y);c.lineTo(330,63+(y?6:-6));c.fill();
+    // Взвесь снега рассеивает свет. Узкая сердцевина и мягкая полутень
+    // расходятся от отражателя. Считаем профиль один раз при сборке сцены.
+    const image=c.createImageData(330,126),data=image.data;
+    for(let x=0;x<330;x++){
+      const d=329-x,fall=(x/329)**1.15/(1+d*.009);
+      for(let y=0;y<126;y++){
+        const k=4*(y*330+x),r=Math.abs(y-62.5)/(6+d*.19);
+        data[k]=255;data[k+1]=235-d*.08;data[k+2]=193-d*.13;
+        data[k+3]=255*fall*(.48*Math.exp(-r*r*5)+.46*Math.exp(-r*r*1.1));
+      }
     }
+    c.putImageData(image,0,0);
   }
   const bulbs=[
     [[74,147],[169,65],[102,76],[203,38],[276,46],[194,140],[274,124],[84,183],
@@ -88,13 +99,37 @@
     [[77,22],[69,99],[89,113],[28,160],[79,158],[129,193],[66,207],[69,258],[87,304],
       [56,322],[144,348],[306,230],[354,240],[401,214],[445,249],[706,268],[1148,309],[1166,304]]
   ];
-  const bridge=new Path2D('M0 0H1254V92L1165 94L1154 130L1145 151L1152 148L1135 171L1148 167L1133 201L1144 198L1128 240L1136 240L1121 270H215L214 247L218 230L200 214L213 210L194 190L205 187L183 165L193 163L174 139L184 138L163 114L171 106L152 90H0Z');
-
   function renderer(c,lite,model){
     const gold=halo('255,158,49'),white=halo('255,248,213'),red=halo('255,37,5');
     const ice=halo('193,236,255'),aqua=halo('16,248,200'),shadow=halo('0,0,8');
     const wheel=tile(64,64,makeWheel),beam=tile(330,126,headlight);
     const frame=tile(960,54,underframe);
+    // У тележек тень плотнее, между кузовами на снег попадает свет.
+    // Профиль переиспользуется целиком и сдвигается вместе с ближним рельсом.
+    const contact=tile(1120,48,p=>{
+      p.translate(66,24);
+      for(const x of [241,736]){
+        p.globalAlpha=.6;p.drawImage(shadow,x-305,-21,610,42);
+        p.globalAlpha=.8;p.drawImage(shadow,x-257,-11,514,20);
+      }
+      for(const x of [124,348,578,894]){
+        p.globalAlpha=.81;p.drawImage(shadow,x-114,-12,228,27);
+      }
+      p.globalAlpha=1;
+      for(const x of [60,124,188,284,348,412,548,608,864,924]){
+        p.drawImage(shadow,x-20,-4,40,9);
+        p.drawImage(shadow,x-9,-2,18,5);
+      }
+    });
+    const plume=lite?null:tile(200,62,p=>{
+      // Неравномерная кромка снежной пыли без покадрового шума и фильтров.
+      for(let j=0;j<57;j++){
+        const u=(j*.61803399)%1,x=18+u*144,r=7+u*27;
+        const y=49-u*(15+10*sin(j*91));
+        p.globalAlpha=(1-u)*.41;
+        p.drawImage(ice,x-r,y-r*.61,2*r,r*1.22);
+      }
+    });
     const flakes=Array.from({length:lite?19:86},(_,i)=>({
       x:Math.random()*W,y:Math.random()*470,depth:(i%4+1)/4,w:Math.random()+.6
     }));
@@ -108,7 +143,7 @@
         shine(white,x,y,1.2,(a-.72)*1.6,r*.81);
       }
     }
-    function snow(t,near,drift,lampX,lampY){
+    function snow(t,near,drift,lampX,lampY,speed){
       c.fillStyle=near?'#fff':'#c3dff7';
       const breeze=sin(t*.72)*12;
       for(const f of flakes){
@@ -118,9 +153,11 @@
         const y=(f.y+(25+f.depth*74)*t*f.w)%(H+40)-20;
         const r=f.w*(.8+1.5*f.depth);
         const ahead=lampX-x;
-        if(near&&ahead>0&&ahead<210&&Math.abs(lampY-y)<11+ahead*.19){
-          shine(gold,x,y,10,.64);
-          shine(white,x,y,4);
+        const beamDepth=lampY+ahead*.15-y;
+        if(near&&ahead>0&&ahead<240&&Math.abs(beamDepth)<9+ahead*.19){
+          const light=(1-ahead/310)*(1-Math.abs(beamDepth)/(14+ahead*.22));
+          shine(gold,x,y,r*4.2,light*.9);
+          shine(white,x,y,1+r*(1+speed*.65),.62+light,r);
         }else if(near&&r>2.65)shine(ice,x,y,r*3,.52);
         else{
           c.globalAlpha=.26+f.depth*.53;
@@ -128,6 +165,25 @@
         }
       }
       c.globalAlpha=1;
+    }
+    function powder(t,speed,offset){
+      if(speed<=0||lite)return;
+      // Дальняя пыль тянется за последней тележкой, тяжёлые крупинки
+      // поднимаются из-под гребней и падают обратно с ускорением.
+      for(const start of [188,412,608,924]){
+        const u=t*4.4+start,x=start+offset;
+        c.globalAlpha=speed*(.48+.12*sin(u));
+        c.drawImage(plume,x-18,-43+3*cos(u),148+14*sin(u*.53),54);
+        c.globalAlpha=speed*(.28+.07*cos(u));
+        c.drawImage(plume,x-21,-22,105,30);
+      }
+      c.globalAlpha=1;
+      for(let j=0;j<23;j++){
+        const v=(t*(1.9+.37*cos(j))+j*.618)%1;
+        const x=(j%3===0?412:j%3===1?924:188)+offset+v*(87+9*(j%7));
+        const y=-speed*v*(1-v)*(41+17*(j%6));
+        shine(white,x,y,3.8+v*2,speed*(1-v)*.68,1.9+v*2);
+      }
     }
     function northernLights(t){
       for(let j=0;j<(lite?5:18);j++){
@@ -193,7 +249,39 @@
       }
       c.globalCompositeOperation='source-over';
     }
-    const axles=[[60,124,188],[284,348,412]],bogies=[[54,107],[367,420]];
+    // У запасного спрайта масштаб вагона отличается. Его колёса за этот же
+    // путь совершают 51 оборот, а центры остаются над теми же пятнами контакта.
+    const coachScale=54/51,axles=[[60,124,188],[284,348,412]];
+    const bogies=[[548,608],[864,924]].map(row=>row.map(x=>(x-485)/coachScale));
+    function headlamps(yaw,rise,sway){
+      // Тот же косоугольный вид, что в WebGL. Лучи начинаются в центре линз
+      // и немного наклонены к пути. У верхнего прожектора более узкий пучок.
+      c.save();c.globalCompositeOperation='lighter';
+      function cone(x,y,width,height,slope,a){
+        c.save();c.translate(x,y);c.rotate(-slope);c.globalAlpha=a;
+        c.drawImage(beam,-width,-height/2,width,height);c.restore();
+        shine(gold,x,y,44,.39*a);
+        shine(white,x,y,61,.64*a,2.4);
+      }
+      const shift=-sin(yaw);
+      cone(83.8,-175-39*rise-sway,440,105,.097,.36);
+      for(const z of [-32.5,32.5]){
+        cone(11.37+shift*z,-60+(z-39)*rise-sway,351,124,.15,.46);
+      }
+      // Тёплая подсветка снежной обочины, узкие отблески на головке рельса.
+      shine(gold,-139,1,207,.84,30);
+      shine(white,-107,0,155,.78,3.8);
+      shine(white,-171,-78*rise,147,.42,2.6);
+      shine(red,979,2,58,.51,9);
+      for(let i=0;i<5;i++){
+        const x=620+i*58+shift*59;
+        // Рассеяние тёплого света в стекле и на ближнем снегу.
+        shine(gold,x,-112+20*rise-sway,36,.26,40);
+        shine(gold,x,8,42,.35,13);
+        shine(white,x,1,22,.24,2.5);
+      }
+      c.restore();
+    }
     function chassis(coach,d){
       const theta=-d/15;
       c.drawImage(frame,0,-36,480,27);
@@ -242,7 +330,8 @@
       }else{
         for(const x of [70,105,145,199,380,423])shine(gold,x,-111,31,.56+.16*cos(t*2+x));
         // Три настоящих источника на носу и на крыше, отсветы на снегу и рельсе.
-        c.globalAlpha=.6;c.drawImage(beam,-301,-123);c.globalAlpha=1;
+        c.save();c.translate(29,-60);c.rotate(-.15);
+        c.globalAlpha=.6;c.drawImage(beam,-330,-63);c.restore();
         shine(gold,-80,1,198,.65,21);
         shine(white,-59,-2,111,.65,5);
         for(const [x,y] of [[29,-60],[87,-60],[97,-165]]){
@@ -299,19 +388,51 @@
       c.restore();
     }
     const treeLights=[[.28,.41],[.40,.485],[.252,.566],[.75,.506],[.13,.695],[.60,.703],[.625,.73],[.49,.302],[.66,.35]];
-    // Вне границ моста состав виден и в соседней панораме.
-    const opening=new Path2D(bridge);
-    opening.rect(-W,-H,W,3*H);
-    opening.rect(W,-H,W,3*H);
+    // Передние ветки моста в фокусе слабее поезда. Кэшируем два небольших
+    // фрагмента самой панорамы с мягким альфа-краем вместо жёсткого выреза.
+    const branches=new WeakMap();
+    function trees(img,x,y,lo,hi){
+      if(!img||x>hi||x+W<lo)return;
+      if(!branches.has(img)){
+        const pair=[0,1].map(side=>{
+          const width=side?172:246,h=300,left=side?W-width:0;
+          const cut=tile(width,h,p=>{
+            const mask=tile(width,h,q=>{
+              // Снег и хвоя образуют размытый, неровный край на разных высотах.
+              for(let j=0;j<h;j+=2){
+                const edge=side?Math.min(139,46+.385*j):Math.min(219,61+.67*j);
+                const end=edge+7*sin(j*.163)+3*sin(j*.81)+6*sin(j*.051);
+                const softness=side?16:21;
+                const m=q.createLinearGradient(end-softness,0,end+softness,0);
+                m.addColorStop(0,'#000');m.addColorStop(.5,'#0009');m.addColorStop(1,'#0000');
+                q.fillStyle=m;q.fillRect(0,j,width,2);
+              }
+            });
+            p.drawImage(img,-left,0,W,lines[1].h);
+            p.globalCompositeOperation='destination-in';
+            if(side){p.translate(width,0);p.scale(-1,1);}
+            p.drawImage(mask,0,0);
+          });
+          return {left,width,cut};
+        });
+        branches.set(img,pair);
+      }
+      for(const {left,width,cut} of branches.get(img)){
+        if(x+left<hi&&x+left+width>lo)c.drawImage(cut,x+left,y);
+      }
+    }
     return function draw({from,to,u,distance,speed},t,images,zoom,vertical){
       const {plates,atlas,fir}=images;
       const side=u<.5?from:to,through=from!==2;
-      const arc=through?ease(clamp(Math.min(u,1-u)/.243)):0;
+      const arc=through?ease(clamp(Math.min(u,1-u)/bridgeSpan)):0;
       const rise=side===1?1-arc:0;
       const height=(H-142*arc)/vertical,width=(H-142*arc)*W/H/zoom;
       const rail=(through?365-139*arc-147*rise:365);
-      const scale=.748-.105*rise;
-      const shift=clamp((u-.86*sin(u*TAU)/TAU-.028)/.944);
+      const s=distance/W,{scale,angle}=runningGear(s);
+      const scene=from+1+ease(clamp((u-.24)/.52));
+      // Нулевая скорость камеры в начале и конце проводки. Шов выходит из
+      // края кадра, когда передняя ель уже заслоняет смену декораций.
+      const shift=ease(clamp((u-.108)/.784));
       const edge=W*shift;
       const x=(W-985*scale)/2+edge-W*u;
       const follow=clamp((zoom-1)/.61);
@@ -323,58 +444,48 @@
       if(plates[from])landscape(plates[from],from,edge,rail,t,lo,lo+width);
       if(plates[to])landscape(plates[to],to,edge-W,rail,t,lo,lo+width);
       const drift=(distance+edge-W*u)*4*(W+40)/(3*W);
-      snow(t,false,drift);
+      snow(t,false,drift,0,0,speed);
       c.save();
-      if(through){
-        const bx=from===1?edge:edge-W,by=rail-lines[1].y;
-        c.translate(bx,by);c.clip(opening);c.translate(-bx,-by);
-      }
+      // Вид со стороны кабины. Видимая ширина междурельсья соответствует
+      // заднему плану. Колёса катятся по z=39, токосъёмная планка по z=0.
+      const yaw=-.352-.136*cos(s*TAU),pitch=.113+.023*arc;
+      const slope=cos(yaw)*sin(pitch),offset=-39*sin(yaw);
+      const sway=speed*(.37*sin(angle)+.48*sin(angle/3)+.19*cos(angle*2));
       if(!lite){
-        const level=rail-scale*227;
-        c.fillStyle='#0c152875';c.fillRect(lo,level-1,width,2);
-        c.fillStyle='#ebe3ce91';c.fillRect(lo,level-1,width,.65);
-        shine(gold,x+265*scale,level,41,.65,1.8);
+        const level=rail-scale*(227+39*slope+sway),shoe=x+294.5*scale;
+        c.beginPath();c.moveTo(lo,level+2);
+        c.quadraticCurveTo(shoe-95,level+2,shoe,level);
+        c.quadraticCurveTo(shoe+95,level+2,lo+width,level+2);
+        c.strokeStyle='#0c152890';c.lineWidth=2;c.stroke();
+        c.strokeStyle='#ebe3ce91';c.lineWidth=.72;c.stroke();
+        shine(gold,shoe,level,34,.5,1.8);
       }
       c.translate(x,rail);c.scale(scale,scale);
-      shine(shadow,482,-1,682,.93,15);
-      const lapAngle=distance/(3*W)*TAU;
-      const yaw=-.24-.15*cos(lapAngle*3),pitch=.051+.033*arc;
-      // 53 оборота на круг. Оба кривошипа следуют одной физической оси.
-      const travel=lapAngle*53;
       const rolling=model?.frame(zoom>1||c.canvas.width>900?1680:840,zoom>1||c.canvas.width>900?444:222,
-        {yaw,pitch,span:1120,target:[494,112-52*pitch,0],angle:travel,time:t,
-          travel:distance/W,sway:.48*speed*sin(travel),rail:true,lens:1e6});
+        {yaw,pitch,span:1120,target:[494,112-39*slope,0],angle,time:t,
+          travel:s,scene,plates,sway,rail:true,lens:1e6});
+      c.drawImage(contact,(rolling?offset:0)-66,-24);
       if(rolling){
         c.drawImage(rolling,-66,-260,1120,296);
-        c.save();c.globalCompositeOperation='lighter';
-        c.globalAlpha=.68;c.drawImage(beam,-316,-130);c.globalAlpha=1;
-        shine(gold,-80,1,198,.63,21);shine(white,-59,-2,111,.65,5);
-        shine(red,976,1,39,.63,7);
-        for(let i=0;i<5;i++)shine(gold,620+i*62,-1,50,.24,7);
-        c.restore();
+        headlamps(yaw,slope,sway);
       }else{
         c.fillStyle='#171822';c.fillRect(462,-37,62,11);
         c.fillStyle='#ae885b';c.fillRect(462,-35,62,2);
-        stock(atlas,false,travel*15,t);
-        c.save();c.translate(485,0);c.scale(1.055,1.055);
-        stock(atlas,true,travel*15+13,t);
+        stock(atlas,false,angle*radius,t);
+        c.save();c.translate(485,0);c.scale(coachScale,coachScale);
+        stock(atlas,true,angle*radius/coachScale+13,t);
         c.restore();
       }
-      if(!lite){
-        for(let j=0;j<20;j++){
-          const v=(t*2.15+j*.618)%1;
-          const px=(j%2?184:912)+v*(90+12*(j%6));
-          shine(ice,px,-v*(19+8*(j%4)),6+v*15,speed*(1-v)*.41);
-        }
-      }
+      powder(t,speed,rolling?offset:0);
       c.restore();
+      if(through)trees(plates[1],from===1?edge:edge-W,rail-lines[1].y,lo,lo+width);
       if(u>.08&&u<.92){
         const strength=ease(clamp((Math.min(u,1-u)-.08)*8));
         c.globalAlpha=strength;
         crossing(t,from,edge,rail,fir,x);
         c.globalAlpha=1;
       }
-      snow(t,true,drift,x+scale*29,rail-scale*60);
+      snow(t,true,drift,x+scale*(rolling?11+offset:29),rail-scale*60,speed);
     };
   }
 
@@ -413,7 +524,7 @@
   function mount(panel){
     let dead=false,visible=false,ready=false,playing=autopilot(),loaded=false;
     let paint,zoomed=false,zoom=1,vertical=1,version=0;
-    let frame=0,timer=0,previous=0,time=lines[home].start,elapsed=0,hidden=false;
+    let frame=0,timer=0,previous=0,next=0,time=lines[home].start,elapsed=0,hidden=false;
     let pressure=0,slow=lite,remaining=lap,selection=-1;
     const compact={plates:[]},wide={plates:[]},loads=new Map();
     const canvas=document.createElement('canvas'),keys=document.createElement('div'),dialog=document.createElement('dialog');
@@ -462,7 +573,7 @@
       fit();
     });
     function halt(){
-      clearTimeout(timer);cancelAnimationFrame(frame);frame=timer=previous=0;
+      clearTimeout(timer);cancelAnimationFrame(frame);frame=timer=previous=next=0;
     }
     function inView(){
       return !dead&&!hidden&&!document.hidden&&!root.classList.contains('mini-open')&&(visible||dialog.open);
@@ -524,6 +635,9 @@
     function step(stamp){
       frame=0;
       if(!playing||!inView()){halt();return;}
+      // Пропуск без отрисовки. Таймер выставляется только при ожидании сети,
+      // чтобы задержка таймера не складывалась со временем рендера.
+      if(stamp+.6<next){frame=requestAnimationFrame(step);return;}
       const gap=previous?stamp-previous:0;
       if(!slow&&gap<240){
         pressure=Math.max(0,pressure+(gap>72?2:-.5));
@@ -541,7 +655,11 @@
       if(advance)time=(time+delta)%lap;
       draw();
       if(advance&&!dialog.open&&slow&&(remaining-=delta)<=0){playing=false;describe();halt();return;}
-      timer=setTimeout(()=>{timer=0;run();},!advance?160:slow?53:23);
+      if(advance){
+        const interval=1000/(slow?15:30);
+        next=next>stamp-interval?next+interval:stamp+interval;
+        frame=requestAnimationFrame(step);
+      }else timer=setTimeout(()=>{timer=0;run();},160);
     }
     function setRunning(on){
       playing=on;
