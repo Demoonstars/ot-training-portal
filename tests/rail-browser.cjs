@@ -39,7 +39,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
      if(img.src&&/\/express-\d+\.webp/.test(img.src)){
        const m=this.getTransform();
        logs.push({at:performance.now(),x:m.e,y:m.f+args[5]*m.d,
-         floor:m.f+(args[5]+args[7])*m.d,car:args[1]>0,width:this.canvas.width});
+         floor:m.f+(args[5]+args[7])*m.d,car:args[1]>0,width:this.canvas.width,stop:this.canvas.dataset.stop});
      }
      return draw.call(this,img,...args);
    };
@@ -58,7 +58,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await open(g,query,'.bench-library');await center();await toggle.waitFor();
  };
  const requests=[];
- page.on('request',r=>{if(/\/(rail-|line-|express-)\d/.test(r.url()))requests.push(r.url())});
+ page.on('request',r=>{if(/\/(rail-|line-|express-|pines-)\d/.test(r.url()))requests.push(r.url())});
  const click=sel=>page.locator(sel).click();
  const fit=async()=>{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -97,7 +97,13 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await page.locator('.bench-library summary').press('Enter');
    await page.locator('.bench-library[open] .bench').waitFor();
    await page.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
-   await page.waitForFunction(()=>document.querySelector('.bench-rail').getBoundingClientRect().bottom<0);
+   // Изменение scrollTop опережает уведомление наблюдателей о выходе из кадра.
+   await line.evaluate(panel=>new Promise(resolve=>{
+     const observer=new IntersectionObserver(([entry])=>{
+       if(!entry.isIntersecting){observer.disconnect();resolve();}
+     });
+     observer.observe(panel);
+   }));
    await stopped();await center();await animated();
    await page.evaluate(()=>location.hash='lesson-1');
    await page.waitForSelector('.bench-rail',{state:'detached'});await stopped();
@@ -108,7 +114,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await page.emulateMedia({reducedMotion:'reduce'});await stopped();
    await page.emulateMedia({reducedMotion:'no-preference'});await animated();
    requests.length=0;await card(g,'?lite');
-   assert.equal(requests.length,2,'Нужны только компактный фон и состав');
+   assert.equal(requests.length,2,'На старте нужны только компактный фон и состав');
    assert.ok(requests.some(r=>r.endsWith('express-320.webp')));
    assert.ok(requests.some(r=>r.endsWith('line-'+g+'-576.webp')));
    await animated();await click('.line-expand');await click('.line-route button:last-child');await settle(360);
@@ -119,7 +125,30 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    assert.deepEqual(requests,[]);assert.equal(await n(),0);
    assert.equal(await page.locator('.line-keys').count(),0);
  }
- console.log('Проверены движение, геометрия, пауза, смена пейзажей, размеры, клавиатура, уход из кадра и в урок, экономия трафика и лёгкий режим');
+ // Проезд без нажатий. В облегчённом режиме поезд должен пройти все стыки,
+ // завершить круг в начальной точке и остановить отрисовку.
+ requests.length=0;
+ await card(1,'?lite');
+ await page.waitForSelector('.line-keys button[aria-label="Запустить поезд"]',{timeout:49000});
+ await stopped();
+ const lap=await page.evaluate(()=>{
+   const engine=railFrames.filter(f=>!f.car&&f.stop);
+   const stops=engine.filter((f,i)=>f.stop!==engine[i-1]?.stop).map(f=>f.stop);
+   const continuity=engine.every((f,i)=>!i||Math.abs(f.x-engine[i-1].x)<f.width*.1);
+   return {stops,continuity,width:Math.max(...engine.map(f=>f.width))};
+ });
+ assert.deepEqual(lap.stops,['1','2','3','1']);
+ assert.ok(lap.continuity&&lap.width<=576);
+ assert.deepEqual(requests.map(r=>path.basename(r)).sort(),['express-320.webp','line-1-576.webp','line-2-576.webp','line-3-576.webp','pines-228.webp']);
+ await toggle.click();await animated();
+ await open(0,'?lite','.festival-key');
+ await page.locator('.festival-key').press('Enter');
+ await page.locator('.sky.festival').waitFor();
+ await click('.motion-key');
+ assert.equal(await page.locator('.sky.festival').count(),0);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('.festival-key').waitFor({state:'hidden'});
+ console.log('Проверены полный круг и его остановка, геометрия, пауза, выбор места, размеры, клавиатура, уход из кадра и в урок, экономия трафика и лёгкий режим');
  console.log({errors,external});assert.equal(errors.length,0);assert.equal(external.length,0);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;});

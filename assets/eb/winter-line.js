@@ -1,13 +1,26 @@
 'use strict';
 // Один состав и одна камера. Все расстояния заданы в координатах исходных панорам.
 (()=>{
-  const W=1254,TAU=Math.PI*2,{sin,cos}=Math;
+  // Панорамы соединены слева направо по одной линии рельсов. Положение состава
+  // и угол колёс задаются пройденным путём, камера двигается независимо от колёс.
+  const W=1254,H=390,TAU=Math.PI*2,{sin,cos}=Math;
+  const leg=9,wait=1.5,ramp=1.3,lap=leg*3+ramp+wait;
+  const origin=wait+ramp/2;
   const lines=[
-    {name:'Посёлок',h:391,y:366,scale:.77,run:15,brake:.32,start:6.48},
-    {name:'Мост',h:431,y:232,scale:.63,run:13,brake:0,start:6.23},
-    {name:'Вокзал',h:428,y:381,scale:.8,run:16,brake:1,start:5.85}
+    {name:'Посёлок',h:391,y:366,start:origin+leg},
+    {name:'Мост',h:431,y:232,start:origin+2*leg},
+    {name:'Вокзал',h:428,y:381,start:wait+.22}
   ];
   const clamp=x=>Math.min(1,Math.max(0,x));
+  const ease=x=>x*x*(3-2*x);
+  function journey(time){
+    // Стоянка и два участка равноускоренного движения у вокзала.
+    const t=Math.max(0,time%lap-wait),left=lap-wait-t;
+    const d=t<ramp?t*t/(2*ramp):left<ramp?3*leg-left*left/(2*ramp):t-ramp/2;
+    const s=d/leg,i=Math.floor(s),u=s-i;
+    const from=(i+2)%3,to=(from+1)%3;
+    return {from,to,u,id:u<.5?from:to,distance:W*s,speed:Math.min(t/ramp,left/ramp,1)};
+  }
 
   // Маленькие многократно используемые спрайты. Фильтры и тени в цикле не нужны.
   function tile(width,height,paint){
@@ -95,15 +108,20 @@
         shine(white,x,y,1.2,(a-.72)*1.6,r*.81);
       }
     }
-    function snow(t,near,h){
+    function snow(t,near,drift,lampX,lampY){
       c.fillStyle=near?'#fff':'#c3dff7';
       const breeze=sin(t*.72)*12;
       for(const f of flakes){
         if((f.depth>.7)!==near)continue;
-        const x=(f.x+35*t*f.depth+breeze+9*sin(t*f.w+f.y))%(W+40)-20;
-        const y=(f.y+(25+f.depth*74)*t*f.w)%(h+40)-20;
+        // При движении камеры ближние хлопья проходят быстрее далёких.
+        const x=(f.x+35*t*f.depth+breeze+9*sin(t*f.w+f.y)+drift*f.depth)%(W+40)-20;
+        const y=(f.y+(25+f.depth*74)*t*f.w)%(H+40)-20;
         const r=f.w*(.8+1.5*f.depth);
-        if(near&&r>2.65)shine(ice,x,y,r*3,.52);
+        const ahead=lampX-x;
+        if(near&&ahead>0&&ahead<210&&Math.abs(lampY-y)<11+ahead*.19){
+          shine(gold,x,y,10,.64);
+          shine(white,x,y,4);
+        }else if(near&&r>2.65)shine(ice,x,y,r*3,.52);
         else{
           c.globalAlpha=.26+f.depth*.53;
           c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
@@ -142,7 +160,8 @@
         if(!lite){
           c.strokeStyle=color===gold?'#ffd282':'#a6eeff';
           c.globalAlpha=alpha*.72;c.lineWidth=1.6;
-          c.beginPath();c.moveTo(px,py);c.lineTo(px-dx*.15,py-dy*.15-u*4);c.stroke();
+          c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px-dx*.09,py-dy*.09-u*4,px-dx*.21,py-dy*.21-u*6);c.stroke();
+          if(j%3===0)shine(color,px-dx*.28,py-dy*.28-u*7,4.2,alpha*.67);
         }
         shine(color,px,py,6,alpha);shine(white,px,py,2.6,alpha);
       }
@@ -199,7 +218,7 @@
       const row=coach?211:0,h=coach?atlas.height/unit-row:208;
       chassis(coach,d);
       c.save();
-      const sway=lite?0:.53*sin(d*.043)+.34*sin(d*.097);
+      const sway=lite?0:.49*sin(d/15)+.25*sin(d/7.5);
       c.translate(0,sway);
       c.drawImage(atlas,0,row*unit,atlas.width,h*unit,0,coach?-171:-230,480,h);
       const left=coach?59:185,right=coach?446:402,n=coach?30:18;
@@ -241,51 +260,106 @@
       }
       c.restore();
     }
-    return function draw({id,plate,atlas},t,zoom,vertical){
-      const {scale,h,y,run,brake,start}=lines[id];
-      // Интеграл скорости. У вокзала скорость и ускорение сходят к нулю перед стоянкой.
-      const stop=id===2?1.2:0,clock=(t+start)%(run+stop);
-      const p=(clock-Math.min(stop,Math.max(0,clock-run/2)))/run;
-      const ramp=.135,offset=p-.5,a=Math.abs(offset),k=Math.min(a,ramp);
-      const phase=stop
-        ? .5+Math.sign(offset)*(a-k/2-ramp*sin(Math.PI*k/ramp)/TAU)/(1-ramp)
-        :p+brake*sin(p*TAU)/TAU;
-      const span=W+998*scale+106,d=span*phase,x=W+70-d;
-      const width=W/zoom,height=h/vertical;
-      const pan=(W-width)*(.5+.5*sin(phase*TAU+.69));
-      const top=(h-height)*(id===1 ? .44 : .97);
+    // На стыке панорам объектив приближается к поезду. Оба фона остаются
+    // в своём масштабе, а ближние заснеженные ветки перекрывают край декораций.
+    function crossing(t,id,x,y,fir,engine){
+      const onBridge=id!==2,w=onBridge?272:361,h=onBridge?427:566;
+      c.save();c.translate(x,y);
+      if(id===1)c.scale(-1,1);
+      const top=onBridge?-322:-442;
+      if(fir){
+        c.drawImage(fir,-w/2,top,w,h);
+        const intensity=c.globalAlpha;
+        c.globalCompositeOperation='lighter';
+        for(const [a,b] of treeLights)star((a-.5)*w,top+b*h,20,intensity*(.62+.29*cos(t*2.7+a*47)));
+        if(!lite){
+          // Отражение фар на правом краю снежной кроны перед проездом за ней.
+          const light=clamp(1-Math.abs(engine-x-w*.5)/130);
+          if(light)shine(gold,w*(id===1?-.4:.4),-48,86,light*.51,60);
+        }
+      }else{
+        // Хвоя может не загрузиться независимо от маршрута.
+        c.fillStyle='#061827';c.fillRect(-2,-390,4,595);
+        shine(shadow,0,-146,54,.96,690);
+      }
+      c.restore();
+    }
+    function landscape(img,id,x,rail,t,lo,hi){
+      if(x>=hi||x+W<=lo)return;
+      const {y,h}=lines[id];
+      c.save();c.translate(x,rail-y);
+      // Под полупрозрачным краем хвои не должно оставаться пикселей прошлого кадра.
+      if(rail>y||rail-y+h<H){
+        c.fillStyle='#06162f';
+        if(rail>y)c.fillRect(0,y-rail,W,rail-y+1);
+        if(rail-y+h<H)c.fillRect(0,h-1,W,H-h+y-rail+1);
+      }
+      c.drawImage(img,0,0,W,h);
+      night(id,t);
+      c.restore();
+    }
+    const treeLights=[[.28,.41],[.40,.485],[.252,.566],[.75,.506],[.13,.695],[.60,.703],[.625,.73],[.49,.302],[.66,.35]];
+    // Вне границ моста состав виден и в соседней панораме.
+    const opening=new Path2D(bridge);
+    opening.rect(-W,-H,W,3*H);
+    opening.rect(W,-H,W,3*H);
+    return function draw({from,to,u,distance,speed},t,images,zoom,vertical){
+      const {plates,atlas,fir}=images;
+      const side=u<.5?from:to,through=from!==2;
+      const arc=through?ease(clamp(Math.min(u,1-u)/.243)):0;
+      const rise=side===1?1-arc:0;
+      const height=(H-142*arc)/vertical,width=(H-142*arc)*W/H/zoom;
+      const rail=(through?365-139*arc-147*rise:365);
+      const scale=.748-.105*rise;
+      const shift=clamp((u-.86*sin(u*TAU)/TAU-.028)/.944);
+      const edge=W*shift;
+      const x=(W-985*scale)/2+edge-W*u;
+      const follow=clamp((zoom-1)/.61);
+      const center=W/2+(edge-W*u)*arc*.97*(1-follow)+follow*(x+205-W/2);
+      const lo=Math.max(0,Math.min(W-width,center-width/2));
+      const top=Math.max(0,Math.min(H-142*arc-height,rail-.87*height));
       c.setTransform(c.canvas.width/width,0,0,c.canvas.height/height,0,0);
-      c.translate(-pan,-top);
-      c.drawImage(plate,0,0,W,h);
-      night(id,t);snow(t,false,h);
+      c.translate(-lo,-top);
+      if(plates[from])landscape(plates[from],from,edge,rail,t,lo,lo+width);
+      if(plates[to])landscape(plates[to],to,edge-W,rail,t,lo,lo+width);
+      const drift=(distance+edge-W*u)*4*(W+40)/(3*W);
+      snow(t,false,drift);
       c.save();
-      // Дальний берег моста: поезд уходит за ветки у въезда.
-      if(id===1)c.clip(bridge);
+      if(through){
+        const bx=from===1?edge:edge-W,by=rail-lines[1].y;
+        c.translate(bx,by);c.clip(opening);c.translate(-bx,-by);
+      }
       if(!lite){
-        // Контактный провод проходит по верхней кромке полоза токоприёмника.
-        const level=y-scale*227;
-        c.fillStyle='#0c152875';c.fillRect(0,level-1,W,2);
-        c.fillStyle='#ebe3ce91';c.fillRect(0,level-1,W,.65);
+        const level=rail-scale*227;
+        c.fillStyle='#0c152875';c.fillRect(lo,level-1,width,2);
+        c.fillStyle='#ebe3ce91';c.fillRect(lo,level-1,width,.65);
         shine(gold,x+265*scale,level,41,.65,1.8);
       }
-      c.translate(x,y);c.scale(scale,scale);
+      c.translate(x,rail);c.scale(scale,scale);
       shine(shadow,482,-1,682,.93,15);
       c.fillStyle='#171822';c.fillRect(462,-37,62,11);
       c.fillStyle='#ae885b';c.fillRect(462,-35,62,2);
-      stock(atlas,false,d/scale,t);
+      // Целое число оборотов за круг исключает рывок тяг после стоянки.
+      const travel=distance/(3*W)*TAU*15;
+      stock(atlas,false,travel*56,t);
       c.save();c.translate(485,0);c.scale(1.055,1.055);
-      stock(atlas,true,d/(scale*1.055)+13,t);
+      stock(atlas,true,travel*53+13,t);
       c.restore();
       if(!lite){
-        const speed=stop?(1-cos(Math.PI*k/ramp))*.36:(1+brake*cos(p*TAU))*.5;
         for(let j=0;j<20;j++){
           const v=(t*2.15+j*.618)%1;
           const px=(j%2?184:912)+v*(90+12*(j%6));
-          shine(ice,px,-v*(19+8*(j%4)),6+v*15,speed*(1-v)*.68);
+          shine(ice,px,-v*(19+8*(j%4)),6+v*15,speed*(1-v)*.41);
         }
       }
       c.restore();
-      snow(t,true,h);
+      if(u>.08&&u<.92){
+        const strength=ease(clamp((Math.min(u,1-u)-.08)*8));
+        c.globalAlpha=strength;
+        crossing(t,from,edge,rail,fir,x);
+        c.globalAlpha=1;
+      }
+      snow(t,true,drift,x+scale*29,rail-scale*60);
     };
   }
 
@@ -323,9 +397,10 @@
   }
   function mount(panel){
     let dead=false,visible=false,ready=false,playing=autopilot(),loaded=false;
-    let scene,small,paint,zoomed=false,zoom=1,vertical=1,version=0;
-    let frame=0,timer=0,previous=0,elapsed=0,remaining=Infinity,hidden=false;
-    let pressure=0,slow=lite;
+    let paint,zoomed=false,zoom=1,vertical=1,version=0;
+    let frame=0,timer=0,previous=0,time=lines[home].start,elapsed=0,hidden=false;
+    let pressure=0,slow=lite,remaining=lap,selection=-1;
+    const compact={plates:[]},wide={plates:[]},loads=new Map();
     const canvas=document.createElement('canvas'),keys=document.createElement('div'),dialog=document.createElement('dialog');
     panel.classList.remove('line-off');
     keys.className='line-keys';
@@ -347,35 +422,90 @@
       for(const b of toggle)label(b,playing?'pause':'play',playing?'Приостановить поезд':'Запустить поезд');
     };
     function fit(){
-      if(dead||!scene)return;
+      if(dead||!paint)return;
       const full=dialog.open;
       const width=(full?windowBox:panel).clientWidth;
       if(!width)return;
       const portrait=full&&width<660&&innerHeight>innerWidth;
       zoom=zoomed?(portrait?2.16:1.65):1;
       vertical=portrait?1:zoom;
-      const ratio=(W/lines[scene.id].h)*vertical/zoom;
+      // Одинаковая пропорция для всех трёх локаций — страница стоит на месте.
+      const ratio=(W/H)*vertical/zoom;
       if(full)windowBox.style.aspectRatio=String(ratio);
       const size=Math.min(lite?576:full?1440:864,Math.round(width*Math.min(devicePixelRatio||1,lite?1.2:1.7)));
       const height=Math.round(size/ratio);
       if(canvas.width!==size||canvas.height!==height){canvas.width=size;canvas.height=height;}
-      paint(scene,elapsed,zoom,vertical);
+      draw();
     }
-    // Уведомления о первом размере совпадают с ручной отрисовкой при открытии.
-    let lastSize='';
+    // Уведомления о компоновке невидимых карточек не должны будить рендер.
+    let refit=false;
     const resize=new ResizeObserver(()=>{
-      const size=[dialog.open,panel.clientWidth,windowBox.clientWidth,innerWidth<innerHeight].join('/');
-      if(size!==lastSize){lastSize=size;fit();}
+      if(!inView()){refit=true;return;}
+      fit();
     });
     function halt(){
       clearTimeout(timer);cancelAnimationFrame(frame);frame=timer=previous=0;
     }
+    function inView(){
+      return !dead&&!hidden&&!document.hidden&&(visible||dialog.open);
+    }
     function run(){
-      if(!ready||dead||!playing||hidden||document.hidden||(!visible&&!dialog.open)){halt();return;}
+      if(!ready||!playing||!inView()){halt();return;}
       if(!frame&&!timer)frame=requestAnimationFrame(step);
+    }
+    function fetchOnce(name){
+      if(!loads.has(name)){
+        const request=picture(name).finally(()=>loads.delete(name));
+        loads.set(name,request);
+      }
+      return loads.get(name);
+    }
+    // Сначала видимый пейзаж, затем следующий. Тяжёлые текстуры нужны
+    // только в панораме, и то если устройство позволяет.
+    async function prepare(id,hd=false){
+      const target=hd?wide:compact;
+      if(!target.plates[id]){
+        const img=await fetchOnce(`line-${id+1}-${hd?1254:576}`);
+        if(!dead&&(!hd||dialog.open))target.plates[id]=img;
+      }
+    }
+    function detail(id){
+      if(lite||!dialog.open||dead)return;
+      const done=()=>{if(inView()&&dialog.open)draw();};
+      const ready=img=>{if(!dead&&dialog.open){wide.atlas=img;done();}};
+      if(wide.atlas===undefined&&!loads.has('express-640'))fetchOnce('express-640').then(ready,()=>{wide.atlas=false;});
+      const name=`line-${id+1}-1254`;
+      if(wide.plates[id]===undefined&&!loads.has(name))prepare(id,true).then(done,()=>{wide.plates[id]=false;});
+    }
+    function warm(id){
+      if(compact.fir===undefined&&!loads.has('pines-228')){
+        fetchOnce('pines-228').then(img=>{compact.fir=img;},()=>{compact.fir=false;});
+      }
+      if(!compact.plates[id]&&!loads.has(`line-${id+1}-576`)){
+        prepare(id).then(()=>{if(inView()&&journey(time).to===id)detail(id);},()=>{
+          if(!inView()||!playing||compact.plates[id]||journey(time).to!==id)return;
+          setRunning(false);
+          status.textContent='Не удалось загрузить пейзаж. Нажмите «Запустить поезд», чтобы повторить.';
+        });
+      }
+    }
+    function draw(){
+      const loc=journey(time);
+      const hd=dialog.open&&!lite;
+      const images=hd?{
+        plates:lines.map((_,i)=>wide.plates[i]||compact.plates[i]),
+        atlas:wide.atlas||compact.atlas,fir:wide.fir||compact.fir
+      }:compact;
+      paint(loc,elapsed,images,zoom,vertical);
+      if(loc.id!==selection){
+        selection=loc.id;
+        pick.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selection)));
+        canvas.dataset.stop=String(selection+1);
+      }
     }
     function step(stamp){
       frame=0;
+      if(!playing||!inView()){halt();return;}
       const gap=previous?stamp-previous:0;
       if(!slow&&gap<240){
         pressure=Math.max(0,pressure+(gap>72?2:-.5));
@@ -383,18 +513,21 @@
       }
       const delta=Math.min(.1,gap/1000);
       previous=stamp;elapsed+=delta;
-      paint(scene,elapsed,zoom,vertical);
-      // Ограничиваем цикл на бюджетном устройстве одним проездом. По запросу можно продолжить.
-      if(!dialog.open&&lite&&(remaining-=delta)<=0){playing=false;describe();halt();return;}
-      timer=setTimeout(()=>{timer=0;run();},slow?53:23);
-    }
-    function budget(){
-      const cycle=lines[home].run+(home===2?1.2:0);
-      remaining=cycle-elapsed%cycle;
-      if(remaining<.75)remaining+=cycle;
+      const loc=journey(time);
+      if(loc.u<.8&&elapsed>.34){
+        if(!compact.plates[loc.to]||compact.fir===undefined)warm(loc.to);
+        else if(dialog.open)detail(loc.to);
+      }
+      // На медленной сети подождём в границах текущей панорамы.
+      const advance=loc.u<.06||!!compact.plates[loc.to];
+      if(advance)time=(time+delta)%lap;
+      draw();
+      if(advance&&!dialog.open&&slow&&(remaining-=delta)<=0){playing=false;describe();halt();return;}
+      timer=setTimeout(()=>{timer=0;run();},!advance?160:slow?53:23);
     }
     function setRunning(on){
-      playing=on;budget();
+      playing=on;
+      if(on){remaining=lap;status.textContent='';}
       describe();run();
     }
     function updateZoom(on){
@@ -402,24 +535,17 @@
       label(zoomBtn,on?'minus':'plus',on?'Общий план':'Крупный план поезда');
       fit();
     }
-    function routeButtons(){
-      pick.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scene.id)));
-    }
     async function select(id){
       const token=++version;
-      const wide=!lite;
-      if(scene.id!==id)status.textContent='Загружаем пейзаж…';
+      if(!compact.plates[id])status.textContent='Загружаем пейзаж…';
       try{
-        const atlas=wide&&scene.atlas===small.atlas?picture('express-640'):scene.atlas;
-        const plate=!wide&&id===home?small.plate:picture(`line-${id+1}-${wide?1254:576}`);
-        const [back,stock]=await Promise.all([plate,atlas]);
-        if(dead||token!==version)return;
-        if(scene.id!==id)elapsed=0;
-        scene={id,plate:back,atlas:stock};
-        routeButtons();status.textContent='';fit();
+        await prepare(id);
+        if(dead||token!==version||!dialog.open)return;
+        time=lines[id].start;remaining=lap;
+        status.textContent='';draw();detail(id);
       }catch{
         if(dead||token!==version)return;
-        status.textContent=scene.id===id?'':'Пейзаж недоступен. Попробуйте ещё раз.';
+        status.textContent='Пейзаж недоступен. Попробуйте ещё раз.';
       }
     }
     function enlarge(){
@@ -427,18 +553,22 @@
       document.body.append(dialog);
       windowBox.prepend(canvas);dialog.showModal();
       root.classList.add('line-viewing');
-      status.textContent='';routeButtons();
+      status.textContent='';
       updateZoom(innerWidth<660&&innerHeight>innerWidth);
-      if(!lite)select(home);
+      const loc=journey(time);
+      detail(selection);
+      if(loc.u>.08&&loc.u<.92)detail(selection===loc.to?loc.from:loc.to);
+      if(!lite)fetchOnce('pines-468').then(img=>{if(!dead&&dialog.open)wide.fir=img;},()=>{});
       run();
     }
     function collapse(){
       if(dead||dialog.open)return;
       root.classList.remove('line-viewing');
       version++;dialog.remove();
-      if(scene.id!==home)elapsed=0;
-      scene=small;panel.append(canvas);
-      updateZoom(false);budget();run();open.focus({preventScroll:true});
+      wide.plates=[];wide.atlas=wide.fir=undefined;
+      panel.append(canvas);
+      if(slow)remaining=(lines[home].start+lap-time)%lap||lap;
+      updateZoom(false);run();open.focus({preventScroll:true});
     }
     for(const button of toggle)button.addEventListener('click',()=>{
       setRunning(!playing);
@@ -465,7 +595,7 @@
         const ctx=canvas.getContext('2d',{alpha:false});
         if(!ctx)throw Error();
         paint=renderer(ctx,lite);
-        scene=small={id:home,plate,atlas};
+        compact.plates[home]=plate;compact.atlas=atlas;
         fit();
         panel.append(canvas);panel.classList.add('line-running');
         panel.closest('.bench-stop').append(keys);
@@ -477,6 +607,7 @@
     const observe=new IntersectionObserver(entries=>{
       visible=entries[entries.length-1].isIntersecting;
       if(visible)load();
+      if(refit&&inView()){refit=false;fit();}
       run();
     });
     function destroy(){
@@ -488,7 +619,11 @@
       panel.classList.remove('line-running');
     }
     observe.observe(panel);
-    return {panel,destroy,setRunning,page(on){hidden=!on;run();}};
+    return {panel,destroy,setRunning,page(on){
+      hidden=!on;
+      if(refit&&inView()){refit=false;fit();}
+      run();
+    }};
   }
 
   let active;

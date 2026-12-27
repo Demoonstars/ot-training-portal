@@ -222,6 +222,7 @@ html.large-reading #view .bench-notes>div,#view:is(.large3,.large-reading) .benc
   }
   html.winter:not(.save-data) [data-group="2"] #view .bench-stop{--ratio:1254/431;--poster:url(rail-2-450.webp)}
   html.winter:not(.save-data) [data-group="3"] #view .bench-stop{--ratio:1254/428;--poster:url(rail-3-450.webp)}
+  html.line-enabled.winter:not(.save-data) [data-group] #view .bench-stop{--ratio:1254/390}
   html.winter:not(.save-data) #view .bench-stop .bench-library{margin:0}
   html.winter:not(.save-data) #view .bench-library>summary{
     display:grid;grid-template-columns:auto minmax(0,1fr) auto auto var(--panel);gap:10px;
@@ -286,24 +287,31 @@ html.large-reading #view .bench-notes>div,#view:is(.large3,.large-reading) .benc
 .eb-page #view .line-keys button:active:before,.eb-page .line-room button:active:before{background:#020d22}
 @media(max-width:540px){
   #view .line-keys{top:0;right:0;gap:0}
-  [data-group="3"] #view .line-keys{right:auto;left:0}
+  [data-group] #view .line-keys{right:auto;left:0}
   .eb-page #view .line-keys button:before{inset:6px}
   .eb-page #view .line-keys svg{width:17px;height:17px}
 }
 html:has(.line-room[open]){overflow:hidden}
 .eb-page dialog.line-room{
   position:fixed;inset:0;margin:auto;box-sizing:border-box;padding:0;color:#fffbef;
-  background:linear-gradient(113deg,#18374c,#0f2239 62%,#091727);
+  background:radial-gradient(ellipse at 48% -15%,#28566580,transparent 58%),linear-gradient(113deg,#112737,#0c2135 62%,#091727);
   width:min(1220px,96vw);max-width:96vw;max-height:96vh;max-height:96dvh;
-  border-radius:21px;border:1px solid #9db4be;box-shadow:0 16px 75px #010817bb;
+  border-radius:21px;border:1px solid #c0a472;box-shadow:0 16px 75px #010817bb,inset 0 1px 3px #ffdca659;
   overscroll-behavior:contain
 }
 .line-room::backdrop{background:#040d1de6}
 .line-head,.line-route{display:flex;gap:8px;align-items:center;padding:8px 13px}
 .line-head strong{font-size:clamp(16px,2.1vw,22px);font-weight:730;line-height:1.15;letter-spacing:-.02em;margin-right:auto}
-.line-head>svg{color:#ffdc91;margin-left:6px}
+.eb-page .line-head>svg{color:#ffdc91;margin:0 4px 0 6px;width:26px;height:26px}
+.line-window:before,.line-window:after{content:"";position:absolute;inset:0 0 auto;height:1px;z-index:1;background:linear-gradient(90deg,#ebbf7660,#fff0b8b0,#c8995566)}
+.line-window:after{top:auto;bottom:0}
 .line-window{position:relative;width:100%;aspect-ratio:3;overflow:hidden;background:#081427}
-.line-route{justify-content:center;gap:14px;position:relative}
+.line-route{justify-content:center;gap:clamp(22px,6vw,82px);position:relative}
+.eb-page .line-room .line-route button+button:after{
+  content:"";position:absolute;right:100%;width:clamp(22px,6vw,82px);height:5px;
+  background:radial-gradient(circle,#e5ce9e 1px,transparent 1.5px) center/9px 5px repeat-x,
+    linear-gradient(transparent 2px,#e6ce905f 2px 3px,transparent 3px);pointer-events:none
+}
 .eb-page .line-room .line-route button{font-size:16px;font-weight:650;padding:9px 22px;gap:8px;grid-template-columns:auto auto}
 .eb-page .line-room .line-route button:before{inset:2px 0;border-radius:12px;border-color:#99bed65e}
 .eb-page .line-route button[aria-pressed=true]:before,.eb-page .line-route button[aria-pressed=true]:hover:before{
@@ -315,15 +323,18 @@ html:has(.line-room[open]){overflow:hidden}
 .line-state{position:absolute;bottom:5%;left:5%;right:5%;margin:auto;width:fit-content;padding:6px 13px;border-radius:10px;background:#0b1c33ed;color:white;font-size:14px}
 @media(max-width:660px){
   .line-head,.line-route{padding:6px;gap:0}
-  .line-route{gap:6px}
+  .line-route{gap:12px}
+  .eb-page .line-room .line-route button+button:after{width:12px}
   .eb-page .line-head>svg,.eb-page .line-route button svg{display:none}
   .line-head strong{padding-left:6px;font-size:15px}
   .eb-page .line-room .line-route button{display:block;flex:1;padding:8px 2px;font-size:14px}
 }
 @media(max-height:520px) and (orientation:landscape){
-  .eb-page dialog.line-room{width:min(96vw,calc((96vh - 100px)*2.89))}
+  .eb-page dialog.line-room{width:min(96vw,calc((96vh - 100px)*3.2))}
   .line-head,.line-route{padding-block:1px}
   .eb-page .line-room .line-route button{padding-inline:7px;font-size:14px}
+  .line-route{gap:12px}
+  .eb-page .line-room .line-route button+button:after{width:12px}
 }
 @media(prefers-reduced-motion:no-preference){
   html:not(.light-device) .line-room[open]{animation:open-feed .26s ease-out}
