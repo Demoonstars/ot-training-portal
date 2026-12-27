@@ -691,7 +691,7 @@
       root.classList.add('line-viewing');
       status.textContent='';
       updateZoom(innerWidth<660&&innerHeight>innerWidth);
-      if(lite)model?.warm(()=>{if(inView()&&dialog.open)draw();},true);
+      if(lite)model?.warm(run,true);
       const loc=journey(time);
       detail(selection);
       if(loc.u>.08&&loc.u<.92)detail(selection===loc.to?loc.from:loc.to);
@@ -739,7 +739,9 @@
         panel.closest('.bench-stop').append(keys);
         resize.observe(panel);resize.observe(windowBox);
         ready=true;
-        model?.warm(()=>{if(inView()){draw();run();}});
+        // Готовность фоновой сетки сама по себе не должна менять кадр
+        // после паузы или включения системной настройки уменьшения движения.
+        model?.warm(run);
         setRunning(playing);
       }catch{destroy();panel.classList.add('line-off');}
     }
