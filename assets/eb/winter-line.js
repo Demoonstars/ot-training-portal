@@ -90,7 +90,7 @@
   ];
   const bridge=new Path2D('M0 0H1254V92L1165 94L1154 130L1145 151L1152 148L1135 171L1148 167L1133 201L1144 198L1128 240L1136 240L1121 270H215L214 247L218 230L200 214L213 210L194 190L205 187L183 165L193 163L174 139L184 138L163 114L171 106L152 90H0Z');
 
-  function renderer(c,lite){
+  function renderer(c,lite,model){
     const gold=halo('255,158,49'),white=halo('255,248,213'),red=halo('255,37,5');
     const ice=halo('193,236,255'),aqua=halo('16,248,200'),shadow=halo('0,0,8');
     const wheel=tile(64,64,makeWheel),beam=tile(330,126,headlight);
@@ -337,14 +337,29 @@
       }
       c.translate(x,rail);c.scale(scale,scale);
       shine(shadow,482,-1,682,.93,15);
-      c.fillStyle='#171822';c.fillRect(462,-37,62,11);
-      c.fillStyle='#ae885b';c.fillRect(462,-35,62,2);
-      // Целое число оборотов за круг исключает рывок тяг после стоянки.
-      const travel=distance/(3*W)*TAU*15;
-      stock(atlas,false,travel*56,t);
-      c.save();c.translate(485,0);c.scale(1.055,1.055);
-      stock(atlas,true,travel*53+13,t);
-      c.restore();
+      const lapAngle=distance/(3*W)*TAU;
+      const yaw=-.24-.15*cos(lapAngle*3),pitch=.051+.033*arc;
+      // 53 оборота на круг. Оба кривошипа следуют одной физической оси.
+      const travel=lapAngle*53;
+      const rolling=model?.frame(zoom>1||c.canvas.width>900?1680:840,zoom>1||c.canvas.width>900?444:222,
+        {yaw,pitch,span:1120,target:[494,112-52*pitch,0],angle:travel,time:t,
+          travel:distance/W,sway:.48*speed*sin(travel),rail:true,lens:1e6});
+      if(rolling){
+        c.drawImage(rolling,-66,-260,1120,296);
+        c.save();c.globalCompositeOperation='lighter';
+        c.globalAlpha=.68;c.drawImage(beam,-316,-130);c.globalAlpha=1;
+        shine(gold,-80,1,198,.63,21);shine(white,-59,-2,111,.65,5);
+        shine(red,976,1,39,.63,7);
+        for(let i=0;i<5;i++)shine(gold,620+i*62,-1,50,.24,7);
+        c.restore();
+      }else{
+        c.fillStyle='#171822';c.fillRect(462,-37,62,11);
+        c.fillStyle='#ae885b';c.fillRect(462,-35,62,2);
+        stock(atlas,false,travel*15,t);
+        c.save();c.translate(485,0);c.scale(1.055,1.055);
+        stock(atlas,true,travel*15+13,t);
+        c.restore();
+      }
       if(!lite){
         for(let j=0;j<20;j++){
           const v=(t*2.15+j*.618)%1;
@@ -406,6 +421,8 @@
     keys.className='line-keys';
     keys.innerHTML='<button type="button" class="line-toggle"></button><button type="button" class="line-expand" aria-haspopup="dialog"></button>';
     const open=keys.lastElementChild;
+    const model=window.ebMiniature?.train();
+    model?.button(keys);
     label(open,'expand','Рассмотреть новогодний поезд');
     dialog.className='line-room';dialog.setAttribute('aria-label','Новогодний экспресс');
     dialog.innerHTML=`<div class="line-head">${icon('train')}<strong>Новогодний экспресс</strong>
@@ -415,6 +432,7 @@
       <div class="line-route" role="group" aria-label="Выберите пейзаж">${lines.map((l,i)=>`<button type="button">${icon(['village','arch','time'][i])}${l.name}</button>`).join('')}</div>`;
     const windowBox=dialog.querySelector('.line-window'),status=windowBox.firstElementChild;
     const zoomBtn=dialog.querySelector('.line-zoom'),close=dialog.querySelector('.line-close');
+    if(model)zoomBtn.before(model.button(dialog.querySelector('.line-head')));
     const pick=[...dialog.querySelectorAll('.line-route button')];
     const toggle=[keys.firstElementChild,dialog.querySelector('.line-toggle')];
     label(close,'close','Закрыть панораму');
@@ -447,7 +465,7 @@
       clearTimeout(timer);cancelAnimationFrame(frame);frame=timer=previous=0;
     }
     function inView(){
-      return !dead&&!hidden&&!document.hidden&&(visible||dialog.open);
+      return !dead&&!hidden&&!document.hidden&&!root.classList.contains('mini-open')&&(visible||dialog.open);
     }
     function run(){
       if(!ready||!playing||!inView()){halt();return;}
@@ -555,6 +573,7 @@
       root.classList.add('line-viewing');
       status.textContent='';
       updateZoom(innerWidth<660&&innerHeight>innerWidth);
+      if(lite)model?.warm(()=>{if(inView()&&dialog.open)draw();},true);
       const loc=journey(time);
       detail(selection);
       if(loc.u>.08&&loc.u<.92)detail(selection===loc.to?loc.from:loc.to);
@@ -565,6 +584,7 @@
       if(dead||dialog.open)return;
       root.classList.remove('line-viewing');
       version++;dialog.remove();
+      model?.cool();
       wide.plates=[];wide.atlas=wide.fir=undefined;
       panel.append(canvas);
       if(slow)remaining=(lines[home].start+lap-time)%lap||lap;
@@ -594,13 +614,14 @@
         if(dead)return;
         const ctx=canvas.getContext('2d',{alpha:false});
         if(!ctx)throw Error();
-        paint=renderer(ctx,lite);
+        paint=renderer(ctx,lite,model);
         compact.plates[home]=plate;compact.atlas=atlas;
         fit();
         panel.append(canvas);panel.classList.add('line-running');
         panel.closest('.bench-stop').append(keys);
         resize.observe(panel);resize.observe(windowBox);
         ready=true;
+        model?.warm(()=>{if(inView()){draw();run();}});
         setRunning(playing);
       }catch{destroy();panel.classList.add('line-off');}
     }
@@ -611,7 +632,7 @@
       run();
     });
     function destroy(){
-      dead=true;halt();observe.disconnect();resize.disconnect();
+      dead=true;halt();observe.disconnect();resize.disconnect();model?.destroy();
       panel.removeEventListener('click',inspect);
       if(dialog.open)dialog.close();
       root.classList.remove('line-viewing');

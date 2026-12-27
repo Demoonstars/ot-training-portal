@@ -36,6 +36,13 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    const logs=window.railFrames=[];
    const prototype=CanvasRenderingContext2D.prototype,draw=prototype.drawImage;
    prototype.drawImage=function(img,...args){
+     if(img.dataset?.mesh==='train'){
+       // Проекция единого состава в WebGL. Для запасного варианта ниже по-прежнему
+       // измеряем по отдельности два кузова на одинаковой высоте.
+       const m=this.getTransform();
+       logs.push({at:performance.now(),x:m.e,floor:m.f,mesh:true,car:false,
+         width:this.canvas.width,stop:this.canvas.dataset.stop});
+     }
      if(img.src&&/\/express-\d+\.webp/.test(img.src)){
        const m=this.getTransform();
        logs.push({at:performance.now(),x:m.e,y:m.f+args[5]*m.d,
@@ -68,12 +75,18 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await size(1366,800);await card(g);
    await animated();
    const frames=await page.evaluate(()=>railFrames.slice(-8));
-   for(let j=0;j<frames.length;j+=2){
+   for(let j=frames[0].car?1:0;j<frames.length;j++){
+     if(frames[j].mesh){
+       assert.ok(Number.isFinite(frames[j].floor)&&frames[j].floor>0);
+       continue;
+     }
      const a=frames[j],b=frames[j+1];
      assert.ok(!a.car&&b.car&&a.x<b.x);
      assert.ok(Math.abs(a.floor-b.floor)<a.width*.006,'Кузова должны опираться на колёса на одной высоте');
+     j++;
    }
-   assert.ok(frames[0].x>frames.at(-2).x,'Состав едет влево');
+   const engines=frames.filter(f=>!f.car);
+   assert.ok(engines[0].x>engines.at(-1).x,'Состав едет влево');
    await toggle.press('Enter');await stopped();await toggle.press('Space');await animated();
    await page.locator('.line-expand').press('Enter');
    await page.locator('.line-room[open] canvas').waitFor();

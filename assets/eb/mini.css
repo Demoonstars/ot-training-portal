@@ -1,0 +1,98 @@
+/* 3D-осмотр открывается только по явной команде. */
+.mini-call{display:none}
+html.winter .panorama .mini-call,
+.eb-page #view .line-keys button.mini-call,.eb-page .line-room button.mini-call{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#ffe3a2;
+  min-height:44px;font-family:inherit;font-weight:700;font-size:14px;line-height:1.1;cursor:pointer;touch-action:manipulation
+}
+.eb-page #view .line-keys button.mini-call,.eb-page .line-room button.mini-call{
+  padding-inline:14px;font-size:14px;font-weight:720
+}
+html.winter #groups .panorama .mini-call{
+  position:absolute;bottom:18px;right:19px;border-radius:22px;border:1px solid #ffdb8ec4;
+  color:#ffe7b0;font-size:15px;line-height:1;font-weight:700;padding:0 15px;
+  background:linear-gradient(140deg,#163d59f7,#06182af5);box-shadow:0 2px 6px #0005,inset 0 1px #fffae82b
+}
+html.winter #groups .panorama .mini-call:hover{background:#285271}
+html.winter #groups .panorama .mini-call:focus-visible{outline:2px solid white;outline-offset:3px}
+.eb-page #view .line-keys button.mini-call:before,.eb-page .line-room button.mini-call:before{border-color:#ffdc91a6}
+@media(max-width:760px){
+  html.winter #groups .panorama .mini-call{bottom:auto;top:13px;right:12px;padding:0 10px;gap:3px;border-radius:14px;font-size:13px}
+  .mini-call svg{width:17px}
+}
+@media(max-width:570px){
+  .eb-page #view .line-keys button.mini-call,.eb-page .line-room button.mini-call{padding-inline:6px;font-size:13px}
+  .eb-page .mini-call svg{display:none!important}
+  .eb-page .line-room .line-head strong{font-size:14px;min-width:0;overflow-wrap:anywhere}
+}
+html.mini-open{overflow:hidden}
+html.mini-open body.polar-hub,html.winter.light-device body.polar-hub{animation-play-state:paused!important}
+body dialog.mini-room{
+  box-sizing:border-box;position:fixed;inset:0;z-index:10000;isolation:isolate;
+  margin:auto;padding:0;width:min(1240px,96vw);height:min(832px,94vh);height:min(832px,94dvh);
+  max-width:none;max-height:none;overflow:hidden;border:1px solid #6688a0;border-radius:26px;
+  background:radial-gradient(ellipse at 63% 41%,#274866 0,#0a2036 55%,#051425 89%);
+  color:#fffbf1;box-shadow:0 24px 84px #0008;font:inherit;color-scheme:dark;overscroll-behavior:contain
+}
+body dialog.mini-room[open]{display:flex;flex-direction:column}
+.mini-room::backdrop{background:#030b19e8}
+.mini-room .mini-top,.mini-room .mini-cuts,.mini-room .mini-tools{
+  display:flex;align-items:center;gap:10px;padding:13px clamp(14px,2.1vw,30px);box-sizing:border-box;position:relative
+}
+.mini-room .mini-top{border-bottom:1px solid #b1dbff27;background:#02122655}
+.mini-top strong{margin-right:auto;line-height:1.13;font-size:clamp(17px,2vw,24px);letter-spacing:-.03em}
+.mini-edition{font-size:14px;font-weight:800;line-height:1;color:#3b2505;padding:7px 10px;background:linear-gradient(#ffebae,#ffc24a);border-radius:8px;box-shadow:inset 0 -2px #b07525}
+.mini-room .mini-stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab}
+.mini-room .mini-stage:active{cursor:grabbing}
+.mini-room .mini-stage:before{
+  content:'';position:absolute;inset:0;pointer-events:none;opacity:.46;
+  background:radial-gradient(ellipse 42% 5% at 50% 91%,#030714,transparent),
+    radial-gradient(ellipse 72% 21% at 48% 103%,#f0aa4f4f,transparent),
+    radial-gradient(1px 1px at 19% 23%,#fff,transparent) 0 0/97px 116px,
+    radial-gradient(2px 2px at 64% 38%,#ffddb268,transparent) 0 0/143px 98px,
+    radial-gradient(ellipse 70% 41% at 6% 6%,#17817d38,transparent);
+}
+.mini-room .mini-stage canvas{position:absolute;display:block;inset:0;width:100%;height:100%;touch-action:none;user-select:none;max-width:none}
+.mini-room [role=status]{display:grid;place-content:center;height:100%;padding-inline:9%;text-align:center}
+body .mini-room button{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;
+  width:44px;height:44px;padding:0;margin:0;font:inherit;font-weight:630;line-height:1.1;font-size:15px;
+  color:#f6fafb;border:1px solid #91abbe80;cursor:pointer;border-radius:13px;
+  background:linear-gradient(150deg,#28445d,#0b253c);box-shadow:inset 0 1px #ffffff18,0 2px 4px #04112526;
+  touch-action:manipulation
+}
+body .mini-room button svg{width:20px;height:20px;fill:none;stroke:currentColor;pointer-events:none}
+body .mini-room button:is(:hover,:focus-visible){color:#fff3cb;border-color:#ffc453;background:#2c4c6a}
+body .mini-room button:focus-visible{outline:3px solid #c7f1ff;outline-offset:2px}
+body .mini-room button[aria-pressed=true]{color:#150f06;border-color:#ffda8b;background:linear-gradient(#ffe49a,#ffc352);box-shadow:inset 0 -2px #b9761d}
+body .mini-room .mini-cuts{justify-content:center;background:#06152887;border-top:1px solid #ffd28b38}
+body .mini-room .mini-cuts button{width:auto;padding:0 21px}
+body .mini-room .mini-tools{padding-block:7px 14px}
+.mini-tip{flex:1;text-align:center;color:#c1d5e5;font-size:14px}
+body .mini-room.unavailable .mini-tools{display:none}
+.mini-room.unavailable .mini-stage{display:flex;flex-direction:column;cursor:default;touch-action:auto}
+.mini-room.unavailable .mini-stage img{width:100%;height:0;flex:1;object-fit:contain;position:relative}
+.mini-room.unavailable [role=status]{height:auto;padding:5px 12px 9px;font-size:14px;color:#c5d6e4}
+@media(max-width:740px){
+  body dialog.mini-room{width:97vw;height:88vh;height:min(696px,92dvh);border-radius:19px}
+  .mini-room .mini-top,.mini-room .mini-tools{padding:9px 10px;gap:5px}
+  .mini-room .mini-edition{padding:5px 7px;font-size:12px}
+  .mini-tip{font-size:0}
+  body .mini-room .mini-cuts{padding:8px;gap:6px;flex-wrap:wrap}
+  body .mini-room .mini-cuts button{font-size:14px;padding:0 9px;flex:1 0 auto}
+}
+@media(max-height:520px) and (orientation:landscape){
+  body dialog.mini-room{height:98vh;height:98dvh;border-radius:14px}
+  .mini-room .mini-top{padding:2px 10px}
+  body .mini-room .mini-tools{position:absolute;right:4px;top:50px;bottom:53px;flex-direction:column;justify-content:center;gap:1px;padding:0;z-index:1}
+  body .mini-room .mini-tools span{display:none}
+  body .mini-room .mini-stage{margin-right:44px}
+  body .mini-room .mini-cuts{padding:2px;gap:4px;flex-wrap:nowrap}
+  body .mini-room .mini-cuts button{font-size:13px;padding:0 7px;flex:0 1 auto}
+}
+@media(max-height:340px) and (orientation:landscape){
+  body .mini-room .mini-tools .mini-home{display:none}
+}
+@media print,(forced-colors:active){
+  .mini-call,.mini-room{display:none!important}
+}

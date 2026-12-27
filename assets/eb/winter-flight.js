@@ -5,6 +5,7 @@ window.ebWinterValley=({host,plate,light})=>{
   if(!button||!window.Path2D||document.documentElement.classList.contains('save-data'))return;
   const {sin,cos,PI,pow,min,max}=Math;
   const narrow=matchMedia('(max-width:760px)');
+  const model=window.ebMiniature?.air;
   const clamp=x=>max(0,min(1,x));
   const ease=x=>clamp(x)**2*(3-2*clamp(x));
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
@@ -82,10 +83,15 @@ window.ebWinterValley=({host,plate,light})=>{
     lamp.beginPath();lamp.moveTo(0,58);lamp.lineTo(216,62-r);lamp.lineTo(216,62+r);
     lamp.lineTo(0,66);lamp.fill();
   }
-  function lighting(t){
+  function lighting(t,posed){
     g.globalCompositeOperation='lighter';
-    g.save();g.translate(1110,782);g.rotate(.15+.105*sin(.88*t));g.translate(-1110,-782);
+    g.save();
+    if(posed){
+      g.translate(posed.x,posed.y);g.scale(posed.squeeze,1);g.translate(-1110,-782);
+    }
+    g.translate(1110,782);g.rotate(.15+.105*sin(.88*t));g.translate(-1110,-782);
     g.drawImage(beam,1110,557,784,450);g.restore();
+    if(posed)return;
     halo(1110,782,214,.88);glint(1110,782,107);
     for(let i=0;i<lights.length;i+=light?2:1){
       const [x,y]=lights[i],pulse=pow(.5+.5*cos(t*3.1-i*.43),5);
@@ -104,7 +110,7 @@ window.ebWinterValley=({host,plate,light})=>{
   let time=duration,loaded=false,failed=false,boost=0;
   // На планшете текст растёт относительно панорамы. Поднимаем траекторию над
   // подзаголовком, проверяя фактическую длину строк только при смене геометрии.
-  let startX=1000,startY=245;
+  let startX=1000,startY=245,corridor=224;
   function project(){
     const r=plate.getBoundingClientRect();
     if(!r.width)return;
@@ -115,6 +121,11 @@ window.ebWinterValley=({host,plate,light})=>{
     };
     startX=narrow.matches?1026:max(966,right('h1')+104);
     startY=narrow.matches?260:338;
+    if(narrow.matches){
+      const top=host.querySelector('.mini-call')?.getBoundingClientRect().bottom||r.top+56;
+      const bottom=host.querySelector('h1').getBoundingClientRect().top;
+      corridor=((top+bottom)/2-r.top)*560/r.height;
+    }
     if(!narrow.matches&&right('p')>startX-92){
       startY=min(201,(host.querySelector('p').getBoundingClientRect().top-r.top)*560/r.height-72);
     }
@@ -129,10 +140,11 @@ window.ebWinterValley=({host,plate,light})=>{
     if(time<duration-.5){boost=1;return;}
     if(time<duration)stop();
     if(!ship.src)ship.src='assets/eb/winter-zeppelin'+(light?'-lite':'')+'.webp';
+    model?.warm(null,true);
     project();time=boost=0;
   }
   function stop(){
-    time=duration;canvas.remove();
+    time=duration;canvas.remove();model?.cool();
     // Убираем и буфер, пока посетитель работает с программами ниже.
     canvas.width=canvas.height=1;
   }
@@ -153,7 +165,8 @@ window.ebWinterValley=({host,plate,light})=>{
     g.clearRect(800,0,880,400);
     const u=clamp((time-.54)/(duration-.54)),mobile=narrow.matches;
     const x=startX+max(145,1226-startX)*u+640*u*u*u;
-    const y=startY+(151-startY)*ease(u/.64)+9*sin(u*12)-43*ease((u-.71)/.29);
+    const y=mobile?startY+(corridor-startY)*ease(u/.45)+5*sin(u*12)
+      :startY+(151-startY)*ease(u/.64)+9*sin(u*12)-43*ease((u-.71)/.29);
     const w=(64+236*u+216*u*u)*(mobile?1.19:1);
     const fade=ease(u*5.7);
     if(u>.92)canvas.style.opacity=String(1-ease((u-.92)/.08));
@@ -170,9 +183,19 @@ window.ebWinterValley=({host,plate,light})=>{
     g.globalCompositeOperation='source-over';g.globalAlpha=fade;
     g.translate(x,y);g.rotate(-.114+.105*ease(u/.5)+.028*sin(1.72*time));
     g.scale(w/1536,w/1536);g.translate(-768,-512);
-    propeller(time);
-    g.drawImage(ship,0,0,1536,1024);
-    if(u>.08)lighting(time);
+    // Сначала виден нос, при проходе под камерой открываются корма и винт.
+    const yaw=.86-1.42*ease(u),pitch=.19-.38*ease(u/.69);
+    const hull=model?.frame(690,460,{yaw,pitch,span:1660,angle:time*21,time,travel:u*.58,lens:5200});
+    if(hull){
+      g.drawImage(hull,0,0,1536,1024);
+      const z=354*sin(yaw)*cos(pitch)-270*sin(pitch);
+      const k=1536/1660/(1-z/5200);
+      if(u>.08)lighting(time,{x:768+354*cos(yaw)*k,y:512+(354*sin(yaw)*sin(pitch)+270*cos(pitch))*k,squeeze:cos(yaw)});
+    }else{
+      propeller(time);
+      g.drawImage(ship,0,0,1536,1024);
+      if(u>.08)lighting(time);
+    }
     g.restore();
     g.save();g.globalCompositeOperation='lighter';
     if(boost>0){
