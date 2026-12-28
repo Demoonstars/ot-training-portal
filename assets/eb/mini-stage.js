@@ -12,7 +12,7 @@
   function load(name){
     if(!files.has(name)){
       const s=document.createElement('script');
-      s.src=new URL('mini-'+name+'.js?v=261230b',base);
+      s.src=new URL('mini-'+name+'.js?v=261230c',base);
       files.set(name,new Promise((resolve,reject)=>{
         s.onload=resolve;
         s.onerror=()=>{files.delete(name);s.remove();reject(Error(name));};
@@ -30,7 +30,7 @@
       if(window.Worker&&location.protocol!=='file:'){
         let worker,timer;
         try{
-          worker=new Worker(new URL('mini-mesh.js?v=261230b',base));
+          worker=new Worker(new URL('mini-mesh.js?v=261230c',base));
           return await new Promise((resolve,reject)=>{
             worker.onmessage=e=>resolve(e.data);
             worker.onerror=e=>{e.preventDefault();reject(Error('Web Worker'));};
@@ -75,6 +75,9 @@
     async function inspect(){
       const renderer=await build();
       if(!renderer||!view||!needed())return;
+      // Запускаем подготовку текстур и сетки вместе. На медленной сети
+      // модель уже доступна, пока уточняется изображение.
+      const textures=tree?null:renderer.prepareDetails();
       if(!tree&&detailed!==renderer){
         if(!pending)pending=geometry(true).finally(()=>{pending=null;});
         const mesh=await pending;
@@ -85,7 +88,7 @@
           canvas.dataset.portraits=mesh.triangles;
         }
       }
-      return {renderer,canvas};
+      return {renderer,canvas,textures};
     }
     function dispose(){
       detailed=null;

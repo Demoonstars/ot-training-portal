@@ -203,8 +203,8 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
       [lips,.14,2.59,2.23*jaw,0,mouth+(santa?11:1),-1],
       [lips,.14,2.59,2.23*jaw,0,mouth-(santa?10:1),1],
       [lips+.154,.13,2.72,2.28*jaw,0,mouth-(santa?14:8)],
-      [1.84,.09,2.67,2.35*width,0,mouth-19],
-      [2.01,.07,2.66,2.41*width,.115,base+8],
+      [1.84,.09,2.67,2.35*width,0,mouth-(santa?31:19)],
+      [2.01,.07,2.66,2.41*width,.115,base+(santa?13:8)],
       [2.14,.04,2.68,2.44*width,.46,base+2],
       [2.25,.04,2.71,2.48*width,.77,base-3],
       [2.395,.018,2.76,2.52*width,.91,base-11],
@@ -229,7 +229,8 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
     // Не тратим рёбра на затылок под причёской. У обеих сеток одни и те же
     // внутренние и наружные уголки глаз и место смыкания губ.
     const lines=fine?rows:rows.filter((_,i)=>![1,3,5,10,13,16,18,23,26,29,31].includes(i));
-    const steps=fine?[0,.115,.22,.337,.459,.59,.731,.91,1.08,1.255,1.443,1.615,1.77,1.962,2.18,2.4,2.535,2.6,2.86,3.25,3.83,4.6]:
+    const steps=fine?[0,.104,.21,.313,.406,.505,.59,.685,.815,.976,1.107,1.255,1.415,1.558,1.676,1.77,
+      1.885,2.023,2.18,2.315,2.437,2.535,2.585,2.6,2.86,3.25,3.83,4.6]:
       [0,.28,.59,.89,1.18,1.49,1.77,2.23,2.6,3.24,4.6];
     const last=steps.length-1,cols=last*2;
     const clamp=v=>Math.min(1,Math.max(0,v));
@@ -245,18 +246,18 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
       const eyeBand=zone>=2&&zone<=7,lip=zone===-1||zone===1;
       const z=sin(a)*w,az=z/width;
       const q=(u-1.18)/.59,dome=Math.max(0,1-q*q);
-      const h=aperture*dome**.86;
-      const corner=clamp(1-(Math.abs(q)-1)*2.86);
+      const h=aperture*dome**.77;
+      const corner=clamp(1-(Math.abs(q)-1)*1.38);
       const inset=G(u-1.15,.85);
       const jawline=Math.max(0,1-(az/1.12)**2);
       let X=c+r*cos(a),Y=y,blink=0,vertical=py;
       if(front){
         // Височные ямки, скулы и мышцы рта. Подглазничный край остаётся
         // впереди глазницы даже в чистом профиле.
-        X-=.088*G(az-2.24,.51)*G(y-3.77,.6);
-        X+=high*G(az-1.68,.78)*G(y-2.76,.53);
+        X-=.071*G(az-2.24,.52)*G(y-3.77,.6);
+        X+=high*G(az-1.64,.85)*G(y-2.76,.57);
         X+=.085*G(az-1.26,.83)*G(y-2.18,.37);
-        X-=.069*G(az-.78-.42*(2.18-y),.174)*G(y-1.92,.454);
+        X-=.044*G(az-.78-.42*(2.18-y),.191)*G(y-1.92,.487);
         X+=.102*G(az,.91)*G(y-.54,.32);
         X-=.036*G(az,.66)*G(y-1.03,.168);
         X+=(santa?.65:bearded?.17:0)*Math.max(0,1-y/2.37)*clamp(1.8*cos(a));
@@ -276,21 +277,44 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
         X+=brow*G(y-3.989,.201)*inset;
         X-=.275*G(y-3.461,.414)*inset;
         if(eyeBand){
-          const mid=3.423+lid*q;
+          const mid=3.423+lid*Math.min(1.09,Math.max(-1.09,q));
           // Роговица выпукла, а веки лежат поверх неё: при закрытии
           // верхнее проходит длинную дугу, нижнее подаётся чуть вверх.
-          const height=[0,0,-.116-.127*h,-.147*h,0,.196*h,.081+.19*h,.201+.16*h][zone];
+          const height=[0,0,-.162-.091*h,-.153*h,0,.201*h,.137+.15*h,.272+.098*h][zone];
           Y+=(mid+height-Y)*corner;
           X+=inset*corner*[0,0,.064,.089,.092,.093,.074,.009][zone];
           X+=dome*[0,0,.052,.109,.131,.115,.104,.026][zone];
           blink=corner*h*[0,0,.052,.09,-.046,-.25,-.219,-.054][zone];
-          vertical=eye+(py-eye)*(1-.58*corner+.58*h)-q*1.3*corner;
+          vertical=eye+(py-eye)*(zone>=3&&zone<=5?1-corner+.97*h:.991-.1*corner+.12*h)-q*1.2*corner;
         }
       }
       const dx=Math.min(temple,(eyeBand?u:az)*gap/1.18);
       const uv=[map(center+s*(front?dx:temple)),map(vertical),Math.round(128+blink*380)];
       return {p:[X*scale,Y,z*s],uv,u,zone,side:s};
     }));
+    // Углубления вокруг рта заканчиваются у его уголков. К уху ведём
+    // скулу общей дугой, иначе поперечные сечения губ видны и на щеке.
+    const chin=lines.findIndex(row=>row[0]===1.01);
+    const bridge=lines.findIndex(row=>row[0]===(fine?3.084:2.93));
+    for(let i=chin+1;i<bridge;i++)for(let j=0;j<cols;j++){
+      const {p,u,side}=data[i][j],a=data[chin][j].p,b=data[bridge][j].p;
+      const f=clamp((u-1.11)/.819),w=f*f*(3-2*f);
+      const t=(p[1]-a[1])/(b[1]-a[1]),arc=4*t*(1-t);
+      p[0]+=w*(a[0]+(b[0]-a[0])*t+.092*arc-p[0]);
+      p[2]+=w*(a[2]+(b[2]-a[2])*t+.154*arc*side-p[2]);
+    }
+    // Уголки глаз принадлежат обоим векам. Сводим их в одну точку
+    // на поверхности роговицы, с общей касательной и координатой кожи.
+    const middle=lines.findIndex(row=>row[6]===4);
+    for(let j=0;j<cols;j++){
+      const core=data[middle][j];
+      for(const row of [data[middle-1],data[middle+1]]){
+        const edge=row[j],q=Math.abs(edge.u-1.18)/.59;
+        const w=Math.min(1,Math.max(0,1.03-1.85*(q-1)));
+        for(const k of [0,2])edge.p[k]+=w*(core.p[k]-edge.p[k]);
+        if(q<1)edge.p[0]-=.036*(1-q*q);
+      }
+    }
     const normal=(a,b,c,d)=>{
       const x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2];
       const u=c[0]-d[0],v=c[1]-d[1],w=c[2]-d[2];
@@ -300,7 +324,9 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
     for(let i=0;i<lines.length;i++)for(let j=0;j<cols;j++){
       const row=data[i],up=data[Math.min(i+1,lines.length-1)],down=data[Math.max(0,i-1)];
       const high=lines[i][6]===-1?data[i+2]:up,low=lines[i][6]===1?data[i-2]:down;
-      const a=row[j],n=normal(high[j].p,low[j].p,row[(j+1)%cols].p,row[(j+cols-1)%cols].p);
+      const a=row[j],corner=(a.u===.59||a.u===1.77)&&a.zone>=3&&a.zone<=5;
+      const n=normal(corner?data[middle+2][j].p:high[j].p,corner?data[middle-2][j].p:low[j].p,
+        row[(j+1)%cols].p,row[(j+cols-1)%cols].p);
       a.n=n.concat(a.uv,a.zone===-1?255:0);
       if(a.u>=.59&&a.u<=1.77&&a.zone>=3&&a.zone<=5){
         const dx=(a.u-1.18)*a.side,dy=a.p[1]-3.42;
@@ -322,6 +348,25 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
           tri(mat,a.p,b.p,c.p,a.n,b.n,c.n);
           tri(mat,a.p,c.p,d.p,a.n,c.n,d.n);
         }
+      }
+    }
+    if(fine&&santa){
+      // Для бровей используем дугу над самой глазницей. Волоски поднимаются
+      // от переносицы и отклоняются к виску, часть уходит под опушку.
+      const ridge=data[middle+4];
+      for(const s of [-1,1])for(let i=0;i<50;i++){
+        const f=(i+.5)/50,w=i*2.39996+.26*s;
+        filament(i%4?'#eeeae1:11':'#e0dbd0:11',5,1,.21,t=>{
+          const u=.37+1.42*f+(.271+.108*cos(w))*t;
+          let j=1;while(steps[j]<u)j++;
+          const a=ridge[last+j-1].p,b=ridge[last+j].p;
+          const k=(u-steps[j-1])/(steps[j]-steps[j-1]);
+          const x=a[0]+(b[0]-a[0])*k-.034+.092*sin(2.42*t)+.016*sin(w);
+          const z=a[2]+(b[2]-a[2])*k;
+          const y=4.086+.12*sin(PI*f)+.074*sin(w*1.14)-.199*f*f+
+            (.088-.02*f)*sin(t*2.49-.57+.42*cos(w))+.068*t;
+          return [x,y,z*s,.00032+.0039*(1-t*t),1,.17,s*.34];
+        });
       }
     }
   }
@@ -426,7 +471,10 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
   // Направление волокон задаёт кривая роста. Для расчёски оставляем ширину
   // и продольную координату в компактной вершине сетки. По той же кривой
   // огибаем широкую прядь и выпускаем отдельные тонкие волоски на контуре.
+  let brush=0;
   function filament(mat,steps,lanes,depth,guide){
+    // Группа и смещение на карте для всей пряди, без случайностей между кадрами.
+    const strand=(lanes===1?227:203)+(++brush*13)%22;
     const path=[];
     for(let i=0;i<=steps;i++)path.push(guide(i/steps));
     let prev;
@@ -447,9 +495,9 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
         const lift=r*depth*b,tilt=lanes===1?.09*s:s*1.52*depth;
         const length=Math.sqrt(1+tilt*tilt);
         const p=[x+r*s*u+nx*lift,y+r*s*v+ny*lift,z+r*s*w+nz*lift];
-        const shade=lanes===1?238:Math.round(147+52*b+52*Math.min(1,t*3));
+        const shade=lanes===1?237:Math.round(159+36*b+52*Math.min(1,t*3));
         const n=[(nx+tilt*u)/length,(ny+tilt*v)/length,(nz+tilt*w)/length,
-          Math.round(255*j/lanes),Math.round(255*t),shade,246];
+          Math.round(255*j/lanes),Math.round(255*t),shade,strand];
         row.push([p,n]);
         if(i&&j){
           const [a,na]=prev[j-1],[b,nb]=prev[j],[c,nc]=row[j-1];
@@ -466,7 +514,7 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
     actors.push({job:'frost',origin:[98,90.6,58.4],facing:-1,side:1,k:1.35,phase:.24});
     if(distant)return farPerson(base,13);
     const red='#a51026:13',ruby='#730b24:13',fur='#fff4db:12',ice='#d4e5ee:12',warm='#e4a446:14';
-    const skin='#eb9874',glint='#fff9b7:14',steel='#3e677a';
+    const skin='#eb9874',glint='#fff9b7:14';
     const silk='#975028:14',powder='#ffe8a0:14',rime='#e3edf8:12',lacquer='#094368';
     const n=fine?15:10;
     const o=(mat,x,y,z,w,h,d,rot,s=7,r=4)=>oval(mat,[x,y,z],[w,h,d],fine?s:4,fine?r:3,rot);
@@ -496,22 +544,32 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
     // Кромка щипаного меха. Короткие раздельные пряди размывают край
     // опушки и отбрасывают цветные полутени на нижний слой.
     function fringe(y,x,a,b,h,count){
-      // Длинная ость и густой короткий подшёрсток чередуются по окружности.
-      // Разный наклон соседних пучков разделяет кончики ворса.
       const crest=a>3;
+      // Направление меха задаёт поверхность валика. У каждого пучка
+      // своя длина, наклон, высота корня и изгиб свободного кончика.
+      const layers=fine?6:1;
       for(let j=0;j<count;j++){
-        const phase=j*2.39996,u=(j+.26*sin(j*4.74))*2*PI/count;
-        for(let l=0;l<(fine?3:1);l++){
-          const length=h*(1.05+.173*sin(phase)+.17*cos(j*2.7+l))*(l===2?1.07:1);
-          const base=u+.21*l/a,reach=(l?.07:.105)*sin(phase+l);
-          const width=l?.023+.008*cos(phase):a*(2.54+.82*cos(phase))/count;
-          const mat=(j+l)%5===1?rime:fur;
-          filament(mat,l===2?2:3,l?1:2,.31,t=>{
-            const angle=base+t*reach+.04*sin(PI*t+phase+l),c=cos(angle),s=sin(angle);
-            const puff=.074*sin(t*PI)+.048*sin(phase+l)-.12*t*t+(l?.116:0);
-            const lift=crest?.109:.074;
-            return [x+c*(a+puff),y+lift+(l?.063:.2)-t*length,(b+puff)*s,
-              .003+width*(.51+.52*sin(PI*t))*(1-t*t),c,-.12,s];
+        const u=(j+.17*cos(j*4.74))*2*PI/count;
+        for(let l=0;l<layers;l++){
+          const phase=j*2.39996+l*7.61;
+          const fineHair=l>0,guard=l===1||l===4;
+          const angle=u+(l+.32*sin(phase))*2*PI/(layers*count);
+          const width=fineHair?.006+.006*(.5+.5*cos(phase*1.39)):a*(2.23+.46*cos(phase))/count;
+          const lean=.067*sin(phase)+.029*cos(phase*3.2);
+          const root=y+(crest?.63:.49)+.26*sin(phase*3.71);
+          const tip=y-(crest?.586:.62)+.113*sin(phase*2.12)+.091*cos(phase*1.38)-(guard?.118:0);
+          const length=(root-tip)*h/(crest?.72:.86);
+          const mat=(j+l)%4===0?'#f4f4ef:12':fur;
+          filament(mat,fine?(fineHair?4:6):3,fineHair?1:2,.27,t=>{
+            const f=angle+t*lean+.019*sin(PI*t*1.92+phase)+.023*t*t*cos(phase);
+            const c=cos(f),s=sin(f),q=root-t*length;
+            const peak=crest?5.39:-5.47;
+            const bend=Math.max(0,peak-q);
+            const down=crest?.312:.232;
+            const puff=.062+.055*cos(phase*3.65)+.08*sin(t*PI+.17*phase)+
+              (fineHair?.129:.054)*sin(t*PI*.74)-down*bend*bend;
+            const tail=sin(t*PI*.97+.024);
+            return [x+c*(a+puff),q,(b+puff)*s,.0014+width*tail**.59,c,-bend*.29,s];
           });
         }
       }
@@ -567,132 +625,219 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
     set(base,1);
     portrait(13,skin);
     // Клинья бархатной шапки расходятся от зернёной пуговицы на макушке.
-    const crown=[[4.94,-.32,3.97,3.84],[6.52,-.37,3.98,3.77],[7.95,-.47,3.61,3.49],
-      [9.18,-.51,2.67,2.43],[9.84,-.51,1.19,1.08],[9.91,-.51,.03,.03]];
-    drape(red,crown,fine?36:12);
+    const crown=[[6.23,-.36,3.83,3.69],[6.58,-.37,3.98,3.77],[7.38,-.426,3.82,3.65],
+      [7.95,-.47,3.61,3.49],[8.63,-.49,3.23,3.08],[9.18,-.51,2.61,2.43],
+      [9.56,-.52,1.98,1.81],[9.84,-.51,1.19,1.08],[9.98,-.51,.03,.03]];
+    if(!fine)for(const i of [6,4,2])crown.splice(i,1);
+    drape(red,crown,fine?48:16);
+    // Внутренний край уходит под волосы. Верхний зажат под рантом, чтобы
+    // между опушкой и вышивкой нигде не просвечивала тулья, даже в профиль.
+    const nap=fine?72:20;
+    const edging=[[4.82,-.24,2.92,2.69,152],[4.51,-.24,3.56,3.29,194],
+      [4.93,-.29,4.29,3.99,244],[5.81,-.33,4.37,4.07,251],[6.4,-.37,4.08,3.92,178]];
     if(fine){
-      drape(fur,[[4.53,-.24,3.51,3.43],[4.71,-.25,4.14,3.86],[5.21,-.31,4.32,4.02],
-        [5.87,-.33,4.33,4.03],[6.29,-.35,4.17,3.97],[6.44,-.37,3.91,3.81]],46,0,true);
+      edging.splice(2,0,[4.59,-.25,4,3.73,231]);
+      edging.splice(4,0,[5.32,-.32,4.37,4.06,253]);
+      edging.splice(6,0,[6.19,-.35,4.24,4.01,218]);
+    }
+    let previous;
+    for(let i=0;i<edging.length;i++){
+      const [y,x,a,b,shade]=edging[i],lo=edging[i-1]||edging[i],hi=edging[i+1]||edging[i];
+      const row=[];
+      for(let j=0;j<=nap;j++){
+        const angle=(j%nap)*2*PI/nap,c=cos(angle),s=sin(angle);
+        const tuft=.023*sin(7*angle+.26*i)+.013*sin(11*angle-.49*i);
+        const u=(hi[0]-lo[0])*b*c,w=(hi[0]-lo[0])*a*s;
+        const v=-(b*c*(hi[1]-lo[1]+c*(hi[2]-lo[2]))+a*s*s*(hi[3]-lo[3]));
+        const len=hypot(u,v,w);
+        row.push([[x+(a+tuft)*c,y+tuft+.017*s,(b+tuft)*s],
+          [u/len,v/len,w/len,Math.round(j*255/nap),Math.round((y-4.5)*133),shade,191]]);
+        if(i&&j){
+          const [p,m]=row[j-1],[q,n]=row[j],[r,k]=previous[j],[t,l]=previous[j-1];
+          tri(fur,p,q,r,m,n,k);tri(fur,p,r,t,m,k,l);
+        }
+      }
+      previous=row;
+    }
+    if(fine){
       fringe(5.14,-.3,4.31,4,.72,77);
-      shape(silk,[[6.31,-.37,4.11,3.96],[6.71,-.38,4.05,3.91]],36);
-      shape(warm,[[6.39,-.37,4.16,4.01],[6.52,-.37,4.19,4.03],[6.63,-.38,4.11,3.96]],36);
-      const head=(u,v,h)=>{
-        let i=2;while(i<crown.length-1&&v>crown[i][0])i++;
-        const p=crown[i-1],q=crown[i],t=(v-p[0])/(q[0]-p[0]);
-        const l=j=>p[j]+(q[j]-p[j])*t;
-        return [l(1)+(l(2)+h+.051)*cos(u/3.86),v,(l(3)+h+.051)*sin(u/3.86)];
-      };
-      const d=PI*3.86/6;
-      for(let j=0;j<12;j++){
-        const a=j*d;
-        for(const [lo,hi,w] of [[6.56,7.95,.069],[7.95,9.18,.056],[9.18,9.84,.041]])braid(head,a,lo,a,hi,w);
-        for(const s of [-1,1]){
-          const x=a+d*.5;
-          braid(head,x,7.99,x+.57*s,7.25,.075,.05);
-          braid(head,x+.57*s,7.25,x,6.65,.05,.075);
-          // Двойной колос с развилками, нить у верхушки тоньше.
-          braid(head,a,7.91,a+.49*s,8.35,.043,.023);
-          braid(head,a+.49*s,8.35,a,8.71,.033,.052);
-          braid(head,a,8.56,a+.36*s,8.97,.048,.019);
-          braid(head,a+.36*s,8.97,a+.08*s,9.21,.026,.016);
-          braid(head,x+.17*s,6.66,x+.75*s,7.23,.035,.038,silk);
-          braid(head,x+.75*s,7.23,x+.24*s,7.97,.038,.018,silk);
-          braid(head,x+.12*s,7.94,x+.38*s,8.48,.022,.054);
-          braid(head,x+.38*s,8.48,x,8.23,.032,.025);
+      shape(silk,[[6.25,-.36,4.26,4.08],[6.48,-.37,4.19,4.03],[6.7,-.38,4,3.87]],48);
+      shape(warm,[[6.22,-.36,4.17,3.94],[6.3,-.36,4.3,4.12],[6.39,-.37,4.23,4.07]],48);
+      shape(warm,[[6.54,-.37,4.14,4.02],[6.62,-.37,4.16,4.02],[6.71,-.38,3.89,3.67]],48);
+      for(let j=0;j<96;j++){
+        const p=(u,v)=>[-.37+(4.25-v*.08)*cos(u),6.36+v*.22,(4.1-v*.079)*sin(u)];
+        const a=j*PI/48;
+        tri(powder,p(a,0),p(a+.03,1),p(a+.055,1));
+        tri(warm,p(a,0),p(a+.055,1),p(a+.031,0));
+      }
+    }else shape(warm,[[6.19,-.36,4.15,3.94],[6.32,-.36,4.29,4.11],[6.52,-.37,4.23,4.05],[6.71,-.38,3.86,3.64]],20);
+    // Каждую нить сажаем на высоту конкретного клина. На склоне
+    // макушки золото сужается, на выпуклых петлях отражает боковой свет.
+    const head=(u,v,h)=>{
+      let i=2;while(i<crown.length-1&&v>crown[i][0])i++;
+      const p=crown[i-1],q=crown[i],t=(v-p[0])/(q[0]-p[0]);
+      const l=j=>p[j]+(q[j]-p[j])*t;
+      return [l(1)+(l(2)+h)*cos(u/3.86),v,-(l(3)+h)*sin(u/3.86)];
+    };
+    const wedges=fine?12:8,d=2*PI*3.86/wedges;
+    for(let j=0;j<wedges;j++){
+      const a=j*d,x=a+d*.5;
+      for(let k=2;k<crown.length-1;k++){
+        braid(head,a,crown[k-1][0],a,crown[k][0],fine?.043:.069,fine?.034:.061);
+      }
+      if(fine)braid(head,a,9.84,a,9.955,.04,.022);
+      for(const s of [-1,1]){
+        if(fine){
+          // На каждом повороте завитка соседние стежки имеют общий
+          // край. Два ската нити отражают свет под разными углами.
+          const stem=(u,path)=>{
+            let last;
+            for(let k=0;k<path.length;k++){
+              const [l,y,w]=path[k],p=path[k-1]||path[k],q=path[k+1]||path[k];
+              const du=(q[0]-p[0])*s,dv=q[1]-p[1],t=w/hypot(du,dv),x=u+l*s;
+              const m=head(x,y,.054),r=head(x-dv*t,y+du*t,.012),b=head(x+dv*t,y-du*t,.012);
+              if(last){
+                const [apex,right,left]=last;
+                tri(warm,apex,m,r);tri(warm,apex,r,right);
+                tri(powder,apex,b,m);tri(powder,apex,left,b);
+              }
+              last=[m,r,b];
+            }
+          };
+          stem(x,[[.02,6.69,.049],[.39,6.86,.044],[.54,7.04,.043],[.56,7.22,.043],
+            [.49,7.38,.042],[.35,7.48,.042],[.22,7.44,.034],[.18,7.33,.031],[.25,7.21,.016]]);
+          stem(x,[[.29,6.68,.026],[.72,7.04,.034],[.76,7.38,.043],
+            [.52,7.8,.041],[.32,7.95,.036],[.15,8.07,.028],[0,8.38,.054]]);
+          stem(x,[[0,7.36,.021],[.19,7.73,.038],[0,7.99,.016]]);
+          stem(a,[[.06,7.5,.04],[.18,7.94,.027],[.48,8.3,.049],[.45,8.49,.031],[.33,8.6,.019],[.04,8.38,.024]]);
+          stem(a,[[0,8.51,.031],[.14,8.63,.042],[.43,8.88,.049],[.44,9.02,.04],[.35,9.18,.032],[.02,9.42,.019]]);
+        }else{
+          braid(head,x,7.98,x+.78*s,7.26,.069,.061);
+          braid(head,x+.78*s,7.26,x,6.65,.061,.079);
         }
-        o(glint,...head(a+d*.5,7.31,.09),.16,.19,.16,undefined,5,3);
       }
-      o(warm,-.46,9.89,0,.62,.27,.54);
-      // Сапфир в ободке с каплями жемчуга.
-      o(silk,3.73,6.84,0,.49,1.13,.91,undefined,11,6);
-      o(warm,3.84,6.84,0,.51,1,.81,undefined,12,6);
-      o(lacquer,4.01,6.86,0,.56,.81,.62,undefined,14,9);
-      o(steel,4.35,6.73,.02,.25,.56,.43);
-      for(let i=0;i<14;i++){
-        const a=i*PI/7;
-        o(powder,4.13,6.85+.9*cos(a),.73*sin(a),.117,.12,.12,undefined,5,3);
+      if(fine)o(powder,...head(x,7.2,.027),.107,.159,.107,undefined,5,3);
+    }
+    if(fine)o(warm,-.46,9.91,0,.52,.24,.49,undefined,12,5);
+    else o(warm,-.46,9.91,0,.63,.24,.58);
+    // Овальная оправа наклонена вместе с бархатом. От тёмной подложки
+    // поднимаются бортик, зернь и внутренний кант у рундиста сапфира.
+    const jewel=(x,r,angle)=>{
+      const h=1.27*r*cos(angle);
+      return [x-.24*h,6.84+h,r*sin(angle)];
+    };
+    const facets=fine?24:10;
+    const rim=fine?[[3.15,.85],[3.68,.899,silk],[3.75,.932,warm],[3.81,.897,silk],
+      [3.9,.939,warm],[4.02,.859,warm],[4.04,.776,silk],[4.11,.703,warm],[4.1,.625,powder]]:
+      [[3.15,.87],[3.96,.905,silk],[4.03,.727,warm],[4.05,.635,powder]];
+    const round=(x,r,step=0)=>Array.from({length:facets},(_,i)=>jewel(x,r,(i+step)*2*PI/facets));
+    let outer=round(...rim[0]);
+    for(const [x,r,mat] of rim.slice(1)){
+      const inner=round(x,r);
+      for(let j=0;j<facets;j++){
+        const k=(j+1)%facets;
+        tri(mat,outer[j],outer[k],inner[k]);tri(mat,outer[j],inner[k],inner[j]);
       }
-      o(glint,4.53,7.18,.11,.07,.159,.124);
-    }else{
-      shape(fur,[[4.53,-.24,3.51,3.4],[4.92,-.31,4.36,4.01],[5.87,-.33,4.42,4.09],[6.44,-.37,3.91,3.81]],n);
-      shape(warm,[[6.36,-.37,4.12,3.97],[6.68,-.37,4.08,3.91]],12);
-      for(let j=0;j<8;j++){
-        const a=j*PI/4,lead=[3.7*cos(a)-.46,7.97,3.54*sin(a)];
-        for(const d of [-1,1]){
-          const v=a+.23*d,p=[3.99*cos(v)-.41,7.32,3.79*sin(v)];
-          seam(warm,lead,p,.068);
-          seam(warm,p,[4.02*cos(a)-.39,6.58,3.86*sin(a)],.065);
-        }
+      outer=inner;
+    }
+    if(fine)for(let i=0;i<20;i++){
+      const a=i*PI/10;
+      o(i%2?warm:powder,...jewel(4.036,.805,a),.091,.102,.099,undefined,6,4);
+      if(i%5===0)o(warm,...jewel(4.186,.622,a),.146,.079,.081,undefined,6,4);
+    }
+    // Свой скос у каждой грани. Верхняя площадка слегка выпуклая,
+    // поэтому блик меняется вместе с поворотом головы.
+    const sapphire=['#093363:20','#105288:20','#197daa:20'];
+    for(const [x,r,offset] of fine?[[4.21,.606,0],[4.395,.452,.5],[4.47,.29,0]]:[[4.31,.525,0],[4.46,.28,.5]]){
+      const inner=round(x,r,offset);
+      for(let j=0;j<facets;j++){
+        const k=(j+1)%facets;
+        tri(sapphire[(j+2)%3],outer[j],outer[k],offset?inner[j]:inner[k]);
+        tri(sapphire[j%2],offset?outer[k]:outer[j],inner[k],inner[j]);
       }
-      o(warm,3.72,6.85,0,.39,1.03,.86);
-      o(steel,4.01,6.87,0,.26,.72,.54);
-      for(let i=0;i<8;i++){
-        const c=cos(i*PI/4),s=sin(i*PI/4),peak=[2.8*c-.5,9.29,2.52*s];
-        seam(glint,[4.08*c-.37,6.52,3.86*s],[3.64*c-.47,7.95,3.54*s],.047);
-        seam(glint,[3.64*c-.47,7.95,3.54*s],peak,.047);
-        seam(glint,peak,[-.5,10,0],.047);
-      }
+      outer=inner;
+    }
+    const table=j=>{
+      const a=j*2*PI/facets,slope=fine?.214:.293;
+      const y=.24+slope*cos(a)/1.27,z=slope*sin(a),d=hypot(1,y,z);
+      return [1/d,y/d,z/d];
+    };
+    const apex=jewel(4.501,0,0),shine=[.9724,.2334,0];
+    for(let j=0;j<facets;j++){
+      const k=(j+1)%facets;
+      tri(sapphire[1],outer[j],outer[k],apex,table(j),table(k),shine);
     }
     // Борода растёт от скул к груди. Сердцевина удерживает округлый объём
     // при поворотах. На ней лежат волны разной длины и выбившиеся волоски.
-    const silver='#e3e3da:11',white='#fff7e7:11',low='#c3cdd5:11';
+    const silver='#e8e3d9:11',white='#f6f2e9:11',low='#d9dadd:11';
     if(!fine)fringe(5.14,-.3,4.31,4,.72,36);
     shape(silver,[[-6.19,4.21,.19,.54],[-5.74,4.15,.52,1.22],[-4.82,3.83,.77,1.96],
       [-3.35,3.29,1.19,2.52],[-1.88,2.76,1.48,2.78],[-.34,1.87,1.91,2.94],
       [.32,1.08,2.54,2.87],[.932,.619,2.817,2.67],
       [1.09,.552,2.767,2.546],[1.188,.532,2.539,2.449]],fine?21:10);
     for(let layer=0;layer<(fine?3:2);layer++){
-      const count=fine?[24,41,108][layer]:[17,27][layer];
+      const count=fine?[26,63,158][layer]:[17,27][layer];
       const loose=fine?layer===2:layer===1;
       for(let j=0;j<count;j++){
         const d=(j+.45)*2/count-1,m=d*d,seed=j*2.39996+layer*11;
-        const root=1.067+.891*m+.141*cos(seed);
+        const root=1.027+.907*m+.094*cos(seed);
         const length=root+6.46-1.92*m*m+.36*sin(seed*2.4)+.263*cos(seed*.76);
         const phase=d*3.1+.68*sin(j*2.69);
-        const radius=loose?(fine?.019:.036)+.006*cos(seed):layer?.127:.5*(fine?1:1.31);
+        const radius=loose?(fine?.011:.031)+.004*cos(seed):layer?.084:.41*(fine?1:1.59);
         const mat=(j+layer)%4===0?(loose?low:silver):white;
-        filament(mat,fine?(loose?9:11):6,loose?1:layer?2:fine?4:3,.47,t=>{
+        filament(mat,fine?(loose?14:22):6,loose?1:layer?2:fine?4:3,.42,t=>{
           const bend=t*PI;
-          const curl=phase+11.7*t+.94*sin(t*5+seed);
+          const curl=phase+11.2*t+1.184*sin(t*5+seed);
           const fly=loose?.163*sin(t*8.6+seed)*t:.057*cos(t*10+seed);
-          const wave=(.098+.187*t)*cos(curl);
+          const wave=(.152+.171*t)*cos(curl);
           const slack=sin(PI*t);
-          const z=d*(2.49+.59*slack-1.16*t*t)+wave+.053*sin(t*16+phase)+fly;
+          const z=d*(2.49+.715*slack-1.29*t*t)+wave+.063*sin(t*19+phase)+fly;
           const x=3.33+3.48*t-1.99*t*t-(1.66-.68*t)*m+.129*sin(curl)
-            +(.207*layer+.064*sin(seed))*slack+.102*layer*t+fly-.092*(1-t)**9;
-          const r=.002+radius*(.092+.974*sin(bend)**.57)*Math.sqrt(1-t*t);
+            +(.198*layer+.069*sin(seed))*slack+.087*layer*t+fly-.088*(1-t)**9;
+          const r=.001+radius*(.096+.921*sin(bend)**.54)*Math.sqrt(1-t*t);
           return [x,root-length*t,z,r,1,.42-.61*t,.76*d];
         });
       }
     }
     // Молодые волоски соединяют густую бороду с кожей под губой.
-    const chin=fine?101:29;
+    const chin=fine?148:23;
     for(let j=0;j<chin;j++){
       const d=(2*j+1-chin)/chin,m=d*d,seed=j*2.39996;
-      filament(j%4===0?low:silver,4,1,.22,t=>{
+      filament(j%4===0?low:silver,fine?7:4,1,.22,t=>{
         const z=2.51*d+.106*sin(6*t+seed);
-        const x=3.351-1.52*m+.641*t+.071*sin(seed+t*4.1);
+        const x=3.39-1.52*m+.821*t+.076*sin(seed+t*4.1)-(fine?.034:.142)*(1-t)**3;
         const y=1.193+.822*m+.088*cos(seed)-(1.097+.51*sin(seed))*t;
-        return [x,y,z,.006+(fine?(j%3?.025:.113):.163)*sin(PI*t)**.62,1,.44,.74*d];
+        return [x,y,z,.003+(fine?(j%3?.013:.049):.106)*sin(PI*t)**.71,1,.44,.74*d];
       });
     }
     for(const s of [-1,1]){
       o(silver,-1.69,2.09,s*2.35,1.98,3.04,1.23,[-.16*s,.06,-.18]);
       o(white,-.17,1.91,s*2.63,1.4,2.84,.71,[-.14*s,.1,-.28]);
+      // Низкий слой у скул закрывает просвет при сильном развороте головы.
+      o(silver,.66,2.38,s*2.606,1.19,2.63,.694,[-.132*s,-.023,-.318],12,7);
+      if(fine)for(let j=0;j<68;j++){
+        const q=j/67,seed=j*2.39996+.771*s;
+        filament(j%3?white:silver,8,1,.24,t=>{
+          const y=4.87-3.04*q-(1.24+.4*sin(seed)+q*.51)*t;
+          const z=2.243+.239*sin(q*PI)+.132*t+.088*sin(seed+t*4)-.343*q*q;
+          const x=1.98+.67*q+.243*t+.173*cos(6*t+seed);
+          return [x,y,z*s,.001+.008*sin(PI*t),.78,.11,s];
+        });
+      }
       // Серебристые виски выходят из-под опушки. Вдоль линии челюсти
       // направление постепенно меняется, у подбородка завитки уже свободны.
       for(let layer=0;layer<(fine?3:1);layer++){
-        const count=fine?[10,12,24][layer]:7;
+        const count=fine?[10,18,42][layer]:7;
         for(let j=0;j<count;j++){
           const a=(j+.44)/count,seed=j*2.42+layer*4.27+s;
-          const width=layer===2?.021:layer===1?.147:.43*(fine?1:1.36);
+          const width=layer===2?.009:layer===1?.108:.41*(fine?1:1.36);
           const track=layer===2?.13:.056;
           const length=8.12+cos(seed*.32)-2.34*a;
           const mat=(j+layer)%5===0?low:(j+layer)%3===0?white:silver;
-          filament(mat,fine?(layer===2?7:9):5,layer===2?1:layer===1?2:3,.55,t=>{
+          filament(mat,fine?(layer===2?12:18):5,layer===2?1:layer===1?2:3,.43,t=>{
             const wave=sin(9.4*t+seed*.57);
             const y=5.28-length*t;
-            const x=1.86-a*4.84+(.33+a*2.22)*t+1.22*t*t+.117*wave+track*cos(seed+t*12);
+            const x=1.89-a*4.84+(.33+a*2.22)*t+1.22*t*t+.23*wave+track*cos(seed+t*12);
             const z=2.58+.93*sin(a*PI)+.237*sin(t*PI)+.163*cos(t*9.4+seed*.57)
               -.58*t*t+.093*layer+track*sin(t*9+seed);
             const r=.003+width*(.28+sin(PI*t)**.54)*Math.sqrt(1-t*t);
@@ -700,15 +845,22 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
           });
         }
       }
-      // Усы следуют над уголками улыбки. Верхняя губа остаётся открытой.
-      for(let j=0;j<(fine?32:4);j++){
-        const seed=j*2.39996,fly=j>=7;
+      // Усы растут вдоль всей губы. Отдельные пряди у носа короче,
+      // крайние огибают улыбку и теряются в бороде возле щёк.
+      for(let j=0;j<(fine?69:5);j++){
+        const seed=j*2.39996+s*.52,under=j<2,fly=j>=8;
         const mat=j%3===0?silver:white;
-        filament(mat,fine?9:6,fly?1:2,.43,t=>{
-          const z=.061+.055*cos(seed)+(1.876+.283*sin(seed))*t;
-          const x=3.512+.068*sin(t*5+seed*.73)-1.449*t*t+.139*sin(t*PI)+(fly?.112:0);
-          const y=1.994+.12*cos(seed)-.249*sin(t*PI*.83)+.051*t+.099*sin(t*7+seed);
-          const r=.002+(fly?.012:.118)*sin(PI*t)**.46;
+        const inner=fly&&j%4===0||!fine&&j===3;
+        const origin=under?.026+.183*j:inner?.061*sin(seed):.003+.89*((j*.618+s*.033)%1)**1.37;
+        const reach=under?1.52:inner?.215+.231*(.5+.5*sin(seed)):fly?.42+.784*(.5+.5*sin(seed*1.52)):1.093+.203*cos(seed);
+        filament(mat,fine?(under?19:14):6,under?(fine?5:3):fly?1:2,.36,t=>{
+          const arch=sin(t*PI),fuzz=under?0:1;
+          const z=origin+reach*t*(1.17-.17*t)+.052*arch*cos(seed+t*4.6)*fuzz;
+          const x=3.158-.297*z*z+.074*z+.416*sin(2.26*t)+
+            (fly?.124:under?0:.083)+.071*sin(seed*.67+4.12*t)*fuzz+(fine?0:.103*(1-t));
+          const y=2.061-.048*j*(under?1:0)+.07*origin+.053*cos(seed*1.41)*fuzz-
+            (.337+.104*sin(seed)*fuzz)*t**.63-.19*t**3-.068*z*z+.063*sin(t*5.1+seed)*fuzz;
+          const r=.0008+(under?.196:fly?.0068:.051)*(.26+.74*arch**.57)*(1-t**4);
           return [x,y,s*z,r,1,.12,s*t];
         });
       }
@@ -1144,35 +1296,41 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
     const part=style===2||style===4||style===12?-1:1;
     const tucked=hat||cut==='beret',bob=cut==='bob',tied=cut==='bun'||cut==='tail';
     const w=scans[style][6];
-    const curl=bob?.162:tied?.078:.053;
+    const curl=bob?.088:tied?.042:.053;
     const mix=(a,b,t)=>a+(b-a)*t;
     const smooth=x=>{const t=Math.max(0,Math.min(1,x));return (3-2*t)*t*t;};
     function scalp(a,t,lift=0){
-      const c=cos(a),s=sin(a);
-      const high=5.19+.23*s*part+.1*sin(6*a+style)+.12*cos(style*1.52);
-      const low=bob||cut==='earmuff'?-.28:1.04+.32*sin(style*4);
-      const line=mix(mix(low,3.23,smooth((c+.67)*1.51)),high,smooth((c-.19)*1.71));
+      const c=cos(a),s=sin(a),side=s*part;
+      const fringe=5.19+.23*side+.098*sin(6*a+style)+.12*cos(style*1.52);
+      const nape=bob||cut==='earmuff'?-.28:1.04+.32*sin(style*4);
+      // Подъём над ухом и отдельный язычок на виске перед ним.
+      const temple=3.64-.42*smooth((c+.022)*4.5)+.053*sin(14*a+style);
+      const line=mix(mix(nape,temple,smooth((c+.457)*3.041)),fringe,smooth((c-.192)*1.94));
       const crest=tucked?5.69:7.46+.085*cos(style);
       const h=crest-(crest-line)*(1-cos(t*PI*.5));
       const rise=Math.max(0,(h-3.85)/3.62);
       const r=Math.sqrt(Math.max(0,1-rise*rise));
-      const u=a+part*(.22+.13*sin(style))*(1-t)+curl*sin(6*t+style+sin(a));
-      const undercut=bob||cut==='earmuff'?.13:.39;
-      const edge=smooth((t-.805)*5.13)*smooth((c-.105)*1.48);
-      const pitch=(tucked?.927:1)*(1-undercut*smooth((3.31-h)/2.62)-.088*edge);
-      const x=-.36+cos(u)*(r*3.69*pitch+lift);
-      const z=sin(u)*(r*3.08*w*pitch+lift);
-      return [x,h+lift*rise,z,cos(u)*r,rise,sin(u)*r];
+      const u=a+part*(.17+.12*sin(style))*(1-t)+curl*sin(4*t+style+s);
+      const undercut=bob||cut==='earmuff'?.13:.316;
+      const body=(tucked?.949:1)*(1-undercut*smooth((3.13-h)/2.62));
+      // Край прилегает к форме лба и скулы. Иначе на повороте головы
+      // становится видна горизонтальная площадка между волосами и кожей.
+      const edge=smooth((t-.725)*3.67)*smooth((c+.24)*2.75);
+      const brow=smooth((h-4.36)*.78);
+      const x=mix(-.36,-.141-.213*brow,edge)
+        +cos(u)*(mix(r*3.69*body,2.947-.145*brow,edge)+lift);
+      const z=sin(u)*(mix(r*3.08*body,2.623-.053*brow,edge)*w+lift);
+      return [x,h+lift*rise,z,cos(u)*r,rise-.266*edge,sin(u)*r];
     }
-    const length=full?(tucked?5:8):4,ring=full?24:12;
+    const length=full?(tucked?7:9):4,ring=full?30:12;
     let lastHair;
     for(let i=0;i<=length+1;i++){
-      const row=[],t=Math.min(1,i/length);
+      const row=[],t=i>length?1.041:i/length;
       for(let j=0;j<=ring;j++){
         const a=PI*2*j/ring;
-        const [x,y,z,nx,ny,nz]=scalp(a,t,i>length?-.76:.035);
+        const [x,y,z,nx,ny,nz]=scalp(a,t,i>length?-.347:.062);
         const len=hypot(nx,ny,nz);
-        row.push([[x,y,z],[nx/len,ny/len,nz/len,Math.round(j*255/ring),Math.round(255*t),214,255]]);
+        row.push([[x,y,z],[nx/len,ny/len,nz/len,Math.round(j*255/ring),Math.min(255,Math.round(255*t)),i>length?159:214,255]]);
         if(lastHair&&j){
           const [p,r]=row[j-1],[q,s]=row[j],[u,v]=lastHair[j],[k,l]=lastHair[j-1];
           tri(hair,p,q,u,r,s,v);tri(hair,p,u,k,r,v,l);
@@ -1180,92 +1338,144 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
       }
       lastHair=row;
     }
-    const waves=full?(tucked?8:16):tucked?0:8;
+    // От пробора крупные волны уходят за ухо. Поверх каждой проходит
+    // более узкая прядь со своим направлением и один свободный волосок.
+    const waves=full?(tucked?10:15):tucked?0:8;
     for(let j=0;j<waves;j++){
-      const rise=tucked?.62:.086;
+      const rise=tucked?.48:.086;
       const a=tucked?1.18+3.89*j/waves:2*PI*j/waves;
       const seed=j*2.39+style;
       for(let l=0;l<(full?3:1);l++){
-        const stray=l>0;
-        const end=(bob?1.071:1.012)+.022*sin(seed*1.7)+(stray?.023:0);
-        filament(hair,full?(tucked?4:stray?7:8):4,stray||!full?1:3,.44,q=>{
+        const end=(bob?1.05:1.009)+.026*sin(seed*1.7+l)+.011*l;
+        const steps=full?(tucked?6:[11,10,8][l]):4;
+        const width=[.412,.102,.016][l];
+        filament(hair,steps,l||!full?1:3,.32,q=>{
           const t=mix(rise,end,q);
           const reach=sin(q*PI);
-          const offset=.08*sin(4*PI*t+seed)*reach+.043*sin(seed*2.71);
-          const angle=a+offset+.061*l+part*.217*reach+.051*l*sin(7*t+seed);
-          const puff=(stray?.122:.008)+(.099+.68*curl*sin(6*t+seed))*reach+.047*l*cos(8*t+a);
+          const offset=.048*sin(2*PI*t+seed)*reach+.043*sin(seed*2.71);
+          const angle=a+offset+.058*l+part*.139*reach+.013*l*sin(6*t+seed);
+          const puff=.003+(.031+.41*curl*sin(6*t+seed)+.083*l)*reach+.019*l*cos(7*t+a);
           const [x,y,z,nx,ny,nz]=scalp(angle,t,puff);
-          const r=.004+(stray?.016:.437)*(.14+.86*reach**.59)*(1-q*q)**.47;
+          const r=.003+width*(.145+.855*reach**.59)*(1-q*q)**.47;
           return [x,y,z,r,nx,ny,nz];
         });
       }
     }
-    if(full&&!tucked){
-      // Свободные завитки вдоль висков. Поднятые волосы у лица
-      // переходят в короткие пряди перед ухом, не закрывая очки.
-      for(const s of [-1,1])for(let j=0;j<(long?6:3);j++){
-        const seed=1.47*j+style+s;
-        const end=(long?2.02:1.29)+.32*cos(seed*1.7);
-        const width=j<2?.101:.021;
-        filament(hair,6,j<2?2:1,.45,t=>{
-          const twist=sin(5.1*t+seed)*.14;
-          return [1.41-.72*t+twist,5.25-end*t,
-            (2.29+.46*t+.016*j+.067*sin(6*t+seed))*s,
-            .003+width*(.32+.68*sin(t*PI))*(1-t*t),.47,0,s];
+    // Короткие волоски у висков сходят с основной поверхности и ложатся
+    // по дуге перед ухом. У очков они уходят под дужку.
+    if(full)for(const s of [-1,1])for(let j=0;j<8;j++){
+      const seed=1.47*j+style+s;
+      const glasses=style===4||style===0||style===9;
+      const end=(long&&!glasses?2.54:2.11)+.24*cos(seed*1.7);
+      const width=j<3?.104:.019;
+      filament(hair,6,j<3?2:1,.39,t=>{
+        const twist=sin(4.8*t+seed)*.095;
+        const x=1.471-.733*t+twist-.037*j;
+        const z=2.054+.536*t+.012*j+.038*sin(5*t+seed);
+        return [x,5.395-end*t,z*w*s,
+          .002+width*(.32+.68*sin(t*PI))*(1-t*t),.47,0,s];
+      });
+    }
+    if(full){
+      // Распушённый край чёлки и тонкий пушок на затылке.
+      for(let j=0;j<(tucked?14:26);j++){
+        const a=tucked?(j<7?-1:1)*(.905+.086*(j%7)):(j-12.5)*.097;
+        const seed=j*2.92+style;
+        filament(hair,4,1,.28,t=>{
+          const [x,y,z,nx,ny,nz]=scalp(a+part*.13*t+.042*cos(seed+t*PI),
+            .774+(.265+.029*sin(seed))*t,.016+.073*sin(PI*t)+.019*cos(seed));
+          return [x,y,z,.003+(.029+.014*sin(seed*2))*(1-t*t),nx,ny,nz];
         });
       }
-      // Короткие вторичные пряди выходят из линии роста на лбу.
-      for(let j=0;j<11;j++){
-        const a=(j-5)*.177;
-        filament(hair,4,1,.28,t=>{
-          const [x,y,z,nx,ny,nz]=scalp(a+part*.13*t+.042*cos(j*2.9+t*PI),
-            .77+(.249+.018*sin(j*2.62))*t,.016+.092*sin(PI*t));
-          return [x,y,z,.003+.038*(1-t*t),nx,ny,nz];
+      if(!tucked){
+        // Тонкая прядь проходит вдоль линии роста, заходит на кожу
+        // и заканчивается рядом с соседним, более коротким волоском.
+        const bangs=long?18:14;
+        for(let j=0;j<bangs;j++){
+          const a=((j+.381)/bangs-.5)*1.976,seed=j*2.39+style;
+          filament(hair,4,1,.34,t=>{
+            const turn=part*(.111+.058*sin(seed))*t*t;
+            const [x,y,z,nx,ny,nz]=scalp(a+turn+.029*sin(PI*t+seed),
+              .86+(.162+.026*cos(seed))*t,.017+.053*sin(PI*t));
+            return [x,y-.026*t,z,.002+.039*(1-t*t)**1.47,nx,ny,nz];
+          });
+        }
+      }
+      for(const s of [-1,1])for(let j=0;j<4;j++){
+        const seed=style+j*2.65+s,width=[.131,.239,.132,.029][j];
+        filament(hair,5,j===1?2:1,.34,t=>{
+          const x=-.41-.194*j-(.466+.065*j)*t-.893*t*t+.103*sin(4*t+seed);
+          const z=(2.733-.054*j+.163*sin(t*PI)-.495*t*t)*w;
+          const y=4.039-(2.147+.206*j+.094*sin(seed))*t;
+          return [x,y,z*s,.003+width*(1-t*t)**1.62,-.21,.02,s];
         });
       }
     }
     for(const s of [-1,1]){
-      const root=2.49*w;
-      // Валик завитка, его канавка и углубление раковины. Нижняя мочка
-      // меньше верхней дуги и чуть выступает наружу.
-      const segments=full?11:7;
-      const arcs=full?[[1.04,-.24],[1,.23],[.81,.39],[.61,.268],[.42,.308],[.025,.136]]:
-        [[1.03,-.21],[.92,.337],[.049,.229]];
+      const root=2.474*w;
+      // От закруглённого края раковины к противозавитку и слуховому
+      // проходу. Последнее число задаёт тень в глубине каждой складки.
+      const segments=full?15:10;
+      const arcs=full?[[.936,-.183,148],[1,.159,189],[.938,.337,215],
+        [.814,.414,224],[.684,.293,148],[.553,.341,189],
+        [.427,.382,202],[.295,.215,105],[0,.171,74]]:
+        [[1,-.114,154],[.911,.356,213],[.434,.293,171],[0,.174,95]];
+      const tilt=.162+.053*sin(style*2.39);
+      const ear=arcs.map(([r,h,ao],i)=>Array.from({length:segments},(_,j)=>{
+        const a=j*PI*2/segments,c=r*cos(a),v=r*sin(a);
+        const lobe=smooth((-v-.224)*1.45);
+        const front=smooth((c-.021)*3.55);
+        const tragus=front*(1-smooth(Math.abs(v+.104)*3.21));
+        const bowl=1-smooth(r*1.32);
+        const inner=smooth((.861-r)*3.8);
+        const fork=smooth(v*4.8)*(1-smooth(Math.abs(c+.087)*3.86));
+        const notch=front*(1-smooth(Math.abs(v-.171)*4.49));
+        const fold=.158*tragus+.059*inner-.111*fork-.086*front-.063*notch;
+        const x=-.132+.532*c*(1+.235*v)-tilt*v+.035*lobe+.066*bowl+.176*h+.02*inner;
+        const y=2.812+.942*v+.047*c-.098*bowl-.075*inner-.07*tragus;
+        const z=root+h+.076*v-.121*c+fold*(1-bowl)-.087*lobe;
+        const shade=mix(ao,202,lobe)-57*notch-38*inner*fork+17*tragus;
+        return [[x,y,z*s],Math.round(shade)];
+      }));
       let prev;
-      for(let i=0;i<arcs.length;i++){
-        const [r,h]=arcs[i],row=[];
-        for(let j=0;j<segments;j++){
-          const a=j*PI*2/segments,c=cos(a),v=sin(a);
-          const x=-.067+.54*r*c*(1+.19*v)-.182*r*v;
-          const y=2.82+.884*r*v+.044*c*r;
-          const z=(root+h+.054*v+.076*r*c)*s;
-          const dir=i<2?1:i===2?.06:-.36;
-          const face=full&&i<2?.36:1;
-          const l=hypot(dir,face);
-          row.push([[x,y,z],[dir*c/l,dir*v/l,face*s/l]]);
-        }
+      for(let i=0;i<ear.length;i++){
+        const row=ear[i].map(([p,ao],j)=>{
+          // Производные по дуге и по глубине раковины дают плавный переход
+          // даже там, где завиток загибается внутрь.
+          if(i===ear.length-1)return [p,[0,0,s,ao,0,0,255]];
+          const a=ear[i][(j+1)%segments][0],b=ear[i][(j+segments-1)%segments][0];
+          const c=ear[i+1][j][0],d=ear[Math.max(i-1,0)][j][0];
+          const x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2];
+          const u=c[0]-d[0],v=c[1]-d[1],w=c[2]-d[2];
+          const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+          const weight=s/(hypot(nx,ny,nz)||1);
+          return [p,[nx*weight,ny*weight,nz*weight,ao,0,0,255]];
+        });
         if(prev)for(let j=0;j<segments;j++){
           const k=(j+1)%segments,[a,u]=row[j],[b,v]=row[k],[c,r]=prev[k],[d,e]=prev[j];
-          const dye=i===5?'#b96b52:15':skin;
-          tri(dye,a,b,c,u,v,r);tri(dye,a,c,d,u,r,e);
+          if(i<ear.length-1)tri(skin,a,b,c,u,v,r);
+          tri(skin,a,c,d,u,r,e);
         }
         prev=row;
       }
-      if(full&&long)oval(gold,[.043,1.94,s*(root+.25)],[.181,.239,.169],8,4);
+      if(full&&long)oval(gold,[.107,1.952,s*(root+.256)],[.157,.183,.149],9,4);
     }
     if(tied){
       const bun=cut==='bun';
       const center=bun?5.85:2.86;
       oval(hair,[-3.29,center,0],bun?[1.86,1.81,1.99]:[1.46,3.14,1.64],full?14:7,full?8:4,[0,0,-.26]);
       if(full){
-        line(gold,[-3.18,4.23,0],[-3.26,4.43,0],1.22);
+        line(gold,[-3.038,4.183,0],[-3.076,4.37,0],.917);
         for(let j=0;j<12;j++){
           filament(hair,8,2,.45,t=>{
             const a=j*PI/6+.78*t;
-            const y=cos(t*PI)*(bun?1.73:3.18)+center;
-            const rad=(bun?1.99:1.55)*sin(t*PI);
-            return [-3.34+cos(a)*rad+(bun?0:.74*cos(t*PI)),y,rad*sin(a),
-              .02+.239*sin(PI*t),cos(a),.31*cos(PI*t),sin(a)];
+            // Следуем наклону и радиусам основания, иначе при повороте
+            // между убранными волосами и внешним слоем виден просвет.
+            const x=(bun?1.84:1.44)*cos(a)*sin(t*PI);
+            const y=(bun?1.796:3.12)*cos(t*PI);
+            const z=(bun?1.967:1.62)*sin(t*PI)*sin(a);
+            return [-3.29+.966*x+.257*y,center-.257*x+.966*y,z,
+              .009+.273*sin(PI*t),cos(a),.31*cos(PI*t),sin(a)];
           });
         }
       }
@@ -1325,19 +1535,31 @@ globalThis.ebMiniCast=({fine,joint,tri,ball,rod,box,distant=false},air)=>{
       orb(scarf,-3.03,-.83,2.81,.77,.33,.609);
     }
     if(style===4||style===0||style===9){
-      const metal=style===4?'#b58145':'#3e2d31';
-      trim(metal,[3.04,3.29,-.46],[3.04,3.29,.46],.064);
+      // Непрерывное сечение оправы. На стыках сегментов дужки нет щелей
+      // даже при взгляде вплотную сбоку.
+      const metal=style===4?'#a56b31:14':'#372632:14';
+      const bridge=t=>[3.234-.137*t*t,3.381-.055*t*t,.367*t];
+      const links=full?6:2;
+      for(let j=0;j<links;j++)trim(metal,bridge(j*2/links-1),bridge((j+1)*2/links-1),.049);
+      const ring=full?38:14,thickness=full?.044:.062,profile=full?6:3;
       for(const s of [-1,1]){
-        // Очки сидят на переносице, а дужки проходят точно над ушами.
-        const ring=full?16:9;
         let last;
         for(let i=0;i<=ring;i++){
           const a=i*PI*2/ring,u=cos(a),v=sin(a);
-          const p=[2.69-.39*u,3.39+.664*v,(1.26+.92*u)*s];
-          if(last)trim(metal,last,p,full?.058:.087);
-          last=p;
+          const p=[2.69-.39*u,3.39+.664*v,(1.26+.92*u)*s],row=[];
+          const len=hypot(.664*u,v);
+          for(let j=0;j<profile;j++){
+            const angle=2*PI*j/profile,c=cos(angle),r=sin(angle)/len;
+            const n=[.921*c-.39*.664*u*r,v*r,s*(.39*c+.921*.664*u*r)];
+            row.push([p.map((x,k)=>x+thickness*n[k]),n]);
+          }
+          if(last)for(let j=0;j<profile;j++){
+            const k=(j+1)%profile,[b,n]=row[j],[c,m]=row[k],[d,h]=last[k],[e,g]=last[j];
+            tri(metal,b,c,d,n,m,h);tri(metal,b,d,e,n,h,g);
+          }
+          last=row;
         }
-        trim(metal,[2.3,3.42,2.18*s],[-.47,3.51,2.86*s],.071);
+        trim(metal,[2.3,3.42,2.18*s],[-.47,3.51,2.86*s],.056);
       }
     }
     for(let arm=0;arm<2;arm++){

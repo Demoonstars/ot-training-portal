@@ -1,7 +1,22 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
 for(const part of ['mesh','bogie','air','train','cast','pose','spruce'])require('../assets/eb/mini-'+part+'.js');
+
+test('Бюджет загрузки текстур каждого транспорта с учётом панорамы',()=>{
+  const bytes=name=>{
+    const data=fs.readFileSync(path.join(__dirname,'../assets/eb/mini-'+name+'.webp'));
+    assert.equal(data.toString('ascii',8,12),'WEBP');
+    return data.length;
+  };
+  for(const kind of ['train','air']){
+    const base=bytes('faces-'+kind+'-lite'),train=kind==='train';
+    assert.ok(base<=(train?17000:8000));
+    assert.ok(base+bytes('faces-'+kind)+bytes('fibres-lite')<(train?125000:61000));
+    assert.ok(base+bytes('portrait-'+kind)+bytes('fibres')<(train?350000:220000));
+  }
+});
 
 for(const fine of [true,false]){
   test('Новогодняя ель · '+(fine?'полная сетка':'облегчённая сетка'),()=>{
@@ -36,7 +51,7 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     const {triangles,groups,lights,actors}=globalThis.ebMiniMesh(kind,fine);
     // Суммарная детализация экспортного кадра. Для обложки и портретов
     // в браузере ниже проверяем раздельные, более строгие ограничения.
-    assert.ok(triangles>0&&triangles<(kind==='train'?(fine?282000:55000):(fine?182000:30000)));
+    assert.ok(triangles>0&&triangles<(kind==='train'?(fine?332000:55000):(fine?189000:30000)));
     assert.ok(lights.length>0&&lights.every(({p,id,r})=>groups.has(id)&&p.every(Number.isFinite)&&r>0));
     assert.ok(groups.has('salon'));
     const cast=groups.get('salon'),{starts}=cast;
@@ -121,7 +136,7 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     assert.ok(salon.count/3<(train?9200:4000));
     assert.deepEqual([...close.groups.keys()],['salon']);
     assert.deepEqual(far.actors,close.actors);
-    assert.ok(close.triangles<(train?(fine?105000:20700):(fine?36000:8900)));
+    assert.ok(close.triangles<(train?(fine?155000:20700):(fine?43000:8900)));
     for(const scene of [far,close]){
       const group=scene.groups.get('salon');
       assert.equal(group.starts.length,scene.actors.length+1);
@@ -131,7 +146,8 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
       for(const i of scene.indices)if(i>=scene.vertices)assert.fail('Индекс вне буфера');
     }
     const size=m=>m.vertices*24+m.indices.byteLength;
-    if(!fine)assert.ok(size(far)+size(close)<(train?2200000:890000));
+    if(fine)assert.ok(size(close)<(train?5100000:1050000));
+    else assert.ok(size(far)+size(close)<(train?2200000:890000));
   });
 }
 

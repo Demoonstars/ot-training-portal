@@ -85,6 +85,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    if(mobile)assert.ok(!requests.some(r=>/mini-(mesh|light|train|air|bogie|cast|pose)\.js$/.test(r)));
    if(!i){await visible('.festival-key');await enter('.festival-key');}
    if(!mobile||!i)await page.waitForFunction(k=>vehicleFrames.filter(v=>v[0]===k).length>3,kind);
+   assert.ok(!requests.some(r=>/^mini-(portrait-|fibres)/.test(r)),'Крупные планы загружаются только при осмотре');
    await enter(button);await visible(scene);await geometry();
    const n=await count();
    assert.equal(await mesh.getAttribute('data-mesh'),kind);
@@ -94,10 +95,14 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    const triangles=Number(await mesh.getAttribute('data-faces'));
    assert.ok(mobile?triangles<44500:triangles>100000&&triangles<190000);
    const detail=Number(await mesh.getAttribute('data-portraits'));
-   assert.ok(mobile?detail>7000&&detail<20700:detail>30000&&detail<105000);
-   const atlas='mini-faces-'+kind+(mobile?'-lite':'')+'.webp';
-   assert.deepEqual([...new Set(requests.filter(f=>f.startsWith('mini-faces-')))], [atlas]);
+   assert.ok(mobile?detail>7000&&detail<20700:detail>30000&&detail<155000);
    await enter('.mini-people');await visible('.mini-people[aria-pressed=true]');
+   for(let z=0;z<5;z++)await enter('.mini-in');
+   await page.waitForTimeout(330);
+   assert.equal(await mesh.evaluate(c=>c.getContext('webgl2').getError()),0);
+   const atlas=['mini-faces-'+kind+'-lite.webp','mini-'+(mobile?'faces-':'portrait-')+kind+'.webp',
+     mobile?'mini-fibres-lite.webp':'mini-fibres.webp'];
+   assert.deepEqual([...new Set(requests.filter(f=>/^mini-(faces-|portrait-|fibres)/.test(f)))].sort(),atlas.sort());
    const portraits=i?10:4;
    for(let p=1;p<=portraits;p++){
      assert.ok((await page.locator('#mini-title').innerText()).endsWith(' · '+p+'/'+portraits));
@@ -176,6 +181,12 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
  await visible('.mini-toggle[aria-label="Запустить движение"]');
  await close();await winter(false);assert.equal(await page.locator('.mini-call').isVisible(),false);
  await page.emulateMedia({reducedMotion:'no-preference'});
+ requests.length=0;
+ await open(0,'?lite-save','.panorama .mini-call');
+ await enter('.panorama .mini-call');await visible(scene);await enter('.mini-people');
+ await page.waitForTimeout(350);
+ assert.deepEqual(requests.filter(f=>/^mini-(faces-|portrait-|fibres)/.test(f)),['mini-faces-air-lite.webp']);
+ await close();
  for(const i of [0,1]){
    requests.length=0;
    await open(i,'?nogl',i?'.bench-rail':'.panorama');

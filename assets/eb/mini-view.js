@@ -75,7 +75,10 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     ['Купе 4',802,-.2,3],['Купе 5',844,.22,4],['Купе 5',861,PI+.2,0,true],
     ['Купе 3',728,PI-.2,1,true],['Купе 1',628,PI+.21,2,true]
   ];
+  // Порядок обхода окон отличается от порядка скелетов в модели.
+  const seats=air?[0,1,3,2]:[9,0,1,2,3,4,5,8,7,6];
   let portrait=-1;
+  const aim=[0,0,0];
   const portraits=document.createElement('button');
   portraits.type='button';portraits.className='mini-people';
   portraits.innerHTML=svg('people')+'<span>Портреты</span>';
@@ -138,6 +141,9 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     turn.setAttribute('aria-pressed',String(rotating));
   }
   function select(index,instant=false,windowIndex=middle,reverse=false,person=-1){
+    if(camera&&portrait>=0&&camera[7]>1&&goal[7]>1){
+      for(let j=0;j<3;j++)camera[j]=aim[j];
+    }
     slot=index;
     portrait=person;
     const closeup=portrait>=0;
@@ -179,7 +185,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     cuts.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     if(poster){
       poster.alt=title+' — '+shots[index][0];
-      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261230b';
+      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261230c';
       return;
     }
     controls();request();
@@ -247,7 +253,9 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     const slide=tree?0:air?min(172,Math.abs(goal[0]-x)*1.6):min(108,Math.abs(goal[0]-x)*.53);
     const orbitRoom=slot===inside||portrait>=0?Math.sin(goal[3]-yaw)**2*(air?262:154):0;
     const span=max(w,h*canvas.width/canvas.height)/zoom+slide+orbitRoom;
-    renderer.render({span,target:[x,y,z],yaw,pitch,time:clock,angle,track:!air&&!tree,
+    aim[0]=x;aim[1]=y;aim[2]=z;
+    const face=portrait>=0&&goal[7]>1?seats[portrait]:-1;
+    renderer.render({span,target:aim,face,zoom,yaw,pitch,time:clock,angle,track:!air&&!tree,
       flurry:clock-flakeAt,snow:!reduced.matches,joy:bright?(!playing||reduced.matches?5:clock-litAt):-1,
       sway:(air||tree)?0:.32*Math.sin(angle),travel:tree?0:air?clock*.014:angle*.022,
       lens:max(tree?1440:air?1520:840,w*2.7),exposure:1});
@@ -353,6 +361,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     if(dead)return;
     if(!result){failure();return;}
     mesh=result;
+    mesh.textures?.then(()=>{if(!dead)request();});
     const {canvas}=mesh;
     canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',title+'. Вращение стрелками, масштаб клавишами плюс и минус.');
