@@ -518,29 +518,45 @@ void main(){
         portrait.z=skin;
       }
     }else if(material==11){
+      // Параметр длины пряди равен нулю у корня. Вся ширина одного
+      // волоска реагирует согласованно, без дрожания между кадрами.
+      bool strand=normal.w>.79&&normal.w<.98;
+      float tip=strand?surface.x*surface.x:0.;
+      float phase=normal.w*255.*2.39996;
+      float loose=tip*(normal.w>.885?1.:.48);
 #ifndef AIR
       if(actor==9){
-        // Корни следуют голове, нижняя треть отстаёт при кивке и смене взгляда.
-        if(local.x>1.3&&local.y>3.74&&local.y<4.64&&abs(local.z)<2.21){
-          local.y+=.112*smile-.086*(local.z>0.?move.x:move.y);
-        }
-        float tail=smoothstep(-1.22,6.6,-local.y);
-        float jet=time*2.7+.61*local.y;
-        float fineTip=normal.w>.79&&normal.w<.98?surface.x*surface.x:0.;
-        float breeze=sin(2.07*time+.66*local.y+local.z*.54);
-        float drag=tail*(1.+.21*fineTip);
-        local.z+=drag*(.061*breeze+.039*sin(time*4.2+local.z)+intent.z*.0059);
-        local.x+=drag*(.083*cos(jet)+intent.w*.005);
-        local.y-=.107*say*tail;
-        if(local.x>2.&&local.y>1.&&local.y<2.1){
-          local.y+=.061*smile+.018*say+.029*fineTip*breeze;
-        }
+        float z=abs(local.z),y=local.y;
+        float brow=smoothstep(1.34,1.96,local.x)*(1.-smoothstep(1.87,2.29,z))*
+          (1.-smoothstep(.247,.59,abs(y-4.1)));
+        local.y+=brow*(.114*smile-.074*(local.z>0.?move.x:move.y));
+        float tail=smoothstep(-.51,6.56,-y);
+        float side=smoothstep(1.54,2.82,z)*(1.-smoothstep(1.06,5.08,y));
+        float gust=sin(1.53*time+.45*y+.33*local.z)+.51*sin(2.88*time+.77*y+.4*local.x);
+        float load=tail+.33*side*(1.-tail);
+        float freedom=loose*(.12+.88*load);
+        // Задержка при кивке и изгиб от набегающего вдоль кабины воздуха.
+        // Ветер один для всех прядей, в тонких концах есть вторичная волна.
+        float ripple=sin(time*4.67+.94*y+.33*local.z+phase);
+        local.z+=load*(.069*gust+intent.z*.0046)+freedom*(.047*ripple+.016*gust);
+        local.x+=load*(.076*cos(1.93*time+.58*y+.28*local.z)+intent.w*.0044)+freedom*.039*ripple;
+        local.y+=tail*(.022*gust-.091*say)+.014*freedom*ripple;
+        float whisker=smoothstep(2.11,2.82,local.x)*(1.-smoothstep(.33,.86,abs(y-1.79)));
+        local.y+=whisker*((.024+.093*smoothstep(.22,1.1,z))*smile+.017*say+.021*loose*gust);
+        local.z+=whisker*local.z*(.042*smile+.009*say);
+        local.x+=whisker*(.046*smile+.018*say);
       }else
 #endif
       {
-        float loose=smoothstep(.45,3.8,3.5-local.y)*smoothstep(.4,2.2,-local.x);
-        local.z+=loose*(.052*sin(time*2.12+local.y*.81+float(actor))+.006*intent.z);
-        local.x+=loose*.058*sin(time*1.41+local.z);
+        float cascade=smoothstep(.45,3.8,3.5-local.y)*smoothstep(.4,2.2,-local.x);
+        float weight=cascade+.074*loose;
+        float drift=sin(time*1.81+.69*local.y+float(actor));
+        local.z+=weight*(.049*drift+.0041*intent.z);
+        local.x+=weight*(.041*sin(time*1.41+local.z)+.0023*intent.w);
+#ifndef COMPACT
+        float slip=loose*(.004+.024*cascade)*sin(2.91*time+phase+.53*local.y);
+        local.z+=slip;local.y+=.62*slip;
+#endif
       }
     }
   }
@@ -549,10 +565,13 @@ void main(){
     local.z+=surface.x*surface.x*curl;
     nativeN.y-=surface.x*curl*nativeN.z;
   }
-  if(material==12&&normal.w>.5){
-    float f=detail.y*detail.y*(normal.w<.79?.006:.026);
-    local.z+=f*sin(3.1*time+local.y*.73+local.z);
-    local.y+=f*.44*cos(2.07*time+.77*local.x);
+  if(material==12&&normal.w>.79&&normal.w<.98){
+    float f=surface.x*surface.x*(normal.w>.885?.043:.021);
+    float wave=1.53*time+.45*local.y+.33*local.z;
+    float flutter=sin(4.29*time+normal.w*255.*2.39996+.87*local.x);
+    local.z+=f*(sin(wave)+.36*flutter);
+    local.y+=f*(.36*cos(wave)+.21*flutter);
+    local.x+=f*.53*cos(1.8*wave+.63*local.x);
   }
   if(material==15&&bone<2){
     // Цвет шеи и ушей берём рядом со скулой того же героя.
@@ -565,6 +584,24 @@ void main(){
     float v=.501+.047*sin(1.71*local.y-.54*local.x);
     portrait.xy=(vec2(mod(float(actor),cols),floor(float(actor)/cols))+vec2(u,v))/vec2(cols,2.);
   }
+#if !defined(COMPACT) && !defined(FIGURE_SHADOW)
+  if(material==11||material==12){
+    if(normal.w>.79&&normal.w<.98){
+      // Восстанавливаем касательную и передаём её вдоль всей пряди.
+      // На стыке двух треугольников отражение остаётся непрерывным.
+      float code=floor(detail.z*255.+.5);
+      vec2 oct=vec2(mod(code,16.),floor(code/16.))/7.5-1.;
+      vec3 flow=vec3(oct,1.-abs(oct.x)-abs(oct.y));
+      flow.xy-=sign(oct)*max(0.,-flow.z);
+      portrait=normalize(vec4(flow,0.)*body);
+      float bend=detail.x*(1.-detail.x);
+      detail.z=normal.w>.885?.928:(159.+144.*bend+52.*min(1.,detail.y*3.))/255.;
+    }else{
+      vec3 fall=vec3(.11,-1.,-.083);
+      portrait=vec4(fall-nativeN*dot(fall,nativeN),0.)*body;
+    }
+  }
+#endif
   vec3 p=vec4(local,1.)*body;
   N=normalize(vec4(nativeN,0.)*body);
   cloth=paint.rgb;
@@ -585,6 +622,9 @@ uniform sampler2D faces;
 uniform sampler2D fibres;
 uniform bool portraitLight;
 uniform bool hasFibres;
+#ifndef COMPACT
+uniform bool softEdges;
+#endif
 in vec3 point;
 in vec3 N;
 in vec3 cloth;
@@ -766,7 +806,7 @@ void main(){
     if(frost&&local.y<2.407){
       // Направление подшёрстка совпадает с изгибом наружных прядей.
       float z=abs(local.z),y=local.y;
-      float along=z+.73*(y-1.57)*smoothstep(.0,.8,z);
+      float along=z+(.73*(y-1.57)+.092*sin(z*4.+y*4.))*smoothstep(.0,.8,z);
       float w=texture(grain,vec2(.433*along,.023*y)).g-.5;
       float mask=material==10?smoothstep(1.44,1.6,y+.128*z+.047*w)*
         (1.-smoothstep(1.81,2.203,y+.103*z*z+.081*w)):
@@ -776,7 +816,8 @@ void main(){
         vec2 uv=vec2(.025+.175*along,.197-.121*(y-1.54));
         fiber+=.58*(texture(fibres,clamp(uv,vec2(.012),vec2(.482))).g-.784);
       }
-      vec3 silver=vec3(.774,.731,.679)*(.856+.144*cover+fiber);
+      vec3 silver=mix(vec3(.798,.79,.78),vec3(.774,.731,.679),smoothstep(1.,1.63,y))*
+                  (.856+.144*cover+fiber);
       rgb=mix(rgb,silver,mask*.884*smoothstep(.94,2.07,local.x));
     }
     pixel=vec4(rgb,1.);return;
@@ -804,7 +845,7 @@ void main(){
   }
   vec3 albedo=pow(cloth,vec3(2.2));
   bool hair=material==11,fur=material==12,wool=material==13||material==18;
-  float velvet=0.,pile=0.;
+  float velvet=0.,pile=0.,coverage=1.,sheen=0.;
   float ao=detail.w>.5?detail.z:1.;
   if(hair||fur){
     // Раскладка ворса в локальных координатах остаётся на поверхности,
@@ -814,15 +855,22 @@ void main(){
     float seed=lock?fract(detail.w*255.*.419):.51;
     float y=local.y,z=local.z,x=local.x;
     float across=z+.36*x+.13*sin(y*.87+z*1.53)+.071*sin(2.5*y+z*1.4);
+    if(frost&&hair&&!lock){
+      float arc=atan(z,.18-x)*3.3+.187*sin(1.76*y+.81*z)+.115*sin(2.33*y-.81*x);
+      across=mix(arc,across,smoothstep(.22,2.24,x));
+    }
     vec2 weave=vec2(across,-y);
     if(lock){
-      weave=vec2(4.6*seed+detail.x*(fur?.315:fly?.115:.896),detail.y*(fur?1.31:5.72));
+      float lengthwise=fur?1.03:fly?3.11:5.14;
+      weave=vec2(4.6*seed+detail.x*(fur?(fly?.058:.31):fly?.113:.85),detail.y*lengthwise);
     }else if(detail.w>.5){
-      weave=detail.xy*(fur?(detail.w<.8?vec2(26.,2.08):vec2(22.,4.5)):vec2(23.,6.2));
+      vec2 trim=bone==0?vec2(35.,4.6):bone==1?vec2(26.,2.08):vec2(16.,2.4);
+      weave=detail.xy*(fur?trim:frost?vec2(12.,5.9):vec2(23.,6.2));
     }else if(!frost&&hair){
       weave.x=atan(z+.26,x+.62)*2.7+.13*sin(y*1.2+z)+.81*clamp(.19*(y-2.),0.,1.);
     }
-    float warp=.041*sin(2.4*weave.x+1.6*weave.y)+.018*sin(3.71*weave.y-4.1*weave.x);
+    float warp=.042*sin(2.4*weave.x+1.6*weave.y)+.018*sin(3.71*weave.y-4.1*weave.x);
+    if(fly)warp*=.38;
     vec2 uv=weave+vec2(warp,seed);
     vec2 fibre=texture(grain,uv*vec2(.433,.033)).rg-.5;
     float height=.64*fibre.r+.29*fibre.g;
@@ -838,17 +886,46 @@ void main(){
       height=height*.4+clamp((tuft-mean)*(fur?3.55:grey?2.77:1.9),-.58,.52);
     }
 #ifndef COMPACT
-    vec2 whirl=texture(grain,uv*vec2(.092,.014)).rg-.5;
-    float resolve=1.-smoothstep(.028,.166,fwidth(detail.x));
-    if(lock){
-      float strand=texture(grain,uv*vec2(1.33,.047)).g-.5;
-      float border=abs(2.*detail.x-1.);
-      float fray=max(border*.9,pow(abs(2.*detail.y-1.),3.));
-      if(fray>(.802+.62*strand+.24*fibre.r+.34*height)+(1.-resolve)*.69)discard;
-      height+=strand*.23;
+    if(portraitLight){
+      vec3 along=portrait*inversesqrt(max(.037,dot(portrait,portrait)));
+      float slope=abs(dot(along,normalize(v+l)));
+      vec2 whirl=texture(grain,uv*vec2(.092,.014)).rg-.5;
+      vec2 single=uv*vec2(1.27,.022)+vec2(.009*whirl.x+.006*fibre.r,seed);
+      vec3 strand=texture(grain,single).rgb-.5;
+      float crest=slope+.126*whirl.g+.149*strand.r;
+      sheen=(exp2(-49.*crest*crest)+.26*exp2(-13.*slope*slope))*
+        (.23+.77*key)*(.32+.68*cover)*(lock?.77:.51);
+      float width=fwidth(detail.x);
+      float resolve=1.-smoothstep(.04,.376,width);
+      if(lock){
+        // Между тонкими волосками просвечивает нижний слой. На расстоянии
+        // сводим их к единой пряди до того, как они начнут мерцать.
+        float side=abs(2.*detail.x-1.);
+        float ends=abs(2.*detail.y-1.);
+        float fray=max(.99*side,ends*ends*ends);
+        float density=.749+.91*strand.g+.23*fibre.r+.47*height;
+        coverage=mix(fly?.88:1.,smoothstep(-.265,.23,density-fray),resolve);
+        coverage*=1.-(fly?.32:.17)*smoothstep(.76,1.,ends);
+        height+=.28*strand.r+.17*strand.b;
+      }else if(hair&&!frost&&detail.w>.985){
+        float fringe=smoothstep(.919,1.,detail.y)*smoothstep(.72,1.9,x)*smoothstep(3.1,4.,y);
+        float feather=.57+.65*strand.g+.23*fibre.g;
+        coverage=1.-fringe*feather;
+        height-=.081*fringe;
+      }
+      if(softEdges)coverage=clamp(coverage,0.,1.);
+      else if(coverage<.41)discard;
+      else coverage=1.;
+      height+=.163*whirl.r+.121*strand.g;
+      glint=clamp(glint+.064*whirl.g+.077*fibre.r,0.,1.);
     }
-    height+=whirl.r*.21;
-    glint=clamp(glint+.064*whirl.g+.077*fibre.r,0.,1.);
+#else
+    // Упрощённое освещение следует гребням, уже содержащимся в карте ворса.
+    sheen=.44*glint*glint*max(0.,.56+fibre.r);
+    if(hair&&frost&&lock){
+      height=.83*height+.32*fibre.g;
+      ao=.69+.31*ao;
+    }
 #endif
     pile=clamp(height,-.55,.61);
     float value=clamp(.806+height,frost?.19:.25,1.48);
@@ -903,12 +980,13 @@ void main(){
     vec3 tone=mix(vec3(.942,.962,1.),vec3(1.,.962,.913),warm);
     float root=(1.-ao)*.167;
     float contour=smoothstep(.03,.93,key);
-    float falloff=.736+.109*contour+.046*back+.023*edge+.043*cool-root;
+    float falloff=.674+.147*contour+.062*back+.039*edge+.049*cool-root;
     if(fur){
-      falloff+=.018+.046*smoothstep(4.49,5.23,local.y);
+      falloff+=.027+.046*smoothstep(4.49,5.23,local.y);
       if(bone==1)falloff-=.104*smoothstep(5.96,6.45,local.y);
     }else{
-      falloff-=.059*smoothstep(.35,2.1,local.y)*(1.-smoothstep(2.42,3.51,local.x));
+      falloff-=.091*smoothstep(.35,2.1,local.y)*(1.-smoothstep(2.42,3.51,local.x));
+      falloff-=.093*smoothstep(3.49,5.5,local.y);
       falloff-=.082*(1.-smoothstep(-5.83,-2.61,local.y));
     }
     if(hair){
@@ -916,7 +994,10 @@ void main(){
       if(brows)falloff*=.708;
       else falloff*=.98-.086*smoothstep(.2,1.23,local.y);
     }
-    float shade=falloff*(.883+.117*cover)+pile*(fur?.272:.263);
+    float shade=falloff*(.848+.152*cover)+pile*(fur?.323:.28);
+#ifdef COMPACT
+    if(hair)shade=.41*shade+.59*(.681+.089*contour+.286*pile);
+#endif
     if(hair&&local.y>.95&&local.y<2.49){
       float lip=(1.-smoothstep(1.23,1.83,abs(local.z)))*smoothstep(1.93,2.71,local.x)*
         (1.-smoothstep(.338,.771,abs(local.y-1.72)));
@@ -924,11 +1005,12 @@ void main(){
       shade*=1.-lip*(.214-.239*smoothstep(.04,.75,end));
       tone*=mix(vec3(1.),mix(vec3(1.077,.952,.84),vec3(1.018,.988,.958),end),lip);
     }
-    vec3 silk=pow(glint,18.)*vec3(.062,.056,.046)*cover;
+    vec3 silk=(.41*pow(glint,18.)*cover+sheen*(.91+.79*pile))*vec3(.115,.111,.098);
     rgb=mix(finish(rgb),tone*shade+silk,fur?.93:.865);
-    pixel=vec4(rgb,1.);return;
+    pixel=vec4(rgb,coverage);return;
   }
-  pixel=vec4(finish(rgb+vec3(.002,.001,.004)),1.);
+  if(hair)rgb+=sheen*(.086+.113*pile)*mix(cloth,vec3(.836,.743,.64),.33);
+  pixel=vec4(finish(rgb+vec3(.002,.001,.004)),coverage);
 }`;
   const lightVertex=header+breeze+`
 layout(location=0) in vec4 dotSize;
@@ -1023,6 +1105,7 @@ void main(){
   globalThis.ebMiniLight=(canvas,air,fine,tree=false)=>{
     const g=canvas.getContext('webgl2',{alpha:true,antialias:fine,stencil:false,powerPreference:'low-power',premultipliedAlpha:true});
     if(!g)return null;
+    const multisample=fine&&!tree&&g.getParameter(g.SAMPLES)>1;
     const items=[],allocated=[],parallel=g.getExtension('KHR_parallel_shader_compile');
     function own(type){
       const o=g['create'+type]();allocated.push(()=>g['delete'+type](o));return o;
@@ -1518,7 +1601,8 @@ void main(){}`):null;
         g.uniform1i(salon.grain,0);
         bindPose(salon,time,sway);
         g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,faces);g.uniform1i(salon.faces,6);
-        g.uniform1i(salon.portraitLight,cast===portraits||(!portraits&&span<(air?702:318))?1:0);
+        const closeUp=cast===portraits||(!portraits&&span<(air?702:318));
+        g.uniform1i(salon.portraitLight,closeUp?1:0);
         g.uniform1i(salon.hasFibres,strands?1:0);
         if(strands){
           g.activeTexture(g.TEXTURE8);g.bindTexture(g.TEXTURE_2D,strands);
@@ -1529,7 +1613,16 @@ void main(){}`):null;
           g.uniform1i(salon.silhouettes,7);g.uniform1f(salon.shadowWidth,width);
           if(width)g.uniformMatrix3fv(salon.beam,false,beam);
         }
+        const feather=multisample&&closeUp;
+        if(fine)g.uniform1i(salon.softEdges,feather?1:0);
+        if(feather){
+          // Полупрозрачные края в том же проходе и с той же глубиной.
+          // Сохраняем непрозрачность уже нарисованных участков под волосками.
+          g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);g.enable(g.BLEND);
+          g.blendFuncSeparate(g.ONE,g.ZERO,g.ONE,g.ONE_MINUS_SRC_ALPHA);
+        }
         drawCast();
+        if(feather){g.disable(g.SAMPLE_ALPHA_TO_COVERAGE);g.disable(g.BLEND);}
         g.useProgram(s.p);
       }
       if(!tree&&(!air||fine)){

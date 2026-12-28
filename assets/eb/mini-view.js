@@ -185,7 +185,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     cuts.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     if(poster){
       poster.alt=title+' — '+shots[index][0];
-      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261230c';
+      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261230d';
       return;
     }
     controls();request();

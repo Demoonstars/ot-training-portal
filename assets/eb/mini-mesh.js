@@ -330,10 +330,10 @@ if(typeof importScripts==='function'&&typeof window==='undefined'){
   self.onmessage=({data:{air,fine,tree,castOnly=false}})=>{
     if(tree)importScripts('mini-spruce.js?v=261229b');
     else{
-      importScripts('mini-cast.js?v=261230c');
+      importScripts('mini-cast.js?v=261230d');
       if(!castOnly){
         if(air)importScripts('mini-air.js?v=261229a');
-        else importScripts('mini-train.js?v=261230c','mini-bogie.js?v=261230c');
+        else importScripts('mini-train.js?v=261230d','mini-bogie.js?v=261230d');
       }
     }
     const model=self.ebMiniMesh(tree?'spruce':air?'air':'train',fine,!tree&&!castOnly,castOnly);

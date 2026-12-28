@@ -12,7 +12,7 @@
   function load(name){
     if(!files.has(name)){
       const s=document.createElement('script');
-      s.src=new URL('mini-'+name+'.js?v=261230c',base);
+      s.src=new URL('mini-'+name+'.js?v=261230d',base);
       files.set(name,new Promise((resolve,reject)=>{
         s.onload=resolve;
         s.onerror=()=>{files.delete(name);s.remove();reject(Error(name));};
@@ -30,7 +30,7 @@
       if(window.Worker&&location.protocol!=='file:'){
         let worker,timer;
         try{
-          worker=new Worker(new URL('mini-mesh.js?v=261230c',base));
+          worker=new Worker(new URL('mini-mesh.js?v=261230d',base));
           return await new Promise((resolve,reject)=>{
             worker.onmessage=e=>resolve(e.data);
             worker.onerror=e=>{e.preventDefault();reject(Error('Web Worker'));};

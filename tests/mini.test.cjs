@@ -51,7 +51,7 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     const {triangles,groups,lights,actors}=globalThis.ebMiniMesh(kind,fine);
     // Суммарная детализация экспортного кадра. Для обложки и портретов
     // в браузере ниже проверяем раздельные, более строгие ограничения.
-    assert.ok(triangles>0&&triangles<(kind==='train'?(fine?332000:55000):(fine?189000:30000)));
+    assert.ok(triangles>0&&triangles<(kind==='train'?(fine?373000:55000):(fine?195000:30000)));
     assert.ok(lights.length>0&&lights.every(({p,id,r})=>groups.has(id)&&p.every(Number.isFinite)&&r>0));
     assert.ok(groups.has('salon'));
     const cast=groups.get('salon'),{starts}=cast;
@@ -59,6 +59,7 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     assert.equal(starts[0],0);
     assert.equal(starts.at(-1),cast.count);
     const features=actors.map(()=>new Set());
+    const strands=actors.map(()=>new Set());
     const profile=actors.map(()=>({nose:0,eye:0,brow:0}));
     let pos=0,who=0;
     for(const chunk of cast.chunks){
@@ -67,6 +68,9 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
         if(pos===starts[who+1])who++;
         assert.equal(Math.floor(b[j+23]/8),who,'Граница отсечения разрезала фигуру');
         const x=chunk[j/4],y=chunk[j/4+1],z=chunk[j/4+2],p=profile[who];
+        if(fine&&b[j+22]===11&&b[j+15]>=227&&b[j+15]<=248){
+          strands[who].add(b[j+21]);
+        }
         if(b[j+22]===19){
           assert.ok(b[j+16]&&b[j+17]&&b[j+16]<255&&b[j+17]<255);
           features[who].add(z>0?'left':'right');
@@ -82,6 +86,7 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
       }
     }
     for(const f of features)assert.deepEqual(f,new Set([10,17,'lid','left','right']));
+    if(fine)for(const flow of strands)assert.ok(flow.size>8,'Разные направления тонких волосков');
     for(const {nose,eye,brow} of profile){
       assert.ok(nose>eye+.61&&brow>eye+.075,'Глазницы должны находиться за надбровными дугами');
     }
@@ -136,7 +141,7 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     assert.ok(salon.count/3<(train?9200:4000));
     assert.deepEqual([...close.groups.keys()],['salon']);
     assert.deepEqual(far.actors,close.actors);
-    assert.ok(close.triangles<(train?(fine?155000:20700):(fine?43000:8900)));
+    assert.ok(close.triangles<(train?(fine?194000:20700):(fine?49000:8900)));
     for(const scene of [far,close]){
       const group=scene.groups.get('salon');
       assert.equal(group.starts.length,scene.actors.length+1);
@@ -146,7 +151,7 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
       for(const i of scene.indices)if(i>=scene.vertices)assert.fail('Индекс вне буфера');
     }
     const size=m=>m.vertices*24+m.indices.byteLength;
-    if(fine)assert.ok(size(close)<(train?5100000:1050000));
+    if(fine)assert.ok(size(close)<(train?6550000:1200000));
     else assert.ok(size(far)+size(close)<(train?2200000:890000));
   });
 }
@@ -180,6 +185,21 @@ for(const kind of ['train','air','spruce'])for(const fine of [true,false]){
 }
 
 for(const kind of ['train','air']){
+  test('Инерция волос при поворотах · '+kind,()=>{
+    const {actors}=globalThis.ebMiniMesh(kind,false);
+    const pose=globalThis.ebMiniPose(actors);
+    const last=new Int16Array(2*actors.length),peak=new Int16Array(actors.length);
+    for(let i=0;i<60*24;i++){
+      pose(i/60);
+      for(let j=0;j<actors.length;j++)for(let axis=0;axis<2;axis++){
+        const k=2*j+axis,v=((pose.intent[j]>>>(16+8*axis))&255)-128;
+        assert.ok(Math.abs(v)<=110);
+        if(i)assert.ok(Math.abs(last[k]-v)<20,'Скачок на стыке жестов');
+        last[k]=v;peak[j]=Math.max(peak[j],Math.abs(v));
+      }
+    }
+    assert.ok(peak.every(x=>x>0),'Все причёски реагируют на движение');
+  });
   test('Зимняя сцена · '+kind+' · движение суставов и пауза',()=>{
     const {actors}=globalThis.ebMiniMesh(kind,false);
     const pose=globalThis.ebMiniPose(actors);
