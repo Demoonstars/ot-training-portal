@@ -92,7 +92,9 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await page.waitForFunction(()=>{const c=document.querySelector('.mini-room canvas');return c.width>300&&c.height>150;});
    assert.equal(await mesh.evaluate(c=>c.getContext('webgl2').getError()),0);
    const triangles=Number(await mesh.getAttribute('data-faces'));
-   assert.ok(mobile?triangles<60000:triangles>100000);
+   assert.ok(mobile?triangles<44500:triangles>100000&&triangles<190000);
+   const detail=Number(await mesh.getAttribute('data-portraits'));
+   assert.ok(mobile?detail>7000&&detail<20700:detail>30000&&detail<105000);
    const atlas='mini-faces-'+kind+(mobile?'-lite':'')+'.webp';
    assert.deepEqual([...new Set(requests.filter(f=>f.startsWith('mini-faces-')))], [atlas]);
    await enter('.mini-people');await visible('.mini-people[aria-pressed=true]');

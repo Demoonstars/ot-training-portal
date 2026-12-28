@@ -48,7 +48,9 @@
     const c=parseInt(rgb,16);
     return [c>>16,(c>>8)&255,c&255,Math.round(r*255),Math.round(255*m),Math.round(e*85),f,255];
   }
-  globalThis.ebMiniMesh=(kind,fine)=>{
+  // В рабочем потоке дальний план и портреты упаковываются раздельно.
+  // При экспорте кадров можно собрать сразу всю сцену с подробными лицами.
+  globalThis.ebMiniMesh=(kind,fine,distant=false,castOnly=false)=>{
     const groups=new Map(),lights=[],materials=new Map();
     const slices=4096*6;
     let group,last,color,bone=-1;
@@ -81,6 +83,8 @@
         // Свойства поверхности салона не требуют металлического покрытия.
         // В тех же 24 байтах размещаем UV и величину смещения века.
         if(n.length>4){b[j-1]=n[6];b[j+3]=n[3];b[j+4]=n[4];b[j+5]=n[5];}
+        // Для роговицы нужны и локальные координаты блика, и адрес на общем атласе.
+        if(n.length>8){b[j]=n[7];b[j+1]=n[8];}
       }
       group.size+=6;
     }
@@ -240,10 +244,12 @@
     let actors=[];
     if(kind==='spruce')globalThis.ebMiniSpruce(api);
     else{
-      if(kind==='air')globalThis.ebMiniAir(api);
-      else{globalThis.ebMiniTrain(api);globalThis.ebMiniBogie(api);}
+      if(!castOnly){
+        if(kind==='air')globalThis.ebMiniAir(api);
+        else{globalThis.ebMiniTrain(api);globalThis.ebMiniBogie(api);}
+      }
       part('salon');
-      actors=globalThis.ebMiniCast({...api,joint},kind==='air');
+      actors=globalThis.ebMiniCast({...api,joint,distant},kind==='air');
       group.starts=new Uint32Array([...castStarts,group.size/6]);
     }
     let triangles=0;
@@ -311,7 +317,9 @@
         base+=g.chunks[j].length/6;
       }
     }
-    model.indices=indices;model.vertices=base;
+    // Ориентируемся на фактическое число вершин после уплотнения.
+    model.indices=base<=65535&&indices.BYTES_PER_ELEMENT===4?new Uint16Array(indices):indices;
+    model.vertices=base;
     return model;
   };
 })();
@@ -319,14 +327,16 @@
 // Этот же файл служит точкой входа выделенного потока. Набор загружаемых
 // модулей фиксирован. Передаём владение буферами без копирования всей модели.
 if(typeof importScripts==='function'&&typeof window==='undefined'){
-  self.onmessage=({data:{air,fine,tree}})=>{
+  self.onmessage=({data:{air,fine,tree,castOnly=false}})=>{
     if(tree)importScripts('mini-spruce.js?v=261229b');
     else{
-      importScripts('mini-cast.js?v=261230a');
-      if(air)importScripts('mini-air.js?v=261229a');
-      else importScripts('mini-train.js?v=261230a','mini-bogie.js?v=261230a');
+      importScripts('mini-cast.js?v=261230b');
+      if(!castOnly){
+        if(air)importScripts('mini-air.js?v=261229a');
+        else importScripts('mini-train.js?v=261230b','mini-bogie.js?v=261230b');
+      }
     }
-    const model=self.ebMiniMesh(tree?'spruce':air?'air':'train',fine);
+    const model=self.ebMiniMesh(tree?'spruce':air?'air':'train',fine,!tree&&!castOnly,castOnly);
     self.ebMiniPack(model);
     const buffers=[model.indices.buffer];
     for(const part of model.groups.values())for(const chunk of part.chunks)buffers.push(chunk.buffer);

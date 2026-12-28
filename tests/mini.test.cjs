@@ -34,7 +34,9 @@ for(const fine of [true,false]){
 for(const kind of ['train','air'])for(const fine of [true,false]){
   test('Зимняя сцена · '+kind+(fine?' · полная сетка':' · экономный режим'),()=>{
     const {triangles,groups,lights,actors}=globalThis.ebMiniMesh(kind,fine);
-    assert.ok(triangles>0&&triangles<(kind==='train'?(fine?228000:44500):(fine?174000:29000)));
+    // Суммарная детализация экспортного кадра. Для обложки и портретов
+    // в браузере ниже проверяем раздельные, более строгие ограничения.
+    assert.ok(triangles>0&&triangles<(kind==='train'?(fine?282000:55000):(fine?182000:30000)));
     assert.ok(lights.length>0&&lights.every(({p,id,r})=>groups.has(id)&&p.every(Number.isFinite)&&r>0));
     assert.ok(groups.has('salon'));
     const cast=groups.get('salon'),{starts}=cast;
@@ -42,20 +44,32 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     assert.equal(starts[0],0);
     assert.equal(starts.at(-1),cast.count);
     const features=actors.map(()=>new Set());
+    const profile=actors.map(()=>({nose:0,eye:0,brow:0}));
     let pos=0,who=0;
     for(const chunk of cast.chunks){
       const b=new Uint8Array(chunk.buffer,chunk.byteOffset,chunk.byteLength);
       for(let j=0;j<b.length;j+=24,pos++){
         if(pos===starts[who+1])who++;
         assert.equal(Math.floor(b[j+23]/8),who,'Граница отсечения разрезала фигуру');
+        const x=chunk[j/4],y=chunk[j/4+1],z=chunk[j/4+2],p=profile[who];
+        if(b[j+22]===19){
+          assert.ok(b[j+16]&&b[j+17]&&b[j+16]<255&&b[j+17]<255);
+          features[who].add(z>0?'left':'right');
+          p.eye=Math.max(p.eye,x);
+        }
         if(b[j+22]===10||b[j+22]===17){
+          if(y>2.32&&y<2.5)p.nose=Math.max(p.nose,x);
+          if(y>3.87&&y<4.2&&Math.abs(z)>.72)p.brow=Math.max(p.brow,x);
           assert.ok(b[j+19]>0&&b[j+19]<255&&b[j+20]>0&&b[j+20]<255,'Край текстуры');
           features[who].add(b[j+22]);
           if(b[j+21]<127)features[who].add('lid');
         }
       }
     }
-    for(const f of features)assert.deepEqual(f,new Set([10,17,'lid']));
+    for(const f of features)assert.deepEqual(f,new Set([10,17,'lid','left','right']));
+    for(const {nose,eye,brow} of profile){
+      assert.ok(nose>eye+.61&&brow>eye+.075,'Глазницы должны находиться за надбровными дугами');
+    }
     assert.equal(actors.length,kind==='train'?10:4);
     assert.ok(actors.length*8<=80,'Лимит матриц вершинного шейдера');
     let vertices=0,snow=0;
@@ -99,6 +113,28 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
   });
 }
 
+for(const kind of ['train','air'])for(const fine of [true,false]){
+  test('Раздельная сборка панорамы и портретов · '+kind+(fine?' · обычная':' · лёгкая'),()=>{
+    const far=ebMiniPack(ebMiniMesh(kind,fine,true)),close=ebMiniPack(ebMiniMesh(kind,fine,false,true));
+    const train=kind==='train',salon=far.groups.get('salon');
+    assert.ok(far.triangles<(train?(fine?190000:44500):(fine?150000:25000)));
+    assert.ok(salon.count/3<(train?9200:4000));
+    assert.deepEqual([...close.groups.keys()],['salon']);
+    assert.deepEqual(far.actors,close.actors);
+    assert.ok(close.triangles<(train?(fine?105000:20700):(fine?36000:8900)));
+    for(const scene of [far,close]){
+      const group=scene.groups.get('salon');
+      assert.equal(group.starts.length,scene.actors.length+1);
+      assert.equal(group.starts.at(-1),group.count);
+      assert.ok(group.starts.every((a,i,s)=>!i||a>s[i-1]));
+      if(!fine)assert.ok(scene.indices instanceof Uint16Array);
+      for(const i of scene.indices)if(i>=scene.vertices)assert.fail('Индекс вне буфера');
+    }
+    const size=m=>m.vertices*24+m.indices.byteLength;
+    if(!fine)assert.ok(size(far)+size(close)<(train?2200000:890000));
+  });
+}
+
 // Сверяем каждое число включая упакованные нормали и номера суставов.
 // Локальная таблица индексов не должна склеивать грани на швах.
 for(const kind of ['train','air','spruce'])for(const fine of [true,false]){
@@ -132,13 +168,15 @@ for(const kind of ['train','air']){
     const {actors}=globalThis.ebMiniMesh(kind,false);
     const pose=globalThis.ebMiniPose(actors);
     const rest=pose(0).slice();
-    const restingFace=pose.expression.slice();
+    const restingFace=pose.expression.slice(),intent=pose.intent.slice();
+    const eyeShift=actors.map(()=>false);
     assert.notDeepEqual(pose(2.44),rest);
     for(let i=0;i<600;i++){
       const time=i/20,m=pose(time);
       if(!m.every(Number.isFinite))assert.fail('Ошибка координат на секунде '+time);
       for(let j=0;j<actors.length;j++){
         const {k,job,side}=actors[j];
+        if(((intent[j]^pose.intent[j])&65535)!==0)eyeShift[j]=true;
         const follow=(bone,next,len)=>{
           const a=(j*8+bone)*12,b=(j*8+next)*12;
           const d=Math.hypot(m[a+3]-m[b+3],m[a+7]-m[b+7],m[a+11]-m[b+11]);
@@ -156,6 +194,8 @@ for(const kind of ['train','air']){
     }
     assert.deepEqual(pose(0),rest,'Остановка и возврат не накапливают смещение');
     assert.deepEqual(pose.expression,restingFace);
+    assert.deepEqual(pose.intent,intent);
+    assert.ok(eyeShift.every(Boolean),'Перевод взгляда у каждого персонажа');
   });
 }
 

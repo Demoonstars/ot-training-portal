@@ -453,6 +453,7 @@ layout(location=2) in vec4 paint;
 layout(location=3) in vec4 surface;
 uniform mat3x4 joints[80];
 uniform highp uvec4 expressions[3];
+uniform highp uvec4 intents[3];
 uniform float time;
 uniform float sway;
 out vec3 local;
@@ -461,7 +462,11 @@ flat out int material;
 out vec3 point;
 out vec3 N;
 out vec3 cloth;
+out vec4 detail;
 out vec3 portrait;
+vec4 channels(uint x){
+  return vec4((uvec4(x)>>uvec4(0,8,16,24))&uvec4(255));
+}
 void main(){
   int id=int(surface.w*255.+.5),actor=id/8;
   mat3x4 body=joints[id];
@@ -469,12 +474,14 @@ void main(){
   material=int(surface.z*255.+.5);
   local=position;
   portrait=vec3(0.);
+  detail=vec4(paint.w,surface.xy,normal.w);
+  vec3 nativeN=(normal.xyz*255.-128.)/127.;
   if(bone==1){
-    uint packedFace=expressions[actor/4][actor%4];
-    vec4 move=vec4(uvec4(packedFace)>>uvec4(0,8,16,24)&uvec4(255))/255.;
+    vec4 move=channels(expressions[actor/4][actor%4])/255.;
+    vec4 intent=channels(intents[actor/4][actor%4])-128.;
     float say=(move.z-.251)*1.34;
     float smile=move.w-.35;
-    if(material==10||material==17||material==16){
+    if(material==10||material==17||material==16||material==19){
       float z=abs(local.z),y=local.y;
       float blink=local.z>0.?move.x:move.y;
       float muscle=smoothstep(.22,1.14,z)*(1.-smoothstep(1.37,2.4,z));
@@ -484,36 +491,71 @@ void main(){
       float jaw=material==17?1.:normal.w;
       float mouth=smoothstep(.19,1.26,y);
       float ex=jaw*say*skin*mouth*lips;
-      local.y+=blink*(surface.y*255.-128.)/380.;
+      float lid=blink*(surface.y*255.-128.)/380.;
+      local.y+=lid;
       local.x+=blink*.032*muscle*(1.-smoothstep(.2,.45,abs(y-3.52)))*skin;
       local.y+=skin*smile*(.19*cheek+.146*muscle*(1.-smoothstep(.12,.58,abs(y-4.))));
       local.y-=ex*.275;
       local.z+=local.z*smile*skin*cheek*.068;
       local.x+=skin*smile*cheek*.072-ex*.065;
-      // Половина текселя по краю защищает от смешения соседнего лица.
 #ifdef AIR
       const float columns=2.;
 #else
       const float columns=5.;
 #endif
       vec2 tile=vec2(mod(float(actor),columns),floor(float(actor)/columns));
-      portrait.xy=(tile+vec2(paint.w,surface.x))/vec2(columns,2.);
-      portrait.z=skin;
-    }
+      if(material==19){
+        // На своде глаза смещаем радужку внутри неподвижного контура век.
+        vec2 d=(detail.xy*255.-128.)/vec2(204.,344.);
+        vec2 shift=vec2(0.,lid)-intent.xy*.00096;
+        portrait.xy=d+shift;
+        portrait.z=blink;
+        detail.xy=d;
+        detail.zw=(tile+paint.rg+vec2(.153,-.18)*shift)/vec2(columns,2.);
+      }else{
+        nativeN.y+=lid*.66;
+        portrait.xy=(tile+detail.xy)/vec2(columns,2.);
+        portrait.z=skin;
+      }
+    }else if(material==11){
 #ifndef AIR
-    if(actor==9&&material==11){
-      float tail=smoothstep(.23,6.6,-local.y);
-      local.z+=tail*(.14*sin(time*3.1+local.y*.47)+.08*sin(time*5.2+local.z));
-      local.x+=tail*.18*cos(time*2.7+.61*local.y);
-      local.y-=.11*say*tail;
-    }
+      if(actor==9){
+        // Корни следуют голове, нижняя треть отстаёт при кивке и смене взгляда.
+        float tail=smoothstep(.34,6.6,-local.y);
+        float jet=time*2.7+.61*local.y;
+        local.z+=tail*(.119*sin(time*3.1+local.y*.47)+.061*sin(time*5.2+local.z)+intent.z*.005);
+        local.x+=tail*(.151*cos(jet)+intent.w*.0041);
+        local.y-=.13*say*tail;
+        if(local.x>2.&&local.y>1.&&local.y<2.1)local.y+=.063*smile;
+      }else
 #endif
+      {
+        float loose=smoothstep(.45,3.8,3.5-local.y)*smoothstep(.4,2.2,-local.x);
+        local.z+=loose*(.052*sin(time*2.12+local.y*.81+float(actor))+.006*intent.z);
+        local.x+=loose*.058*sin(time*1.41+local.z);
+      }
+    }
+  }
+  if(material==15&&normal.w>.5&&surface.x>0.){
+    float curl=.105+.116*sin(time*4.+float(actor)*1.6+surface.y*168.3);
+    local.z+=surface.x*surface.x*curl;
+    nativeN.y-=surface.x*curl*nativeN.z;
+  }
+  if(material==12&&normal.w>.5){
+    float f=detail.y*detail.y*.033;
+    local.z+=f*sin(3.1*time+local.y*.73+local.z);
+    local.y+=f*.44*cos(2.07*time+.77*local.x);
   }
   vec3 p=vec4(local,1.)*body;
-  N=normalize(vec4((normal.xyz*255.-128.)/127.,0.)*body);
+  N=normalize(vec4(nativeN,0.)*body);
   cloth=paint.rgb;
   point=p+vec3(0.,p.x<200.?sway:-.81*sway,0.);
+#ifdef FIGURE_SHADOW
+  vec3 clip=eye*(point-subject);
+  gl_Position=vec4(2.*clip.xy/size,-clip.z/190.,1.);
+#else
   gl_Position=project(point);
+#endif
 }`;
   const salonPixel=header+`
 in vec3 local;
@@ -525,141 +567,224 @@ in vec3 point;
 in vec3 N;
 in vec3 cloth;
 in vec3 portrait;
+in vec4 detail;
 uniform float time;
+#ifndef COMPACT
+uniform highp sampler2DShadow silhouettes;
+uniform mat3 beam;
+uniform float shadowWidth;
+float visible(vec3 n,float cosine){
+  if(shadowWidth<=0.)return 1.;
+  float size=shadowWidth/512.;
+  vec3 q=beam*(point-subject+n*size*.48);
+  vec2 uv=q.xy/shadowWidth+.5;
+  float d=max(abs(uv.x-.5),abs(uv.y-.5));
+  if(d>.496)return 1.;
+  float bias=size*(.46+.76*(1.-max(0.,cosine)));
+  float z=.5-(q.z+bias)/380.;
+  // Небольшое пятно мягкого света. Наклонённая сетка для тонких прядей.
+  vec2 a=vec2(1.11,.47)/512.;
+  vec2 b=vec2(-a.y,a.x);
+  float cover=.25*(texture(silhouettes,vec3(uv+a,z))+texture(silhouettes,vec3(uv-a,z))+
+                   texture(silhouettes,vec3(uv+b,z))+texture(silhouettes,vec3(uv-b,z)));
+  return mix(cover,1.,smoothstep(.415,.493,d));
+}
+#endif
 out vec4 pixel;
+float power3(float x){return x*x*x;}
+vec3 finish(vec3 value){
+  vec3 c=max(value,vec3(.00065));
+  return pow(clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.),vec3(.4545));
+}
 void main(){
   vec3 n=normalize(N);
   vec3 v=normalize(transpose(eye)*vec3(0.,0.,lens)+subject-point);
-#ifdef AIR
-  float forward=point.x<790.?1.:-1.;
-  float table=smoothstep(182.,227.,point.y);
-#else
-  float forward=sign(29.-mod(point.x-591.,58.));
-  float table=smoothstep(89.,111.,point.y);
-#endif
   float s=sign(point.z);
-  vec3 l=normalize(vec3(forward,.87,-.37*s));
-  float nv=min(1.,abs(dot(n,v)));
-  float key=clamp(.24+.76*dot(n,l),0.,1.);
-  float back=max(0.,dot(n,normalize(vec3(-forward,.4,-.54*s))));
-  float edge=pow(1.-nv,3.);
-  float cool=(.45+.13*sin(time*1.41+point.x*.036))*max(0.,n.z*s);
+#ifdef AIR
+  float table=smoothstep(182.,227.,point.y);
+  bool frost=false;
+#else
+  float table=smoothstep(89.,111.,point.y);
+  bool frost=point.x<200.;
+#endif
+  float nv=clamp(abs(dot(n,v)),0.,1.);
+  float edge=power3(1.-nv);
+  vec3 l=normalize(vec3(-.67*s,.74,.72*s));
+  float cover=1.;
+#ifndef COMPACT
+  if(shadowWidth>0.)l=vec3(beam[0].z,beam[1].z,beam[2].z);
+  cover=visible(n,dot(n,l));
+#endif
+  float cosine=dot(l,n);
+  float key=clamp(.17+.83*cosine,0.,1.);
+  float back=max(0.,dot(n,normalize(vec3(.71*s,.31,-.68*s))));
+  float cool=(.53+.082*sin(time*1.41+point.x*.036))*max(0.,n.z*s);
+  float glint=max(0.,dot(n,normalize(l+v)));
+  if(material==19){
+    // Выпуклая влажная поверхность, тёмный лимб и отражение окна. Тень
+    // верхнего века не следует за зрачком при переводе взгляда.
+    float r=length(portrait.xy);
+    vec3 base=texture(faces,detail.zw).rgb;
+    float rim=smoothstep(.15,.55,abs(detail.x));
+    float eyelid=1.-.36*smoothstep(-.032,.182,detail.y+.083*rim);
+    float aa=clamp(fwidth(r)*.57,.013,.081);
+    float center=1.-smoothstep(.107-aa,.107+aa,r);
+    vec3 tint=mix(vec3(.386,.245,.144),vec3(.183,.366,.46),smoothstep(.17,.53,cloth.b));
+    vec3 wet=mix(tint,vec3(.074,.05,.042),center);
+    vec3 rgb=mix(base,wet,.31*(1.-smoothstep(.171,.216,r)));
+    rgb*=eyelid*(.87+.13*cover)*(.94+.26*key+.09*cool-.32*portrait.z);
+    // Два отражения на влажной поверхности, в том числе свет из окна.
+    vec2 delta=portrait.xy-vec2(.067,.039);
+    float pin=1.-smoothstep(.012,.036+aa*.39,length(delta));
+    float light=pow(glint,161.)*.27+pin*.8+.38*(1.-smoothstep(.0,.032+aa*.47,length(delta+vec2(.11,-.019))));
+    rgb+=vec3(.87,.947,1.)*light*(1.-portrait.z)*(.56+.44*cover);
+    pixel=vec4(rgb,1.);return;
+  }
   if(material==10||material==17){
-    // Цвет кожи уже в sRGB. Тёплое отражение от абажура и холодное от стекла
-    // добавляем отдельно, не пропускаем светлую кожу через кривую для металла.
     vec3 scan=texture(faces,portrait.xy).rgb;
-    float blend=smoothstep(.16,.78,portrait.z);
-    blend*=1.-smoothstep(4.85,5.64,local.y);
-#ifndef AIR
-    if(point.x<200.)blend*=smoothstep(.7,1.19,local.y);
-#endif
-    vec3 base=cloth*.91;
-#ifndef AIR
-    if(point.x<200.)base=mix(vec3(.94,.91,.86),base,smoothstep(1.,1.64,local.y));
-#endif
-    vec3 face=mix(base,scan,blend);
-    float day=clamp(dot(n,normalize(vec3(-.44,.55,.73))),0.,1.);
-    float shade=.68+.32*smoothstep(-.32,1.52,local.y);
-    float brim=1.-.145*smoothstep(3.42,4.76,local.y);
-    vec3 skinLight=vec3(.69,.58,.54)+vec3(.46,.395,.26)*key+
-      vec3(.24,.38,.53)*cool+.14*back*vec3(1.,.51,.26);
-#ifndef AIR
-    if(point.x<200.){
-      skinLight=vec3(.85,.76,.72)+vec3(.23,.31,.4)*day+vec3(.17,.089,.045)*key;
-      shade=.92+.08*smoothstep(.4,1.8,local.y);
+    float blend=smoothstep(.13,.74,portrait.z)*(1.-smoothstep(4.85,5.64,local.y));
+    vec3 base=cloth*.88;
+    if(frost){
+      base=mix(vec3(.92,.9,.85),base,smoothstep(.84,1.64,local.y));
+      blend*=smoothstep(.68,1.16,local.y);
     }
+    vec3 skin=mix(base,scan,blend);
+    // Рассеянный свет под кожей мягче прямого. Синеватый контур со стороны
+    // окна отличает теневую щёку от тёплой освещённой стороны лица.
+    float wrap=clamp(.38+.62*cosine,0.,1.);
+    float shade=frost?.966:.613+.387*smoothstep(-.12,1.5,local.y);
+    // Рассеянная тень волосяной кромки, от виска к уху.
+    float temple=smoothstep(1.93,2.52,abs(local.z))*(1.-smoothstep(.6,1.96,local.x));
+    shade*=1.-.19*temple*smoothstep(1.56,3.54,local.y);
+    float underHat=1.-.12*smoothstep(3.43,4.76,local.y);
+    float eyelid=1.-.1*(1.-smoothstep(.04,.44,abs(local.y-3.57)))*
+       (1.-smoothstep(.21,.82,abs(abs(local.z)-1.21)))*blend;
+    float lum=wrap*(.24+.76*cover);
+    if(frost)underHat*=1.-.118*smoothstep(3.49,4.52,local.y);
+    vec3 fill=vec3(.516,.458,.439)+vec3(.29,.434,.59)*cool+vec3(.65,.377,.195)*back;
+    vec3 light=vec3(.68,.596,.526)*lum;
+    if(frost){
+      fill=vec3(.47,.467,.49)+vec3(.26,.32,.4)*cool+vec3(.68,.377,.188)*back;
+      light=vec3(.706,.631,.56)*lum;
+    }
+    vec3 rgb=skin*(fill+light)*shade*underHat*eyelid;
+    float spec=pow(glint,26.)*.083+pow(glint,8.)*.025;
+    rgb+=vec3(1.,.886,.735)*spec*cover*eyelid;
+    rgb+=edge*vec3(.237,.093,.052)*(.47+back);
+#ifndef COMPACT
+    float micro=texture(grain,portrait.xy*vec2(19.,8.)).x-.5;
+    rgb*=1.+micro*.058;
 #endif
-    float eyeLight=(1.-smoothstep(.08,.26,abs(local.y-3.42)))*
-      (1.-smoothstep(.19,.62,abs(abs(local.z)-1.2)))*blend;
-    vec3 highlight=vec3(1.,.92,.76)*(.024+.087*eyeLight)*
-      pow(max(0.,dot(n,normalize(v+l))),15.);
-    pixel=vec4(face*skinLight*shade*brim+highlight+edge*vec3(.15,.077,.028)*back,1.);
-    return;
+    pixel=vec4(rgb,1.);return;
+  }
+  if(material==15){
+    float ao=detail.w>.5?.41+.59*detail.x:1.;
+    float flush=bone==4||bone==7?smoothstep(1.43,3.83,local.y):.17;
+    vec3 tint=cloth*mix(vec3(1.,.966,.98),vec3(1.07,.821,.836),flush);
+    vec3 light=vec3(.44,.375,.336)+vec3(.7,.57,.45)*(.23+.77*key)*(.32+.68*cover)
+              +vec3(.23,.36,.484)*cool+vec3(.46,.278,.154)*back;
+    vec3 rgb=tint*light*ao+pow(glint,27.)*vec3(.099,.077,.061)*cover;
+    rgb+=vec3(.133,.042,.013)*edge;
+    if(bone==0){
+      float occlusion=.55+.23*smoothstep(18.14,19.24,local.y)-.24*smoothstep(19.24,20.44,local.y);
+      rgb*=vec3(1.,.934,.964)*occlusion;
+    }
+    pixel=vec4(rgb,1.);return;
   }
   vec3 albedo=pow(cloth,vec3(2.2));
   bool hair=material==11,fur=material==12,wool=material==13||material==18;
-  float coolPile=0.,velvet=0.;
-  // Мягкий свет на пальцах. Слегка краснеют костяшки и кончики пальцев.
-  if(material==15){
-    float flush=bone==4||bone==7?smoothstep(1.46,3.89,local.y):.24;
-    float ambient=.72+.13*key+.11*max(0.,n.z*s);
-    pixel=vec4(cloth*mix(vec3(1.,.96,.97),vec3(1.052,.83,.88),flush)*ambient,1.);
-    return;
-  }
-#ifndef COMPACT
-  // У волос направленные блики, у парчи и шерсти собственное плетение.
-  vec2 tex=vec2(local.x+.6*local.z,.34*local.z+local.y);
-  vec2 flecks=texture(grain,tex*.18).rg-.5;
-  float clothLight=flecks.x*.31+flecks.y*.14;
+  float velvet=0.;
+  float ao=detail.w>.5?detail.z:1.;
   if(hair||fur){
-    bool beard=point.x<200.&&hair;
-    // Нити вдоль волны пряди. Две частоты отделяют тонкие волоски от локонов.
     float y=local.y,z=local.z,x=local.x;
     float across=z+.36*x+.13*sin(y*.87+z*1.53)+.071*sin(2.5*y+z*1.4);
     vec2 weave=vec2(across,y);
-    if(!beard&&hair){
-      // Расчёска идёт по меридианам от макушки. Текстура не складывается
-      // углами на широких плоскостях причёски и не плавает при поворотах.
-      float rise=clamp(.19*(y-2.),0.,1.);
-      float phi=atan(z+.26,x+.62);
-      float comb=phi*2.7+.17*sin(y*1.2+phi*2.)+.81*rise;
-      weave=vec2(comb,y+rise*sin(phi));
+    if(detail.w>.5){
+      weave=detail.xy*(fur?vec2(2.21,2.4):vec2(2.2,6.8));
+    }else if(!frost&&hair){
+      float a=atan(z+.26,x+.62);
+      weave.x=a*2.7+.13*sin(y*1.2+a*2.)+.81*clamp(.19*(y-2.),0.,1.);
     }
-    if(fur)weave=vec2(z+.52*x+.07*sin(y*4.+z),y+.08*cos(z*3.1));
-    vec2 fiber=texture(grain,weave*(fur?vec2(.66,.071):vec2(.32,.021))).rg-.5;
-    float strand=texture(grain,weave*vec2(.071,.006)).b-.5;
-    float lock=clamp(.73+.24*nv+fiber.r*.68+fiber.g*.56+strand*.53,.32,1.44);
-    albedo*=lock;
-    velvet=(.013+.018*strand)*(.32+.68*key);
-    if(beard){
-      coolPile=smoothstep(.02,1.2,x)*.045;
-      albedo*=.77+.23*smoothstep(-.84,.14,y);
+    // Пряди собраны в более широкие пучки. Разный наклон волокон на
+    // соседних уровнях, просвечивание краёв и шелковистый продольный блик.
+    float f=weave.x+.048*sin(weave.y*1.41+2.7*weave.x)+.019*sin(weave.y*3.71-3.3*weave.x);
+    vec2 fiber=texture(grain,vec2(f,weave.y)*(fur?vec2(.73,.132):vec2(.492,.026))).rg-.5;
+    float pile=fiber.r*.96+fiber.g*.52;
+#ifndef COMPACT
+    vec2 roots=texture(grain,vec2(f*.113,weave.y*.017)).rb-.5;
+    float whisker=texture(grain,vec2(f*1.56+.004*sin(11.*weave.y),weave.y*.086)).g-.5;
+    // На крупном плане смягчаем края лент разновеликими волосками.
+    // Далёкие тонкие пряди фильтруются, чтобы не рябить при повороте.
+    float close=1.-smoothstep(.028,.115,fwidth(detail.x));
+    if(detail.w>.92&&detail.w<.98){
+      float border=abs(2.*detail.x-1.);
+      float fray=max(border*.86,pow(abs(2.*detail.y-1.),3.));
+      if(fray>(.876+.42*whisker+.27*fiber.r+.065*roots.r)+(1.-close)*.57)discard;
+      pile+=.34*fiber.g;
     }
+    pile+=roots.r*.54+whisker*.625;
+    if(frost&&hair){
+      // Рассеянный свет в толще белой бороды и холодные волоски в тени.
+      ao=mix(ao,.92,.44);
+      pile*=.72;
+    }
+    glint=clamp(glint+.09*roots.g+.09*fiber.r,0.,1.);
+#endif
+    // На низком разрешении оставляем более широкие полосы света.
+    if(frost&&hair){
+      float strand=8.6*across+1.54*sin(3.2*y+.8*z)+.72*sin(4.3*z+2.*y);
+      float resolve=1.-smoothstep(.85,3.8,fwidth(strand));
+      pile+=.196*resolve*cos(strand);
+    }
+    float value=clamp(.85+pile,frost?.32:.29,1.47);
+    albedo*=value*(.25+.75*ao);
+    velvet=(.013+.09*pow(glint,9.)+.078*edge)*value;
   }else if(wool){
     vec2 uv=vec2(local.z-.48*local.x,local.y+local.x*.63);
-    vec2 period=material==18?vec2(21.,15.):vec2(47.,39.);
-    vec2 thread=period*uv;
-    float aa=1.-smoothstep(.92,3.14,max(fwidth(thread.x),fwidth(thread.y)));
-    float knit=sin(thread.x+1.6*cos(thread.y))*cos(thread.y);
-    albedo*=.92+clothLight+aa*.132*knit;
-    velvet=.067*edge;
-  }else albedo*=1.+clothLight*.41;
-  if(bone==0)albedo*=1.-.42*smoothstep(13.,18.7,local.y);
-#else
-  // Один доступ к уже загруженной карте шума вместо нескольких слоёв.
-  if(hair||fur||wool){
-    vec2 tex=vec2(local.z+.55*local.x,local.y);
-    float strand=texture(grain,tex*(wool?vec2(.18):vec2(.26,.021))).r-.5;
-    albedo*=.94+strand*(wool?.42:.86);
-  }
+    if(detail.w>.5)uv=detail.xy*vec2(material==18?21.:bone==0?30.:12.,24.);
+    vec2 yarn=texture(grain,uv*.22).rg-.5;
+    float fleck=.47*yarn.x+.27*yarn.y;
+#ifndef COMPACT
+    bool knit=material==18;
+    vec2 loop=knit?uv*vec2(15.,18.):uv*vec2(49.,39.);
+    float aa=1.-smoothstep(.92,3.14,max(fwidth(loop.x),fwidth(loop.y)));
+    float yarnHeight=knit?cos(loop.y+2.08*cos(loop.x)):sin(loop.y+.42*sin(loop.x))*cos(loop.x);
+    fleck+=aa*yarnHeight*(knit?.284:.145);
+    float nap=texture(grain,uv*vec2(.073,.017)).b-.5;
+    fleck+=nap*.173;
 #endif
-  vec3 lit=vec3(.213,.142,.118)+vec3(1.,.61,.39)*(1.57*key+.67*back);
-  lit+=vec3(.49,.74,1.08)*cool;
-  vec3 rgb=albedo*lit*(.51+.49*table);
-  rgb+=vec3(.77,.344,.094)*edge*(.025+.28*back+.13*key)*table;
-  float glint=max(0.,dot(n,normalize(l+v)));
+    albedo*=ao*ao*(.93+fleck);
+    velvet=(.018+.12*edge)*(.8+fleck);
+    if(bone==0)albedo*=1.-.35*smoothstep(13.,18.7,local.y);
+  }
+  vec3 lit=vec3(.131,.102,.107)+vec3(1.,.68,.464)*((.23+.77*cover)*1.47*key+.72*back);
+  lit+=vec3(.37,.71,1.02)*cool;
+  if(frost){
+    lit=vec3(.154,.161,.204)+vec3(.89,.82,.78)*key*(.16+.84*cover)+
+        vec3(.263,.41,.741)*cool+vec3(1.04,.49,.172)*back;
+    lit*=.43+.57*smoothstep(98.4,102.7,point.y+abs(point.z-56.)*.38);
+  }
+  float depth=.51+.49*table;
+  vec3 rgb=albedo*lit*depth;
+  rgb+=vec3(.96,.49,.177)*edge*(.011+.33*back+.118*key*cover)*depth;
   if(material==14){
-    rgb+=vec3(1.,.75,.28)*pow(glint,26.)*1.47;
+    rgb+=vec3(1.,.747,.26)*pow(glint,36.)*1.91*cover;
   }else{
-    rgb+=velvet*vec3(.98,.77,.59);
-    rgb+=albedo*pow(glint,9.)*(wool?.16:.26);
+    rgb+=velvet*vec3(.88,.762,.672)*(.28+.72*cover)*ao;
+    rgb+=albedo*pow(glint,9.)*(wool?.16:.26)*cover;
   }
-#ifndef AIR
-  if(point.x<200.){
-    float outside=smoothstep(51.,61.,point.z);
-    float facing=max(0.,dot(n,normalize(vec3(-.38,.47,.86))));
-    float shadow=mix(.37,1.,smoothstep(98.4,102.7,point.y+abs(point.z-56.)*.38));
-    vec3 fill=vec3(.47,.67,1.)*(.25+.73*facing);
-    rgb=mix(rgb*.76,rgb*.6+albedo*fill,outside)*shadow;
-    rgb+=edge*(fur||hair?.57:.24)*vec3(.98,.65,.31)*max(0.,dot(n,vec3(.8,.52,-.4)));
-    if(hair||fur){
-      rgb*=.53+.25*facing+coolPile;
-      rgb+=vec3(.1,.078,.042)*pow(glint,14.);
+  if(frost&&(hair||fur)){
+    // Тёплая лампа с одной стороны, холодный свет снега с другой.
+    float falloff=smoothstep(-3.,3.,local.z);
+    vec3 split=mix(vec3(.69,.773,.921),vec3(1.,.839,.726),falloff);
+    rgb=rgb*split*(.56+.105*nv)+albedo*vec3(.092,.087,.089);
+    if(bone==1&&hair){
+      float recess=smoothstep(.35,2.1,local.y)*(1.-smoothstep(2.42,3.51,local.x));
+      rgb*=.99-.29*recess;
     }
+    rgb+=vec3(.1,.078,.042)*pow(glint,14.)*cover;
   }
-#endif
-  rgb+=vec3(.002,.001,.004);
-  pixel=vec4(pow(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),vec3(.4545)),1.);
+  pixel=vec4(finish(rgb+vec3(.002,.001,.004)),1.);
 }`;
   const lightVertex=header+breeze+`
 layout(location=0) in vec4 dotSize;
@@ -905,8 +1030,11 @@ void main(){}`);
     function attrib(id,n,type,norm,stride,at){
       g.enableVertexAttribArray(id);g.vertexAttribPointer(id,n,type,norm,stride,at);
     }
-    attrib(0,3,g.FLOAT,false,24,0);
-    for(let i=1;i<=3;i++)attrib(i,4,g.UNSIGNED_BYTE,true,24,8+i*4);
+    function vertexLayout(){
+      attrib(0,3,g.FLOAT,false,24,0);
+      for(let i=1;i<=3;i++)attrib(i,4,g.UNSIGNED_BYTE,true,24,8+i*4);
+    }
+    vertexLayout();
     const stars=own('VertexArray'),lampBuffer=own('Buffer');
     g.bindVertexArray(stars);g.bindBuffer(g.ARRAY_BUFFER,lampBuffer);
     attrib(0,4,g.FLOAT,false,36,0);attrib(1,4,g.FLOAT,false,36,16);attrib(2,1,g.FLOAT,false,36,32);
@@ -928,8 +1056,8 @@ void main(){}`);
       return Math.abs(e[0]*x+e[3]*y+e[6]*z)>halfW*w+Math.abs(e[0])*a+Math.abs(e[3])*c+Math.abs(e[6])*d||
         Math.abs(e[1]*x+e[4]*y+e[7]*z)>halfH*w+Math.abs(e[1])*a+Math.abs(e[4])*c+Math.abs(e[7])*d;
     }
-    function submit(indexed,offset,count){
-      if(indexed)g.drawElements(g.TRIANGLES,count,compactIndex?g.UNSIGNED_SHORT:g.UNSIGNED_INT,offset*(compactIndex?2:4));
+    function submit(indexed,offset,count,small=compactIndex){
+      if(indexed)g.drawElements(g.TRIANGLES,count,small?g.UNSIGNED_SHORT:g.UNSIGNED_INT,offset*(small?2:4));
       else g.drawArrays(g.TRIANGLES,offset,count);
     }
     function submitParts(b,indexed,offset,count){
@@ -1006,8 +1134,32 @@ void main(){}`);
     // поддерживает опрос, ждём готовности, не блокируя интерфейс через LINK_STATUS.
     const salon=tree?null:program(salonVertex.replace(header,header+modes),salonPixel.replace(header,header+modes));
     const flakes=tree?program(flakeVertex,flakePixel):null;
-    const programs=[solid,bulbs,depth,salon,flakes].filter(Boolean);
-    let pose,cast;
+    // Карту самозатенения строим только при осмотре с близкого расстояния.
+    // Дальний план и экономный режим не содержат дополнительного прохода.
+    const contour=fine&&!tree?program(salonVertex.replace(header,header+modes+'#define FIGURE_SHADOW\n'),`#version 300 es
+precision highp float;
+void main(){}`):null;
+    const programs=[solid,bulbs,depth,salon,flakes,contour].filter(Boolean);
+    let pose,cast,distantCast,portraits;
+    // Вторая сетка живёт в самостоятельном буфере, без копии кузова или
+    // текстуры лиц. Создаём её только при явном открытии режима осмотра.
+    function uploadPortraits(mesh){
+      if(portraits||!distantCast)return;
+      if(!mesh.indices)globalThis.ebMiniPack(mesh);
+      const {chunks,starts,count}=mesh.groups.get('salon');
+      const array=own('VertexArray');
+      g.bindVertexArray(array);g.bindBuffer(g.ARRAY_BUFFER,own('Buffer'));
+      vertexLayout();
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,own('Buffer'));
+      g.bufferData(g.ELEMENT_ARRAY_BUFFER,mesh.indices,g.STATIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER,mesh.vertices*24,g.STATIC_DRAW);
+      let offset=0;
+      for(const chunk of chunks){
+        g.bufferSubData(g.ARRAY_BUFFER,offset,chunk);
+        offset+=chunk.byteLength;
+      }
+      portraits={offset:0,count,starts,zones:distantCast.zones,array,small:mesh.indices.BYTES_PER_ELEMENT===2};
+    }
     const faces=tree?null:own('Texture');
     // Одна карта на транспорт, без внешнего трафика. Загружается параллельно
     // с сеткой и компиляцией. Отказ уходит в обычный показ готовых ракурсов.
@@ -1045,7 +1197,7 @@ void main(){}`);
           // Консервативная граница с учётом рук и качания, для каждого места.
           const zones=new Float32Array(mesh.actors.length*6);
           mesh.actors.forEach(({origin:[x,y,z],k},i)=>zones.set([x,y+14*k,z,21*k,21*k,20*k],6*i));
-          cast={offset:start,count,starts,zones};
+          distantCast={offset:start,count,starts,zones,array:vao,small:compactIndex};
           pose=globalThis.ebMiniPose(mesh.actors);
         }else items.push({id,pivot,offset:start,count,bounds,indexed});
         for(const chunk of chunks){
@@ -1078,6 +1230,53 @@ void main(){}`);
       }
       return [494+sin(time*.56)*534,193,241,1.52];
     }
+    let studio,depthCast;
+    function bindPose(shader,time,sway){
+      g.uniformMatrix3x4fv(shader['joints[0]'],false,bones);
+      g.uniform1f(shader.time,time);g.uniform1f(shader.sway,air?0:sway);
+      g.uniform4uiv(shader['expressions[0]'],pose.expression);
+      g.uniform4uiv(shader['intents[0]'],pose.intent);
+    }
+    function drawCast(){
+      g.bindVertexArray(cast.array);
+      if(clipEye){
+        let start=0;
+        for(let j=0;j<cast.starts.length-1;j++){
+          if(!outside(cast.zones,j*6))continue;
+          if(cast.starts[j]>start)submit(true,cast.offset+start,cast.starts[j]-start,cast.small);
+          start=cast.starts[j+1];
+        }
+        if(start<cast.count)submit(true,cast.offset+start,cast.count-start,cast.small);
+      }else submit(true,cast.offset,cast.count,cast.small);
+    }
+    let bones,beam;
+    function contact(target,span,time,sway){
+      if(!contour||!dynamic||span>(air?260:142)||span<.1)return 0;
+      if(!studio){
+        studio=own('Framebuffer');depthCast=own('Texture');
+        g.activeTexture(g.TEXTURE7);
+        g.bindTexture(g.TEXTURE_2D,depthCast);
+        g.texImage2D(g.TEXTURE_2D,0,g.DEPTH_COMPONENT16,512,512,0,g.DEPTH_COMPONENT,g.UNSIGNED_SHORT,null);
+        for(const [p,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],
+          [g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],
+          [g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_COMPARE_FUNC,g.LEQUAL]]){
+          g.texParameteri(g.TEXTURE_2D,p,v);
+        }
+        g.bindFramebuffer(g.FRAMEBUFFER,studio);
+        g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,depthCast,0);
+        g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);
+        if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE){
+          g.bindFramebuffer(g.FRAMEBUFFER,null);dynamic=false;return 0;
+        }
+      }
+      const width=max(air?57:29,min(air?180:103,span*.96));
+      beam=basis((target[2]<0?Math.PI:0)-.791+.115*sin(time*.78),.63+.04*cos(time*.84));
+      g.bindFramebuffer(g.FRAMEBUFFER,studio);g.viewport(0,0,512,512);g.clear(g.DEPTH_BUFFER_BIT);
+      project(contour,beam,target,width,width,1e7);bindPose(contour,time,sway);
+      drawCast();
+      g.bindFramebuffer(g.FRAMEBUFFER,null);
+      return width;
+    }
     let previousTime=0,pressure=0,oldAngle,oldSway,oldTrack,oldLamp;
     function trace(lamp,time,angle,sway,track){
       const dt=time-previousTime;
@@ -1107,6 +1306,10 @@ void main(){}`);
       const wind=tree?1.67*sin(time*.78)*cos(time*.37):0;
       const s=solid,lamp=fine?(fixture||lampAt(time,travel,scene)):null;
       const traced=fine&&!tree&&trace(lamp,time,angle,sway,track);
+      // Когда лицо меньше нескольких пикселей, достаточно простого силуэта.
+      cast=portraits&&span<(air?702:318)?portraits:distantCast;
+      if(cast)bones=pose(time);
+      const width=cast?contact(target,span,time,sway):0;
       g.viewport(0,0,canvas.width,canvas.height);
       g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
       project(s,eye,target,span,height,lens);
@@ -1136,20 +1339,14 @@ void main(){}`);
         // Переплёт уже записан в глубину. Блики стекла накрывают пассажиров последними.
         project(salon,eye,target,span,height,lens);
         g.uniform1i(salon.grain,0);
-        g.uniformMatrix3x4fv(salon['joints[0]'],false,pose(time));
-        g.uniform1f(salon.time,time);g.uniform1f(salon.sway,air?0:sway);
-        g.uniform4uiv(salon['expressions[0]'],pose.expression);
+        bindPose(salon,time,sway);
         g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,faces);g.uniform1i(salon.faces,6);
-        if(clipEye){
-          // При осмотре одного купе не запускаем вершинный шейдер всей труппы.
-          let start=0;
-          for(let j=0;j<cast.starts.length-1;j++){
-            if(!outside(cast.zones,j*6))continue;
-            if(cast.starts[j]>start)submit(true,cast.offset+start,cast.starts[j]-start);
-            start=cast.starts[j+1];
-          }
-          if(start<cast.count)submit(true,cast.offset+start,cast.count-start);
-        }else submit(true,cast.offset,cast.count);
+        if(contour){
+          g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,width?depthCast:atlas);
+          g.uniform1i(salon.silhouettes,7);g.uniform1f(salon.shadowWidth,width);
+          if(width)g.uniformMatrix3fv(salon.beam,false,beam);
+        }
+        drawCast();
         g.useProgram(s.p);
       }
       if(!tree&&(!air||fine)){
@@ -1191,6 +1388,6 @@ void main(){}`);
       }
       return canvas;
     }
-    return {ready,upload,render,destroy(){env.onload=null;for(const release of allocated)release();},lost:()=>g.isContextLost()};
+    return {ready,upload,uploadPortraits,render,destroy(){env.onload=null;for(const release of allocated)release();},lost:()=>g.isContextLost()};
   };
 })();

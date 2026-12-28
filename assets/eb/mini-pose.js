@@ -51,12 +51,40 @@ globalThis.ebMiniPose=actors=>{
   // На каждого участника четыре канала мимики. Изменяем существующий
   // буфер, без массива свёрток на каждый кадр и без таймера на каждого героя.
   // 3 uvec4 вместо десяти дополнительных матриц на малых GPU.
-  const expression=new Uint32Array(12);
+  const expression=new Uint32Array(12),intent=new Uint32Array(12);
+  // Глаза находят цель до поворота головы. Паузы между переводами взгляда
+  // длиннее самих движений. Последние два байта — запаздывание кончиков волос.
+  function gaze(i,job,phase,time,side){
+    const t=time+phase,q=t%8.6;
+    const beat=(t*.63+i*.071)%3.91;
+    const read=job==='book'||job==='map';
+    const glance=hold(beat,.12,1.79,.084)-.72*hold(beat,1.93,3.54,.102);
+    let dx=glance*.042,dy=.015*sin(2.2*t+i);
+    let lag=.09*sin(2.7*t+i),lift=sin(t*2.83+i)*.047;
+    if(job==='frost'){
+      const track=hold(q,4.14,6.65,.43);
+      dx-=.091*(track-.48*hold(q,4.31,6.93,.84));
+      dy+=.028*hold(q,2.7,3.26,.12)-.047*hold(q,3.27,4.02,.37);
+      lag+=.76*(hold(q,4.31,6.93,.84)-hold(q,4.54,7.16,.84));
+      lift+=.52*(hold(q,3.27,4.23,.46)-hold(q,3.49,4.45,.46));
+    }else if(read){
+      const look=hold((time+4.18+.236*phase)%(job==='map'?7.84:side<0?10.83:9.12),3.22,6.51,.74);
+      const line=t%1.83;
+      dx=dx*look+(.078-.152*ramp(line/1.49)*ramp((1.83-line)/.21))*(1-look);
+      dy-=.065*(1-look);
+      lag+=.27*(look-hold((time+4.18+.236*phase)%(job==='map'?7.84:side<0?10.83:9.12),3.55,6.85,.74));
+    }else if(job==='helm')dy-=.049*(1-hold((time+3.09+phase*.18)%(side<0?9.34:8.11),1.96,5.63,.69));
+    else if(job==='tea')dy-=.071*hold((t+5.68)%8.75,.74,4.84,1.19);
+    intent[i]=(128+Math.round(940*dx))|((128+Math.round(962*dy))<<8)|
+      ((128+Math.round(lag*219))<<16)|((128+Math.round(lift*219))<<24);
+  }
   function face(i,job,phase,time,side){
     const t=time+phase,q=t%8.6;
     const period=3.23+.46*(i%4)+.21*phase;
     const blink=(time+phase*.91+i*1.72)%(period*2.35);
-    const close=hold(blink,.61,.86,.103)+hold(blink,period+.12,period+.37,.116);
+    // Быстрое закрытие и чуть более медленный подъём века.
+    const close=ramp((blink-.61)/.079)*ramp((.882-blink)/.161)+
+      ramp((blink-period-.12)/.08)*ramp((period+.408-blink)/.178);
     let left=close,right=close,open=0;
     let smile=.36+.14*sin(time*1.46+i*.7)+.09*sin(t*2.4);
     if(job==='frost'){
@@ -71,7 +99,7 @@ globalThis.ebMiniPose=actors=>{
       open=word*max(0,vowel)*(.67+.33*cos(5.41*t));
       smile+=.27*(1-word);
     }else if(job==='wave')smile+=.31+.14*cos(t*2.1);
-    else if(job==='tea')smile*=1-hold((time+7.82)%8.75,2.1,4.6,.5);
+    else if(job==='tea')smile*=1-hold((t+5.68)%8.75,2.1,4.6,.5);
     expression[i]=Math.round(255*left)|(Math.round(255*right)<<8)|
       (Math.round(64+190*open)<<16)|(Math.round(255*min(1,smile))<<24);
   }
@@ -80,6 +108,7 @@ globalThis.ebMiniPose=actors=>{
       const {job,origin,facing,side,k,phase}=actors[n];
       const i=n*8,t=time+phase;
       face(n,job,phase,time,side);
+      gaze(n,job,phase,time,side);
       // Свои темпы дыхания и переноса веса. Все движения зависят от времени,
       // а не от частоты кадров, в том числе при просмотре на паузе (time=0).
       const shift=sin(t*.89+n)*.69+.31*sin(t*.51+phase);
@@ -98,7 +127,7 @@ globalThis.ebMiniPose=actors=>{
         // затем смотрит на путь. Кисть отстаёт от движения предплечья.
         const q=t%8.6,hello=1-hold(q,3.79,7.62,1.08);
         const energy=hello*(1-.82*hold(q,1.41,2.52,.46));
-        const beat=t*4.76+.47*sin(t*1.3)+.29*sin(t*2.7);
+        const beat=t*4.42+.47*sin(t*1.3)+.29*sin(t*2.7)+.21*sin(t*3.71);
         const greeting=sin(beat)*energy,lag=sin(beat-.46)*energy;
         const glance=hold(q,4.31,6.93,.84),nod=hold(q,3.27,4.23,.46);
         const wink=hold(q,1.31,2.73,.63);
@@ -107,7 +136,7 @@ globalThis.ebMiniPose=actors=>{
         tilt=.106+.022*shift-.165*nod-.073*glance+.05*wink;
         look=.024+.046*shift+.69*glance-.121*wink+.036*greeting;
         roll+=.057*hello+.058*wink-.046*glance;
-        rise+=.47*hello+.19*greeting;
+        rise+=.47*hello+.19*greeting+.11*sin(beat+.4)*energy;
         reach+=.42*hello;
         x=4.87+1.59*(1-hello)+.15*breath+.23*lag;
         y=11.38+9.8*hello+.47*greeting-.58*wink-.44*nod;
@@ -225,6 +254,6 @@ globalThis.ebMiniPose=actors=>{
     }
     return matrix;
   }
-  pose.expression=expression;
+  pose.expression=expression;pose.intent=intent;
   return pose;
 };

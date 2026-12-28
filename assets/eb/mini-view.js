@@ -141,6 +141,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     slot=index;
     portrait=person;
     const closeup=portrait>=0;
+    dialog.classList.toggle('mini-portrait',closeup);
     portraits.setAttribute('aria-pressed',String(closeup));
     if(!tree){
       browse.firstElementChild.setAttribute('aria-label',closeup?'Предыдущий портрет':air?'Предыдущее окно':'Предыдущее купе');
@@ -163,7 +164,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
       const [name,x,y]=people[portrait],side=opposite?-1:1;
       heading.textContent=name+' · '+(portrait+1)+'/'+people.length;
       goal=air?[x,233.5,side*80,y,.035,41,39,1]:interior?
-        [x,112,side*35,y,.039,18.3,17.4,1]:[98,117.4,64,y,.046,29,28,1];
+        [x,112,side*35,y,.039,18.3,17.4,1]:[99.46,117.4,64,y,.046,32.4,28,1];
     }else if(opposite){
       const offset=(1-focus)*(air?1:2);
       goal=air?[790+offset*100.67,227,-86,PI-.026*offset,.058,focus===1?366:170,focus===1?180:102,1]:
@@ -178,7 +179,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     cuts.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     if(poster){
       poster.alt=title+' — '+shots[index][0];
-      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261230a';
+      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261230b';
       return;
     }
     controls();request();

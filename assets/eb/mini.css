@@ -127,6 +127,9 @@ body .mini-room .mini-browse button{
 }
 body .mini-room .mini-browse button:hover{border-color:#ffe7b0;background:#18384f}
 body .mini-room .mini-browse button:active{background:#ffcf6a;color:#061629}
+@media(max-width:600px) and (min-height:500px){
+  .mini-room.mini-portrait .mini-browse{align-items:flex-start;padding-top:10px}
+}
 body .mini-room .mini-cuts button[data-interior]:not([aria-pressed=true]){
   color:#ffe6a9;border-color:#ffce745e
 }

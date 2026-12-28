@@ -12,7 +12,7 @@
   function load(name){
     if(!files.has(name)){
       const s=document.createElement('script');
-      s.src=new URL('mini-'+name+'.js?v=261230a',base);
+      s.src=new URL('mini-'+name+'.js?v=261230b',base);
       files.set(name,new Promise((resolve,reject)=>{
         s.onload=resolve;
         s.onerror=()=>{files.delete(name);s.remove();reject(Error(name));};
@@ -26,17 +26,17 @@
     const kind=tree?'spruce':air?'air':'train';
     let engine,loading,canvas,stamp,stop,closed=false,view,retired=lite||tree;
     const needed=()=>!closed&&root.classList.contains('winter')&&(!retired||!!view);
-    async function geometry(){
+    async function geometry(castOnly=false){
       if(window.Worker&&location.protocol!=='file:'){
         let worker,timer;
         try{
-          worker=new Worker(new URL('mini-mesh.js?v=261230a',base));
+          worker=new Worker(new URL('mini-mesh.js?v=261230b',base));
           return await new Promise((resolve,reject)=>{
             worker.onmessage=e=>resolve(e.data);
             worker.onerror=e=>{e.preventDefault();reject(Error('Web Worker'));};
             worker.onmessageerror=()=>reject(Error('Web Worker'));
             timer=setTimeout(()=>reject(Error('Web Worker')),7000);
-            worker.postMessage({air,tree,fine:!lite});
+            worker.postMessage({air,tree,fine:!lite,castOnly});
           });
         }catch{
           // Встроенные браузеры могут запрещать Worker. Оставляем локальную сборку.
@@ -45,8 +45,9 @@
         }
       }
       if(!needed())return;
-      await Promise.all((tree?['mesh','spruce']:['mesh','cast',...(air?['air']:['train','bogie'])]).map(load));
-      if(needed())return window.ebMiniMesh(kind,!lite);
+      const modules=tree?['mesh','spruce']:['mesh','cast',...(castOnly?[]:air?['air']:['train','bogie'])];
+      await Promise.all(modules.map(load));
+      if(needed())return window.ebMiniMesh(kind,!lite,!tree&&!castOnly,castOnly);
     }
     function build(){
       if(!window.WebGL2RenderingContext)return Promise.resolve();
@@ -70,7 +71,24 @@
       }).finally(()=>{loading=null;});
       return loading;
     }
+    let detailed,pending;
+    async function inspect(){
+      const renderer=await build();
+      if(!renderer||!view||!needed())return;
+      if(!tree&&detailed!==renderer){
+        if(!pending)pending=geometry(true).finally(()=>{pending=null;});
+        const mesh=await pending;
+        if(!mesh||!view||!needed()||renderer!==engine||renderer.lost())return;
+        if(detailed!==renderer){
+          renderer.uploadPortraits(mesh);
+          detailed=renderer;
+          canvas.dataset.portraits=mesh.triangles;
+        }
+      }
+      return {renderer,canvas};
+    }
     function dispose(){
+      detailed=null;
       engine?.destroy();engine=null;
       if(canvas){canvas.width=canvas.height=1;canvas.remove();canvas=null;}
     }
@@ -87,10 +105,7 @@
         try{
           await load('view');
           if(!closed&&b.isConnected&&!view){
-            view=window.ebMiniView({air,tree,lite,trigger:b,build:async()=>{
-              const renderer=await build();
-              if(renderer)return {renderer,canvas};
-            },done(){
+            view=window.ebMiniView({air,tree,lite,trigger:b,build:inspect,done(){
               view=null;
               if(retired||engine?.lost())dispose();
 
