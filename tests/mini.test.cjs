@@ -37,6 +37,25 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     assert.ok(triangles>0&&triangles<(kind==='train'?(fine?228000:44500):(fine?174000:29000)));
     assert.ok(lights.length>0&&lights.every(({p,id,r})=>groups.has(id)&&p.every(Number.isFinite)&&r>0));
     assert.ok(groups.has('salon'));
+    const cast=groups.get('salon'),{starts}=cast;
+    assert.equal(starts.length,actors.length+1);
+    assert.equal(starts[0],0);
+    assert.equal(starts.at(-1),cast.count);
+    const features=actors.map(()=>new Set());
+    let pos=0,who=0;
+    for(const chunk of cast.chunks){
+      const b=new Uint8Array(chunk.buffer,chunk.byteOffset,chunk.byteLength);
+      for(let j=0;j<b.length;j+=24,pos++){
+        if(pos===starts[who+1])who++;
+        assert.equal(Math.floor(b[j+23]/8),who,'Граница отсечения разрезала фигуру');
+        if(b[j+22]===10||b[j+22]===17){
+          assert.ok(b[j+19]>0&&b[j+19]<255&&b[j+20]>0&&b[j+20]<255,'Край текстуры');
+          features[who].add(b[j+22]);
+          if(b[j+21]<127)features[who].add('lid');
+        }
+      }
+    }
+    for(const f of features)assert.deepEqual(f,new Set([10,17,'lid']));
     assert.equal(actors.length,kind==='train'?10:4);
     assert.ok(actors.length*8<=80,'Лимит матриц вершинного шейдера');
     let vertices=0,snow=0;
@@ -113,6 +132,7 @@ for(const kind of ['train','air']){
     const {actors}=globalThis.ebMiniMesh(kind,false);
     const pose=globalThis.ebMiniPose(actors);
     const rest=pose(0).slice();
+    const restingFace=pose.expression.slice();
     assert.notDeepEqual(pose(2.44),rest);
     for(let i=0;i<600;i++){
       const time=i/20,m=pose(time);
@@ -135,5 +155,25 @@ for(const kind of ['train','air']){
       }
     }
     assert.deepEqual(pose(0),rest,'Остановка и возврат не накапливают смещение');
+    assert.deepEqual(pose.expression,restingFace);
   });
 }
+
+test('У каждого персонажа свой ритм, разговор по очереди, Дед Мороз подмигивает',()=>{
+  const {actors}=globalThis.ebMiniMesh('train',false);
+  const pose=globalThis.ebMiniPose(actors);
+  const speech=actors.map(()=>0),blink=actors.map(()=>0);
+  for(let f=0;f<500;f++){
+    pose(f/30);
+    for(let i=0;i<actors.length;i++){
+      const state=pose.expression[i];
+      if((state&255)>210)blink[i]++;
+      if(((state>>>16)&255)>100)speech[i]++;
+    }
+    assert.ok(![2,3].every(i=>((pose.expression[i]>>>16)&255)>100));
+  }
+  assert.ok(blink.every(Boolean)&&speech[2]>0&&speech[3]>0);
+  pose(1.72);
+  const frost=pose.expression[9];
+  assert.ok((frost&255)>220&&((frost>>>8)&255)<20);
+});

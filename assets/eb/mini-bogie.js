@@ -4,8 +4,10 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
   const {PI,cos,sin}=Math,tau=2*PI;
   const drivers=[[60,124,188],[284,348,412]],trailers=[[548,608],[864,924]];
   const sides=[1,-1];
-  function cap(m,x,y,z,s,r,h,n=6){
-    rod(m,[x,y,s*z],[x,y,s*(z+h)],r,r,n);
+  // Гайки и шайбы, посаженные на плоскую опору, видны только снаружи.
+  // mask=3 сохраняет оба торца у свободного вала или выступающего фланца.
+  function cap(m,x,y,z,s,r,h,n=6,mask=2){
+    rod(m,[x,y,s*z],[x,y,s*(z+h)],r,r,n,mask);
   }
   function beam(m,x1,y1,x2,y2,z,h,d){
     const dx=x2-x1,dy=y2-y1;
@@ -50,7 +52,7 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
 
   function wheel(x,powered){
     part('wheel'+x,[x,15,0]);
-    rod('steel',[x,15,-40],[x,15,40],3.1,3.1,fine?12:7);
+    rod('steel',[x,15,-40],[x,15,40],3.1,3.1,fine?12:7,0);
     for(const s of sides){
       rim(x,s);
       const phase=s>0?0:PI/2;
@@ -60,10 +62,18 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
           const a=phase+tau*i/n;
           const pt=(d,w)=>[x+d*cos(a)-w*sin(a),15+d*sin(a)+w*cos(a)];
           const zs=s>0?[36,40.5]:[-40.5,-36];
-          prism(powered?'red':'iron',[pt(3,-1.05),pt(12.1,-.72),pt(12.1,.72),pt(3,1.05)],...zs);
+          // Концы спицы утоплены в ступицу и обод на обоих уровнях детализации.
+          const span=[pt(3,-1.05),pt(12.1,-.72),pt(12.1,.72),pt(3,1.05)];
+          const lo=span.map(([u,v])=>[u,v,zs[0]]),hi=span.map(([u,v])=>[u,v,zs[1]]);
+          const m=powered?'red':'iron';
+          for(const j of [0,2]){
+            tri(m,lo[j],lo[j+1],hi[j+1]);tri(m,lo[j],hi[j+1],hi[j]);
+          }
+          tri(m,hi[3],hi[0],hi[1]);tri(m,hi[3],hi[1],hi[2]);
+          tri(m,lo[1],lo[0],lo[3]);tri(m,lo[2],lo[1],lo[3]);
         }
-      }else cap('iron',x,15,36,s,12,4,12);
-      cap('bronze',x,15,35,s,4.55,7,fine?16:8);
+      }else cap('iron',x,15,36,s,12,4,12,3);
+      cap('bronze',x,15,35,s,4.55,7,fine?16:8,3);
       cap('steel',x,15,42,s,3.55,1.35,fine?14:7);
       if(!powered)continue;
       // Вынос пальца и литой противовес. Кривошипы сторон разнесены на четверть оборота.
@@ -72,7 +82,7 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
       prism('scarlet',[pt(-6,-8.2),pt(-2,-10.9),pt(-5,-1),pt(-2,10.9),pt(-6,8.2),pt(-10,5),pt(-11.8,0),pt(-10,-5)],...zs);
       const [u,v]=pt(6.5,0);
       beam('scarlet',x,15,u,v,s*41,5,4);
-      cap('bronze',u,v,38,s,3.35,6.65,fine?14:7);
+      cap('bronze',u,v,38,s,3.35,6.65,fine?14:7,3);
       if(fine){
         cap('gold',x,15,43.35,s,2.4,.88);
         cap('iron',x,15,44.23,s,1,.28);
@@ -91,7 +101,7 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
         box('iron',[x+32,15,s*48],[51,1.45,.12]);
       }
       for(const x of [a,b,c]){
-        cap('steel',x,15,44.55,s,4.35,4.2,fine?16:8);
+        cap('steel',x,15,44.55,s,4.35,4.2,fine?16:8,3);
         cap('brass',x,15,48.75,s,2.81,.85,fine?12:6);
         cap('iron',x,15,49.6,s,1.94,1.3);
         if(fine){
@@ -124,7 +134,7 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
       box('black',[x,19,s*40.8],[w-5,14,1]);
       if(fine){
         for(let y=15;y<25;y+=2)box('iron',[x,y,s*41.4],[w-9,1,1]);
-        for(const end of [-1,1])for(const y of [12,26])cap('steel',x+end*(w/2-2),y,41,s,.86,.75);
+        for(const end of [-1,1])for(const y of [12,26])cap('steel',x+end*(w/2-2),y,41,s,.86,.75,6,3);
       }
     }
   }
@@ -132,8 +142,8 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
   function spring(x,z,r,top,bottom){
     if(fine){
       coil(4,r,.99,(t,a,b,c)=>[x+b,bottom+t*(top-bottom)+a,z-c],(a,b,c)=>[b,a,-c]);
-      rod('iron',[x,bottom,z],[x,top,z],r*.54,r*.54,7);
-    }else rod('iron',[x,bottom,z],[x,top,z],r,r,6);
+      rod('iron',[x,bottom,z],[x,top,z],r*.54,r*.54,7,0);
+    }else rod('iron',[x,bottom,z],[x,top,z],r,r,6,0);
     for(const y of [bottom,top])box('bronze',[x,y,z],[r*2+2,1.2,r*2+1.6]);
   }
   for(const s of sides){
@@ -192,14 +202,14 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
     for(const s of sides){
       const z=34*s;
       box('iron',[x,33,z],[3,12,13]);
-      rod('bronze',[x,33,z],[u(5.5),33,z],4.6,4,fine?14:7);
-      rod('steel',[u(5.5),33,z],[u(9),33,z],3.2,3.2,fine?12:6);
+      rod('bronze',[x,33,z],[u(5.5),33,z],4.6,4,fine?14:7,2);
+      rod('steel',[u(5.5),33,z],[u(9),33,z],3.2,3.2,fine?12:6,0);
       rod('iron',[u(9),33,z],[u(11.9),33,z],7.8,8.2,fine?20:9);
       if(fine){
         rod('steel',[u(8.9),33,z],[u(9.8),33,z],7.85,8.2,18);
         for(const a of sides)for(const b of sides){
           const y=33+a*4.5,p=z+b*5;
-          rod('brass',[u(1.5),y,p],[u(2.3),y,p],.82,.82,6);
+          rod('brass',[u(1.5),y,p],[u(2.3),y,p],.82,.82,6,2);
         }
       }
     }
@@ -241,25 +251,25 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
     for(const x of [234,355]){
       const z=20*s;
       box('iron',[x,160.2,z],[17,5.6,14]);
-      const post=(m,lo,hi,r,R=r,n=fine?14:7)=>rod(m,[x,lo,z],[x,hi,z],r,R,n);
-      post('bronze',163,164.1,6.17,5.25);
-      post('ivory',164.1,173.29,3.4);
+      const post=(m,lo,hi,r,R=r,mask=3)=>rod(m,[x,lo,z],[x,hi,z],r,R,fine?14:7,mask);
+      post('bronze',163,164.1,6.17,5.25,2);
+      post('ivory',164.1,173.29,3.4,3.4,0);
       for(const y of [164.78,167.64,170.5]){
-        post('ivory',y,y+2.01,5.88,3.44);
+        post('ivory',y,y+2.01,5.88,3.44,fine?2:3);
         if(fine)post('pearl',y-.24,y,5.67,5.88);
       }
-      post('bronze',173.28,175.25,4.31);
+      post('bronze',173.28,175.25,4.31,4.31,1);
       box('iron',[x,175.875,z],[13,1.25,10]);
       if(fine){
         // Лапки охватывают продольную балку. У каждой по паре видимых гаек с шайбами.
         box('bronze',[x,178.38,z+3.45*s],[12,3.82,1.14]);
         for(const d of sides){
           const a=x+d*4.05;
-          cap('brass',a,178.5,24,s,1.18,.54,10);
+          cap('brass',a,178.5,24,s,1.18,.54,10,3);
           cap('iron',a,178.5,24.54,s,.88,.62);
           for(const t of sides){
             const u=x+d*6.7,v=z+t*5.45;
-            rod('steel',[u,163,v],[u,163.94,v],.92,.92,6);
+            rod('steel',[u,163,v],[u,163.94,v],.92,.92,6,2);
           }
         }
       }
@@ -271,20 +281,20 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
       for(const x of [259.5,329.5]){
         // Опорный подшипник на каждом конце поворотного вала.
         box('iron',[x,181.6,s*20],[10,5.4,6]);
-        cap('gold',x,181,16.56,s,3.65,6.12,14);
+        cap('gold',x,181,16.56,s,3.65,6.12,14,3);
       }
     }
     for(const d of sides){
       const lower=294.5+d*35,hinge=294.5+d*74,upper=294.5+d*6;
       const z=25*s;
-      rod('brass',[lower,181,z],[hinge,201,z],2.35,1.58,fine?12:7);
-      rod('gold',[hinge,201,z],[upper,222,z],1.45,1.45,fine?10:6);
+      rod('brass',[lower,181,z],[hinge,201,z],2.35,1.58,fine?12:7,0);
+      rod('gold',[hinge,201,z],[upper,222,z],1.45,1.45,fine?10:6,0);
       if(fine){
         rod('copper',[lower-d*6,181,z-4*s],[hinge-d*3,199,z-4*s],.97,.97,6);
         rod('bronze',[hinge,201,z],[294.5-d*7,219,z],.79,.79,6);
       }
       for(const [x,y] of [[lower,181],[hinge,201],[upper,222]]){
-        cap('bronze',x,y,21.5,s,3.68,6.6,fine?12:6);
+        cap('bronze',x,y,21.5,s,3.68,6.6,fine?12:6,3);
         cap('gold',x,y,28.1,s,2.6,.7,fine?9:5);
         if(fine)cap('iron',x,y,28.8,s,1.48,1);
       }
@@ -293,12 +303,12 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
       rod('iron',[251,182,s*30],[338,182,s*30],.75,.75,6);
       coil(11,1.72,.69,(t,a,b,c)=>[267+52.8*t+a,182+b,s*30+c],(a,b,c)=>[a,b,c]);
       for(const x of [267,319.8])rod('steel',[x,182,s*30],[x,183.72,s*30],.69,.69,6);
-      for(const x of [251,338])cap('bronze',x,182,20,s,2.3,11);
+      for(const x of [251,338])cap('bronze',x,182,20,s,2.3,11,6,3);
       rod('brass',[220.5,201,s*23],[368.5,201,s*23],.74,.74,6);
     }
   }
-  for(const x of [259.5,329.5])rod('bronze',[x,181,-26],[x,181,26],2.45,2.45,fine?12:8);
-  for(const x of [220.5,368.5])rod('bronze',[x,201,-25],[x,201,25],1.19,1.19,8);
+  for(const x of [259.5,329.5])rod('bronze',[x,181,-26],[x,181,26],2.45,2.45,fine?12:8,0);
+  for(const x of [220.5,368.5])rod('bronze',[x,201,-25],[x,201,25],1.19,1.19,8,0);
   if(fine)for(const d of sides){
     rod('brass',[259.5,181,23*d],[220.5,201,-23*d],.93,.93,6);
     rod('brass',[329.5,181,23*d],[368.5,201,-23*d],.93,.93,6);
@@ -315,7 +325,7 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
   box('brass',[492.5,-27.5,0],[1093,1.7,176],.62);
   box('iron',[492.5,-18.75,0],[1088,4.2,170],1.7);
   for(const s of sides){
-    for(let i=0;i<32;i++)cap('bronze',-33+34*i,-22.3,87.6,s,1,.65);
+    for(let i=0;i<32;i++)cap('bronze',-33+34*i,-22.3,87.6,s,1,.65,6,3);
   }
   // Кромка снега, неровные гребни и спуск к латунной полосе по обеим сторонам.
   for(const side of sides){
@@ -369,8 +379,8 @@ globalThis.ebMiniBogie=({fine,box,rod,pipe,prism,part,tri})=>{
       box('iron',[x,-9.94,s*39],[14,1.12,23]);
       if(!fine)continue;
       for(const z of [30,48]){
-        rod('bronze',[x,-9.38,s*z],[x,-8.65,s*z],2.94,2.94,8);
-        rod('steel',[x,-8.65,s*z],[x,-6.8,s*z],1.9,1.9,6);
+        rod('bronze',[x,-9.38,s*z],[x,-8.65,s*z],2.94,2.94,8,2);
+        rod('steel',[x,-8.65,s*z],[x,-6.8,s*z],1.9,1.9,6,2);
         box('steel',[x,-8.53,s*(z===30?32:46)],[4,.76,5.3]);
       }
       // Тонкие неоднородные полосы, идущие вдоль волокон. Смещение исключает мерцание.

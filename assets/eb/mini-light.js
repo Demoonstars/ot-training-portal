@@ -452,31 +452,60 @@ layout(location=1) in vec4 normal;
 layout(location=2) in vec4 paint;
 layout(location=3) in vec4 surface;
 uniform mat3x4 joints[80];
+uniform highp uvec4 expressions[3];
 uniform float time;
 uniform float sway;
 out vec3 local;
 flat out int bone;
+flat out int material;
 out vec3 point;
 out vec3 N;
 out vec3 cloth;
+out vec3 portrait;
 void main(){
-  int id=int(surface.w*255.+.5);
+  int id=int(surface.w*255.+.5),actor=id/8;
   mat3x4 body=joints[id];
   bone=id%8;
+  material=int(surface.z*255.+.5);
   local=position;
-  // Моргание с разной длительностью пауз. Мелкие черты двигаются локально.
-  if(id%8==1){
-    float person=float(id/8);
-    if(local.y>3.1&&local.y<3.78&&local.x>1.82&&abs(local.z)>.72){
-      float blink=smoothstep(.03,.113,abs(mod(time+person*1.774,3.8+person*.18)-.83));
-      local.y=mix(3.43,local.y,blink);
+  portrait=vec3(0.);
+  if(bone==1){
+    uint packedFace=expressions[actor/4][actor%4];
+    vec4 move=vec4(uvec4(packedFace)>>uvec4(0,8,16,24)&uvec4(255))/255.;
+    float say=(move.z-.251)*1.34;
+    float smile=move.w-.35;
+    if(material==10||material==17||material==16){
+      float z=abs(local.z),y=local.y;
+      float blink=local.z>0.?move.x:move.y;
+      float muscle=smoothstep(.22,1.14,z)*(1.-smoothstep(1.37,2.4,z));
+      float skin=smoothstep(.28,2.25,local.x);
+      float cheek=muscle*(1.-smoothstep(1.,2.,abs(y-1.6)));
+      float lips=1.-smoothstep(.42,1.16,z);
+      float jaw=material==17?1.:normal.w;
+      float mouth=smoothstep(.19,1.26,y);
+      float ex=jaw*say*skin*mouth*lips;
+      local.y+=blink*(surface.y*255.-128.)/380.;
+      local.x+=blink*.032*muscle*(1.-smoothstep(.2,.45,abs(y-3.52)))*skin;
+      local.y+=skin*smile*(.19*cheek+.146*muscle*(1.-smoothstep(.12,.58,abs(y-4.))));
+      local.y-=ex*.275;
+      local.z+=local.z*smile*skin*cheek*.068;
+      local.x+=skin*smile*cheek*.072-ex*.065;
+      // Половина текселя по краю защищает от смешения соседнего лица.
+#ifdef AIR
+      const float columns=2.;
+#else
+      const float columns=5.;
+#endif
+      vec2 tile=vec2(mod(float(actor),columns),floor(float(actor)/columns));
+      portrait.xy=(tile+vec2(paint.w,surface.x))/vec2(columns,2.);
+      portrait.z=skin;
     }
 #ifndef AIR
-    if((id==17||id==25)&&local.y<2.1&&local.x>2.36){
-      float t=mod(time+.26,8.33);
-      float speech=id==17?t:t-3.68;
-      float talking=smoothstep(.25,1.,speech)*(1.-smoothstep(2.93,3.67,speech));
-      local.y-=talking*(.096+.072*sin(21.*time)+.038*sin(12.4*time));
+    if(actor==9&&material==11){
+      float tail=smoothstep(.23,6.6,-local.y);
+      local.z+=tail*(.14*sin(time*3.1+local.y*.47)+.08*sin(time*5.2+local.z));
+      local.x+=tail*.18*cos(time*2.7+.61*local.y);
+      local.y-=.11*say*tail;
     }
 #endif
   }
@@ -489,10 +518,13 @@ void main(){
   const salonPixel=header+`
 in vec3 local;
 flat in int bone;
+flat in int material;
 uniform sampler2D grain;
+uniform sampler2D faces;
 in vec3 point;
 in vec3 N;
 in vec3 cloth;
+in vec3 portrait;
 uniform float time;
 out vec4 pixel;
 void main(){
@@ -507,61 +539,126 @@ void main(){
 #endif
   float s=sign(point.z);
   vec3 l=normalize(vec3(forward,.87,-.37*s));
-  float nv=abs(dot(n,v));
+  float nv=min(1.,abs(dot(n,v)));
   float key=clamp(.24+.76*dot(n,l),0.,1.);
   float back=max(0.,dot(n,normalize(vec3(-forward,.4,-.54*s))));
   float edge=pow(1.-nv,3.);
+  float cool=(.45+.13*sin(time*1.41+point.x*.036))*max(0.,n.z*s);
+  if(material==10||material==17){
+    // Цвет кожи уже в sRGB. Тёплое отражение от абажура и холодное от стекла
+    // добавляем отдельно, не пропускаем светлую кожу через кривую для металла.
+    vec3 scan=texture(faces,portrait.xy).rgb;
+    float blend=smoothstep(.16,.78,portrait.z);
+    blend*=1.-smoothstep(4.85,5.64,local.y);
+#ifndef AIR
+    if(point.x<200.)blend*=smoothstep(.7,1.19,local.y);
+#endif
+    vec3 base=cloth*.91;
+#ifndef AIR
+    if(point.x<200.)base=mix(vec3(.94,.91,.86),base,smoothstep(1.,1.64,local.y));
+#endif
+    vec3 face=mix(base,scan,blend);
+    float day=clamp(dot(n,normalize(vec3(-.44,.55,.73))),0.,1.);
+    float shade=.68+.32*smoothstep(-.32,1.52,local.y);
+    float brim=1.-.145*smoothstep(3.42,4.76,local.y);
+    vec3 skinLight=vec3(.69,.58,.54)+vec3(.46,.395,.26)*key+
+      vec3(.24,.38,.53)*cool+.14*back*vec3(1.,.51,.26);
+#ifndef AIR
+    if(point.x<200.){
+      skinLight=vec3(.85,.76,.72)+vec3(.23,.31,.4)*day+vec3(.17,.089,.045)*key;
+      shade=.92+.08*smoothstep(.4,1.8,local.y);
+    }
+#endif
+    float eyeLight=(1.-smoothstep(.08,.26,abs(local.y-3.42)))*
+      (1.-smoothstep(.19,.62,abs(abs(local.z)-1.2)))*blend;
+    vec3 highlight=vec3(1.,.92,.76)*(.024+.087*eyeLight)*
+      pow(max(0.,dot(n,normalize(v+l))),15.);
+    pixel=vec4(face*skinLight*shade*brim+highlight+edge*vec3(.15,.077,.028)*back,1.);
+    return;
+  }
   vec3 albedo=pow(cloth,vec3(2.2));
+  bool hair=material==11,fur=material==12,wool=material==13||material==18;
+  float coolPile=0.,velvet=0.;
+  // Мягкий свет на пальцах. Слегка краснеют костяшки и кончики пальцев.
+  if(material==15){
+    float flush=bone==4||bone==7?smoothstep(1.46,3.89,local.y):.24;
+    float ambient=.72+.13*key+.11*max(0.,n.z*s);
+    pixel=vec4(cloth*mix(vec3(1.,.96,.97),vec3(1.052,.83,.88),flush)*ambient,1.);
+    return;
+  }
 #ifndef COMPACT
-  // Ткань матовая, светлая кромка волос на фоне тёплого плафона.
+  // У волос направленные блики, у парчи и шерсти собственное плетение.
   vec2 tex=vec2(local.x+.6*local.z,.34*local.z+local.y);
   vec2 flecks=texture(grain,tex*.18).rg-.5;
-  float strand=texture(grain,vec2(tex.x*.46,tex.y*.021)).b-.5;
-  float clothLight=(flecks.x*.31+flecks.y*.14);
-  float occlusion=1.;
-  if(bone==1){
-    // Тёплая полутень под волосами и рассеянный свет на щеке.
-    float cheek=smoothstep(.35,2.1,abs(local.z))*exp2(-pow(abs(local.y-2.67),2.));
-    float skin=smoothstep(.61,.79,cloth.r)*smoothstep(.23,.53,cloth.g);
-    albedo*=mix(1.+strand*.41+clothLight*.41,1.+clothLight*.3,skin);
-    albedo*=mix(vec3(1.),vec3(1.13,.77,.71),skin*cheek*.8);
-    occlusion*=1.-.33*skin*smoothstep(3.21,4.87,local.y);
-    occlusion*=.69+.31*smoothstep(.21,1.93,local.y);
-  }else{
-    albedo*=1.+clothLight;
-    if(bone==0)occlusion*=1.-.34*smoothstep(13.,18.7,local.y);
+  float clothLight=flecks.x*.31+flecks.y*.14;
+  if(hair||fur){
+    bool beard=point.x<200.&&hair;
+    // Нити вдоль волны пряди. Две частоты отделяют тонкие волоски от локонов.
+    float y=local.y,z=local.z,x=local.x;
+    float across=z+.36*x+.13*sin(y*.87+z*1.53)+.071*sin(2.5*y+z*1.4);
+    vec2 weave=vec2(across,y);
+    if(!beard&&hair){
+      // Расчёска идёт по меридианам от макушки. Текстура не складывается
+      // углами на широких плоскостях причёски и не плавает при поворотах.
+      float rise=clamp(.19*(y-2.),0.,1.);
+      float phi=atan(z+.26,x+.62);
+      float comb=phi*2.7+.17*sin(y*1.2+phi*2.)+.81*rise;
+      weave=vec2(comb,y+rise*sin(phi));
+    }
+    if(fur)weave=vec2(z+.52*x+.07*sin(y*4.+z),y+.08*cos(z*3.1));
+    vec2 fiber=texture(grain,weave*(fur?vec2(.66,.071):vec2(.32,.021))).rg-.5;
+    float strand=texture(grain,weave*vec2(.071,.006)).b-.5;
+    float lock=clamp(.73+.24*nv+fiber.r*.68+fiber.g*.56+strand*.53,.32,1.44);
+    albedo*=lock;
+    velvet=(.013+.018*strand)*(.32+.68*key);
+    if(beard){
+      coolPile=smoothstep(.02,1.2,x)*.045;
+      albedo*=.77+.23*smoothstep(-.84,.14,y);
+    }
+  }else if(wool){
+    vec2 uv=vec2(local.z-.48*local.x,local.y+local.x*.63);
+    vec2 period=material==18?vec2(21.,15.):vec2(47.,39.);
+    vec2 thread=period*uv;
+    float aa=1.-smoothstep(.92,3.14,max(fwidth(thread.x),fwidth(thread.y)));
+    float knit=sin(thread.x+1.6*cos(thread.y))*cos(thread.y);
+    albedo*=.92+clothLight+aa*.132*knit;
+    velvet=.067*edge;
+  }else albedo*=1.+clothLight*.41;
+  if(bone==0)albedo*=1.-.42*smoothstep(13.,18.7,local.y);
+#else
+  // Один доступ к уже загруженной карте шума вместо нескольких слоёв.
+  if(hair||fur||wool){
+    vec2 tex=vec2(local.z+.55*local.x,local.y);
+    float strand=texture(grain,tex*(wool?vec2(.18):vec2(.26,.021))).r-.5;
+    albedo*=.94+strand*(wool?.42:.86);
   }
-  albedo*=occlusion;
 #endif
-  float cool=(.45+.19*sin(time*1.41+point.x*.036))*max(0.,n.z*s);
-  vec3 lit=vec3(.224,.137,.116)+vec3(1.,.57,.31)*(1.96*key+.75*back);
+  vec3 lit=vec3(.213,.142,.118)+vec3(1.,.61,.39)*(1.57*key+.67*back);
   lit+=vec3(.49,.74,1.08)*cool;
   vec3 rgb=albedo*lit*(.51+.49*table);
   rgb+=vec3(.77,.344,.094)*edge*(.025+.28*back+.13*key)*table;
-#ifndef COMPACT
-  float glint=pow(max(0.,dot(n,normalize(l+v))),10.);
-  rgb+=albedo*glint*.26+vec3(.089,.043,.018)*glint*table;
-#endif
+  float glint=max(0.,dot(n,normalize(l+v)));
+  if(material==14){
+    rgb+=vec3(1.,.75,.28)*pow(glint,26.)*1.47;
+  }else{
+    rgb+=velvet*vec3(.98,.77,.59);
+    rgb+=albedo*pow(glint,9.)*(wool?.16:.26);
+  }
 #ifndef AIR
   if(point.x<200.){
-    // Свет неба снаружи, тёплая кайма от фонаря внутри, контакт с подоконником.
     float outside=smoothstep(51.,61.,point.z);
-    float fur=smoothstep(.57,.84,cloth.b)*smoothstep(.72,.93,cloth.r);
     float facing=max(0.,dot(n,normalize(vec3(-.38,.47,.86))));
     float shadow=mix(.37,1.,smoothstep(98.4,102.7,point.y+abs(point.z-56.)*.38));
     vec3 fill=vec3(.47,.67,1.)*(.25+.73*facing);
     rgb=mix(rgb*.76,rgb*.6+albedo*fill,outside)*shadow;
-    rgb+=edge*(.24+.42*fur)*vec3(.98,.65,.31)*max(0.,dot(n,vec3(.8,.52,-.4)));
-#ifndef COMPACT
-    vec2 fiber=texture(grain,tex*vec2(1.34,.24)).rg;
-    rgb*=1.+fur*((fiber.r-.5)*.49+(fiber.g-.5)*.29);
-    rgb+=albedo*fur*(.14+.11*strand)*vec3(.84,.9,1.);
-    rgb*=1.-.19*fur*(1.-facing);
-    rgb+=vec3(1.,.51,.19)*glint*.074;
-#endif
+    rgb+=edge*(fur||hair?.57:.24)*vec3(.98,.65,.31)*max(0.,dot(n,vec3(.8,.52,-.4)));
+    if(hair||fur){
+      rgb*=.53+.25*facing+coolPile;
+      rgb+=vec3(.1,.078,.042)*pow(glint,14.);
+    }
   }
 #endif
-  rgb+=vec3(.004,.003,.006);
+  rgb+=vec3(.002,.001,.004);
   pixel=vec4(pow(clamp((rgb*(2.51*rgb+.03))/(rgb*(2.43*rgb+.59)+.14),0.,1.),vec3(.4545)),1.);
 }`;
   const lightVertex=header+breeze+`
@@ -911,7 +1008,13 @@ void main(){}`);
     const flakes=tree?program(flakeVertex,flakePixel):null;
     const programs=[solid,bulbs,depth,salon,flakes].filter(Boolean);
     let pose,cast;
+    const faces=tree?null:own('Texture');
+    // Одна карта на транспорт, без внешнего трафика. Загружается параллельно
+    // с сеткой и компиляцией. Отказ уходит в обычный показ готовых ракурсов.
+    const film=tree?null:new Image();
+    if(film)film.src='assets/eb/mini-faces-'+(air?'air':'train')+(fine?'':'-lite')+'.webp?v=261230a';
     async function ready(){
+      if(film)await film.decode();
       if(!parallel)return;
       const deadline=performance.now()+4000;
       while(performance.now()<deadline&&!g.isContextLost()&&
@@ -922,6 +1025,13 @@ void main(){}`);
     function upload(mesh){
       for(const program of programs)link(program);
       illuminate(mesh.lights);
+      if(film){
+        g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,faces);
+        g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+        g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAX_LEVEL,fine?3:2);
+        g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,film);
+        g.generateMipmap(g.TEXTURE_2D);
+      }
       items.length=0;
       g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,vbo);
       if(!mesh.indices)globalThis.ebMiniPack(mesh);
@@ -930,9 +1040,12 @@ void main(){}`);
       g.bufferData(g.ELEMENT_ARRAY_BUFFER,mesh.indices,g.STATIC_DRAW);
       g.bufferData(g.ARRAY_BUFFER,mesh.vertices*24,g.STATIC_DRAW);
       let offset=0;
-      for(const {id,pivot,chunks,count,start,indexed,bounds} of mesh.groups.values()){
+      for(const {id,pivot,chunks,count,start,indexed,bounds,starts} of mesh.groups.values()){
         if(id==='salon'){
-          cast={offset:start,count};
+          // Консервативная граница с учётом рук и качания, для каждого места.
+          const zones=new Float32Array(mesh.actors.length*6);
+          mesh.actors.forEach(({origin:[x,y,z],k},i)=>zones.set([x,y+14*k,z,21*k,21*k,20*k],6*i));
+          cast={offset:start,count,starts,zones};
           pose=globalThis.ebMiniPose(mesh.actors);
         }else items.push({id,pivot,offset:start,count,bounds,indexed});
         for(const chunk of chunks){
@@ -1022,10 +1135,21 @@ void main(){}`);
       if(cast){
         // Переплёт уже записан в глубину. Блики стекла накрывают пассажиров последними.
         project(salon,eye,target,span,height,lens);
-        if(fine)g.uniform1i(salon.grain,0);
+        g.uniform1i(salon.grain,0);
         g.uniformMatrix3x4fv(salon['joints[0]'],false,pose(time));
         g.uniform1f(salon.time,time);g.uniform1f(salon.sway,air?0:sway);
-        submit(true,cast.offset,cast.count);
+        g.uniform4uiv(salon['expressions[0]'],pose.expression);
+        g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,faces);g.uniform1i(salon.faces,6);
+        if(clipEye){
+          // При осмотре одного купе не запускаем вершинный шейдер всей труппы.
+          let start=0;
+          for(let j=0;j<cast.starts.length-1;j++){
+            if(!outside(cast.zones,j*6))continue;
+            if(cast.starts[j]>start)submit(true,cast.offset+start,cast.starts[j]-start);
+            start=cast.starts[j+1];
+          }
+          if(start<cast.count)submit(true,cast.offset+start,cast.count-start);
+        }else submit(true,cast.offset,cast.count);
         g.useProgram(s.p);
       }
       if(!tree&&(!air||fine)){

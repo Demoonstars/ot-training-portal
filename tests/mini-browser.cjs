@@ -81,6 +81,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
      return keys.getBoundingClientRect().top+1>=rail.getBoundingClientRect().bottom&&
        Array.from(keys.children).every(b=>b.getBoundingClientRect().height>=44);
    }),'На телефоне управление должно находиться под поездом');
+   if(mobile)assert.ok(!requests.some(r=>r.startsWith('mini-faces-')));
    if(mobile)assert.ok(!requests.some(r=>/mini-(mesh|light|train|air|bogie|cast|pose)\.js$/.test(r)));
    if(!i){await visible('.festival-key');await enter('.festival-key');}
    if(!mobile||!i)await page.waitForFunction(k=>vehicleFrames.filter(v=>v[0]===k).length>3,kind);
@@ -92,6 +93,19 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    assert.equal(await mesh.evaluate(c=>c.getContext('webgl2').getError()),0);
    const triangles=Number(await mesh.getAttribute('data-faces'));
    assert.ok(mobile?triangles<60000:triangles>100000);
+   const atlas='mini-faces-'+kind+(mobile?'-lite':'')+'.webp';
+   assert.deepEqual([...new Set(requests.filter(f=>f.startsWith('mini-faces-')))], [atlas]);
+   await enter('.mini-people');await visible('.mini-people[aria-pressed=true]');
+   const portraits=i?10:4;
+   for(let p=1;p<=portraits;p++){
+     assert.ok((await page.locator('#mini-title').innerText()).endsWith(' · '+p+'/'+portraits));
+     await geometry();
+     await enter('.mini-next');
+   }
+   await enter('.mini-prev');
+   assert.ok((await page.locator('#mini-title').innerText()).endsWith(' · '+portraits+'/'+portraits));
+   await enter('.mini-people');await visible('.mini-people[aria-pressed=false]');
+   await enter('.mini-home');await gone('.mini-browse');
    const expected=i?'Купе':'Фара';
    if(i){
      await enter('.mini-cuts [data-frost]');

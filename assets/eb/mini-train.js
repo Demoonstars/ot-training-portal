@@ -220,9 +220,11 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
   function lantern(f,r,rear=false){
     const n=fine?20:9;
     rod('iron',f(0,0,-1),f(0,0,r*.36),r*1.22,r*1.14,n);
-    rod('bronze',f(0,0,r*.36),f(0,0,r*1.06),r*1.13,r*.93,n);
-    rod('brass',f(0,0,r*1.06),f(0,0,r*1.31),r*.92,r,n);
-    rod(rear?'led':'lamp',f(0,0,r*1.31),f(0,0,r*1.46),r*.83,r*.71,n);
+    // У каждого следующего уступа задняя крышка полностью прилегает
+    // к предыдущему. Сохраняем видимые ступени и линзу снаружи.
+    rod('bronze',f(0,0,r*.36),f(0,0,r*1.06),r*1.13,r*.93,n,2);
+    rod('brass',f(0,0,r*1.06),f(0,0,r*1.31),r*.92,r,n,2);
+    rod(rear?'led':'lamp',f(0,0,r*1.31),f(0,0,r*1.46),r*.83,r*.71,n,2);
     if(fine){
       torus('gold',f(0,0,r*1.34),f.normal,r*.88,r*.104,n,5);
       torus('copper',f(0,0,r*.51),f.normal,r*1.11,r*.043,n,4);
@@ -234,8 +236,8 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
     glow(f(0,0,r*1.54),r*(rear?3.9:4.7),rear?'red':'white',0);
   }
   function medal(f,r){
-    const axle=(m,w,a)=>rod(m,f(0,0,w-.65),f(0,0,w),r*a,r*a,fine?24:10);
-    axle('bronze',1.1,1.05);axle('brass',1.68,.985);axle('wine',2.24,.83);
+    const axle=(m,w,a,mask=2)=>rod(m,f(0,0,w-.65),f(0,0,w),r*a,r*a,fine?24:10,mask);
+    axle('bronze',1.1,1.05,3);axle('brass',1.68,.985);axle('wine',2.24,.83);
     // Рельефная молния и шесть крепёжных точек.
     const corners=[[-.34,-.03],[.025,-.03],[-.18,-.67],[.42,.12],[.08,.12],[.29,.62],[-.05,.62]];
     const path=corners.map(([u,v])=>f(r*u,r*v,2.94));
@@ -334,11 +336,11 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
     }
   }
   function chimney(x,y,z,r){
-    const tube=(m,a,b,r1,r2=r1)=>rod(m,[x,y+a,z],[x,y+b,z],r*r1,r*r2,fine?18:9);
+    const tube=(m,a,b,r1,r2=r1,mask=3)=>rod(m,[x,y+a,z],[x,y+b,z],r*r1,r*r2,fine?18:9,mask);
     tube('iron',-3,1,1.16,1.04);
-    tube('bronze',1,2,1.02);
-    tube('rubber',2,5,.79);
-    tube('brass',4.6,5.6,.96);
+    tube('bronze',1,2,1.02,1.02,2);
+    tube('rubber',2,5,.79,.79,0);
+    tube('brass',4.6,5.6,.96,.96,1);
     tube('iron',5.6,7,.99,.6);
     if(fine){
       tube('snow',6.5,7.4,.78,.45);
@@ -359,7 +361,7 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       rod('bronze',[165,159,z],[165,171,z],2.96,2.4,8);
       rod('brass',[172,172,z],[149,172,z],3.24,2.76,9);
       rod('brass',[149,172,z],[136,172,z],2.76,7.4,12);
-      rod('iron',[136,172,z],[135.5,172,z],6.1,5.9,10);
+      rod('iron',[136,172,z],[135.5,172,z],6.1,5.9,10,2);
       if(fine)torus('gold',[136,172,z],[1,0,0],7,.67,14,4);
     }
     chimney(184,164,0,9);chimney(414,164,0,11);
@@ -417,9 +419,9 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
   }
   function pendant(x,y,z,r){
     const foot=y-r*.38,top=y+r*.72;
-    const ring=(m,v,w,a,b)=>rod(m,[x,v,z],[x,w,z],a*r,b*r,fine?14:7);
-    ring('brass',top,137,.1,.1);
-    ring('window',foot,top,1,.48);
+    const ring=(m,v,w,a,b,mask=3)=>rod(m,[x,v,z],[x,w,z],a*r,b*r,fine?14:7,mask);
+    ring('brass',top,137,.1,.1,2);
+    ring('window',foot,top,1,.48,fine?0:3);
     if(fine){
       ring('gold',foot-.58,foot,.98,1.04);
       ring('bronze',top,top+.9,.53,.45);
@@ -444,8 +446,8 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       box('wood',[x+t*2.3,91.3,o],[10.5,6.35,1.83]);
       rod('brass',[x,95,o],[x+t*9,95,o],.7,.7,7);
       const axis=[x-t*3.8,top-3.3,o];
-      rod('bronze',axis,[axis[0],axis[1],o+s*1.12],1.44,1.24,6);
-      if(wide)for(const h of [98,94])rod('gold',[x-t*1.54,h,z+s*4],[x-t*.66,h,z+s*4],.45,.45,6);
+      rod('bronze',axis,[axis[0],axis[1],o+s*1.12],1.44,1.24,6,2);
+      if(wide)for(const h of [98,94])rod('gold',[x-t*1.54,h,z+s*4],[x-t*.66,h,z+s*4],.45,.45,6,2);
     }
   }
   function compartment(x,s){
@@ -493,8 +495,8 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       bar(f,'wall',t*16,3,1.96,7.26,18.8,.51);
     }
     // Столик с белой скатертью и чайной парой.
-    rod('brass',[x,81,s*37],[x,93,s*37],1.54,1.29,9);
-    rod('bronze',[x,91,s*37],[x,92.9,s*37],1.52,3.8,9);
+    rod('brass',[x,81,s*37],[x,93,s*37],1.54,1.29,9,1);
+    rod('bronze',[x,91,s*37],[x,92.9,s*37],1.52,3.8,9,1);
     box('wood',[x,94,s*37],[16,2.8,23]);
     box('ivory',[x,95.59,s*37],[16.4,.78,23.2]);
     for(const t of sides){
@@ -511,7 +513,7 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       }
       rod('pearl',[cx,96,cz],[cx,96.52,cz],2.42,2.56,10);
       rod('pearl',[cx,96.58,cz],[cx,99.22,cz],1.26,1.73,10);
-      rod('bronze',[cx,99.22,cz],[cx,99.31,cz],1.51,1.41,10);
+      rod('bronze',[cx,99.22,cz],[cx,99.31,cz],1.51,1.41,10,2);
       torus('pearl',[cx+t*1.68,98,cz],[0,0,1],.76,.18,7,4);
     }
   }
@@ -535,17 +537,17 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       for(let i=0;i<3;i++){
         const gauge=end(desk+s*5.7,100,-s,z+(i-1)*8.86);
         rod('black',gauge(0,0,-1),gauge(0,0,2),4,4,10);
-        rod('ivory',gauge(0,0,1.8),gauge(0,0,2.62),3.1,3.1,10);
+        rod('ivory',gauge(0,0,1.8),gauge(0,0,2.62),3.1,3.1,10,2);
         rod('iron',gauge(0,0,2.78),gauge(2-i,1+i*.36,2.78),.22,.19,4);
       }
       const c=[desk-s*7,104,z],axis=[-.5*s,.866,0];
-      rod('brass',[desk,94,z],c,1.42,1.12,8);
+      rod('brass',[desk,94,z],c,1.42,1.12,8,2);
       torus('wood',c,axis,7.1,1,16,6);
       for(let i=0;i<3;i++){
         const a=tau*i/3;
         rod('brass',c,[c[0]+6.12*cos(a),104+3.46*s*cos(a),z+7*sin(a)],.61,.44,6);
       }
-      rod('steel',[desk-s*4,96,z-12],[desk-s*6.28,106,z-12],.73,.63,6);
+      rod('steel',[desk-s*4,96,z-12],[desk-s*6.28,106,z-12],.73,.63,6,0);
       ball('scarlet',[desk-s*6.28,106,z-12],1.45,7,4);
     }
     if(fine){

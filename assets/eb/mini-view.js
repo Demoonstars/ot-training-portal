@@ -34,7 +34,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   const middle=air?1:2;
   let focus=middle,opposite=false;
   const far=air?['Второй пилот','Рубка','Навигатор']:['Купе 5','Купе 3','Купе 1'];
-  const paths={side:'M5 8h14l-4-4M19 16H5l4 4',snow:'M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.3 7l17.4 10M3.8 10.6l4.1-1.1-1.1-4M20.2 13.4l-4.1 1.1 1.1 4M20.7 7 3.3 17M20.2 10.6l-4.1-1.1 1.1-4M3.8 13.4l4.1 1.1-1.1 4',lamp:'M9 18h6m-5 3h4M9 15a7 7 0 1 1 6 0zM10 10l2 2 2-2m-2 2v3',prev:'M15 5L8 12l7 7',next:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
+  const paths={people:'M3 8V5a2 2 0 012-2h3m8 0h3a2 2 0 012 2v3M3 16v3a2 2 0 002 2h3m8 0h3a2 2 0 002-2v-3M7 17a5.4 5.4 0 0110 0M15 9a3 3 0 11-6 0 3 3 0 016 0Z',side:'M5 8h14l-4-4M19 16H5l4 4',snow:'M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.3 7l17.4 10M3.8 10.6l4.1-1.1-1.1-4M20.2 13.4l-4.1 1.1 1.1 4M20.7 7 3.3 17M20.2 10.6l-4.1-1.1 1.1-4M3.8 13.4l4.1 1.1-1.1 4',lamp:'M9 18h6m-5 3h4M9 15a7 7 0 1 1 6 0zM10 10l2 2 2-2m-2 2v3',prev:'M15 5L8 12l7 7',next:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
     plus:'M4 12h16M12 4v16',minus:'M4 12h16',spin:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
     home:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'};
   const svg=name=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
@@ -62,14 +62,43 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   switchSide.innerHTML=svg('side')+'<span>Другой борт</span>';
   switchSide.title='Посмотреть с другой стороны';switchSide.setAttribute('aria-label',switchSide.title);
   switchSide.onclick=()=>select(inside,false,opposite?middle:1,!opposite);
+  // Портреты — отдельные точки той же орбиты. Для каждой позиции известны
+  // окно и сторона, к которым возвращаемся, выйдя из режима крупного плана.
+  // Название, X, азимут, номер окна, противоположный борт.
+  const {min,max,exp,PI}=Math;
+  const people=tree?[]:air?[
+    ['Капитан',904,-.24,2],['Штурман',672,.24,0],
+    ['Навигатор',672,PI-.24,2,true],['Второй пилот',904,PI+.24,0,true]
+  ]:[
+    ['Дед Мороз',98,-.126,-1],
+    ['Купе 1',611,.21,0],['Купе 2',686,-.21,1],['Купе 3',727,.28,2],['Купе 3',745,-.28,2],
+    ['Купе 4',802,-.2,3],['Купе 5',844,.22,4],['Купе 5',861,PI+.2,0,true],
+    ['Купе 3',728,PI-.2,1,true],['Купе 1',628,PI+.21,2,true]
+  ];
+  let portrait=-1;
+  const portraits=document.createElement('button');
+  portraits.type='button';portraits.className='mini-people';
+  portraits.innerHTML=svg('people')+'<span>Портреты</span>';
+  portraits.title=air?'Портреты экипажа':'Портреты машиниста и пассажиров';
+  portraits.setAttribute('aria-label',portraits.title);
+  portraits.setAttribute('aria-pressed','false');
+  portraits.onclick=()=>{
+    if(portrait>=0){select(slot,false,focus,opposite);return;}
+    const match=people.findIndex(([,,,i,far=false])=>i===focus&&far===opposite);
+    showPerson(slot===inside&&match>=0?match:0);
+  };
+  function showPerson(i){
+    const [,,,index,reverse=false]=people[i];
+    select(index<0?1:inside,false,index,reverse,i);
+  }
   const step=i=>{
+    if(portrait>=0){showPerson((portrait+i+people.length)%people.length);return;}
     const n=(opposite?far:windows).length;
     select(inside,false,(focus+n+i)%n,opposite);
   };
   browse.firstElementChild.onclick=()=>step(-1);
   browse.lastElementChild.onclick=()=>step(1);
   const stage=el('stage'),cuts=[...el('cuts').children],toggle=el('toggle'),turn=el('turn');
-  const {min,max,exp,PI}=Math;
   const clamp=(n,lo,hi)=>min(hi,max(lo,n));
   cuts[tree?2:inside].dataset.interior='';
   if(!tree&&!air)cuts[1].dataset.frost='';
@@ -108,21 +137,34 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     toggle.innerHTML=svg(playing?'pause':'play');
     turn.setAttribute('aria-pressed',String(rotating));
   }
-  function select(index,instant=false,windowIndex=middle,reverse=false){
+  function select(index,instant=false,windowIndex=middle,reverse=false,person=-1){
     slot=index;
+    portrait=person;
+    const closeup=portrait>=0;
+    portraits.setAttribute('aria-pressed',String(closeup));
+    if(!tree){
+      browse.firstElementChild.setAttribute('aria-label',closeup?'Предыдущий портрет':air?'Предыдущее окно':'Предыдущее купе');
+      browse.lastElementChild.setAttribute('aria-label',closeup?'Следующий портрет':air?'Следующее окно':'Следующее купе');
+    }
     const interior=index===inside&&!poster;
     opposite=interior&&reverse;
     focus=opposite?Math.min(windowIndex,far.length-1):windowIndex;
     heading.textContent=interior?(opposite?far:windows)[focus]:!air&&!tree&&index===1?'Дед Мороз':title;
-    if(interior&&mesh){
+    if((interior||closeup)&&mesh){
       if(!browse.isConnected)stage.append(browse);
-      if(!switchSide.isConnected)el('top').insertBefore(switchSide,el('close'));
+      if(closeup)switchSide.remove();
+      else if(!switchSide.isConnected)el('top').insertBefore(switchSide,el('close'));
       switchSide.setAttribute('aria-pressed',String(opposite));
     }else{browse.remove();switchSide.remove();}
     const [,point,yaw,pitch,w,h]=shots[index];
     rotating=false;velocity=0;
     goal=[...point,yaw,pitch,w,h,1];
-    if(opposite){
+    if(closeup){
+      const [name,x,y]=people[portrait],side=opposite?-1:1;
+      heading.textContent=name+' · '+(portrait+1)+'/'+people.length;
+      goal=air?[x,233.5,side*80,y,.035,41,39,1]:interior?
+        [x,112,side*35,y,.039,18.3,17.4,1]:[98,117.4,64,y,.046,29,28,1];
+    }else if(opposite){
       const offset=(1-focus)*(air?1:2);
       goal=air?[790+offset*100.67,227,-86,PI-.026*offset,.058,focus===1?366:170,focus===1?180:102,1]:
         [736+offset*58,109,-38,PI-.037*offset,.04,85,54,1];
@@ -136,7 +178,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     cuts.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     if(poster){
       poster.alt=title+' — '+shots[index][0];
-      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261229c';
+      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261230a';
       return;
     }
     controls();request();
@@ -201,8 +243,8 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     }
     const [x,y,z,yaw,pitch,w,h,zoom]=camera;
     // При переезде между купе и кабиной на мгновение показываем кузов.
-    const slide=tree||air?0:min(108,Math.abs(goal[0]-x)*.43);
-    const orbitRoom=slot===inside?Math.sin(goal[3]-yaw)**2*(air?262:154):0;
+    const slide=tree?0:air?min(172,Math.abs(goal[0]-x)*1.6):min(108,Math.abs(goal[0]-x)*.53);
+    const orbitRoom=slot===inside||portrait>=0?Math.sin(goal[3]-yaw)**2*(air?262:154):0;
     const span=max(w,h*canvas.width/canvas.height)/zoom+slide+orbitRoom;
     renderer.render({span,target:[x,y,z],yaw,pitch,time:clock,angle,track:!air&&!tree,
       flurry:clock-flakeAt,snow:!reduced.matches,joy:bright?(!playing||reduced.matches?5:clock-litAt):-1,
@@ -302,6 +344,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     text.setAttribute('role','status');
     text.textContent='Вращение недоступно. Выберите ракурс внизу.';
     poster.onerror=()=>{text.textContent='Не удалось загрузить вид. Проверьте соединение.';};
+    portraits.remove();
     stage.replaceChildren(poster,text);dialog.classList.add('unavailable');
     select(slot);
   }
@@ -313,6 +356,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',title+'. Вращение стрелками, масштаб клавишами плюс и минус.');
     stage.replaceChildren(canvas);
+    if(!tree)el('top').insertBefore(portraits,el('close'));
     if(slot===inside)select(inside,true,focus,opposite);
     resize.observe(stage);fit();
     canvas.addEventListener('webglcontextlost',()=>{if(!dead)failure();},{once:true,signal:controller.signal});

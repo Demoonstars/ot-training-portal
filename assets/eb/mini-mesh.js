@@ -43,7 +43,8 @@
     snow:['e1ecff',.02,.67,0,4],wood:['794127',.04,.49,0,5]
   };
   function material(name){
-    const [rgb,m,r,e=0,f=0]=swatches[name]||[name.slice(1),.18,.37];
+    // Для костюмов необязательный суффикс указывает класс ткани.
+    const [rgb,m,r,e=0,f=0]=swatches[name]||[name.slice(1,7),.18,.37,0,Number(name.slice(8))||0];
     const c=parseInt(rgb,16);
     return [c>>16,(c>>8)&255,c&255,Math.round(r*255),Math.round(255*m),Math.round(e*85),f,255];
   }
@@ -52,7 +53,11 @@
     const slices=4096*6;
     let group,last,color,bone=-1;
     // У персонажей свободный байт четвёртого атрибута хранит номер сустава.
-    function joint(index){bone=index;}
+    const castStarts=[];
+    function joint(index){
+      bone=index;
+      if(index%8===0)castStarts.push(group.size/6);
+    }
     function part(id,pivot=zero){
       if(!groups.has(id))groups.set(id,{id,pivot,chunks:[],size:0});
       group=groups.get(id);
@@ -71,7 +76,12 @@
       b[j++]=128+127*n[0]+.5;b[j++]=128+127*n[1]+.5;b[j++]=128+127*n[2]+.5;
       b[j++]=n[3]===1?255:0;
       b.set(color,j);
-      if(bone>=0)b[j+7]=bone;
+      if(bone>=0){
+        b[j+7]=bone;
+        // Свойства поверхности салона не требуют металлического покрытия.
+        // В тех же 24 байтах размещаем UV и величину смещения века.
+        if(n.length>4){b[j-1]=n[6];b[j+3]=n[3];b[j+4]=n[4];b[j+5]=n[5];}
+      }
       group.size+=6;
     }
     function tri(mat,a,b,c,na,nb,nc){
@@ -128,11 +138,18 @@
           const u=a*c,w=-b*c;
           return [add(p,rot([u*x,s*y,w*z])),rot(unit([u/x,s/y,w/z]))];
         });
-        if(prev)join(mat,prev,row);
+        // На обоих полюсах у сектора только три уникальные вершины.
+        if(j===1||j===rings){
+          for(let t=0;t<segments;t++){
+            const k=(t+1)%segments;
+            const [a,u]=prev[t],[b,v]=prev[k],[c,w]=row[k],[d,r]=row[t];
+            if(j===1)tri(mat,a,c,d,u,w,r);else tri(mat,a,b,c,u,v,w);
+          }
+        }else if(prev)join(mat,prev,row);
         prev=row;
       }
     }
-    function rod(mat,a,b,r1,r2=r1,segments=10){
+    function rod(mat,a,b,r1,r2=r1,segments=10,caps=3){
       const d=sub(b,a),len=Math.hypot(...d);
       if(!len)return;
       const k=mul(d,1/len),[i,j]=axes(k),taper=mul(k,(r1-r2)/len);
@@ -143,8 +160,8 @@
       }
       join(mat,head,tail,segments<=6);
       for(let n=2;n<segments;n++){
-        if(r1)tri(mat,head[0][0],head[n][0],head[n-1][0]);
-        if(r2)tri(mat,tail[0][0],tail[n-1][0],tail[n][0]);
+        if(r1&&(caps&1))tri(mat,head[0][0],head[n][0],head[n-1][0]);
+        if(r2&&(caps&2))tri(mat,tail[0][0],tail[n-1][0],tail[n][0]);
       }
     }
     function pipe(mat,run,r,segments=8){
@@ -227,6 +244,7 @@
       else{globalThis.ebMiniTrain(api);globalThis.ebMiniBogie(api);}
       part('salon');
       actors=globalThis.ebMiniCast({...api,joint},kind==='air');
+      group.starts=new Uint32Array([...castStarts,group.size/6]);
     }
     let triangles=0;
     for(const [k,g] of groups){
@@ -304,9 +322,9 @@ if(typeof importScripts==='function'&&typeof window==='undefined'){
   self.onmessage=({data:{air,fine,tree}})=>{
     if(tree)importScripts('mini-spruce.js?v=261229b');
     else{
-      importScripts('mini-cast.js?v=261229c');
+      importScripts('mini-cast.js?v=261230a');
       if(air)importScripts('mini-air.js?v=261229a');
-      else importScripts('mini-train.js?v=261229c','mini-bogie.js?v=261229a');
+      else importScripts('mini-train.js?v=261230a','mini-bogie.js?v=261230a');
     }
     const model=self.ebMiniMesh(tree?'spruce':air?'air':'train',fine);
     self.ebMiniPack(model);
