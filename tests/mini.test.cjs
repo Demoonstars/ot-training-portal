@@ -34,11 +34,11 @@ for(const fine of [true,false]){
 for(const kind of ['train','air'])for(const fine of [true,false]){
   test('Зимняя сцена · '+kind+(fine?' · полная сетка':' · экономный режим'),()=>{
     const {triangles,groups,lights,actors}=globalThis.ebMiniMesh(kind,fine);
-    assert.ok(triangles>0&&triangles<(fine?210000:40000));
+    assert.ok(triangles>0&&triangles<(kind==='train'?(fine?228000:44500):(fine?174000:29000)));
     assert.ok(lights.length>0&&lights.every(({p,id,r})=>groups.has(id)&&p.every(Number.isFinite)&&r>0));
     assert.ok(groups.has('salon'));
-    assert.equal(actors.length,kind==='train'?9:4);
-    assert.ok(actors.length*8<=72,'Лимит матриц вершинного шейдера');
+    assert.equal(actors.length,kind==='train'?10:4);
+    assert.ok(actors.length*8<=80,'Лимит матриц вершинного шейдера');
     let vertices=0,snow=0;
     for(const {id,count,chunks} of groups.values()){
       const pane=id.startsWith('pane-');
@@ -65,6 +65,11 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
     assert.equal(vertices,triangles*3);
     assert.ok(snow>100,'Снег должен сохранять рельеф');
     if(kind==='train'){
+      assert.equal(actors.filter(a=>a.job==='frost').length,1);
+      const glass=groups.get('pane-cab');
+      for(const chunk of glass.chunks)for(let q=0;q<chunk.length;q+=6){
+        if(chunk[q+2]>50&&Math.abs(chunk[q]-98)<12&&Math.abs(chunk[q+1]-114)<15)assert.fail('Окно машиниста должно быть открыто');
+      }
       assert.ok(groups.has('pane-cab')&&groups.has('pane-coach'));
       assert.equal([...groups.keys()].filter(k=>k.startsWith('wheel')).length,10);
     }else{
@@ -72,6 +77,34 @@ for(const kind of ['train','air'])for(const fine of [true,false]){
       assert.ok(groups.has('helm-near')&&groups.has('helm-far'));
       assert.equal(groups.has('pane-air'),fine,'Отдельное стекло рубки только в полной модели');
     }
+  });
+}
+
+// Сверяем каждое число включая упакованные нормали и номера суставов.
+// Локальная таблица индексов не должна склеивать грани на швах.
+for(const kind of ['train','air','spruce'])for(const fine of [true,false]){
+  test('Геометрия после уплотнения · '+kind+(fine?' · полная':' · лёгкая'),()=>{
+    const mesh=globalThis.ebMiniMesh(kind,fine);
+    const raw=Buffer.concat([...mesh.groups.values()].flatMap(g=>g.chunks.map(c=>Buffer.from(c.buffer,c.byteOffset,c.byteLength))));
+    globalThis.ebMiniPack(mesh);
+    const packed=Buffer.concat([...mesh.groups.values()].flatMap(g=>g.chunks.map(c=>Buffer.from(c.buffer,c.byteOffset,c.byteLength))));
+    assert.equal(packed.length,mesh.vertices*24);
+    assert.ok(packed.length+mesh.indices.byteLength<raw.length*.91);
+    let k=0;
+    for(const g of mesh.groups.values()){
+      for(let i=0;i<g.count;i++,k++){
+        const idx=g.indexed?mesh.indices[g.start+i]:g.start+i;
+        if(raw.compare(packed,idx*24,idx*24+24,k*24,k*24+24))assert.fail(g.id+' · '+i);
+        if(g.bounds){
+          const a=g.bounds.length===6?0:Math.floor(i/2304)*6;
+          for(let axis=0;axis<3;axis++){
+            const v=raw.readFloatLE(k*24+4*axis);
+            if(!(Math.abs(v-g.bounds[a+axis])<=g.bounds[a+3+axis]))assert.fail('Рамка '+g.id);
+          }
+        }
+      }
+    }
+    assert.equal(k*24,raw.length);
   });
 }
 

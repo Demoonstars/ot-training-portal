@@ -185,19 +185,33 @@ body .mini-room.mini-idle .mini-toggle{
   body .spruce-room .mini-illumination{width:44px;padding:0}
   body .spruce-room .mini-illumination span{display:none}
 }
-@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
-  html:not(.light-device) .spruce-room:not(.unavailable) .mini-stage::after{
-    content:"";position:absolute;inset:-211px -37px 0 0;pointer-events:none;
-    background:
-      radial-gradient(1.5px at 27% 14%,#fff9,transparent) 0 0/239px 211px,
-      radial-gradient(2.5px at 78% 69%,#cff2ff69,transparent) 0 0/372px 211px,
-      radial-gradient(1.1px at 45% 45%,#fff9,transparent) 0 0/201px 211px;
-    animation:mini-flurry 9s linear infinite
-  }
-  html:not(.light-device) .spruce-room.mini-idle .mini-stage::after{animation-play-state:paused}
+body .mini-room .mini-cuts button[data-frost]:not([aria-pressed=true]){
+  color:#fff5da;border-color:#ffc271a8;background:linear-gradient(140deg,#8b292d,#4e192c)
 }
-@keyframes mini-flurry{
-  35%{transform:translate(-23px,74px)}
-  77%{transform:translate(-9px,163px)}
-  to{transform:translateY(211px)}
+body .spruce-room .mini-snow{width:auto;padding:0 12px;gap:6px;border-color:#8fdee991;color:#caf1ff}
+body .spruce-room.unavailable .mini-snow{display:none}
+body .mini-room .mini-side{width:auto;padding-inline:12px;gap:6px;color:#ffdf95;border-color:#ffc4787a}
+body .mini-room .mini-side[aria-pressed=true]{color:#10223a}
+@media(max-width:540px){
+  body .mini-room .mini-side{width:44px;padding:0}
+  body .mini-room .mini-side span{display:none}
+}
+@media (max-width:880px){
+  body .mini-room .mini-cuts button{padding-inline:11px}
+  body .spruce-room .mini-snow{width:44px;padding:0}
+  body .spruce-room .mini-snow span{display:none}
+}
+@media (max-width:430px){
+  body .mini-room .mini-cuts{gap:5px}
+  body .mini-room .mini-cuts button{font-size:13px;padding:0 6px}
+  .spruce-room .mini-top strong{font-size:15px}
+}
+@media (max-width:360px){
+  .spruce-room .mini-top .mini-edition{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+  body .mini-room .mini-cuts button{padding:0 5px}
+}
+@media (prefers-reduced-motion:reduce){
+  body .spruce-room .mini-snow{display:none}
 }

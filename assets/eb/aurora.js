@@ -62,6 +62,7 @@
   let gold,ice;
   function shine(g,x,y,r,opacity,sprite=gold){
     g.globalAlpha=clamp(opacity);
+    if(opacity<.002)return;
     g.drawImage(sprite,x-r,y-r,2*r,2*r);
   }
 
@@ -244,35 +245,40 @@
   // Нижняя кромка движется медленнее вертикальных складок. Разная ширина
   // лучей даёт мягкий дальний занавес и тонкие нити ближе к зрителю.
   let curtains;
+  // Координаты и огибающая складок не меняются при движении сияния.
+  const stripeStep=light?10:6;
+  const bands=[480,285].map(n=>Array.from({length:Math.ceil(n/stripeStep)},(_,i)=>{
+    const x=i*stripeStep,u=x/n;
+    return {x,u,edge:sin(PI*u)};
+  }));
+  let globeRim,globeSky;
   function northernLights(g,t,mini=false){
     curtains??=[
       ray([[0,'#9661fb00'],[.25,'#835ce923'],[.55,'#098bde61'],[.71,'#00cbba86'],[.82,'#45ffc8e6'],[.86,'#20eaa372'],[1,'#23bccc00']]),
       ray([[0,'#3228f900'],[.32,'#9464f636'],[.65,'#337dd878'],[.81,'#40ecd7df'],[.91,'#2ba5d335'],[1,'#398dff00']])
     ];
-    const step=light?10:6;
     g.save();
     if(mini){
       // Дальний свет под стеклом, только в области неба внутри шара.
-      g.beginPath();g.arc(1152,236,188,0,tau);g.clip();
-      // Тонкая тёмная опора остаётся на переднем плане. Подсветка неба
-      // за ней доходит до дальних гор по обоим краям шара.
-      g.beginPath();g.moveTo(947,17);g.lineTo(1350,17);g.lineTo(1350,224);
-      g.lineTo(1277,201);g.lineTo(1234,232);g.lineTo(1172,247);g.lineTo(1156,81);
-      g.lineTo(1148,81);g.lineTo(1131,250);g.lineTo(1025,223);g.lineTo(947,240);
-      g.closePath();g.clip();
+      if(!globeRim){
+        globeRim=new Path2D();globeRim.arc(1152,236,188,0,tau);
+        globeSky=new Path2D('M947 17H1350V224L1277 201 1234 232 1172 247 1156 81H1148L1131 250 1025 223 947 240Z');
+      }
+      g.clip(globeRim);g.clip(globeSky);
       g.translate(370,46);g.scale(.8,.71);
     }
     for(let i=0;i<(mini?1:2);i++){
-      const n=i?285:480,x0=i?838:736;
-      for(let x=0;x<n;x+=step){
-        const u=x/n,slide=u*12+t*.51+i;
+      const x0=i?838:736;
+      for(const {x,u,edge} of bands[i]){
+        const slide=u*12+t*.51+i;
         const fold=sin(slide+.92*sin(slide*.62-t*.23));
         const wave=sin(5.3*u-t*.36+i*1.5);
         const y=(i?245:218)-(i?70:154)*u+23*wave+fold*(i?8:17);
         const h=(i?80:150)+22*sin(slide*2.35)+31*wave+8*sin(x*.31+t);
         const energy=.52+.28*fold+.16*sin(33*u+wave*3+t*.7)+.09*sin(.45*x-t);
-        const k=clamp((mini ? .85 : i ? .74 : 1)*sin(PI*u)*energy);
-        const width=step*(4.8+.75*wave);
+        const k=clamp((mini ? .85 : i ? .74 : 1)*edge*energy);
+        if(k<.004)continue;
+        const width=stripeStep*(4.8+.75*wave);
         g.globalAlpha=k*(mini ? .38:.47);
         g.drawImage(curtains[i],x+x0-width/2,y-.82*h,width,h);
         if(!light&&k>.12){
@@ -501,6 +507,8 @@
   }
   // Холодный свет идёт от сияния, тёплый просвечивает через туман снизу.
   // Отблеск на снегу остаётся на поверхности склона.
+  const crests=[[1472,170,0],[1017,271,.45]];
+  const cabinWindows=[1226,1244,1270],windowSills=[1226,1244,1268];
   function valleyWeather(g,t){
     const pulse=.5+.5*sin(.57*t+.62*sin(t*.31));
     const drift=sin(.22*t),gust=sin(.52*t+2.68);
@@ -521,7 +529,7 @@
     haze(g,1442+drift*143,78+12*gust,261,53,.28);
     haze(g,1412+drift*100,92+6*gust,148,34,.16);
     // Засветка снега, сорванного ветром с двух горных гребней.
-    for(const [x,y,a] of [[1472,170,0],[1017,271,.45]]){
+    for(const [x,y,a] of crests){
       for(let j=0;j<3;j++){
         const u=(t*.14+a+j/3)%1;
         haze(g,x-12-72*u,y+2-11*u+u*5*gust,46+119*u,14+23*u,.33*sin(PI*u));
@@ -539,7 +547,7 @@
     const pulse=.5+.5*sin(.61*t);
     const sweep=clamp((t%17-3)/3.1);
     for(let i=0;i<3;i++){
-      const x=[1226,1244,1270][i],k=1-exp(-(((x-1213-74*sweep)/8)**2));
+      const x=cabinWindows[i],k=1-exp(-(((x-1213-74*sweep)/8)**2));
       haze(g,x,321,14,24,.34+.61*fire*k,glint);
       haze(g,x-4,350,16+fire*4,31,.31+.34*k*fire,amber);
     }
@@ -666,7 +674,7 @@
     shine(g,1051,343,39,.2+.06*sin(t*1.24)+peak*.27,amber);
     if(pulse){
       for(let j=0;j<3;j++){
-        const x=[1226,1244,1268][j],lit=clamp(1-abs(age-4.32-j*.31)*.72);
+        const x=windowSills[j],lit=clamp(1-abs(age-4.32-j*.31)*.72);
         shine(g,x,323,25,lit*.93);
         if(!light)shine(g,x-4,350,29,lit*.63,amber);
       }
@@ -705,7 +713,10 @@
       }
     }
     if(globe){
-      farLights.forEach(([x,y,r],i)=>shine(g,x,y,r*1.3,.28+.16*sin(t*.87+i*1.6),bokeh));
+      for(let i=0;i<farLights.length;i++){
+        const [x,y,r]=farLights[i];
+        shine(g,x,y,r*1.3,.28+.16*sin(t*.87+i*1.6),bokeh);
+      }
       shine(g,1241,352,41,.16+.05*sin(t*.91)+kick*.27,amber);
       house(g,t);
     }else{
@@ -716,7 +727,8 @@
       shine(g,1058,467,64,.28+.08*sin(.63*t),amber);
     }
     const points=globe?cab:forest,reflectors=evergreen[+globe]?.reflectors;
-    points.forEach(([x,y,r],i)=>{
+    for(let i=0;i<points.length;i++){
+      const [x,y,r]=points[i];
       const near=globe?r>=30:i<6;
       const pulse=sin(i*1.73-t*1.39+.32*sin(i+t));
       const k=clamp(.5+.32*pulse+.14*sin(i*8-t*2.13)+kick);
@@ -732,7 +744,7 @@
         shine(g,x,y,r*(.66+.6*k),.22+.7*k,cool?ice:gold);
         if(k>.76)shine(g,x,y,r*1.4,(k-.76)*1.6,glint);
       }else shine(g,x,y,r*(.62+.6*k),.2+.63*k);
-    });
+    }
   }
   // Тонкие прожилки кристалла растеризуем один раз, включая версию для слабых телефонов.
   let iceRose;
@@ -822,8 +834,9 @@
         g.globalAlpha=clamp(s*3)*clamp(1.85-s);
         g.drawImage(iceRose,x-scale,y-scale,2*scale,2*scale);
         shine(g,x,y,30,clamp(1.8-s));
+        const drift=max(0,s-.78);
         for(const [vx,vy,d,b] of sparkles){
-          const drift=max(0,s-.78),px=x+scale*vx+d*drift*16,py=y+scale*vy+drift*drift*(18+d*23);
+          const px=x+scale*vx+d*drift*16,py=y+scale*vy+drift*drift*(18+d*23);
           const k=fade*(.75+.25*sin(15*s+18*d));
           shine(g,px,py,(light?13:10)*b,k,d<.3?ice:gold);
         }
@@ -928,7 +941,11 @@
       globe?1010+rand()*266:734+rand()*731,globe?106+rand()*120:12+rand()*166,
       rand()*8+5,rand()*tau
     ]);
-    const flakes=Array.from({length:light?15:36},()=>[rand()*1000,rand()*575,rand()*1.7+.53,rand()*6]);
+    const flakes=Array.from({length:light?15:36},()=>{
+      const x=rand()*1000,y=rand()*575,r=rand()*1.7+.53,p=rand()*6;
+      const near=clamp((r-1.53)*1.44);
+      return {x,y,r,p,fall:16+r*r*17,radius:.98+r*.78+near*4,alpha:1-.49*near};
+    });
     return (t,kick=0,age=9)=>{
       g.clearRect(globe?820:640,0,globe?720:1040,globe?550:560);
       nature?.(t,age);
@@ -954,12 +971,13 @@
       }
       if(globe){
         // Дальний план и отражение на латунной полосе основания.
-        for(const [x,y,r,p] of flakes){
+        g.fillStyle='#ddf7ff';
+        for(const {x,y,r,p} of flakes){
           const yy=(y+t*(10+5*r))%276;
           const xx=1152+(x-500)*.32+8*sin(p+t*.65);
           if((xx-1152)**2+(yy-172)**2>35800)continue;
           g.globalAlpha=clamp(.65*sin(yy/276*PI));
-          g.fillStyle='#ddf7ff';dot(g,xx,yy+64,.6+r*.56);
+          dot(g,xx,yy+64,.6+r*.56);
         }
         if(!light)glassLights(g,t,age);
         const glint=144*sin(t*.71);
@@ -972,12 +990,11 @@
         // Скорость, резкость и порыв связаны с глубиной. Ближние к объективу
         // хлопья теряют фокус, на правом краю подхватывают цвет гирлянды.
         const breeze=24*sin(t*.54)+6*sin(t*.79);
-        for(const [x,y,r,p] of flakes){
-          const yy=(y+t*(16+r*r*17))%575-7;
+        for(const {x,y,r,p,fall,radius,alpha} of flakes){
+          const yy=(y+t*fall)%575-7;
           const xx=653+((x+t*r*8+1060+r*(breeze+8*sin(yy*.023+p)))%1000);
           const lit=clamp(1-abs(xx-1580)/101);
-          const near=clamp((r-1.53)*1.44),radius=.98+r*.78+near*4;
-          const a=(.55+.18*sin(t*1.61+p))*(1-.49*near);
+          const a=(.55+.18*sin(t*1.61+p))*alpha;
           haze(g,xx,yy,radius*2,radius*2+r*.85,a,flurry);
           if(lit>0&&!light)shine(g,xx,yy,radius*2.7,lit*.68,amber);
         }
@@ -1121,7 +1138,11 @@
     return {points,project,draw,embers};
   }
   function snow(g){
-    const balls=[],flake=light?null:crystal();
+    const balls=[],count=light?136:370,flake=light?null:crystal();
+    const highlights=[[4.01,2.1,54,.88],[5.53,1.3,36,.57],[3.46,1.1,18,.48]];
+    const rim=new Path2D(),bedClip=new Path2D();
+    rim.arc(0,0,197,0,tau);bedClip.rect(-200,-200,400,341);
+    const resting=p=>p.rest;
     let prism;
     const R=195;
     let elapsed=9,side=1,power=1,look=0,aim=0;
@@ -1132,12 +1153,15 @@
       power=force;
       look=side*power*.78;
       const renewed=elapsed<2;
-      const count=light?136:370;
-      while(balls.length<count){
-        const a=tau*random(),r=123*sqrt(random());
-        balls.push({x:r*cos(a),z:r*sin(a),y:104+random()*26,
-          size:.63+random()**3*1.72,phase:tau*random(),spin:random()*2-1});
+      // Перемешиваем снег при новом запуске, сохраняя уже выделенные частицы.
+      if(elapsed>=9){
+        for(let i=0;i<count;i++){
+          const a=tau*random(),r=123*sqrt(random()),p=balls[i]??={};
+          p.x=r*cos(a);p.z=r*sin(a);p.y=104+random()*26;
+          p.size=.63+random()**3*1.72;p.phase=tau*random();p.spin=random()*2-1;
+        }
       }
+      const inertia=renewed ? .32 : 0,speed=sqrt(power);
       for(let i=0;i<balls.length;i++){
         const p=balls[i];
         p.node=i%2===0?prism.points[(i*19/2)%prism.points.length]:null;
@@ -1145,10 +1169,9 @@
         p.rest=false;
         const floor=clamp((p.y+55)/120);
         // Новый толчок сохраняет часть текущей скорости. Ближе к дну импульс сильнее.
-        const inertia=renewed ? .32 : 0;
         p.vx=(p.vx||0)*inertia+(41+random()*176)*side*power+random()*229-114;
         p.vz=(p.vz||0)*inertia+(random()-.5)*428;
-        p.vy=(p.vy||0)*inertia+(1-floor)*(75+random()*150)-floor*(268+random()*705)*sqrt(power);
+        p.vy=(p.vy||0)*inertia+(1-floor)*(75+random()*150)-floor*(268+random()*705)*speed;
         p.lag=renewed ? .06*random() : .22*random();
       }
       elapsed=0;
@@ -1160,14 +1183,12 @@
       const gather=elapsed>.47&&elapsed<3.51;
       if(gather)prism.project(elapsed,side);
       const grip=clamp((elapsed-.47)/.84),spring=10+grip*8;
-      const spiral=side*(1-grip)*5.8;
+      const spiral=side*(1-grip)*5.8,k=spring*spring;
       for(const p of balls){
         if(p.rest)continue;
         if(p.lag>0){p.lag-=dt;continue;}
-        const roll=p.phase+elapsed*(2+p.spin);
-        const eddy=sin(.019*p.y+roll*.43+elapsed);
         if(gather&&p.node&&elapsed<2.86+p.phase*.083){
-          const n=p.node,k=spring*spring;
+          const n=p.node;
           p.vx+=dt*(k*(n.u-p.x)-2*spring*(p.vx+spiral*(p.y+34)));
           p.vy+=dt*(k*(n.v-p.y)-2*spring*(p.vy-spiral*p.x));
           p.vz+=dt*(k*(58+n.depth-p.z)-2*spring*p.vz);
@@ -1177,6 +1198,8 @@
             p.vx=1.6*p.x+177*sin(p.phase);p.vy=1.38*(p.y+34)+106*cos(p.phase);
             p.vz=130*p.spin;
           }
+          const roll=p.phase+elapsed*(2+p.spin);
+          const eddy=sin(.019*p.y+roll*.43+elapsed);
           p.vx=drag*p.vx+dt*(44*sin(roll)-4.5*p.y*swirl+1.6*p.z*vortex);
           p.vz=drag*p.vz+dt*(47*cos(roll)-1.6*p.x*vortex);
           p.vy=drag*p.vy+dt*(79+p.size*46+4.5*p.x*swirl+106*eddy*vortex);
@@ -1194,30 +1217,30 @@
       }
     }
     function draw(dt){
-      while(dt>0){const d=min(dt,1/60);step(d);dt-=d;}
+      while(dt>1e-12){const d=min(dt,1/60);step(d);dt-=d;}
       g.clearRect(-208,-208,416,364);
-      if(elapsed>7.5||elapsed>6.3&&balls.every(p=>p.rest)){elapsed=9;balls.length=0;return;}
+      if(elapsed>7.5||elapsed>6.3&&balls.every(resting)){elapsed=9;return;}
       const blur=light?0:exp(-elapsed*3)*.011;
       g.save();
       // Два независимых ограничения исключают следы на подставке и за ободком.
-      g.beginPath();g.arc(0,0,197,0,tau);g.clip();
-      g.beginPath();g.rect(-200,-200,400,341);g.clip();
+      g.clip(rim);g.clip(bedClip);
       if(elapsed>1&&elapsed<3.51)prism.draw(g,elapsed,side);
       if(elapsed>3&&elapsed<5.2)prism.embers(g,elapsed,side);
       const focal=clamp((elapsed-1.19)*2)*clamp((3.45-elapsed)*2);
+      const fade=clamp((7.5-elapsed)*1.6);
+      const trail=!light&&elapsed>.5&&elapsed<1.46?.024*sin((elapsed-.5)*PI/.96):0;
       for(const p of balls){
         if(p.rest||p.lag>0)continue;
         const x=p.x,y=p.y,depth=(p.z+R)/(R*2);
         // В задней половине шара снег скрывается за горами, лесом и домиком.
         if(p.z<-40&&y>5+24*sin(x*.047))continue;
-        const alpha=clamp((124+p.z*.12-y)/15)*clamp((7.5-elapsed)*1.6)*(1-focal*(p.node ? .78 : .38));
+        const alpha=clamp((124+p.z*.12-y)/15)*fade*(1-focal*(p.node ? .78 : .38));
         if(!alpha)continue;
         const r=p.size*(.6+depth*.8),shineAt=sin(p.phase+elapsed*4.4);
         g.fillStyle=p.spin>.86?'#ffe9b9':depth<.38?'#c4e7ff':'#f6fcff';
         g.globalAlpha=clamp((.59+depth*.41+.14*shineAt)*alpha);
-        if(!light&&p.node&&elapsed>.5&&elapsed<1.46&&r>1.03){
-          const k=sin((elapsed-.5)*PI/.96);
-          stroke(g,x,y,x-.024*p.vx*k,y-.024*p.vy*k,'#97e0ffa8',r*.92);
+        if(trail&&p.node&&r>1.03){
+          stroke(g,x,y,x-p.vx*trail,y-p.vy*trail,'#97e0ffa8',r*.92);
         }
         if(flake&&depth>.56&&p.size>1.92){
           g.save();
@@ -1249,7 +1272,7 @@
       // Свет в стекле следует за волной, граница шара остаётся неподвижной.
       if(elapsed<3.6){
         const shimmer=exp(-elapsed*1.38),tilt=side*sin(elapsed*8.6)*shimmer*.39;
-        for(const [a,w,size,opacity] of [[4.01,2.1,54,.88],[5.53,1.3,36,.57],[3.46,1.1,18,.48]]){
+        for(const [a,w,size,opacity] of highlights){
           const angle=a+tilt+.094*look;
           g.beginPath();g.arc(0,0,193,angle-.18,angle+.14);
           g.strokeStyle='#e3faff';g.lineWidth=w;g.globalAlpha=shimmer*opacity;g.stroke();
@@ -1278,7 +1301,7 @@
     }
     return {draw,kick,
       point(x){aim=x;},
-      clear(){elapsed=9;balls.length=0;g.clearRect(-208,-208,416,364);},
+      clear(){elapsed=9;g.clearRect(-208,-208,416,364);},
       get age(){return elapsed;},get side(){return side;},
       get active(){return elapsed<=7.5;},get glow(){return .52*exp(-3*elapsed);}};
   }

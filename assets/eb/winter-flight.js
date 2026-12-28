@@ -7,7 +7,7 @@ window.ebWinterValley=({host,plate,light})=>{
   const narrow=matchMedia('(max-width:760px)');
   const model=window.ebMiniature?.air;
   const clamp=x=>max(0,min(1,x));
-  const ease=x=>clamp(x)**2*(3-2*clamp(x));
+  const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
   if(!g)return;
   // Координаты фрагмента панорамы 1680 × 560. Слева от x=800 нет ни одного пикселя траектории.
@@ -103,6 +103,7 @@ window.ebWinterValley=({host,plate,light})=>{
     return c;
   }
   function halo(x,y,r,a,texture=warm){
+    if(a<.002)return;
     g.globalAlpha=clamp(a);g.drawImage(texture,x-r,y-r,2*r,2*r);
   }
   function glint(x,y,r){
@@ -172,9 +173,15 @@ window.ebWinterValley=({host,plate,light})=>{
   }
   // Шарниры луча и центр вихря рассчитываются той же перспективной проекцией,
   // что в mini-light. При повороте носа к зрителю луч укорачивается.
-  function projectPoint(dx,dy,sy,cy,sp,cp){
+  // Опорные точки переживают весь пролёт, в кадре меняются только координаты.
+  const prop={x:0,y:461,k:1},head={x:1110,y:782,k:1},end={x:1890,y:894};
+  const rotor={mesh:true},lens={mesh:true},aim={mesh:true};
+  const options={span:1660,scene:4,lens:5200};
+  const windows=[615,694,794,890,962];
+  function projectPoint(out,dx,dy,sy,cy,sp,cp){
     const depth=dx*sy*cp+dy*sp,k=1536/1660/(1-depth/5200);
-    return {x:768+dx*cy*k,y:512+(dx*sy*sp-dy*cp)*k,k,mesh:true};
+    out.x=768+dx*cy*k;out.y=512+(dx*sy*sp-dy*cp)*k;out.k=k;
+    return out;
   }
   function lighting(t,start,end,face,alpha){
     g.globalCompositeOperation='lighter';
@@ -200,7 +207,7 @@ window.ebWinterValley=({host,plate,light})=>{
       halo(x,y,35+52*pulse,.16+.83*pulse);
       if(!light&&pulse>.69)glint(x,y,104*(pulse-.69));
     }
-    for(const x of [615,694,794,890,962])halo(x,789,96,.17+.075*cos(4*t-x));
+    for(const x of windows)halo(x,789,96,.17+.075*cos(4*t-x));
     const flash=pow(.5+.5*sin(3.7*t),10);
     halo(804,195,94,flash);
     const frost=pow(.5+.5*sin(t*1.83),7);
@@ -210,6 +217,10 @@ window.ebWinterValley=({host,plate,light})=>{
 
   // Отсвет на стойках опоры и заснеженных лапах появляется ровно тогда,
   // когда луч проходит через них. Для каждого плана своя ширина пучка.
+  const crystals=Array.from({length:light?6:23},(_,i)=>{
+    const z=.42+.58*((i*11)%23)/22;
+    return {z,fall:47+98*z*z,r:2.2+z**3*6.5};
+  });
   function illuminate(source,tip,x,y,tilt,offset,fade){
     const w=offset*1536;
     const dx=offset*cos(tilt),dy=offset*sin(tilt);
@@ -223,7 +234,7 @@ window.ebWinterValley=({host,plate,light})=>{
     const h=oy+tangent*(1225-ox),k=clamp((1225-ox)/vx);
     const power=fade*4*k*(1-k);
     if(power>.01&&h>84&&h<390){
-      for(const side of [-1,1]){
+      for(let side=-1;side<=1;side+=2){
         const px=1225+side*(23+.108*(h-170)),py=h+(px-1225)*tangent;
         if(px<ox)continue;
         g.save();g.translate(px,py);g.rotate(-side*.108);
@@ -248,15 +259,15 @@ window.ebWinterValley=({host,plate,light})=>{
     // Ближняя взвесь проходит и перед корпусом. Крупинки в конусе
     // прожектора загораются и гаснут по мере удаления от оси луча.
     const breeze=21*sin(time*.78)+9*sin(time*1.6);
-    for(let i=0;i<(light?6:23);i++){
-      const z=.42+.58*((i*11)%23)/22;
+    for(let i=0;i<crystals.length;i++){
+      const {z,fall,r}=crystals[i];
       const px=821+(i*137+time*31*z+z*(38+breeze+9*sin(i+time*2)))%829;
-      const py=(i*349+time*(47+98*z*z))%424-12;
+      const py=(i*349+time*fall)%424-12;
+      if(py+3*r<0||py-3*r>400)continue;
       const lift=ease((px-ox)/39)*ease((ox+vx-px)/64);
       const overlap=lift*clamp(1-Math.abs(py-oy-(px-ox)*tangent)/38);
       const near=clamp(1-((px-x)/(w*.62))**2-((py-y)/(w*.33))**2);
       const a=fade*(.21+.53*overlap+.28*near)*(.85+.15*sin(i+time*3));
-      const r=2.2+z**3*6.5;
       g.globalAlpha=a;g.drawImage(ice,px-r,py-r-z,2*r,2*r+2*z);
       if(overlap>.09)halo(px,py,r*2.7,a*.69*overlap);
     }
@@ -308,7 +319,7 @@ window.ebWinterValley=({host,plate,light})=>{
   function stop(){
     time=duration;canvas.remove();model?.cool();
     // Убираем и буфер, пока посетитель работает с программами ниже.
-    canvas.width=canvas.height=1;
+    canvas.style.opacity='';canvas.width=canvas.height=1;
     ground.remove();ground.width=ground.height=1;
   }
   function tick(dt){
@@ -343,10 +354,10 @@ window.ebWinterValley=({host,plate,light})=>{
       :startY+((tight?144:151)-startY)*climb+6*wind+pass*22;
     const w=mobile?84+(capacity-84)*ease((u+.11)/.83)
       :86+370*ease(1.12*u)+106*u*u;
-    const fade=ease(u*6.4);
-    shadow(x,y,w,fade*(1-ease((u-.916)/.084)));
-    if(u>.916)canvas.style.opacity=String(1-ease((u-.916)/.084));
-    else if(canvas.style.opacity)canvas.style.opacity='';
+    const fade=ease(u*6.4),endFade=1-ease((u-.916)/.084);
+    shadow(x,y,w,fade*endFade);
+    if(u>.916)canvas.style.opacity=String(endFade);
+    if(!fade)return;
     const yaw=.96-1.6*ease((u-.04)/.96)+.026*sin(.83*time);
     const pitch=.115-.312*ease(u/.68)+.016*cos(1.19*time);
     const tilt=(mobile?-.036:-.118)*(1-climb)+.018*sin(time*1.07-1.09)
@@ -354,14 +365,19 @@ window.ebWinterValley=({host,plate,light})=>{
     // Умеренные обороты уменьшают стробоскопический эффект при редких кадрах.
     const angle=(light?9.5:13.2)*time+1.48*climb+.37*sin(1.14*time);
     const backlight=Math.exp(-(((x-1437)/(w*.47))**2+((y-w*.066-71)/(w*.26))**2));
-    const hull=model?.frame(690,460,{yaw,pitch,span:1660,angle,time,scene:4,
-      exposure:.8+.23*climb+.07*pass-.14*backlight,travel:u*.45,lens:5200});
+    options.yaw=yaw;options.pitch=pitch;options.angle=angle;options.time=time;
+    options.exposure=.8+.23*climb+.07*pass-.14*backlight;options.travel=u*.45;
+    const hull=model?.frame(690,460,options);
     const sy=sin(yaw),cy=cos(yaw),sp=sin(pitch),cp=cos(pitch);
-    const hub=hull?projectPoint(-748,74,sy,cy,sp,cp):{x:0,y:461,k:1};
-    const source=hull?projectPoint(354,-270,sy,cy,sp,cp):{x:1110,y:782,k:1};
-    const tip=hull?projectPoint(1160,-383,sy,cy,sp,cp):{x:1890,y:894};
+    const hub=hull?projectPoint(rotor,-748,74,sy,cy,sp,cp):prop;
+    const source=hull?projectPoint(lens,354,-270,sy,cy,sp,cp):head;
+    const tip=hull?projectPoint(aim,1160,-383,sy,cy,sp,cp):end;
     const face=hull?ease((yaw+.09)/.85):.4;
-    g.save();g.clip(sky);
+    const beamAlpha=ease((u-.08)*9);
+    g.save();
+    // Пока борт, луч и рассеянный свет не доходят до ближней хвои,
+    // граница самого холста уже отсекает всё за пределами неба.
+    if(x+w*1.12>1480||backlight>.04)g.clip(sky);
     if(!light&&backlight>.04){
       g.globalCompositeOperation='lighter';
       halo(1437,71,159,backlight*.53,moon);
@@ -406,7 +422,7 @@ window.ebWinterValley=({host,plate,light})=>{
       halo(1586,111,203,.58,night);halo(1564,287,145,.47,night);
     }
     g.save();g.translate(x,y);g.rotate(tilt);g.scale(w/1536,w/1536);g.translate(-768,-512);
-    if(u>.08)lighting(time,source,tip,face,ease((u-.08)*9));
+    if(u>.08)lighting(time,source,tip,face,beamAlpha);
     g.restore();
     if(needles&&x+w*.54>1464){
       g.globalCompositeOperation='destination-out';g.globalAlpha=1;
@@ -419,7 +435,7 @@ window.ebWinterValley=({host,plate,light})=>{
     }
     // Луч сначала проходит по хвое, затем огни гондолы дают второй,
     // тёплый и более широкий отсвет на заснеженных лапах переднего плана.
-    if(u>.08)illuminate(source,tip,x,y,tilt,w/1536,ease((u-.08)*9));
+    if(u>.08)illuminate(source,tip,x,y,tilt,w/1536,beamAlpha);
     const reflected=Math.exp(-(((x-1501)/163)**2));
     halo(1529,141,100,.46*reflected);halo(1560,260,134,.57*reflected);
     g.restore();

@@ -93,7 +93,12 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    const triangles=Number(await mesh.getAttribute('data-faces'));
    assert.ok(mobile?triangles<60000:triangles>100000);
    const expected=i?'Купе':'Фара';
-   await enter('.mini-cuts button:last-child');
+   if(i){
+     await enter('.mini-cuts [data-frost]');
+     assert.equal(await page.locator('#mini-title').innerText(),'Дед Мороз');
+     await page.waitForTimeout(140);await geometry();
+   }
+   await enter('.mini-cuts button:nth-child(5)');
    assert.equal(await page.locator('.mini-cuts [aria-pressed=true]').textContent(),expected);
    if(!i)await enter('.mini-cuts button:nth-child(2)');
    const totalViews=i?5:3;
@@ -106,6 +111,10 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await enter('.mini-prev');
    assert.equal(await page.locator('#mini-title').innerText(),i?'Купе 2 из 5':'Штурман');
    await geometry();
+   await enter('.mini-side');await visible('.mini-side[aria-pressed=true]');
+   await enter('.mini-next');
+   assert.equal(await page.locator('#mini-title').innerText(),i?'Купе 1':'Навигатор');
+   await geometry();await enter('.mini-side');
    await enter('.mini-in');await enter('.mini-out');await enter('.mini-home');
    await gone('.mini-browse');
    await page.keyboard.press('ArrowLeft');
@@ -133,6 +142,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
      await enter(spruce);await visible(scene);await geometry();const before=await count();
      assert.equal(await mesh.getAttribute('data-mesh'),'spruce');
      assert.equal(await page.locator('.spruce-room.mini-idle').count(),mobile?1:0);
+     await enter('.mini-snow');await visible('.mini-toggle[aria-label="Приостановить движение"]');
      await enter('.mini-illumination');await visible('.mini-illumination[aria-pressed=true]');
      await enter('.mini-cuts button:nth-child(3)');
      assert.equal(await page.locator('.mini-browse').count(),0);

@@ -84,9 +84,9 @@
     const [label,url]=introSources[code];
     return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
   }).join('')}</details>`;
-  const lampView=!light&&window.IntersectionObserver?new IntersectionObserver(([entry])=>{
-    entry.target.classList.toggle('at-desk',entry.isIntersecting);
-    if(entry.isIntersecting)entry.target.classList.add('unfolded');
+  const lampView=!document.documentElement.classList.contains('save-data')&&window.IntersectionObserver?new IntersectionObserver(([entry])=>{
+    entry.target.classList.toggle(light?'lite-desk':'at-desk',entry.isIntersecting);
+    if(entry.isIntersecting)entry.target.classList.add(light?'lite-unfolded':'unfolded');
   }):null;
   function display(html){
     lampView?.disconnect();
@@ -191,6 +191,13 @@
               </span>
               <span class="lamp-shimmer"></span>
               <span class="paper-book">
+                <i class="paper-crease"></i>
+                <span class="skyline">
+                  <i class="town-west"></i>
+                  <i class="town-tower"><i class="town-clock"></i></i>
+                  <i class="town-east"></i>
+                </span>
+                <i class="paper-foot"></i>
                 <span class="paper-village">
                   <i class="paper-star"></i><i class="paper-windows"></i>
                   <i class="fold-lights"></i>

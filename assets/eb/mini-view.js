@@ -23,16 +23,18 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     ['Фара',[1097,248,4],.54,.038,338,217]
   ]:[
     ['Общий вид',[488,68,0],narrow?-.82:-.52,narrow ? .39 : .23,1158,462],
-    ['Кабина',[104,93,0],-.95,.14,331,232],
+    ['Дед Мороз',[98,114,61],-.22,.066,61,44],
     ['Колёса',[129,32,49],-.21,.14,207,110],
     ['Токоприёмник',[296,190,0],-.41,.31,254,144],
-    ['Купе',[736,109,38],-.05,.034,85,54]
+    ['Купе',[736,109,38],-.05,.034,85,54],
+    ['Кабина',[104,93,0],-.93,.133,314,220]
   ];
   const inside=tree?-1:air?1:4;
   const windows=air?['Штурман','Рубка','Капитан']:['Купе 1 из 5','Купе 2 из 5','Купе 3 из 5','Купе 4 из 5','Купе 5 из 5'];
   const middle=air?1:2;
-  let focus=middle;
-  const paths={lamp:'M9 18h6m-5 3h4M9 15a7 7 0 1 1 6 0zM10 10l2 2 2-2m-2 2v3',prev:'M15 5L8 12l7 7',next:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
+  let focus=middle,opposite=false;
+  const far=air?['Второй пилот','Рубка','Навигатор']:['Купе 5','Купе 3','Купе 1'];
+  const paths={side:'M5 8h14l-4-4M19 16H5l4 4',snow:'M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.3 7l17.4 10M3.8 10.6l4.1-1.1-1.1-4M20.2 13.4l-4.1 1.1 1.1 4M20.7 7 3.3 17M20.2 10.6l-4.1-1.1 1.1-4M3.8 13.4l4.1 1.1-1.1 4',lamp:'M9 18h6m-5 3h4M9 15a7 7 0 1 1 6 0zM10 10l2 2 2-2m-2 2v3',prev:'M15 5L8 12l7 7',next:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
     plus:'M4 12h16M12 4v16',minus:'M4 12h16',spin:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
     home:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'};
   const svg=name=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
@@ -55,15 +57,30 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   browse.className='mini-browse';
   browse.innerHTML=control('prev','prev',air?'Предыдущее окно':'Предыдущее купе')+
     control('next','next',air?'Следующее окно':'Следующее купе');
-  browse.firstElementChild.onclick=()=>select(inside,false,(focus+windows.length-1)%windows.length);
-  browse.lastElementChild.onclick=()=>select(inside,false,(focus+1)%windows.length);
+  const switchSide=document.createElement('button');
+  switchSide.type='button';switchSide.className='mini-side';
+  switchSide.innerHTML=svg('side')+'<span>Другой борт</span>';
+  switchSide.title='Посмотреть с другой стороны';switchSide.setAttribute('aria-label',switchSide.title);
+  switchSide.onclick=()=>select(inside,false,opposite?middle:1,!opposite);
+  const step=i=>{
+    const n=(opposite?far:windows).length;
+    select(inside,false,(focus+n+i)%n,opposite);
+  };
+  browse.firstElementChild.onclick=()=>step(-1);
+  browse.lastElementChild.onclick=()=>step(1);
   const stage=el('stage'),cuts=[...el('cuts').children],toggle=el('toggle'),turn=el('turn');
   const {min,max,exp,PI}=Math;
   const clamp=(n,lo,hi)=>min(hi,max(lo,n));
   cuts[tree?2:inside].dataset.interior='';
+  if(!tree&&!air)cuts[1].dataset.frost='';
   let mesh,raf=0,next=0,last=0,dead=false,slot=0,clock=0,velocity=0;
   let playing=!lite&&!reduced.matches,rotating=false,slow=lite,load=0,angle=0;
-  let camera,goal,bright=false,litAt=-5;
+  let camera,goal,bright=false,litAt=-5,flakeAt=-9,brief=false;
+  function snow(){
+    if(!tree||reduced.matches||poster||!mesh)return;
+    if(!playing){brief=true;playing=true;controls();}
+    flakeAt=clock;request();
+  }
   if(tree){
     const lamp=document.createElement('button');
     lamp.className='mini-illumination';lamp.type='button';
@@ -74,6 +91,12 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
       bright=!bright;litAt=playing&&!reduced.matches?clock:-5;
       lamp.setAttribute('aria-pressed',String(bright));request();
     };
+    const button=document.createElement('button');
+    button.className='mini-snow';button.type='button';button.title='Стряхнуть снег с веток';
+    button.setAttribute('aria-label',button.title);
+    button.innerHTML=svg('snow')+'<span>Стряхнуть снег</span>';
+    button.onclick=snow;
+    el('top').insertBefore(button,el('close'));
     el('top').insertBefore(lamp,el('close'));
   }
   const pointers=new Map();
@@ -85,27 +108,35 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     toggle.innerHTML=svg(playing?'pause':'play');
     turn.setAttribute('aria-pressed',String(rotating));
   }
-  function select(index,instant=false,windowIndex=middle){
-    focus=windowIndex;
+  function select(index,instant=false,windowIndex=middle,reverse=false){
     slot=index;
     const interior=index===inside&&!poster;
-    heading.textContent=interior?windows[focus]:title;
-    if(interior&&mesh){if(!browse.isConnected)stage.append(browse);}
-    else browse.remove();
+    opposite=interior&&reverse;
+    focus=opposite?Math.min(windowIndex,far.length-1):windowIndex;
+    heading.textContent=interior?(opposite?far:windows)[focus]:!air&&!tree&&index===1?'Дед Мороз':title;
+    if(interior&&mesh){
+      if(!browse.isConnected)stage.append(browse);
+      if(!switchSide.isConnected)el('top').insertBefore(switchSide,el('close'));
+      switchSide.setAttribute('aria-pressed',String(opposite));
+    }else{browse.remove();switchSide.remove();}
     const [,point,yaw,pitch,w,h]=shots[index];
     rotating=false;velocity=0;
     goal=[...point,yaw,pitch,w,h,1];
-    if(interior&&focus!==middle){
+    if(opposite){
+      const offset=(1-focus)*(air?1:2);
+      goal=air?[790+offset*100.67,227,-86,PI-.026*offset,.058,focus===1?366:170,focus===1?180:102,1]:
+        [736+offset*58,109,-38,PI-.037*offset,.04,85,54,1];
+    }else if(interior&&focus!==middle){
       const offset=focus-middle;
       goal=air?[790+offset*100.67,227,86,offset*.026,.058,170,102,1]:
         [736+offset*58,109,38,.037*offset,.04,85,54,1];
     }
     if(!camera||instant||reduced.matches)camera=goal.slice();
-    else camera[3]=yaw+Math.atan2(Math.sin(camera[3]-yaw),Math.cos(camera[3]-yaw));
+    else camera[3]=goal[3]+Math.atan2(Math.sin(camera[3]-goal[3]),Math.cos(camera[3]-goal[3]));
     cuts.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     if(poster){
       poster.alt=title+' — '+shots[index][0];
-      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261229b';
+      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261229c';
       return;
     }
     controls();request();
@@ -115,16 +146,22 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   }
   function request(){
     if(!mesh||dead||document.hidden||!dialog.open)return;
-    next=0;
-    if(!raf)raf=requestAnimationFrame(draw);
+    if(!raf){next=0;raf=requestAnimationFrame(draw);}
   }
-  function fit(){
+  // На длинной серии запоздавших кадров уменьшаем только разрешение 3D.
+  // Интерфейс остаётся резким. Порог восстановления выше, чем порог снижения,
+  // чтобы при неровном темпе не приходилось постоянно пересоздавать буфер.
+  let detail=1,steady=0,interval=0;
+  function fit(schedule=true){
     if(!mesh)return;
     const {canvas}=mesh;
     const w=stage.clientWidth,h=stage.clientHeight;
     if(!w||!h)return;
-    const dpr=min(max(devicePixelRatio||1,1.3),lite?1.5:1.75,Math.sqrt((lite?380000:2160000)/(w*h)));
-    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);request();
+    const dpr=detail*min(max(devicePixelRatio||1,1.18),lite?1.44:1.62,Math.sqrt((lite?335000:1550000)/(w*h)));
+    const width=Math.round(w*dpr),height=Math.round(h*dpr);
+    if(canvas.width!==width)canvas.width=width;
+    if(canvas.height!==height)canvas.height=height;
+    if(schedule)request();
   }
   function draw(now){
     raf=0;
@@ -136,9 +173,22 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     if(renderer.lost()){failure();return;}
     const dt=last?min(.12,(now-last)/1000):1/60;
     last=now;
-    load=max(0,load+(dt>.085?1:-.3));if(load>4)slow=true;
+    if(interval&&dt>.001*max(52,interval*1.52)){
+      load++;steady=0;
+    }else{
+      load=max(0,load-.38);steady+=dt;
+    }
+    if(load>=6){
+      load=steady=0;slow=true;
+      if(detail>.71){detail=max(.7,detail*.84);fit(false);}
+    }else if(steady>9&&detail<1){
+      steady=0;detail=min(1,detail+.1);
+      if(detail===1)slow=lite;
+      fit(false);
+    }
     if(playing){
       clock+=dt;angle+=dt*(air?8.2:3.1);
+      if(brief&&clock-flakeAt>=4){playing=brief=false;controls();}
     }
     if(rotating)goal[3]+=dt*.28;
     if(Math.abs(velocity)>.02){goal[3]+=dt*velocity;velocity*=exp(-5*dt);}else velocity=0;
@@ -150,12 +200,17 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
       else{camera[i]+=delta*k;active=true;}
     }
     const [x,y,z,yaw,pitch,w,h,zoom]=camera;
-    const span=max(w,h*canvas.width/canvas.height)/zoom;
-    renderer.render({span,target:[x,y,z],yaw,pitch,time:clock,angle,track:!air&&!tree,joy:bright?(!playing||reduced.matches?5:clock-litAt):-1,
+    // При переезде между купе и кабиной на мгновение показываем кузов.
+    const slide=tree||air?0:min(108,Math.abs(goal[0]-x)*.43);
+    const orbitRoom=slot===inside?Math.sin(goal[3]-yaw)**2*(air?262:154):0;
+    const span=max(w,h*canvas.width/canvas.height)/zoom+slide+orbitRoom;
+    renderer.render({span,target:[x,y,z],yaw,pitch,time:clock,angle,track:!air&&!tree,
+      flurry:clock-flakeAt,snow:!reduced.matches,joy:bright?(!playing||reduced.matches?5:clock-litAt):-1,
       sway:(air||tree)?0:.32*Math.sin(angle),travel:tree?0:air?clock*.014:angle*.022,
       lens:max(tree?1440:air?1520:840,w*2.7),exposure:1});
     if(playing||active||velocity||rotating){
-      const interval=1000/(tree?(slow?15:active?45:30):slow?24:active?60:40);
+      const moving=active||pointers.size||velocity||rotating;
+      interval=1000/(slow?(moving?30:tree?20:24):moving?60:tree?30:40);
       next=next>now-interval?next+interval:now+interval;
       raf=requestAnimationFrame(draw);
     }else next=last=0;
@@ -176,7 +231,8 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   stage.onpointerdown=e=>{
     if(e.button!==0||!mesh||browse.contains(e.target))return;
     stage.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});
+    if(pointers.size)for(const p of pointers.values())p.tap=false;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp,travel:0,tap:!pointers.size});
     velocity=0;orbit(0,0);
   };
   stage.onpointermove=e=>{
@@ -185,6 +241,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     const dx=e.clientX-p.x,dy=e.clientY-p.y,dt=e.timeStamp-p.t;
     const distance=pointers.size===2?separation():0;
     p.x=e.clientX;p.y=e.clientY;p.t=e.timeStamp;
+    p.travel+=Math.abs(dx)+Math.abs(dy);
     if(distance){zoom(separation()/distance);velocity=0;return;}
     if(pointers.size!==1)return;
     const delta=-dx*PI/max(245,stage.clientWidth*.64);
@@ -194,6 +251,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
     const p=pointers.get(e.pointerId);
     pointers.delete(e.pointerId);
+    if(tree&&p?.tap&&p.travel<7&&e.type==='pointerup'&&clock-flakeAt>.65)snow();
     if(p&&e.type==='pointerup'&&!pointers.size&&!reduced.matches&&e.timeStamp-p.t<75){
       velocity=p.velocity||0;request();
     }
@@ -202,7 +260,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     if(e.ctrlKey||e.metaKey)return;
     e.preventDefault();zoom(exp(-clamp(e.deltaY,-150,150)*.0019));
   },{passive:false});
-  stage.ondblclick=e=>{if(!browse.contains(e.target))select(slot,false,focus);};
+  stage.ondblclick=e=>{if(!tree&&!browse.contains(e.target))select(slot,false,focus,opposite);};
   dialog.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     const keys={ArrowLeft:()=>orbit(-.19,0),ArrowRight:()=>orbit(.19,0),ArrowUp:()=>orbit(0,.14),
@@ -210,8 +268,8 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     if(Object.hasOwn(keys,e.key)){e.preventDefault();e.stopPropagation();keys[e.key]();}
   });
   const visibility=()=>{halt();request();};
-  const calm=()=>{if(reduced.matches){playing=rotating=false;velocity=0;litAt=-5;controls();request();}};
-  const resize=new ResizeObserver(fit);
+  const calm=()=>{if(reduced.matches){playing=brief=rotating=false;velocity=0;litAt=-5;flakeAt=-9;controls();request();}};
+  const resize=new ResizeObserver(()=>fit());
   function close(){
     if(dead)return;
     dead=true;controller.abort();halt();resize.disconnect();
@@ -229,7 +287,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   el('home').onclick=()=>select(0);
   el('out').onclick=()=>zoom(.76);el('in').onclick=()=>zoom(1/.76);
   turn.onclick=()=>{rotating=!rotating;velocity=0;controls();request();};
-  toggle.onclick=()=>{playing=!playing;if(!playing){rotating=false;litAt=-5;}controls();request();};
+  toggle.onclick=()=>{brief=false;playing=!playing;if(!playing){rotating=false;litAt=-5;}controls();request();};
   cuts.forEach((b,j)=>b.onclick=()=>select(j));
   document.addEventListener('visibilitychange',visibility);
   reduced.addEventListener('change',calm);
@@ -255,7 +313,7 @@ window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
     canvas.setAttribute('role','img');
     canvas.setAttribute('aria-label',title+'. Вращение стрелками, масштаб клавишами плюс и минус.');
     stage.replaceChildren(canvas);
-    if(slot===inside)stage.append(browse);
+    if(slot===inside)select(inside,true,focus,opposite);
     resize.observe(stage);fit();
     canvas.addEventListener('webglcontextlost',()=>{if(!dead)failure();},{once:true,signal:controller.signal});
   }).catch(failure);

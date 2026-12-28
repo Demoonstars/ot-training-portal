@@ -77,10 +77,13 @@
         <path stroke="#b5762b" stroke-width="1.1" d="M0 13H94M0 23H94M10 1V33M28 1V33M47 1V33M66 1V33M84 1V33"/>
       </g>`;
     const figure=glass.querySelector('g path');
+    let opacity=-1;
     return {glass,walk(x,t){
       // На середине пути дежурный задерживается у стола.
+      const next=ease((102-x)/10)*ease((x+10)/9);
+      if(opacity!==next){glass.style.opacity=String(next);opacity=next;}
+      if(!next)return;
       const step=sin(x*.48),lean=sin(t*3)*.65+step*.73;
-      glass.style.opacity=String(ease((102-x)/10)*ease((x+10)/9));
       figure.setAttribute('transform','translate('+x+' '+lean+')');
     }};
   }
@@ -142,21 +145,28 @@
       glow(white,x,y,r*1.31,p,1.8);
       glow(white,x,y,1.6,p,r);
     }
+    // У реального и отражённого сияния общие складки. Геометрию волны
+    // считаем один раз и переиспользуем при проекции на крышку.
+    const count=lite?19:68,columnWidth=1240/count;
+    const folds=Array.from({length:count},(_,j)=>{
+      const u=(j+.5)/count;
+      return {u,x:919+488*u-columnWidth*.5,edge:sin(PI*u),y:0,h:0,alpha:0};
+    });
     function aurora(t,mirror){
-      const count=lite?19:68;
       ctx.save();
       ctx.clip(mirror?lid:skyline);
       // Зеркальное отражение сжато по глубине и лежит в плоскости крышки.
       if(mirror)ctx.transform(.89,.026,0,-.224,111,172);
       for(let j=0;j<count;j++){
-        const u=(j+.5)/count;
-        const x=919+488*u;
-        const wav=sin(10*u-1.6*t),fold=sin(29*u+t*2.15);
-        const y=86-47*u+16*wav+5*fold+5*cos(16*u-t);
-        const h=65+26*fold+14*sin(23*u+t*1.63);
-        const width=1240/count;
-        ctx.globalAlpha=(mirror ? .34 : .53)*sin(PI*u)*(.65+.25*wav+.1*sin(j*91+t));
-        ctx.drawImage(curtain,x-width*.5,y-h,width,h);
+        const col=folds[j];
+        if(!mirror){
+          const u=col.u,wav=sin(10*u-1.6*t),fold=sin(29*u+t*2.15);
+          col.y=86-47*u+16*wav+5*fold+5*cos(16*u-t);
+          col.h=65+26*fold+14*sin(23*u+t*1.63);
+          col.alpha=col.edge*(.65+.25*wav+.1*sin(j*91+t));
+        }
+        ctx.globalAlpha=(mirror?.34:.53)*col.alpha;
+        ctx.drawImage(curtain,col.x,col.y-col.h,columnWidth,col.h);
       }
       ctx.restore();
       if(mirror){
@@ -203,6 +213,7 @@
       for(const f of skyFlakes){
         const x=851+(f.x*710+wind+t*(18+43*f.z))%710;
         const y=(f.y*210+t*(24+54*f.z))%210-20;
+        if(x<862||x>1523||y< -8||y>=167)continue;
         const near=f.z*f.z;
         const shade=clamp((167-y)/22);
         glow(frost,x,y,2.6+5*near,(.27+.38*near)*shade);
@@ -210,15 +221,19 @@
       ctx.restore();aurora(t,true);
       if(!lite)highway(t);
     }
-    // Вытянутые кромки отражённого света по волокнам полированной столешницы.
-    function reflection(x,y,intensity){
-      if(lite)return;
+    // Рисунок волокон столешницы одинаков для четырёх фонарей. Достаточно
+    // одной узкой текстуры, в кадре меняется только её освещённость.
+    const grain=lite?null:document.createElement('canvas');
+    if(grain){
+      grain.width=160;grain.height=220;
+      const brush=grain.getContext('2d');brush.scale(2,2);
       for(let j=0;j<12;j++){
-        const u=j/12;
-        glow(j%3?gold:white,x+6*sin(79*j)-7*u,y+9*j,17+12*cos(j*33),
-          intensity*(.22-.14*u),1.37+u);
+        const u=j/12,r=17+12*cos(j*33),h=1.37+u;
+        brush.globalAlpha=.22-.14*u;
+        brush.drawImage(j%3?gold:white,43+6*sin(79*j)-7*u-r,5+9*j-h,2*r,2*h);
       }
     }
+    const litLevel=new Float64Array(lamps.length);
     function wake(t){
       // Отражения проходят по полированной грани стекла и нижнему латунному канту.
       const u=ease((t-.05)/2.42),power=sin(PI*u);
@@ -226,8 +241,9 @@
       glint(607+895*u,187+24*u,15,power);
       for(let j=0;j<lamps.length;j++){
         const [x,y,ground,mirror]=lamps[j],a=t-.1-j*.31;
-        if(a<=0)continue;
+        if(a<=0){litLevel[j]=0;continue;}
         const turn=ease(a*5),peak=Math.exp(-2.2*(a-.2)**2);
+        litLevel[j]=turn;
         const level=turn*(.52+.44*peak+.04*cos(4*a));
         glow(gold,x,y,81,level*.73);
         glow(white,x,y,22,level,9);
@@ -235,7 +251,9 @@
         glow(gold,x-10,ground,80,level*.73,25);
         glow(gold,mirror,589,73,level*.61,102);
         glow(gold,mirror,532+(mirror-850)*.05,74,level,6);
-        reflection(mirror,549+(mirror-650)*.045,level);
+        if(grain&&level>.02){
+          ctx.globalAlpha=level;ctx.drawImage(grain,mirror-43,544+(mirror-650)*.045,80,110);
+        }
       }
       const visitor=105-52*ease((t-1.42)/1.93)-68*ease((t-3.69)/2.46);
       room?.walk(visitor,t);
@@ -259,7 +277,7 @@
       for(let j=0;j<garland.length;j+=lite?2:1){
         const d=front-j;
         if(d<=0)break;
-        const [x,y,depth]=garland[j],sparkle=Math.exp(-.06*(d-2)**2);
+        const [x,y,depth]=garland[j],sparkle=d>24?0:Math.exp(-.06*(d-2)**2);
         const shimmer=.5+.5*cos(t*4.6-j*.68);
         const level=depth*ease(d/2.5)*(.46+.62*sparkle+.44*shimmer);
         if(lite){
@@ -309,6 +327,7 @@
       ctx.save();ctx.clip(prism);
       ctx.fillStyle='#fffbec';
       for(const f of flakes){
+        if(!f.airborne&&t>=4.64)continue;
         // На переднем плане снежные хлопья быстрее и крупнее. Вихрь поднимается с пола витрины.
         const depth=.28+.72*f.z,turn=t*(2.5+f.z)+f.phase;
         const x=f.x+sin(turn)*breeze*91*depth;
@@ -329,7 +348,7 @@
         const r=f.size*(.84+1.49*f.z);
         const spot=x<786?0:x<950?1:x<1150?2:3;
         const [lx,ly]=lamps[spot],h=Math.max(0,y-ly);
-        const warm=ease((t-.1-.31*spot)*5)*clamp(h/22)*clamp(1-Math.abs(x-lx)/(14+h*.46));
+        const warm=litLevel[spot]*clamp(h/22)*clamp(1-Math.abs(x-lx)/(14+h*.46));
         const fall=f.airborne?1.35:1;
         if(f.z>.84&&!lite){
           glow(warm>.1?gold:frost,x,y,3.8*r,alpha*.66);
@@ -354,13 +373,14 @@
       glow(light,x,sy,radius*1.35,burst*.29);
       glow(white,x,y,22,(1-ease(t/.31))*.72);
       ctx.strokeStyle=light===gold?'#ffcd70':'#b9eeff';
+      const tail=lite?0:.5*Math.exp(-t*1.52);
+      if(!lite)ctx.lineWidth=1.1;
       for(const [vx,vy,key] of stars){
         const dx=vx*width,dy=vy*width,xx=x+dx+2*t,yy=sy+dy;
         const alpha=clamp(1.05+key*.4-t*.78)*clamp((132-yy)/12);
         if(alpha<.03)continue;
         if(!lite){
-          const tail=.5*Math.exp(-t*1.52);
-          ctx.globalAlpha=alpha*.72;ctx.lineWidth=1.1;
+          ctx.globalAlpha=alpha*.72;
           ctx.beginPath();ctx.moveTo(xx,yy);ctx.quadraticCurveTo(xx-dx*tail*.5,yy-dy*tail*.5-2.6*t,xx-dx*tail,yy-dy*tail-4.1*t);ctx.stroke();
         }
         glow(light,xx,yy,4.2,alpha);
@@ -403,7 +423,7 @@
       '<path d="M10 5C9 11 8 12 2 13c6 1 7 2 8 8 1-6 2-7 8-8-6-1-7-2-8-8ZM18 2v6m-3-3h6m-1 12v4m-2-2h4"/>'+
       '<path d="M6 6H18V18H6Z" fill="currentColor"/></svg><span>Оживить макет</span>';
     hero.append(button);hero.classList.add('winter-model3');
-    let canvas,paint,room,raf=0,due=0,last=0,elapsed=0,slow=lite,busy=0,on=art.classList.contains('lit3');
+    let canvas,paint,room,raf=0,due=0,last=0,elapsed=0,opacity=-1,slow=lite,busy=0,on=art.classList.contains('lit3');
     const duration=lite?5.8:6.62;
     function fit(){
       if(!canvas)return;
@@ -426,7 +446,8 @@
     function stop(){
       pause();resize.disconnect();
       if(!canvas)return;
-      room?.glass.remove();canvas.remove();canvas=paint=room=null;
+      room?.glass.remove();canvas.remove();canvas.width=canvas.height=1;
+      canvas=paint=room=null;opacity=-1;
       button.lastElementChild.textContent='Оживить макет';
       button.setAttribute('aria-label','Оживить макет');
       button.classList.remove('playing3');
@@ -440,7 +461,8 @@
       if(busy>=3)slow=true;
       last=now;elapsed+=Math.min(.1,gap/1000)*(lite?1.12:1);
       if(elapsed>=duration){stop();return;}
-      canvas.style.opacity=String(ease(elapsed/.18)*ease((duration-elapsed)/.87));
+      const next=ease(elapsed/.18)*ease((duration-elapsed)/.87);
+      if(opacity!==next){canvas.style.opacity=String(next);opacity=next;}
       paint(elapsed);
       const interval=1000/(slow?15:30);
       due=due>now-interval?due+interval:now+interval;

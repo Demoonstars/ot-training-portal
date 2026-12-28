@@ -236,6 +236,66 @@
     }
     return {groups,lights,triangles,actors};
   };
+  // Переиспользуем только побитно одинаковые вершины внутри одного буфера.
+  // Совпадения координат мало: у шва могут отличаться нормаль, краска или сустав.
+  // Заодно собираем границы участков для отсечения на крупных планах.
+  globalThis.ebMiniPack=model=>{
+    if(model.indices)return model;
+    const groups=model.groups,lookup=new Uint16Array(8192);
+    const total=model.triangles*3-(groups.get('canopy')?.count||0);
+    const indices=model.triangles*3<65535?new Uint16Array(total):new Uint32Array(total);
+    let at=0,base=0;
+    for(const g of groups.values()){
+      const id=g.id,indexed=id!=='canopy';
+      // Большая часть игл состоит из одной грани. Их лучше оставить без индекса.
+      g.indexed=indexed;
+      g.start=indexed?at:base;
+      const fixed=['body','canopy','coach','cab','track'].includes(id);
+      const moving=id.startsWith('bauble');
+      const span=fixed?2304:g.count;
+      if(fixed||moving)g.bounds=new Float32Array(6*Math.ceil(g.count/span));
+      let lowX,lowY,lowZ,hiX,hiY,hiZ,read=0,limit=0,k=0;
+      const pad=moving?32:groups.has('canopy')?16:3;
+      for(let j=0;j<g.chunks.length;j++){
+        const f=g.chunks[j],u=new Uint32Array(f.buffer,f.byteOffset,f.length);
+        if(indexed)lookup.fill(0);
+        let used=0;
+        for(let i=0;i<f.length;i+=6){
+          if(g.bounds){
+            const x=f[i],y=f[i+1],z=f[i+2];
+            if(read===limit){
+              limit=min(read+span,g.count);lowX=hiX=x;lowY=hiY=y;lowZ=hiZ=z;
+            }else{
+              lowX=min(lowX,x);lowY=min(lowY,y);lowZ=min(lowZ,z);
+              hiX=max(hiX,x);hiY=max(hiY,y);hiZ=max(hiZ,z);
+            }
+            if(++read===limit){
+              const b=g.bounds;
+              b[k++]=(lowX+hiX)*.5;b[k++]=(lowY+hiY)*.5;b[k++]=(lowZ+hiZ)*.5;
+              b[k++]=pad+(hiX-lowX)*.5;b[k++]=pad+(hiY-lowY)*.5;b[k++]=pad+(hiZ-lowZ)*.5;
+            }
+          }
+          if(!indexed)continue;
+          const h=Math.imul(u[i],31)^Math.imul(u[i+1],131)^Math.imul(u[i+2],717)^u[i+3]^u[i+4];
+          let slot=Math.imul(h^(h>>>16),0x9e3779b1)>>>19;
+          while(lookup[slot]){
+            const a=(lookup[slot]-1)*6;
+            if(u[a]===u[i]&&u[a+1]===u[i+1]&&u[a+2]===u[i+2]&&u[a+3]===u[i+3]&&u[a+4]===u[i+4]&&u[a+5]===u[i+5])break;
+            slot=(slot+1)&8191;
+          }
+          if(!lookup[slot]){
+            const a=used*6;lookup[slot]=++used;
+            if(a!==i)for(let q=0;q<6;q++)u[a+q]=u[i+q];
+          }
+          indices[at++]=base+lookup[slot]-1;
+        }
+        if(indexed)g.chunks[j]=f.subarray(0,used*6);
+        base+=g.chunks[j].length/6;
+      }
+    }
+    model.indices=indices;model.vertices=base;
+    return model;
+  };
 })();
 
 // Этот же файл служит точкой входа выделенного потока. Набор загружаемых
@@ -244,12 +304,13 @@ if(typeof importScripts==='function'&&typeof window==='undefined'){
   self.onmessage=({data:{air,fine,tree}})=>{
     if(tree)importScripts('mini-spruce.js?v=261229b');
     else{
-      importScripts('mini-cast.js?v=261229a');
+      importScripts('mini-cast.js?v=261229c');
       if(air)importScripts('mini-air.js?v=261229a');
-      else importScripts('mini-train.js?v=261229a','mini-bogie.js?v=261229a');
+      else importScripts('mini-train.js?v=261229c','mini-bogie.js?v=261229a');
     }
     const model=self.ebMiniMesh(tree?'spruce':air?'air':'train',fine);
-    const buffers=[];
+    self.ebMiniPack(model);
+    const buffers=[model.indices.buffer];
     for(const part of model.groups.values())for(const chunk of part.chunks)buffers.push(chunk.buffer);
     self.postMessage(model,buffers);
     self.close();

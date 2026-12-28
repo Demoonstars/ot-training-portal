@@ -39,7 +39,7 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
  const gone=s=>page.locator(s).first().waitFor({state:'detached'});
  const enter=s=>page.locator(s).press('Enter');
  const check=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- const rasters=()=>requests.filter(n=>/^winter-(village|zeppelin).*webp$/.test(n));
+ const rasters=()=>requests.filter(n=>/^winter-(village|zeppelin|paper-city).*webp$/.test(n));
  await open(0,'','.festival-key');
  // Автопоказ может быть пропущен на загруженном процессоре.
  await enter('.festival-key');await visible('.airship');
@@ -81,6 +81,10 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    });
    assert.ok(placed,'Открытка должна помещаться на столе и не задевать подпись');
    assert.ok(rasters().includes(mode?'winter-village-lite.webp':'winter-village.webp'));
+   await visible('.lamp-switch[aria-pressed=true] .skyline');
+   assert.ok(rasters().includes(mode?'winter-paper-city-lite.webp':'winter-paper-city.webp'));
+   if(mode)assert.ok(!rasters().includes('winter-paper-city.webp'));
+   assert.equal(await page.locator('.town-clock').count(),1);
    await enter('.lamp-switch');await visible('.lamp-switch[aria-pressed=false]');
    await winter(false);assert.equal(await page.locator('.paper-stage').isVisible(),false);
    await open(2,mode,'.let-snow');

@@ -104,7 +104,7 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
   const sill=fine?[[0,0],[.44,1.64,'wine'],[1.1,2.38,'gold'],[1.86,2.16,'brass'],[2.26,1.02,'bronze'],[2.58,.26,'wood']]:
     [[0,0],[.85,1.88,'gold'],[2.2,1.35,'brass'],[2.5,.25,'bronze']];
   let car='cab';
-  function windowPane(f,w,h,panoramic=false,curtain=true){
+  function windowPane(f,w,h,panoramic=false,curtain=true,open=false){
     const r=Math.min(w*.18,4.5);
     // Переход от прямоугольного выреза к литой рамке и внутреннему откосу.
     const corners=outline(w/2,h/2,r);
@@ -116,6 +116,24 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       quad('wood',f(x-d*a,y-d*b,.26),f(X-d*A,Y-d*B,.26),f(X-d*A,Y-d*B,-2.8),f(x-d*a,y-d*b,-2.8));
     }
     frame(f,w,h,r,sill,null);
+    if(open){
+      // Стекло опущено. Дубовый подоконник, тёплая кромка латуни и защёлки.
+      bar(f,'wood',0,-16.53,.81,w-1.6,2.38,6.42);
+      bar(f,'brass',0,-15.55,3.98,w-.9,.43,.63);
+      bar(f,'steel',0,-15.58,-.8,w-5.3,.41,.42);
+      if(fine){
+        drift((x,y,z)=>f(1.6+x,-15.52+y,2.38+z),9.2,1.14,1.48,7.23,8);
+        drift((x,y,z)=>f(-12.2+x,-15.52+y,2.38+z),3.7,.74,1.11,4.7,5);
+        bar(f,'iron',0,-17.5,4.03,w-2.1,.42,.3);
+        for(const s of sides){
+          bar(f,'brass',s*13.72,0,1.97,.46,27,.56);
+          for(const y of [-12.7,0,12.7])pin(f,s*13.7,y,2.68,.46,'gold');
+          bar(f,'bronze',s*11.46,-14.94,1.47,1.81,1.13,1.44);
+          pin(f,s*11.46,-14.93,2.15,.41,'gold');
+        }
+      }
+      return;
+    }
     // Внешний лист стекла. Четвёртая координата нормали задаёт долю запотевания
     // у уплотнителя. При взгляде с улицы виден только ближайший к зрителю лист.
     part('pane-'+car);
@@ -506,7 +524,9 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
     for(const k of sides){
       const z=k*24;
       chair(x-s*46,z,s,'wine',false);
-      pendant(x-s*36,121.76,z*1.35,5.1);
+      // Открываем вид на шапку у переднего окна.
+      if(s>0)pendant(x-s*36,121.76,z*1.35,5.1);
+      else if(k>0)pendant(x+60,121.76,z*1.35,5.1);
       if(!fine)continue;
       box('wood',[back+s*2,111,z],[1.7,43,28]);
       box('wall',[back+s*3,113,z],[1,35,25]);
@@ -575,7 +595,7 @@ globalThis.ebMiniTrain=({fine,drift,box,ball,rod,pipe,torus,tri,part,glow})=>{
       medal(end(s<0?26:457,63,s),10.75);
       if(fine&&s<0)wreath(end(26,63,s),12.78);
       if(fine)for(const y of [94,136])row(end(x,0,s),-41,y,41,y,14,.62,'bronze');
-      for(const x of [98,133,371])windowPane(side(x,114,s),30.1,35.9);
+      for(const x of [98,133,371])windowPane(side(x,114,s),30.1,35.9,false,true,x===98&&s===1);
       door(side(182,88,s));door(side(408,88,s));
       vent(side(133,63,s),29.5,26.8,7);
       vent(side(303,114,s),42,39,11);
