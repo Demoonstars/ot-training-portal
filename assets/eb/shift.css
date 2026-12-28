@@ -238,13 +238,16 @@ html.winter .cap3:after{background:radial-gradient(circle at 91% 33%,#fff 1px,#f
 @keyframes warm3{from{opacity:.42}to{opacity:1}}
 /* Свет на реальных точках макета. Пропорции привязаны к исходному кадру 12:5. */
 .fir3,.lamps3{display:none;pointer-events:none;position:absolute}
-html.winter .art3.lit3 .fir3{display:block;left:86.2%;top:35%;width:7.7%;height:28%;
-  --spark:#fffbd6 0 .7px,#ffc348 1.2px,#ffac276b 2px,transparent 5px;
-  background:radial-gradient(circle at 54% 5%,#fff 1px,#ffec916b 3px,transparent 9px),
-    radial-gradient(circle at 62% 27%,var(--spark)),radial-gradient(circle at 45% 21%,var(--spark)),
-    radial-gradient(circle at 31% 49%,var(--spark)),radial-gradient(circle at 53% 40%,var(--spark)),
-    radial-gradient(circle at 70% 59%,var(--spark)),radial-gradient(circle at 19% 73%,var(--spark)),
-    radial-gradient(circle at 46% 88%,var(--spark)),radial-gradient(circle at 83% 81%,var(--spark))}
+/* Та же ёлка в статичном виде. Поле (1380,232)…(1500,432) в кадре 1600 × 667. */
+html.winter .art3.lit3 .fir3{display:block;left:86.25%;top:34.7826%;width:7.5%;height:29.985%;
+  --spark:#fffde1 0 .52px,#ffd977 1px,#ffb43c82 1.9px,#ffa52f2e 3px,transparent 5.2px;
+  background:radial-gradient(circle at 51.67% 6.5%,#fff 1px,#ffec916b 3px,transparent 9px),
+    radial-gradient(circle at 42.5% 16%,var(--spark)),radial-gradient(circle at 57.5% 24.5%,var(--spark)),
+    radial-gradient(circle at 32.5% 33.5%,var(--spark)),radial-gradient(circle at 42.5% 44.5%,var(--spark)),
+    radial-gradient(circle at 66.67% 51.5%,var(--spark)),radial-gradient(circle at 22.5% 61.5%,var(--spark)),
+    radial-gradient(circle at 62.5% 69%,var(--spark)),radial-gradient(circle at 85% 84.5%,var(--spark)),
+    radial-gradient(circle at 31.67% 83%,var(--spark)),radial-gradient(circle at 15% 94%,var(--spark))}
+html.winter .winter-model3 .art3:has(.winter-glass3) .fir3{display:none}
 html.winter .art3.lit3 .lamps3{display:block;left:41.5%;top:33.7%;width:40%;height:16%;
   --halo:#fff9cb 0 1px,#ffba60ad 3px,#ff940d4d 7px,transparent 15px;
   background:radial-gradient(circle at 5.16% 79.83%,var(--halo)),radial-gradient(circle at 31.7% 74.2%,var(--halo)),
@@ -389,13 +392,13 @@ html.winter .shift-page .eb .cap3{background:radial-gradient(ellipse at 85% 0%,#
   html.winter:not(.light-device,.save-data) .on3.lit3 .fir3:before,
   html.winter:not(.light-device,.save-data) .on3.lit3 .fir3:after{
     content:'';position:absolute;pointer-events:none;inset:0;
-    background:radial-gradient(circle at 54% 5%,#fff8df 1px,#ffd88ca6 3px,transparent 11px),
-      radial-gradient(circle at 37% 30%,var(--spark)),radial-gradient(circle at 65% 43%,var(--spark)),
-      radial-gradient(circle at 36% 63%,var(--spark)),radial-gradient(circle at 70% 78%,var(--spark));
+    background:radial-gradient(circle at 51.67% 6.5%,#fff8df 1px,#ffd88ca6 3px,transparent 11px),
+      radial-gradient(circle at 40% 24.5%,var(--spark)),radial-gradient(circle at 59.17% 42%,var(--spark)),
+      radial-gradient(circle at 37.5% 59%,var(--spark)),radial-gradient(circle at 75% 80%,var(--spark));
     animation:fir-spark 2.67s ease-in-out infinite alternate
   }
   html.winter:not(.light-device,.save-data) .on3.lit3 .fir3:after{
-    inset:-4% 29% 86% 37%;animation-delay:-2.1s;
+    inset:-1.5% 34.33% 85.5% 37.67%;animation-delay:-2.1s;
     background:radial-gradient(ellipse 14% 64%,#fff 2%,transparent),
       radial-gradient(ellipse 63% 11%,#fff3d4 5%,transparent)
   }

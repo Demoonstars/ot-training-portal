@@ -19,6 +19,44 @@
     g.fillRect(0,0,64,64);
     return c;
   }
+  // Три оттенка тёплого стекла. На каждую разновидность один маленький
+  // спрайт с бликами на хвое, колбой, яркой нитью и отражением снизу.
+  function treeBulb(tint,tilt){
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=96;
+    const g=tile.getContext('2d');
+    g.translate(48,48);g.rotate(tilt);
+    const halo=g.createRadialGradient(0,0,1,0,0,48);
+    halo.addColorStop(0,'#fff2c4');halo.addColorStop(.14,tint+'c4');
+    halo.addColorStop(.42,tint+'47');halo.addColorStop(1,tint+'00');
+    g.fillStyle=halo;g.fillRect(-48,-48,96,96);
+    // В просветах между иголками свет рассеивается, на кромках ловит блики.
+    for(let i=0;i<25;i++){
+      const side=i%2?1:-1,x=(i-12)*2.67,y=-10+Math.abs(x)*.13;
+      const length=8+4*sin(25*i+tilt);
+      g.beginPath();g.moveTo(x,y);
+      g.quadraticCurveTo(x+3,y+side*length*.4,x+7+3*cos(i),y+side*length);
+      g.lineWidth=1.6;g.globalCompositeOperation='destination-out';
+      g.strokeStyle='#0009';g.stroke();
+      g.globalCompositeOperation='source-over';g.lineWidth=.85;
+      g.strokeStyle=i%3?tint+'a3':'#fff6cab5';g.stroke();
+    }
+    const glass=g.createRadialGradient(-1.5,-1,1,0,0,7);
+    glass.addColorStop(0,'#fff');glass.addColorStop(.44,'#fffbe1');
+    glass.addColorStop(.73,tint);glass.addColorStop(.88,'#f8ae6290');
+    glass.addColorStop(1,'#ffeabd90');
+    g.fillStyle=glass;g.beginPath();g.ellipse(0,0,5.6,7,0,0,tau);g.fill();
+    g.fillStyle='#fff';g.fillRect(-3,-4.5,2,2);
+    g.fillStyle='#ffe0a6c4';g.fillRect(-3,-8,6,1.3);
+    g.fillStyle='#ffde9e9c';g.beginPath();g.ellipse(1,11,7,1.4,0,0,tau);g.fill();
+    // Угол колбы меняется, короткий отсвет на снегу остаётся горизонтальным.
+    g.rotate(-tilt);g.translate(2,18);g.scale(1,.37);
+    g.globalCompositeOperation='destination-over';
+    const snow=g.createRadialGradient(0,0,0,0,0,25);
+    snow.addColorStop(0,'#ffb76488');snow.addColorStop(.42,tint+'38');snow.addColorStop(1,tint+'00');
+    g.fillStyle=snow;g.fillRect(-25,-25,50,50);
+    return tile;
+  }
   // В слое света с режимом screen тени пропадут. Маленькое окно
   // диспетчерской лежит отдельно поверх фотографии и под холстом.
   function controlRoom(){
@@ -74,10 +112,22 @@
       seed:Math.random(),phase:Math.random()*tau,x:615+Math.random()*874,
       z:Math.random(),size:Math.random()+.52,airborne:i%3===0
     }));
-    const garland=Array.from({length:55},(_,j)=>{
-      const p=j/54,a=p*4.85*tau+1.85,r=53*(1-p)+3;
-      return [1442+r*cos(a),414-161*p+8*sin(a),.62+.38*sin(a)];
-    });
+    // По ярусам настоящей ели на фотографии, с разрывом там, где впереди
+    // стоит маленькая заснеженная ель. Третья координата — видимость лампы.
+    const garland=[
+      [1385,415,.72],[1398,420,.9],[1409,420,.75],[1423,426,.54],
+      [1454,414,.59],[1468,410,.84],[1482,401,.64],
+      [1486,385,.58],[1470,392,.74],[1447,396,.95],[1432,393,.8],[1419,398,.55],[1404,394,.82],[1390,388,.66],
+      [1392,379,.9],[1403,369,.56],[1414,371,.69],[1431,377,.86],[1445,376,.67],[1455,370,.96],[1478,366,.68],
+      [1472,350,.76],[1464,346,.52],[1443,358,.9],[1425,350,.82],[1407,355,.7],[1405,342,.83],
+      [1419,334,.84],[1430,331,.56],[1444,338,.95],[1460,335,.67],[1468,320,.49],
+      [1451,316,.7],[1431,321,.87],[1421,315,.8],[1419,299,.73],[1430,303,.57],[1446,308,.88],[1457,302,.55],
+      [1449,281,.87],[1438,284,.66],[1428,281,.91],[1431,273,.6],[1439,272,.92],[1447,264,.7],[1431,264,.84],[1444,254,.89]
+    ];
+    const ornaments=[[1412,405,5.6],[1426,385,5.5],[1459,388,6.2],
+      [1406,380,3.8],[1471,363,3.7],[1455,355,4.7],[1433,342,4.3],[1458,327,3.9],[1445,286,3.2]];
+    const bulbs=lite?null:[treeBulb('#ffad3b',-.46),treeBulb('#ffdc96',.51),treeBulb('#ff7731',-.26)];
+    const sidePane=new Path2D('M1505 216L1559 186V464L1505 505Z');
     const stars=Array.from({length:lite?32:88},(_,i)=>{
       const a=i*2.399963,reach=Math.sqrt(1-(1-2*(i+.5)/(lite?32:88))**2)*(.73+.34*Math.random());
       return [reach*cos(a),reach*sin(a),Math.random()];
@@ -204,22 +254,52 @@
       glow(gold,1338,421,118,.51*ease((t-1.42)*2),28);
     }
     function tree(t){
-      const front=(t-1.58)*31;
+      const front=(t-1.49)*garland.length/1.82;
       if(front<=0)return;
-      for(let j=0;j<garland.length;j++){
+      for(let j=0;j<garland.length;j+=lite?2:1){
         const d=front-j;
         if(d<=0)break;
-        const [x,y,depth]=garland[j],sparkle=Math.exp(-.033*d*d);
-        const level=depth*ease(d/3)*(.64+.55*sparkle+.21*sin(4*t+j*1.35));
-        glow(j%7===1?ruby:j%5===3?frost:gold,x,y,14+sparkle*9,level);
-        glow(white,x,y,4.6,level*1.65);
+        const [x,y,depth]=garland[j],sparkle=Math.exp(-.06*(d-2)**2);
+        const shimmer=.5+.5*cos(t*4.6-j*.68);
+        const level=depth*ease(d/2.5)*(.46+.62*sparkle+.44*shimmer);
+        if(lite){
+          glow(gold,x,y,15+sparkle*6,level);
+          glow(white,x,y,4.6,level*1.52);
+          continue;
+        }
+        const bead=bulbs[j%7===2?2:j%3===0?1:0];
+        glow(bead,x,y,15+depth*7,level);
+        // На передней стенке остаётся более слабое второе изображение.
+        if(j%3===1){
+          glow(white,x,y,10,.89*level*(sparkle+.34*shimmer),1.25);
+          glow(white,x+3.4,y-2.1,2.1,.42*level);
+        }
       }
       const top=ease((t-3.18)/.34),crest=Math.exp(-6*(t-3.57)**2)*top;
-      glow(gold,1441,417,70,ease(t-2)*.49,26);
-      glow(gold,1442,246,79,.73*crest);
-      glint(1442,246,15*top+29*crest,top);
+      glow(gold,1411,426,49,ease(t-1.58)*.52,17);
+      glow(gold,1470,425,32,ease(t-1.71)*.39,12);
+      glow(gold,1442,245,65,.66*crest);
+      glint(1442,245,13*top+24*crest,top);
       if(!lite){
-        glow(gold,1512,333,21,.34*top,97);
+        // Неподвижные зеркальные шары отражают переменный свет гирлянды.
+        for(const [x,y,r] of ornaments){
+          const power=ease((t-1.6-(415-y)*.0106)*3);
+          if(!power)continue;
+          const angle=sin(t*3.1+y*.43);
+          const strength=power*(.64+.33*angle);
+          glow(white,x-r*.41,y-r*.5,r*.46,strength);
+          glow(gold,x+r*.23,y+r*.65,r*.82,power*.76,r*.31);
+          glow(white,x+r*.44,y-r*.18,r*.21,power*(.54-.37*angle));
+        }
+        ctx.save();ctx.clip(sidePane);
+        for(let j=2;j<garland.length;j+=4){
+          const [x,y,depth]=garland[j],power=depth*ease((front-j)/4);
+          const rx=1505+(1505-x)*.46,ry=y-(rx-1505)*.57;
+          glow(gold,rx,ry,7,.37*power,9);
+          glow(white,rx,ry,1.45,.49*power,2.7);
+        }
+        glow(gold,1512,333,21,.23*top,97);
+        ctx.restore();
         glow(white,1499,212,37,.56*crest,2);
         glint(1502,211,14,.89*crest);
       }

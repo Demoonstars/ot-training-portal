@@ -1,15 +1,21 @@
 'use strict';
 // Крупные планы задаются точками в пространстве модели. Орбита проходит вокруг
 // выбранного узла, и при смене ракурса цель следует за камерой без скачка.
-window.ebMiniView=({air,lite,trigger,build,done})=>{
+window.ebMiniView=({air,tree=false,lite,trigger,build,done})=>{
   const root=document.documentElement,controller=new AbortController();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const hasTrain=root.classList.contains('line-viewing');
   const dialog=document.createElement('dialog');
-  const title=air?'Полярный дирижабль':'Новогодний экспресс';
+  const title=tree?'Новогодняя ель':air?'Полярный дирижабль':'Новогодний экспресс';
   const narrow=innerWidth<620;
   // Название, точка, азимут, угол подъёма, ширина и высота кадра.
-  const shots=air?[
+  const shots=tree?[
+    ['Общий вид',[0,473,0],.13,.09,812,1190],
+    ['Хвоя',[32,454,181],.16,.11,394,290],
+    ['Игрушки',[-72,216,287],-.35,-.054,252,174],
+    ['Звезда',[0,939,0],-.25,.083,239,184],
+    ['Подарки',[15,104,161],.08,.27,490,300]
+  ]:air?[
     ['Общий вид',[771,476,0],.49,.12,1680,945],
     ['Рубка',[790,226,82],.04,.046,366,180],
     ['Орнамент',[805,603,221],.14,.11,521,388],
@@ -22,16 +28,16 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     ['Токоприёмник',[296,190,0],-.41,.31,254,144],
     ['Купе',[736,109,38],-.05,.034,85,54]
   ];
-  const inside=air?1:4;
+  const inside=tree?-1:air?1:4;
   const windows=air?['Штурман','Рубка','Капитан']:['Купе 1 из 5','Купе 2 из 5','Купе 3 из 5','Купе 4 из 5','Купе 5 из 5'];
   const middle=air?1:2;
   let focus=middle;
-  const paths={prev:'M15 5L8 12l7 7',next:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
+  const paths={lamp:'M9 18h6m-5 3h4M9 15a7 7 0 1 1 6 0zM10 10l2 2 2-2m-2 2v3',prev:'M15 5L8 12l7 7',next:'M9 5l7 7-7 7',x:'M5 5l14 14M5 19 19 5',pause:'M8 5v14M16 5v14',play:'M7 4v16l13-8Z',
     plus:'M4 12h16M12 4v16',minus:'M4 12h16',spin:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
     home:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'};
   const svg=name=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
   const control=(name,action,label)=>`<button type="button" class="mini-${action}" title="${label}" aria-label="${label}">${svg(name)}</button>`;
-  dialog.className='mini-room';
+  dialog.className=tree?'mini-room spruce-room':'mini-room';
   dialog.setAttribute('aria-labelledby','mini-title');
   dialog.innerHTML=`<div class="mini-top"><span class="mini-edition">3D</span><strong id="mini-title">${title}</strong>
     ${control('x','close','Закрыть модель')}</div>
@@ -54,10 +60,22 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
   const stage=el('stage'),cuts=[...el('cuts').children],toggle=el('toggle'),turn=el('turn');
   const {min,max,exp,PI}=Math;
   const clamp=(n,lo,hi)=>min(hi,max(lo,n));
-  cuts[inside].dataset.interior='';
+  cuts[tree?2:inside].dataset.interior='';
   let mesh,raf=0,next=0,last=0,dead=false,slot=0,clock=0,velocity=0;
   let playing=!lite&&!reduced.matches,rotating=false,slow=lite,load=0,angle=0;
-  let camera,goal;
+  let camera,goal,bright=false,litAt=-5;
+  if(tree){
+    const lamp=document.createElement('button');
+    lamp.className='mini-illumination';lamp.type='button';
+    lamp.innerHTML=svg('lamp')+'<span>Огни</span>';
+    lamp.title='Усилить свет гирлянды';
+    lamp.setAttribute('aria-label',lamp.title);lamp.setAttribute('aria-pressed','false');
+    lamp.onclick=()=>{
+      bright=!bright;litAt=playing&&!reduced.matches?clock:-5;
+      lamp.setAttribute('aria-pressed',String(bright));request();
+    };
+    el('top').insertBefore(lamp,el('close'));
+  }
   const pointers=new Map();
   let poster;
   function controls(){
@@ -87,7 +105,7 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     cuts.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     if(poster){
       poster.alt=title+' — '+shots[index][0];
-      poster.src='assets/eb/mini-'+(air?'air':'train')+'-'+index+'.webp?v=261229a';
+      poster.src='assets/eb/mini-'+(tree?'spruce':air?'air':'train')+'-'+index+'.webp?v=261229b';
       return;
     }
     controls();request();
@@ -133,11 +151,11 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     }
     const [x,y,z,yaw,pitch,w,h,zoom]=camera;
     const span=max(w,h*canvas.width/canvas.height)/zoom;
-    renderer.render({span,target:[x,y,z],yaw,pitch,time:clock,angle,track:!air,
-      sway:air?0:.32*Math.sin(angle),travel:air?clock*.014:angle*.022,
-      lens:max(air?1520:840,w*2.7),exposure:1});
+    renderer.render({span,target:[x,y,z],yaw,pitch,time:clock,angle,track:!air&&!tree,joy:bright?(!playing||reduced.matches?5:clock-litAt):-1,
+      sway:(air||tree)?0:.32*Math.sin(angle),travel:tree?0:air?clock*.014:angle*.022,
+      lens:max(tree?1440:air?1520:840,w*2.7),exposure:1});
     if(playing||active||velocity||rotating){
-      const interval=1000/(slow?24:active?60:40);
+      const interval=1000/(tree?(slow?15:active?45:30):slow?24:active?60:40);
       next=next>now-interval?next+interval:now+interval;
       raf=requestAnimationFrame(draw);
     }else next=last=0;
@@ -192,7 +210,7 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
     if(Object.hasOwn(keys,e.key)){e.preventDefault();e.stopPropagation();keys[e.key]();}
   });
   const visibility=()=>{halt();request();};
-  const calm=()=>{if(reduced.matches){playing=rotating=false;velocity=0;controls();request();}};
+  const calm=()=>{if(reduced.matches){playing=rotating=false;velocity=0;litAt=-5;controls();request();}};
   const resize=new ResizeObserver(fit);
   function close(){
     if(dead)return;
@@ -211,7 +229,7 @@ window.ebMiniView=({air,lite,trigger,build,done})=>{
   el('home').onclick=()=>select(0);
   el('out').onclick=()=>zoom(.76);el('in').onclick=()=>zoom(1/.76);
   turn.onclick=()=>{rotating=!rotating;velocity=0;controls();request();};
-  toggle.onclick=()=>{playing=!playing;if(!playing)rotating=false;controls();request();};
+  toggle.onclick=()=>{playing=!playing;if(!playing){rotating=false;litAt=-5;}controls();request();};
   cuts.forEach((b,j)=>b.onclick=()=>select(j));
   document.addEventListener('visibilitychange',visibility);
   reduced.addEventListener('change',calm);

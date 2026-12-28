@@ -12,7 +12,7 @@
   function load(name){
     if(!files.has(name)){
       const s=document.createElement('script');
-      s.src=new URL('mini-'+name+'.js?v=261229a',base);
+      s.src=new URL('mini-'+name+'.js?v=261229b',base);
       files.set(name,new Promise((resolve,reject)=>{
         s.onload=resolve;
         s.onerror=()=>{files.delete(name);s.remove();reject(Error(name));};
@@ -21,21 +21,22 @@
     }
     return files.get(name);
   }
-  function stage(air){
-    const kind=air?'air':'train';
-    let engine,loading,canvas,stamp,stop,closed=false,view,retired=lite;
+  function stage(air,tree=false){
+    const fir=tree?null:stage(false,true);
+    const kind=tree?'spruce':air?'air':'train';
+    let engine,loading,canvas,stamp,stop,closed=false,view,retired=lite||tree;
     const needed=()=>!closed&&root.classList.contains('winter')&&(!retired||!!view);
     async function geometry(){
       if(window.Worker&&location.protocol!=='file:'){
         let worker,timer;
         try{
-          worker=new Worker(new URL('mini-mesh.js?v=261229a',base));
+          worker=new Worker(new URL('mini-mesh.js?v=261229b',base));
           return await new Promise((resolve,reject)=>{
             worker.onmessage=e=>resolve(e.data);
             worker.onerror=e=>{e.preventDefault();reject(Error('Web Worker'));};
             worker.onmessageerror=()=>reject(Error('Web Worker'));
             timer=setTimeout(()=>reject(Error('Web Worker')),7000);
-            worker.postMessage({air,fine:!lite});
+            worker.postMessage({air,tree,fine:!lite});
           });
         }catch{
           // Встроенные браузеры могут запрещать Worker. Оставляем локальную сборку.
@@ -44,17 +45,17 @@
         }
       }
       if(!needed())return;
-      await Promise.all(['mesh','cast',...(air?['air']:['train','bogie'])].map(load));
+      await Promise.all((tree?['mesh','spruce']:['mesh','cast',...(air?['air']:['train','bogie'])]).map(load));
       if(needed())return window.ebMiniMesh(kind,!lite);
     }
     function build(){
       if(!window.WebGL2RenderingContext)return Promise.resolve();
       if(engine&&!engine.lost())return Promise.resolve(engine);
       if(loading)return loading;
-      loading=Promise.all([load('light'),load('pose')]).then(async()=>{
+      loading=Promise.all(tree?[load('light')]:[load('light'),load('pose')]).then(async()=>{
         if(!needed())return;
         const surface=document.createElement('canvas');
-        const renderer=window.ebMiniLight(surface,air,!lite);
+        const renderer=window.ebMiniLight(surface,air,!lite,tree);
         if(!renderer)return;
         try{
           const [mesh]=await Promise.all([geometry(),renderer.ready()]);
@@ -75,9 +76,10 @@
     }
     function button(container){
       const b=document.createElement('button');
-      b.type='button';b.className='mini-call';b.setAttribute('aria-haspopup','dialog');
-      b.title=air?'Рассмотреть дирижабль в 3D':'Рассмотреть поезд в 3D';
+      b.type='button';b.className=tree?'spruce-call':'mini-call';b.setAttribute('aria-haspopup','dialog');
+      b.title=tree?'Рассмотреть новогоднюю ёлку в 3D':air?'Рассмотреть дирижабль в 3D':'Рассмотреть поезд в 3D';
       b.setAttribute('aria-label',b.title);b.innerHTML=cube+'<span>3D</span>';
+      if(tree)b.innerHTML='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 6 10h3l-5 5h4l-5 5h18l-5-5h4l-5-5h3ZM12 20v2"/></svg><span>Ёлка</span>';
       b.addEventListener('click',async event=>{
         event.preventDefault();event.stopPropagation();
         if(view||b.hasAttribute('aria-busy'))return;
@@ -85,12 +87,12 @@
         try{
           await load('view');
           if(!closed&&b.isConnected&&!view){
-            view=window.ebMiniView({air,lite,trigger:b,build:async()=>{
+            view=window.ebMiniView({air,tree,lite,trigger:b,build:async()=>{
               const renderer=await build();
               if(renderer)return {renderer,canvas};
             },done(){
               view=null;
-              if((lite&&retired)||engine?.lost())dispose();
+              if(retired||engine?.lost())dispose();
 
               stamp?.();
             }});
@@ -100,6 +102,7 @@
         }finally{b.removeAttribute('aria-busy');}
       });
       container.append(b);
+      if(fir&&!root.classList.contains('save-data')&&container.matches('.panorama,.line-keys'))fir.button(container);
       return b;
     }
     function warm(repaint,manual=false){
@@ -117,11 +120,10 @@
       return engine.render(options);
     }
     function destroy(){
-      closed=true;stamp=null;view?.close();dispose();stop?.();
+      closed=true;stamp=null;fir?.destroy();view?.close();dispose();stop?.();
     }
-    if(air){
-      const host=document.querySelector('.panorama');
-      button(host);
+    if(air||tree&&document.querySelector('.panorama')){
+      if(air)button(document.querySelector('.panorama'));
       const observer=new MutationObserver(()=>{
         if(!root.classList.contains('winter')){view?.close();dispose();}
       });

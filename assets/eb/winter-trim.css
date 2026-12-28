@@ -88,3 +88,138 @@
   html.winter #view .chapter-shot::before,html.winter #view .trim3{display:none}
 }
 html.winter.save-data #view .trim3{display:none}
+
+/* Хвоя нарисована заранее. В движении участвует только небольшая плоскость
+   на переднем плане. Центры шаров в исходнике 680 × 260 — (269,147) и (423,177). */
+@media screen and (forced-colors:none){
+  html.winter:not(.save-data) :is(#view,#groups,.sky){
+    --winter-sprig:url(sprig-ice.webp);
+    --winter-jewel:
+      radial-gradient(ellipse 6px .75px at var(--facet,58.6% 60.5%),#fff,#ffedb446,transparent),
+      radial-gradient(ellipse .7px 7px at var(--facet,58.6% 60.5%),#fff,#ffedb446,transparent),
+      radial-gradient(circle at 42% 14%,#fffada,#ffb43787 1%,transparent 5%);
+  }
+  html.winter:not(.save-data) .sky .festoon .fir::before{
+    content:"";position:absolute;left:42%;width:24%;top:5.2%;aspect-ratio:680/260;
+    background:var(--winter-jewel),var(--winter-sprig) top center/100% auto no-repeat;
+    transform-origin:61% 0;pointer-events:none
+  }
+  html.winter:not(.save-data) .sky.globe .festoon .fir::before{left:49%;width:19%;transform:scaleX(-1)}
+  html.winter:not(.save-data) #groups .program-cover::before{
+    background:var(--winter-sprig) 45% top/39% auto no-repeat,url(fir-640.webp) center top/100% auto no-repeat
+  }
+  html.winter:not(.save-data) #groups .group-two .program-cover::before{background-position:42% top,center top}
+  html.winter:not(.save-data) #groups .group-three .program-cover::before{background-position:48% top,center top}
+  html.winter:not(.save-data) #view :is(.chapter-shot,.lesson-head>div)::before{
+    background:var(--winter-sprig) var(--sprig-offset,62%) top/min(36%,149px) auto no-repeat,url(fir-640.webp) 0 0/100% auto no-repeat;
+    mask-image:var(--twig-edge),linear-gradient(180deg,black 35px,transparent 63px)
+  }
+  html.winter:not(.save-data) #view .chapter-shot{--sprig-offset:40%}
+  html.winter:not(.save-data) #view .trim3{
+    background:var(--winter-sprig) 45% top/min(34%,184px) auto no-repeat,url(fir-640.webp) 0 0/100% auto no-repeat
+  }
+  /* Оставляем свободными условия, формулировку вопроса и кнопки. */
+  html.winter:not(.save-data) #view .modes-page>.paper,
+  html.winter:not(.save-data) #view .outcome.pass{position:relative;isolation:isolate}
+  html.winter:not(.save-data) #view :is(.modes-page>.paper,.score3.pass3,.outcome.pass)::before{
+    content:"";position:absolute;pointer-events:none;z-index:-1;
+    top:0;right:5%;width:clamp(110px,29%,265px);aspect-ratio:680/260;
+    background:var(--winter-jewel),var(--winter-sprig) top center/100% auto no-repeat;
+    transform-origin:61% 0
+  }
+  html.winter:not(.save-data) #view .modes-page .paper.test-intro::before{
+    right:11%;width:min(27%,127px)
+  }
+  html.winter:not(.save-data) #view .sheet3 .cap3:has(.metrics3)::after{
+    mask-image:none;
+    background:var(--winter-sprig) right 25% top/min(29%,200px) auto no-repeat,
+      radial-gradient(circle at 91% 33%,#fff 1px,#ffbb4a66 2px,transparent 6px),
+      radial-gradient(circle at 82% 55%,#fff 1px,transparent 3px)
+  }
+  html.winter:not(.save-data) #view :is(.score3.pass3,.outcome.pass)::before{
+    right:auto;left:42%;width:min(24%,166px)
+  }
+  /* В финале возвращаемся к месту старта. Левое поле остаётся тёмным
+     даже на ярком участке фотографии и при большом шрифте. */
+  html.winter:not(.save-data) .basic #view .result .outcome.pass{
+    --village:url(line-1-576.webp);
+    background:linear-gradient(98deg,#06212d 12%,#092634f7 31%,#09243ca6 50%,#091d3599 75%,#37190422),
+      var(--village) 72% center/cover,#0a2b3c;
+  }
+  html.winter:not(.save-data) .shift-page #view .score3.pass3{
+    --station:url(line-3-576.webp);
+    background:linear-gradient(90deg,#091c33fa 13%,#0a1e35ef 33%,#0c223d4d 60%,#07203469),
+      var(--station) 48% center/cover,#0a1e38;
+  }
+  html.winter:not(.save-data) .shift-page #view .score3.pass3::after{
+    z-index:-1;background:radial-gradient(ellipse 20% 62% at 85% 50%,#fdb44b59,transparent)
+  }
+  html.winter body button.season[aria-pressed=true]{
+    color:#113f5d;border-color:#94bed5;
+    background:radial-gradient(circle at 2% 5%,#fff,transparent 42%),linear-gradient(168deg,#feffff,#dbf1ff 66%,#b1dae9);
+    box-shadow:inset 0 1px 2px #fff,inset 0 -2px #6aa9cf54,0 3px 6px #16394e12
+  }
+  html.winter body button.season[aria-pressed=true] i{
+    background:linear-gradient(150deg,#123952,#117292);box-shadow:inset 0 2px 3px #03112582,0 1px white
+  }
+  html.winter body button.season[aria-pressed=true] i::after{
+    background:radial-gradient(circle at 37% 26%,#fff 9%,#fff4bf 23%,#ffd268 54%,#bd711a 95%);
+    box-shadow:0 0 5px #ffda7cbd,0 1px 2px #0f1f30
+  }
+}
+@media screen and (max-width:760px){
+  html.winter:not(.save-data) :is(#view,#groups,.sky){--winter-sprig:url(sprig-204.webp)}
+  html.winter:not(.save-data) #view .modes-page>.paper::before,
+  html.winter:not(.save-data) #view .modes-page .paper.test-intro::before{width:min(25%,122px)}
+  html.winter:not(.save-data) #view :is(.outcome.pass,.score3.pass3)::before{left:auto;right:1%;width:min(25%,108px)}
+  html.winter:not(.save-data) #view .sheet3 .cap3:has(.metrics3)::after{background-position:61% top,center,center;background-size:min(21%,83px) auto,auto,auto}
+  html.winter:not(.save-data) #view :is(.chapter-shot,.lesson-head>div)::before{
+    --sprig-offset:76%;mask-image:var(--twig-edge),linear-gradient(180deg,black 14px,transparent 37px)
+  }
+  html.winter:not(.save-data) #view .chapter-shot::before{--sprig-offset:55%}
+  html.winter:not(.save-data) .basic #view .result .outcome.pass{
+    background:linear-gradient(180deg,#0c283f44,#0b203994 27%,#082335f5 51%,#052637 79%),
+      var(--village) 22% top/auto 55% no-repeat,#082536
+  }
+  html.winter:not(.save-data) .shift-page #view .score3.pass3{
+    background:linear-gradient(111deg,#08192bfd 3%,#081d33f2 51%,#0c254064),
+      var(--station) 47% center/cover,#071934
+  }
+}
+@media screen and (forced-colors:none) and (min-width:761px){
+  html.winter:not(.save-data,.light-device) .basic #view .result .outcome.pass{--village:url(line-1-1254.webp)}
+  html.winter:not(.save-data,.light-device) .shift-page #view .score3.pass3{--station:url(line-3-1254.webp)}
+}
+@media screen and (forced-colors:none){
+  html.winter.light-device:not(.save-data) :is(#view,#groups,.sky){--winter-sprig:url(sprig-204.webp)}
+  html.winter:not(.save-data) [data-group="1"] #view{
+    --winter-sprig:url(sprig-brass.webp);--facet:37.5% 55%;
+  }
+  html.winter:not(.save-data) [data-group="2"] #view{
+    --winter-sprig:url(sprig-frost.webp);--facet:37.3% 60.5%;
+  }
+}
+@media screen and (forced-colors:none) and (min-width:761px){
+  html.winter:not(.save-data,.light-device) #groups .group-one{--winter-sprig:url(sprig-brass.webp)}
+  html.winter:not(.save-data,.light-device) #groups .group-two{--winter-sprig:url(sprig-frost.webp)}
+}
+@media screen and (min-width:761px) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html.winter:not(.light-device,.save-data,.line-viewing) .sky.live.lit .festoon .fir::before{
+    animation:frost-stir 7.5s ease-in-out infinite
+  }
+  html.winter:not(.light-device,.save-data) #view :is(.score3.pass3,.outcome.pass,.modes-page>.paper)::before{
+    animation:frost-settle 1.8s ease-out both
+  }
+}
+@keyframes frost-stir{
+  0%,100%{rotate:-1.6deg}
+  31%{rotate:1.75deg}
+  53%{rotate:.3deg}
+  67%{rotate:.9deg}
+}
+@keyframes frost-settle{
+  0%{rotate:-5deg}
+  27%{rotate:3.6deg}
+  55%{rotate:-1.9deg}
+  84%{rotate:.8deg}
+}

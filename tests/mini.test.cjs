@@ -1,7 +1,35 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-for(const part of ['mesh','bogie','air','train','cast','pose'])require('../assets/eb/mini-'+part+'.js');
+for(const part of ['mesh','bogie','air','train','cast','pose','spruce'])require('../assets/eb/mini-'+part+'.js');
+
+for(const fine of [true,false]){
+  test('Новогодняя ель · '+(fine?'полная сетка':'облегчённая сетка'),()=>{
+    const {triangles,groups,lights,actors}=globalThis.ebMiniMesh('spruce',fine);
+    assert.ok(triangles<(fine?290000:47000));
+    assert.equal(actors.length,0);
+    assert.ok(lights.length>60&&lights.every(({p,id,r})=>groups.has(id)&&p.every(Number.isFinite)&&r>0));
+    let vertices=0,foliage=0,pendants=0;
+    for(const {id,count,chunks,pivot} of groups.values()){
+      if(id.startsWith('bauble')){
+        pendants++;
+        assert.ok(pivot.every(Number.isFinite)&&pivot[1]>0);
+      }
+      assert.equal(count%3,0);
+      for(const chunk of chunks){
+        const bytes=new Uint8Array(chunk.buffer,chunk.byteOffset,chunk.byteLength);
+        for(let i=0;i<chunk.length;i+=6){
+          if(!Number.isFinite(chunk[i]+chunk[i+1]+chunk[i+2]))assert.fail('Координаты '+id);
+          if(bytes[4*i+22]===6)foliage++;
+          vertices++;
+        }
+      }
+    }
+    assert.ok(foliage/3>(fine?120000:22000));
+    assert.equal(vertices,triangles*3);
+    assert.ok(pendants>=30,'У каждой игрушки отдельный подвес');
+  });
+}
 
 for(const kind of ['train','air'])for(const fine of [true,false]){
   test('Зимняя сцена · '+kind+(fine?' · полная сетка':' · экономный режим'),()=>{

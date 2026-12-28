@@ -1,5 +1,5 @@
 /* 3D-осмотр открывается только по явной команде. */
-.mini-call{display:none}
+.mini-call,.spruce-call{display:none}
 html.winter .panorama .mini-call,
 .eb-page #view .line-keys button.mini-call,.eb-page .line-room button.mini-call{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#ffe3a2;
@@ -135,5 +135,69 @@ body .mini-room.mini-idle .mini-toggle{
   box-shadow:inset 0 -2px #ad6d1d
 }
 @media print,(forced-colors:active){
-  .mini-call,.mini-room{display:none!important}
+  .mini-call,.spruce-call,.mini-room{display:none!important}
+}
+/* Ветка у входа в мастерскую. На узкой панели оставляем только пиктограмму. */
+@media screen and (forced-colors:none){
+  html.winter #groups .panorama button.spruce-call,
+  html.winter .eb-page #view .line-keys button.spruce-call{
+    display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+    gap:6px;min-width:44px;min-height:44px;color:#ffedc8;cursor:pointer;touch-action:manipulation;
+    font:inherit;font-weight:720;line-height:1;font-size:14px;padding:0 12px
+  }
+  html.winter #groups .panorama button.spruce-call{
+    position:absolute;bottom:18px;right:110px;border:1px solid #ffc481c4;border-radius:22px;
+    background:radial-gradient(ellipse at 38% 0,#e6a65046,transparent 71%),linear-gradient(130deg,#432021,#241522);
+    box-shadow:inset 0 1px #fffae83b,inset 0 -3px #140b176b,0 3px 8px #0005
+  }
+  html.winter .eb-page #view .line-keys button.spruce-call::before{border-color:#f7b762ad}
+  html.winter :is(.panorama,.line-keys) .spruce-call svg{color:#ffdc89;width:21px;height:21px}
+  html.winter #groups .panorama .spruce-call:hover{background:#713633}
+  html.winter #groups .panorama .spruce-call:focus-visible{outline:2px solid white;outline-offset:3px}
+  html.winter #groups .panorama .spruce-call:active{translate:0 1px}
+  body dialog.spruce-room{
+    background:radial-gradient(ellipse 52% 64% at 50% 46%,#385a66,#0b2437 74%,#08182b 100%);
+    border-color:#bca16f
+  }
+  body .spruce-room .mini-illumination{padding:0 11px;gap:4px;width:auto;color:#ffdfa0;border-color:#ffc6638c}
+  body .spruce-room .mini-illumination[aria-pressed=true]{color:#241204}
+  body .spruce-room.unavailable .mini-illumination{display:none}
+  .spruce-room .mini-stage::before{
+    opacity:.78;
+    background:
+      radial-gradient(ellipse 26% 4% at 50% 94%,#020811,transparent),
+      radial-gradient(circle at 15% 34%,#ffb7662b,transparent 6%),
+      radial-gradient(circle at 84% 31%,#ffa32c30,transparent 4%),
+      radial-gradient(circle at 88% 26%,#fff5b51a,transparent 2.4%),
+      radial-gradient(circle at 19% 73%,#ffa42d26,transparent 3%),
+      radial-gradient(circle at 24% 69%,#ffe4b81c,transparent 2%),
+      radial-gradient(ellipse 72% 21% at 48% 103%,#f0aa4f4f,transparent),
+      radial-gradient(1.3px at 19% 23%,#def5ff,transparent) 0 0/97px 116px,
+      radial-gradient(2px at 64% 38%,#ffddb287,transparent) 0 0/143px 98px
+  }
+}
+@media screen and (max-width:760px){
+  html.winter #groups .panorama button.spruce-call{bottom:auto;top:13px;right:82px;padding:0;border-radius:14px}
+  html.winter .eb-page #view .bench-stop .line-keys button.spruce-call{flex:.58;min-width:44px;padding-inline:0}
+  .spruce-call span{display:none}
+}
+@media(max-width:480px){
+  body .spruce-room .mini-illumination{width:44px;padding:0}
+  body .spruce-room .mini-illumination span{display:none}
+}
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not(.light-device) .spruce-room:not(.unavailable) .mini-stage::after{
+    content:"";position:absolute;inset:-211px -37px 0 0;pointer-events:none;
+    background:
+      radial-gradient(1.5px at 27% 14%,#fff9,transparent) 0 0/239px 211px,
+      radial-gradient(2.5px at 78% 69%,#cff2ff69,transparent) 0 0/372px 211px,
+      radial-gradient(1.1px at 45% 45%,#fff9,transparent) 0 0/201px 211px;
+    animation:mini-flurry 9s linear infinite
+  }
+  html:not(.light-device) .spruce-room.mini-idle .mini-stage::after{animation-play-state:paused}
+}
+@keyframes mini-flurry{
+  35%{transform:translate(-23px,74px)}
+  77%{transform:translate(-9px,163px)}
+  to{transform:translateY(211px)}
 }

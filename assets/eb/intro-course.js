@@ -36,6 +36,44 @@
   const button=(cmd,title,style='alt')=>`<button type="button" class="btn ${style}" data-cmd="${cmd}">${title}</button>`;
   const photos=['cabinet','printer','tear','kettle','exit','storm','phone','kit'];
   const light=document.documentElement.matches('.light-device,.save-data');
+  // Координаты четырёх лампочек и осей ветвей на intro-lamp-1152.
+  // Пары хвоинок собраны в несколько контуров. Меняем только яркость
+  // группы вместе с её лампочкой, геометрия в кадре не пересчитывается.
+  function windowFir(){
+    if(light)return '';
+    const bulbs=[[946,56],[1059,49],[1115,12],[1118,85]];
+    const sprigs=[
+      [[945,16,813,61,6],[934,39,875,116,-5],[949,50,929,97,5]],
+      [[1026,11,969,114,10],[1059,19,1025,76,2]],
+      [[1092,20,1055,65,4],[1148,3,1111,37,-3]],
+      [[1128,64,1000,139,3],[1117,90,1056,192,6],[1135,89,1135,173,2]]
+    ];
+    return bulbs.map(([cx,cy],j)=>{
+      const ink=['','',''];
+      for(const [x,y,tx,ty,arc] of sprigs[j]){
+        const dx=tx-x,dy=ty-y,length=Math.hypot(dx,dy),u=dx/length,v=dy/length;
+        const n=Math.ceil(length/4.7);
+        for(let i=0;i<n;i++)for(const side of [-1,1]){
+          const p=(i+.45+.23*side)/n,bend=arc*4*p*(1-p);
+          const a=x+p*dx-v*bend,b=y+p*dy+u*bend;
+          const s=Math.sin(i*42.31+j+side*2.7),d=10+3*s;
+          const h=side*(8+3*Math.sin(i*4.1-side))*(1-.38*p);
+          const ex=a+u*d-v*h,ey=b+v*d+u*h;
+          const distance=Math.hypot(ex-cx,ey-cy);
+          if(distance<9||Math.hypot(a-cx,b-cy)<9)continue;
+          const k=distance<35?2:distance<72?1:0;
+          const w=side*(.43+.19*s);
+          ink[k]+='M'+Math.round(a)+' '+Math.round(b)+'Q'+Math.round(a+u*d*.84-v*h*.28)+' '+
+            Math.round(b+v*d*.84+u*h*.28)+' '+Math.round(ex)+' '+Math.round(ey)+
+            'L'+(a-v*w).toFixed(1)+' '+(b+u*w).toFixed(1)+'Z';
+        }
+      }
+      return `<i><svg viewBox="${cx-160} ${cy-160} 320 320" focusable="false" aria-hidden="true">
+        <path fill="#d0edcd" opacity=".23" d="${ink[0]}"/>
+        <path fill="#ffe59e" opacity=".42" d="${ink[1]}"/>
+        <path fill="#fff1ba" opacity=".82" d="${ink[2]}"/></svg></i>`;
+    }).join('');
+  }
   const thumb=(i,small=false)=>{
     const base='assets/eb/intro-'+photos[i];
     const compact=light||(small&&matchMedia('(max-width:540px)').matches);
@@ -146,7 +184,7 @@
           <button type="button" class="lamp-switch" data-cmd="lamp" aria-label="Свет настольной лампы" aria-pressed="${storage('lamp')!==false}">
             <span class="lit-window" aria-hidden="true"></span>
             <span class="paper-stage" aria-hidden="true">
-              <span class="glass-lights"><i></i><i></i><i></i><i></i></span>
+              <span class="glass-lights">${windowFir()}</span>
               <span class="outside">
                 <i class="roof-air"></i><i class="roof-glow"></i>
                 <i class="street-lights"></i><i class="house-lights"></i>
@@ -155,6 +193,7 @@
               <span class="paper-book">
                 <span class="paper-village">
                   <i class="paper-star"></i><i class="paper-windows"></i>
+                  <i class="fold-lights"></i>
                   <svg class="attic" viewBox="0 0 28 34" focusable="false" aria-hidden="true">
                     <path fill="#48261d" d="M3 35Q2 27 7 24Q10 22 9 18Q6 16 7 12L6 5L11 9Q14 8 16 9L21 5L20 12Q21 15 18 18Q17 21 21 25Q25 27 24 35Z"/>
                     <path stroke="#975322" stroke-width="1.5" d="M14 0V34M0 12H28M0 24H28"/>

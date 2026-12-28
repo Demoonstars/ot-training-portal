@@ -1,4 +1,4 @@
-// node tests/mini-browser.cjs — две модели, физическое движение, жесты, пауза и смена тем.
+// node tests/mini-browser.cjs — три модели, физическое движение, жесты, пауза и смена тем.
 'use strict';
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
@@ -125,6 +125,23 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
      await close();await visible('html.line-viewing .line-room[open]');
      await page.keyboard.press('Escape');await gone('.line-room');
    }
+   assert.ok(!requests.some(r=>r.startsWith('mini-spruce')),'Ель не должна загружаться вместе с транспортом');
+   const spruce=button.replace('mini-call','spruce-call');
+   await visible(spruce);
+   if(i===0||i===2){
+     await size(mobile?320:1230,mobile?580:798);
+     await enter(spruce);await visible(scene);await geometry();const before=await count();
+     assert.equal(await mesh.getAttribute('data-mesh'),'spruce');
+     assert.equal(await page.locator('.spruce-room.mini-idle').count(),mobile?1:0);
+     await enter('.mini-illumination');await visible('.mini-illumination[aria-pressed=true]');
+     await enter('.mini-cuts button:nth-child(3)');
+     assert.equal(await page.locator('.mini-browse').count(),0);
+     await page.keyboard.press('ArrowRight');
+     await page.waitForTimeout(360);
+     assert.equal(await mesh.evaluate(c=>c.getContext('webgl2').getError()),0);
+     assert.equal(await count(),before,'Фон не отрисовывается при осмотре ели');
+     await close();await visible(spruce+':focus');
+   }
    console.log(kind,i,mobile?'lite':'full',triangles);
  }
  await size(390,830);await page.emulateMedia({reducedMotion:'reduce'});
@@ -142,6 +159,11 @@ const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-porta
    await enter('.mini-cuts button:nth-child(3)');
    await page.waitForFunction(()=>document.querySelector('.mini-room img')?.naturalWidth>0);
    assert.equal(requests.filter(f=>/^mini-.*\.webp$/.test(f)).length,2);
+   await close();
+   await enter(i?'.line-keys .spruce-call':'.panorama .spruce-call');
+   await visible('.spruce-room.unavailable img');
+   await enter('.mini-cuts button:nth-child(4)');
+   await page.waitForFunction(()=>{const img=document.querySelector('.spruce-room img');return img?.naturalWidth&&img.src.includes('spruce-3');});
    await close();
  }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);

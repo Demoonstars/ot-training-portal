@@ -64,6 +64,7 @@
  .basic .chapter-shot img{animation:appear-office .34s ease-out}
 }
 @keyframes appear-office{from{opacity:.55}}
+.basic .glass-lights i,.basic .paper-village .fold-lights{display:none}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .basic .eb .field-work a:hover img{transform:scale(1.035)}
  .basic .field-work a:hover b .glyph{transform:translateX(4px)}
@@ -73,15 +74,42 @@
  .basic .toggle i:before{transition:transform .19s}
  .basic .lit-window:after{transition:opacity .32s ease-out}
  .basic .lamp-switch[aria-pressed=false] .lit-window:after{transition-duration:.13s}
+ /* Диаметр поля света в исходном кадре 96 px. Отдельные отражения
+    на хвое, тёплый ореол и стекло имеют общий центр в колбе. */
  .winter .basic .at-desk[aria-pressed=true] .glass-lights i{
-  position:absolute;display:block;width:2%;aspect-ratio:1;border-radius:50%;opacity:.1;
-  background:radial-gradient(circle,#ffffdc,transparent 64%);box-shadow:0 0 9px 3px #ffb64774;
-  animation:warmBulb 3.6s ease-in-out infinite
+  position:absolute;display:block;width:8.33333%;aspect-ratio:1;
+  transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(closest-side,#fff9d6 0 7%,#ffb42991 15%,#ffb52e48 29%,#ff96281f 46%,transparent 100%);
+  animation:window-current var(--burn) ease-in-out var(--phase) infinite
  }
- .basic .glass-lights i:first-child{top:5.77%;left:81.03%}
- .basic .glass-lights i:nth-child(2){top:4.73%;left:90.94%;animation-delay:-.89s!important}
- .basic .glass-lights i:nth-child(3){top:.18%;left:95.9%;animation-delay:-2.1s!important}
- .basic .glass-lights i:last-child{top:9.83%;left:95.9%;animation-delay:-1.6s!important}
+ .basic .glass-lights i:first-child{top:7.2917%;left:82.1181%;--burn:5.36s;--phase:-1.37s}
+ .basic .glass-lights i:nth-child(2){top:6.3802%;left:91.9271%;--burn:6.04s;--phase:-.16s}
+ .basic .glass-lights i:nth-child(3){top:1.5625%;left:96.7882%;--burn:5.63s;--phase:-3.86s}
+ .basic .glass-lights i:last-child{top:11.0677%;left:97.0486%;--burn:6.22s;--phase:-2.54s}
+ .basic .glass-lights i svg{
+  display:block;position:absolute;inset:-116.6667%;width:333.3333%;height:333.3333%;max-width:none
+ }
+ .basic .glass-lights i:before,.basic .glass-lights i:after{
+  content:'';position:absolute;pointer-events:none
+ }
+ .basic .glass-lights i:before{
+  inset:42%;border-radius:50%;
+  background:radial-gradient(circle at 29% 27%,#fff 0 7%,transparent 17%),
+   radial-gradient(circle at 68% 71%,#ffe4a0,transparent 22%),
+   radial-gradient(closest-side,#fff 6%,#fffcda 43%,#ffd465 58%,#b3731799 80%,#fff6b3 89%,transparent)
+ }
+ .basic .glass-lights i:after{
+  inset:14%;transform:rotate(-14deg);
+  background:radial-gradient(ellipse 42% 2.4%,#fffbdaca,transparent),
+    radial-gradient(ellipse 2.5% 29%,#fffceeec,transparent)
+ }
+ @keyframes window-current{
+  0%,100%{opacity:.27}
+  23%{opacity:1}
+  42%{opacity:.54}
+  65%{opacity:.78}
+  89%{opacity:.21}
+ }
  /* Тёплые окна на другом берегу и отражение ёлки на эмали. */
  .winter .basic .at-desk[aria-pressed=true] .glass-lights:before{
    content:'';position:absolute;inset:30% 9% 37% 71%;
@@ -593,12 +621,13 @@ html.winter .basic .eb .quiz .quiz-status{
     }
     .basic .paper-star,.basic .paper-windows{display:block;position:absolute}
     .basic .paper-star{
-      left:20.9%;top:-3.7%;width:22%;aspect-ratio:1;
-      background:radial-gradient(closest-side,#fff 1%,#fff5b4ce 9%,#ffbd4f73 30%,transparent 95%);opacity:.73
+      left:20.94%;top:-4.54%;width:22%;aspect-ratio:1;
+      background:radial-gradient(closest-side,#fff 1%,#fff5b4ce 9%,#ffbd4f73 30%,transparent 95%);opacity:.67
     }
     .basic .paper-star:before{
-      content:'';position:absolute;inset:9%;background:#fffee1;
-      clip-path:polygon(0 50%,46% 46%,50% 0,54% 46%,100% 50%,54% 54%,50% 100%,46% 54%)
+      content:'';position:absolute;inset:0;
+      background:radial-gradient(ellipse 4% 48%,#fff 8%,#fff9c6a9 48%,transparent),
+        radial-gradient(ellipse 45% 3.2%,#fff 8%,#ffefa7ad 43%,transparent)
     }
     .basic .paper-windows{
       inset:0;opacity:.5;
@@ -621,10 +650,49 @@ html.winter .basic .eb .quiz .quiz-status{
   }
   .winter.light-device .basic .used[aria-pressed=true] .paper-village{animation:open-village .85s ease-out backwards}
   .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] .paper-star{
-    animation:book-light 2.67s 1.16s ease-out backwards
+    animation:book-light 2.67s 1.79s ease-out backwards
   }
   .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] .paper-windows{
     animation:window-light 2.8s .72s ease-out backwards
+  }
+  /* Гирлянда проходит по трём сгибам ёлки. Область 110 × 155 из
+     winter-village 504 × 252 вместе с домиком поднимается со страницы. */
+  .winter .basic .at-desk[aria-pressed=true] .paper-village .fold-lights{
+    --filament:#fff 0 17%,#fff5b4 26%,#fea932d4 45%,#ff9b2451 69%,transparent;
+    display:block;position:absolute;left:21.825%;top:19.841%;width:21.825%;height:61.508%;
+    background:radial-gradient(ellipse 6% 4.26% at 25.45% 80%,var(--filament)),
+      radial-gradient(ellipse 6% 4.26% at 35.45% 84.52%,var(--filament)),
+      radial-gradient(ellipse 6% 4.26% at 56.36% 86.45%,var(--filament)),
+      radial-gradient(ellipse 6% 4.26% at 75.45% 84.52%,var(--filament)),
+      radial-gradient(ellipse 6% 4.26% at 82.73% 80%,var(--filament)),
+      radial-gradient(ellipse 51% 6% at 53% 89%,#ffba61aa,transparent)
+  }
+  .basic .at-desk .fold-lights:before,.basic .at-desk .fold-lights:after{
+    content:'';position:absolute;inset:0
+  }
+  .basic .at-desk .fold-lights:before{
+    background:radial-gradient(ellipse 5.3% 3.76% at 25.45% 52.26%,var(--filament)),
+      radial-gradient(ellipse 5.3% 3.76% at 45.45% 60.65%,var(--filament)),
+      radial-gradient(ellipse 5.3% 3.76% at 61.82% 63.87%,var(--filament)),
+      radial-gradient(ellipse 5.3% 3.76% at 71.82% 61.94%,var(--filament)),
+      radial-gradient(ellipse 37% 7% at 54% 66%,#ffba6199,transparent);
+    animation:fold-light 4.68s 1.14s ease-in-out infinite backwards
+  }
+  .basic .at-desk .fold-lights:after{
+    background:radial-gradient(ellipse 5% 3.55% at 31.82% 37.42%,var(--filament)),
+      radial-gradient(ellipse 5% 3.55% at 45.45% 37.42%,var(--filament)),
+      radial-gradient(ellipse 5% 3.55% at 71.82% 40%,var(--filament)),
+      radial-gradient(ellipse 5% 3.55% at 40.91% 27.1%,var(--filament)),
+      radial-gradient(ellipse 5% 3.55% at 58.18% 18.06%,var(--filament)),
+      radial-gradient(ellipse 27% 9% at 52% 43%,#ffba6199,transparent);
+    animation:fold-light 4.68s 1.55s ease-in-out infinite backwards
+  }
+  @keyframes fold-light{
+    0%,100%{opacity:.08}
+    18%{opacity:1}
+    32%{opacity:.46}
+    48%{opacity:.87}
+    74%{opacity:.29}
   }
   .winter:not(.light-device,.save-data) .basic .unfolded[aria-pressed=true] :is(.paper-smoke,.paper-dust){
     position:absolute;display:block;pointer-events:none;opacity:0

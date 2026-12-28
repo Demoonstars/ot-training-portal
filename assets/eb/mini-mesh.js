@@ -36,6 +36,10 @@
     window:['ffb24c',.06,.16,.84,3],glass:['284661',.48,.09,0,3],
     lamp:['ffe6a1',.03,.15,2.4,3],led:['ff3113',.21,.2,1.9,3],
     pearl:['efebd7',.3,.26,0,1],pine:['144a38',.02,.52],ivory:['ffeac4',.16,.31],
+    firDeep:['0b3229',0,.75,0,6],firMid:['1c5745',0,.62,0,6],firTip:['397959',0,.52,0,6],
+    firSilver:['588374',0,.56,0,6],firIce:['a6c5c6',0,.53,0,6],
+    ruby:['b01721',.47,.135,0,7],peacock:['09546a',.51,.12,0,8],
+    champagne:['ffd989',.78,.18,0,9],porcelain:['ece8d6',.21,.17,0,7],
     snow:['e1ecff',.02,.67,0,4],wood:['794127',.04,.49,0,5]
   };
   function material(name){
@@ -216,10 +220,14 @@
       }
     }
     const api={fine,drift,box,ball,rod,pipe,torus,lathe,prism,part,glow,tri};
-    if(kind==='air')globalThis.ebMiniAir(api);
-    else{globalThis.ebMiniTrain(api);globalThis.ebMiniBogie(api);}
-    part('salon');
-    const actors=globalThis.ebMiniCast({...api,joint},kind==='air');
+    let actors=[];
+    if(kind==='spruce')globalThis.ebMiniSpruce(api);
+    else{
+      if(kind==='air')globalThis.ebMiniAir(api);
+      else{globalThis.ebMiniTrain(api);globalThis.ebMiniBogie(api);}
+      part('salon');
+      actors=globalThis.ebMiniCast({...api,joint},kind==='air');
+    }
     let triangles=0;
     for(const [k,g] of groups){
       if(!g.size){groups.delete(k);continue;}
@@ -233,11 +241,14 @@
 // Этот же файл служит точкой входа выделенного потока. Набор загружаемых
 // модулей фиксирован. Передаём владение буферами без копирования всей модели.
 if(typeof importScripts==='function'&&typeof window==='undefined'){
-  self.onmessage=({data:{air,fine}})=>{
-    importScripts('mini-cast.js?v=261229a');
-    if(air)importScripts('mini-air.js?v=261229a');
-    else importScripts('mini-train.js?v=261229a','mini-bogie.js?v=261229a');
-    const model=self.ebMiniMesh(air?'air':'train',fine);
+  self.onmessage=({data:{air,fine,tree}})=>{
+    if(tree)importScripts('mini-spruce.js?v=261229b');
+    else{
+      importScripts('mini-cast.js?v=261229a');
+      if(air)importScripts('mini-air.js?v=261229a');
+      else importScripts('mini-train.js?v=261229a','mini-bogie.js?v=261229a');
+    }
+    const model=self.ebMiniMesh(tree?'spruce':air?'air':'train',fine);
     const buffers=[];
     for(const part of model.groups.values())for(const chunk of part.chunks)buffers.push(chunk.buffer);
     self.postMessage(model,buffers);
