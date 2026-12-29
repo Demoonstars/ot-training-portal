@@ -1,0 +1,208 @@
+import {T,kit,batch,studio,release} from './volume-kit.js';
+import {base} from './volume-base.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),PI=Math.PI;
+export function create({id,canvas,gl,lite,build,select,moving,fail}){
+ const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lite});
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+ renderer.shadowMap.enabled=!lite;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.05,110);
+ if(!lite){scene.environment=studio();scene.environmentIntensity=.8;}
+ const ambient=new T.HemisphereLight(0xfffaff,0x8994a1,lite?2.16:1.55);
+ const sun=new T.DirectionalLight(0xffedcf,2.38),rim=new T.DirectionalLight(0xc0e6ff,1.58);
+ sun.position.set(-5.3,9,4.6);rim.position.set(4,4,-6);
+ const sh=sun.shadow;
+ Object.assign(sh.camera,{left:-7,right:7,bottom:-7,top:7,near:.6,far:23});
+ sh.camera.updateProjectionMatrix();sh.mapSize.setScalar(Math.min(2048,renderer.capabilities.maxTextureSize));
+ sh.normalBias=.018;sh.bias=-.00015;sun.castShadow=!lite;
+ scene.add(ambient,sun,rim);
+ const controls=new AbortController(),listen=(o,t,fn,opts)=>o.addEventListener(t,fn,{...opts,signal:controls.signal});
+ const goal={x:0,y:1,z:0,a:0,e:.6,d:16},pose={...goal};
+ const pointers=new Map(),ray=new T.Raycaster();
+ let pack,preset,turning=false,tickId=0,time=0,previous=0,next=0,dead=false;
+ let point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:40,interactive=false;
+ let activeMotion=!lite,first=true,settling=false;
+ const xyz=new T.Vector3(),v=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
+ function viewpoint(){
+   const p=pose,length=p.d*Math.cos(p.e);
+   camera.position.set(p.x+length*Math.sin(p.a),p.y+p.d*Math.sin(p.e),p.z+length*Math.cos(p.a));
+   camera.lookAt(xyz.set(p.x,p.y,p.z));camera.updateMatrixWorld();
+ }
+ function draw(){
+   for(const fn of pack.callbacks)fn(time,0);
+   viewpoint();renderer.render(scene,camera);
+ }
+ function later(){
+   if(!tickId&&!dead&&!document.hidden&&pack)tickId=requestAnimationFrame(frame);
+ }
+ function stop(){turning=false;moving(false);}
+ function gesture(){stop();interactive=true;point=-2;later();}
+ function commit(){
+   goal.x=clamp(goal.x,-5.24,5.24);goal.y=clamp(goal.y,-.15,5.3);goal.z=clamp(goal.z,-3.47,3.47);
+   goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,1.3,54);
+   if(!activeMotion){Object.assign(pose,goal);}
+   settling=true;later();
+ }
+ function frame(now){
+   tickId=0;
+   if(dead||document.hidden||!pack)return;
+   if(now+.8<next&&!interactive){later();return;}
+   const start=performance.now(),delta=previous?(now-previous)/1000:0,dt=Math.min(.07,delta||.016);
+   previous=now;
+   const animating=activeMotion&&(fps>=20||turning);
+   const maxRate=interactive||settling?Math.max(fps,24):Math.min(24,fps);
+   next=now+1000/maxRate-clamp(now-next,0,800/maxRate);
+   if(turning){goal.a+=.225*dt;pose.a+=.225*dt;}
+   const blend=activeMotion?1-Math.exp(-dt*(interactive?27:10)):1;
+   settling=false;
+   for(const key in goal){
+     const gap=goal[key]-pose[key];pose[key]+=gap*blend;
+     if(Math.abs(gap)>.00028)settling=true;else pose[key]=goal[key];
+   }
+   if(!pointers.size)interactive=false;
+   if(animating)time+=dt;
+   try{
+     if(animating)for(const fn of pack.callbacks)fn(time,dt);
+     viewpoint();renderer.render(scene,camera);
+   }catch{fail();return;}
+   if(activeMotion&&delta>0&&delta<.35){
+     expensive=clamp(expensive+(performance.now()-start>23||delta>.088?2:-.38),0,26);
+     if(expensive>18){
+       expensive=0;
+       if(fps>=36){quality=Math.min(quality,1);fps=24;}
+       else if(fps>18){quality=.78;fps=16;}
+       resize(true);
+     }
+   }
+   if(animating||settling||turning)later();else {previous=next=0;}
+ }
+ // Вычисляем запас под ближний угол основания при наклоне и под панель управления.
+ function overview(q,spin){
+   const [cx,cy,cz]=q.center,aspect=camera.aspect,s=Math.sin(q.elevation),c=Math.cos(q.elevation);
+   let dist=Math.max(14.55,20.6/aspect);
+   for(let i=0;i<(spin?24:1);i++){
+     const a=q.azimuth+i*PI/12;
+     for(const x of [-5.3-cx,5.3-cx])for(const z of [-3.52-cz,3.52-cz]){
+       const f=x*Math.sin(a)+z*Math.cos(a),r=x*Math.cos(a)-z*Math.sin(a);
+       const y=-.565-cy;
+       dist=Math.max(dist,f*c+y*s+Math.max(Math.abs(r)/(.908*aspect),Math.abs(y*c-f*s)/.837)/.3249);
+     }
+   }
+   return dist;
+ }
+ function focus(n,snap=false){
+   stop();point=n;select(n);interactive=false;
+   const q=n<0?preset:preset.points[n];
+   const p=q.target||q.center;
+   const distance=n<0?overview(q,false):q.distance*Math.max(1,1.37/camera.aspect);
+   const a=pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
+   Object.assign(goal,{a,e:q.elevation,x:p[0],y:p[1],z:p[2],d:distance});
+   if(snap)Object.assign(pose,goal);
+   commit();
+ }
+ function resize(force=false){
+   if(dead)return;
+   const W=canvas.clientWidth,H=canvas.clientHeight;if(!W||!H||(!force&&W===w&&H===h))return;
+   w=W;h=H;camera.aspect=w/h;camera.updateProjectionMatrix();
+   // В статическом режиме экономим на MSAA, но даём сетке ограждения и тонким деталям
+   // запас разрешения. Больше 0,52 мегапикселя облегчённый буфер не занимает.
+   const ratio=Math.min(lite?quality:(devicePixelRatio||1),quality,Math.sqrt((lite?520000:2150000)/(w*h)));
+   renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
+   if(preset&&!force&&point!==-2)focus(point,true);
+   later();
+ }
+ function season(winter){
+   stop();
+   if(pack){release(pack.root);scene.remove(pack.root);pack=null;}
+   pack=kit(scene,id,winter,lite);
+   base(pack);
+   preset=build(pack);batch(pack.root);
+   sun.color.set(winter?0xffe6c6:0xfff2d9);rim.color.set(winter?0x9acfff:0xd9edff);
+   renderer.shadowMap.needsUpdate=true;
+   resize(true);
+   if(first){first=false;focus(-1,true);}
+   draw();previous=next=0;later();
+ }
+ function motion(on){
+   activeMotion=on;
+   if(!on){stop();Object.assign(pose,goal);}
+   previous=next=0;later();
+ }
+ function scale(s){gesture();goal.d*=s;commit();}
+ function pan(dx,dy){
+   const f=goal.d*.65/h;
+   right.setFromMatrixColumn(camera.matrixWorld,0);up.setFromMatrixColumn(camera.matrixWorld,1);
+   v.copy(right).multiplyScalar(-dx*f).addScaledVector(up,dy*f);
+   goal.x+=v.x;goal.y+=v.y;goal.z+=v.z;
+ }
+ function zoomAt(x,y){
+   const r=canvas.getBoundingClientRect();
+   ray.setFromCamera({x:(x-r.left)*2/r.width-1,y:1-(y-r.top)*2/r.height},camera);
+   const result=ray.intersectObject(pack.root,true).find(hit=>hit.object.isMesh&&hit.object.material.depthWrite!==false);
+   if(!result)return;
+   gesture();interactive=false;
+   goal.x=result.point.x;goal.y=result.point.y;goal.z=result.point.z;goal.d=Math.min(4.5,result.distance*.59);commit();
+ }
+ let touchAt=0,lastX=0,lastY=0;
+ listen(canvas,'pointerdown',e=>{
+   if(pointers.size>=2)return;
+   canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,travel:0,pan:e.button===2||e.shiftKey});
+   if(pointers.size===2)for(const p of pointers.values())p.travel=90;
+   stop();
+ });
+ listen(canvas,'pointermove',e=>{
+   const p=pointers.get(e.pointerId);if(!p)return;
+   const dx=e.clientX-p.x,dy=e.clientY-p.y;
+   p.travel+=Math.abs(dx)+Math.abs(dy);
+   if(!dx&&!dy)return;
+   gesture();
+   if(pointers.size===2){
+     const q=[...pointers.values()].find(pt=>pt!==p);
+     const old=Math.hypot(p.x-q.x,p.y-q.y),d=Math.hypot(e.clientX-q.x,e.clientY-q.y);
+     if(Math.min(old,d)>9)goal.d*=old/d;
+     pan(dx*.5,dy*.5);
+   }else if(p.pan||e.shiftKey)pan(dx,dy);
+   else{goal.a-=dx*5/Math.max(400,w);goal.e+=dy*2.7/Math.max(h,360);}
+   p.x=e.clientX;p.y=e.clientY;commit();
+ });
+ function end(e){
+   const p=pointers.get(e.pointerId);
+   if(e.type==='pointerup'&&p&&p.travel<6&&e.pointerType==='touch'){
+     if(performance.now()-touchAt<360&&Math.hypot(lastX-p.x,lastY-p.y)<32){zoomAt(p.x,p.y);touchAt=0;}
+     else{touchAt=performance.now();lastX=p.x;lastY=p.y;}
+   }
+   pointers.delete(e.pointerId);
+ }
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,end);
+ listen(canvas,'contextmenu',e=>e.preventDefault());
+ listen(canvas,'dblclick',e=>{if(!e.sourceCapabilities?.firesTouchEvents)zoomAt(e.clientX,e.clientY);});
+ listen(canvas,'wheel',e=>{
+   if(e.ctrlKey||e.metaKey)return;
+   e.preventDefault();scale(Math.exp(clamp(e.deltaY*(e.deltaMode?16:1)*.00115,-.44,.44)));
+ },{passive:false});
+ listen(canvas,'keydown',e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey)return;
+   const k=e.key;
+   if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','+','=','-','_'].includes(k))return;
+   e.preventDefault();
+   if(k==='Home')return focus(-1);
+   if(k.length===1)return scale('=+'.includes(k)?.82:1.22);
+   const x=(k==='ArrowRight')-(k==='ArrowLeft'),y=(k==='ArrowUp')-(k==='ArrowDown');
+   gesture();
+   if(e.shiftKey)pan(-x*55,y*55);else{goal.a+=x*.155;goal.e+=y*.109;}
+   commit();
+ });
+ const resizeObserver=new ResizeObserver(()=>resize());resizeObserver.observe(canvas);
+ listen(document,'visibilitychange',()=>{
+   cancelAnimationFrame(tickId);tickId=previous=next=0;pointers.clear();later();
+ });
+ return {season,focus,scale,motion,turn(){
+   if(!activeMotion)return;
+   if(!turning&&point===-1){goal.d=overview(preset,true);commit();}
+   turning=!turning;moving(turning);point=-2;later();
+ },dispose(){
+   if(dead)return;dead=true;cancelAnimationFrame(tickId);controls.abort();resizeObserver.disconnect();pointers.clear();
+   release(scene);scene.environment?.dispose();renderer.dispose();renderer.forceContextLoss();
+ }};
+}

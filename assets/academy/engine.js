@@ -1,5 +1,5 @@
 'use strict';
-globalThis.academyEngine=pack=>{
+globalThis.academyEngine=(pack,extras=[])=>{
   const lessons=pack.lessons;
   const bank=lessons.flatMap((l,i)=>l.questions.map((q,j)=>({q,i,j})));
   const size=50,limit=3;
@@ -19,6 +19,15 @@ globalThis.academyEngine=pack=>{
     [/сирен/,'оповещ'],[/кто отвечает/,'ответствен'],[/порани|порез|кровь/,'кровотеч'],
     [/сломал|поломк/,'неисправ'],[/увол|отказат/,'отказ'],[/упал|поскольз/,'паден']
   ];
+  // Одна вставка, замена, пропуск или перестановка в содержательном слове.
+  function close(a,b){
+    if(a.length<5||Math.abs(a.length-b.length)>1)return false;
+    let n=0;
+    while(n<a.length&&a[n]===b[n])n++;
+    if(a.length===b.length)return a.slice(n+1)===b.slice(n+1)||
+      a[n]===b[n+1]&&a[n+1]===b[n]&&a.slice(n+2)===b.slice(n+2);
+    return a.length>b.length?a.slice(n+1)===b.slice(n):b.slice(n+1)===a.slice(n);
+  }
   let index;
   function search(s){
     const query=clean(s);
@@ -27,13 +36,13 @@ globalThis.academyEngine=pack=>{
       const n=Number(query.split(' ').pop())-1;
       if(lessons[n])return [n];
     }
-    index??=lessons.map(l=>[clean(l.title+' '+l.words),clean([l.point,l.lead,l.steps,l.example,l.stop,...l.questions.map(q=>q[0])].join(' '))]);
+    index??=lessons.map((l,i)=>[clean([l.title,l.words,extras[i]?.title,extras[i]?.tags].join(" ")),clean([l.point,l.lead,l.steps,l.example,l.stop,extras[i]?.base,extras[i]?.check,...(extras[i]?.choices||[]).flatMap(option=>option.slice(0,4)),...l.questions.map(q=>q[0])].join(' '))]);
     const alt=expansions.filter(([re])=>re.test(query)).map(x=>x[1]);
     const parts=query.split(' ').filter(w=>!['как','что','если','мне','когда','меня','у','из','на','и','при','делать','по','с','в'].includes(w));
     return index.map(([head,body],i)=>{
       const text=head+' '+body;
       const weight=parts.reduce((sum,w)=>sum+(head.includes(w)?4:body.includes(w)?2:
-        w.length>=5&&text.includes(w.slice(0,-2))?1:0),0);
+        w.length>=5&&head.split(" ").some(b=>close(w,b))?3:w.length>=5&&text.includes(w.slice(0,-2))?1:0),0);
       return {i,w:weight+(head.includes(query)?6:0)+(alt.some(a=>text.includes(a))?5:0)};
     }).filter(row=>row.w).sort((a,b)=>b.w-a.w).map(row=>row.i);
   }

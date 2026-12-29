@@ -52,6 +52,7 @@ async function main(){
      f.querySelector('[value="'+(n<wrong?1+n%2:0)+'"]').click();
      if(n===48)f.querySelector('[data-do=flag]').click();
      f.querySelector('[type=submit]').click();
+     if(n===49)f.ownerDocument.querySelector('[data-do=finish-test]').click();
    },{n,wrong});
    await page.waitForFunction(n=>n===49?!!document.querySelector('.result'):document.querySelector('progress')?.value===n+1,n,{polling:10});
  };

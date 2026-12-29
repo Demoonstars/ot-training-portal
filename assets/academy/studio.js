@@ -1,103 +1,154 @@
 'use strict';
-// Небольшие векторные макеты. Один раз строятся видимые сцены, без таймеров и Canvas.
-globalThis.academyScene=(theme,small=false)=>{
-  const {scene:s,color}=theme;
-  const id='v-'+s;
-  const paint=name=>'url(#'+id+'-'+name+')';
-  const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
-  const g=(x,y,b,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale})">${b}</g>`;
-  const rect=(x,y,w,h,r,c,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${extra}/>`;
-  const path=(d,c,stroke='none',w=1)=>`<path d="${d}" fill="${c}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
-  const grad=(name,a,b)=>`<linearGradient id="${id}-${name}" x1="0" y1="0" x2="0.35" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-  const ink='#102737',metal=paint('metal'),wood=paint('wood'),glass=paint('glass'),paper=paint('paper'),gold=paint('gold'),red=paint('red');
-  const brass=(x,y)=>dot(x,y,3,'#705433')+dot(x,y-1,2.4,'#ffe9b0')+path('M'+(x-1)+' '+y+'l2 -2','none',ink,.8);
-  const studs=(x,y,w,h)=>brass(x,y)+brass(x+w,y)+brass(x,y+h)+brass(x+w,y+h);
-  const book=(x,y,w,h,c)=>g(x,y,rect(0,0,w,h,4,c)+rect(2,2,2,h-4,1,'#ffffff60')+rect(0,8,w,4,0,'#ffd688')+rect(0,h-12,w,2,0,'#eed29a'));
-  const books=g(0,0,book(0,9,16,75,red)+book(17,0,16,84,wood)+book(34,12,17,72,glass)+book(52,1,20,83,gold));
-  const folder=rect(0,0,122,142,8,wood)+rect(8,7,106,125,4,paper)+rect(34,-4,54,18,5,metal)+
-    many(4,i=>rect(20,29+i*24,13,13,3,'#acc4ca')+path('M22 '+(34+i*24)+'l4 4 7-10','none','#0f7065',3)+rect(43,31+i*24,56-i*5,4,2,ink)+rect(43,39+i*24,45,2,1,'#799398'));
-  const lamp=g(0,0,rect(0,42,52,9,4,metal)+path('M26 42V-19h24','none',metal,5)+dot(51,-2,11,'#ffecb3')+path('M30 0l11-19h20L73 0Z',gold)+path('M30 0L-2 49H102L72 0Z','#ffd48030'));
-  const phone=rect(0,0,59,103,10,metal)+rect(3,3,53,97,8,ink)+rect(8,15,43,73,4,glass)+rect(21,8,17,2,1,paper)+dot(30,94,3,paper)+dot(29,53,16,'#097564')+path('M20 45q0 15 16 17l3-6-6-3-3 3-5-6 2-3-4-5Z','#fff');
-  const lid=path('M1 73Q6 10 68 10T136 73Z',gold)+path('M57 63V19Q57 3 68 3t11 16v44M24 64Q26 25 46 21M112 64Q108 25 91 21','none','#fff0ad',5)+rect(-5,62,149,15,6,gold)+path('M1 65h133','none','#fff9cd',2)+rect(36,77,64,5,2,'#674620');
-  const bag=rect(40,0,68,31,9,metal)+rect(48,6,52,19,5,ink)+rect(0,16,150,99,13,red)+rect(3,20,144,90,10,'none','stroke="#ffddb6" stroke-width="1.5"')+
-    many(2,i=>rect(17+i*99,14,16,25,3,metal)+rect(19+i*99,19,12,12,2,ink))+path('M65 36h20v18h18v20H85v18H65V74H47V54h18Z','#fff6e2');
-  const door=rect(0,0,105,149,2,metal)+rect(6,6,93,143,0,ink)+rect(12,9,80,140,0,glass)+rect(18,15,68,128,0,'#193d4c')+rect(24,22,55,47,3,glass)+rect(18,87,68,7,3,metal)+rect(27,-23,50,17,3,'#17856b')+path('M40 -14H65m-5-5 5 5-5 5','none','#fff',3);
-  const cone=rect(0,73,70,10,3,ink)+path('M9 73L29 0h12l21 73Z',red)+path('M25 14h20l4 14H21Zm-8 29h36l4 14H13Z',paper);
-  const pile=many(4,i=>g(i%2*4,25*i,rect(0,0,137,28,12,i===2?glass:paper)+path('M13 21H123q13-9 0-13h-20','none','#50728460',2)+rect(20,0,8,27,2,'#0c737855')+rect(32,0,2,27,0,'#0c737855')));
-  const radio=rect(0,0,164,101,12,metal)+rect(5,5,154,91,9,ink)+path('M20 0L98 -64','none',metal,5)+rect(15,14,134,25,4,gold)+many(25,i=>rect(20+i*5,16,1,i%4?7:13,0,ink))+rect(92,14,3,25,1,'#b12226')+many(8,i=>rect(15,48+i*5,82,2,1,metal))+dot(124,67,22,metal)+dot(124,67,18,ink)+path('M124 66l8-12','none','#fce098',3);
-  const table=rect(70,161,330,16,3,wood)+rect(79,177,308,22,2,'#503421')+rect(82,199,17,38,1,wood)+rect(368,199,17,38,1,wood)+rect(214,182,32,5,2,metal);
-  const seat=rect(6,1,74,56,12,glass)+rect(0,48,86,16,6,wood)+rect(10,64,8,26,2,metal)+rect(68,64,8,26,2,metal);
-  const board=rect(0,0,149,99,5,wood)+rect(5,5,139,88,2,paper)+path('M14 13h68v26h50v44H14Zm45 0v46h41v24M14 63h22V40h23','none','#93a6af',3)+path('M28 24v24h19v24h29V51h47m-6-5 6 5-6 5','none','#147058',5)+dot(28,24,6,red);
-  // Путь внимания для каждого макета задаётся в его собственной системе координат.
-  const routes={
-    entry:'M244 78v24h19v24h29V105h47',office:'M197 75h43m-43 26h43m-43 23h43',
-    workshop:'M78 219L101 146l109-20 34 92H78',locker:'M112 108Q132 31 208 74l18 37H112M145 169v47h29',
-    alarm:'M111 83a60 60 0 1 1-3 72M231 117h19l-7-6m7 6-7 6M268 122l6 7 11-13',stairs:'M369 117l-164 109h-77v-69',
-    radio:'M128 99q39-67 88 0M260 89h43v69h-43',shelter:'M349 193H164l-47-24v-34',
-    kit:'M93 131h33m-13-12 13 12-13 12M309 128h-32l12-12m-12 12 12 12',
-    linen:'M122 203h75l-8-7m8 7-8 7M337 203h-71l8-7m-8 7 8 7',mentor:'M137 153q79-87 162 0l-20-4m20 4-2-22',
-    dialogue:'M113 136q90 140 209 0l-1 24m1-24-21 7'
-  };
-  const needles=many(small?6:14,i=>{
-    const x=i*(small?7:3);
-    return 'M'+x+' 0l-11 -'+(5+i%4)+'m11 '+(5+i%4)+'l-10 '+(6+i%5);
-  });
-  const sprig=path('M-8 0H43','none','#695135',2)+path(needles,'none','#164539',3)+
-    g(1,-2,path(needles,'none','#659783',1.45))+path('M-7 -8L6 -6m4-2 7 3m7-2 6 2','none','#e3f7ef',1.7);
-  const fir=many(small?4:9,i=>'<g transform="translate('+(i*8)+' '+(i*2)+') rotate('+(i%2?54:7)+')">'+sprig+'</g>');
-  const lampSet=many(small?10:17,i=>{
-    const t=i/(small?9:16),x=37+385*t,y=23+48*t*(1-t);
-    return g(+x.toFixed(2),+y.toFixed(2),rect(-1.9,-1,3.8,5,1,ink)+dot(0,5,14,paint('bloom'))+dot(0,5,2.7,i%3?'#fff5b1':'#fff'));
-  });
-  const bauble=(x,y,n)=>g(x,y,path('M0 -'+(y-24)+'V-8','none','#d2b776',1)+rect(-3,-11,6,6,1,metal)+
-    dot(0,0,9,n?gold:red)+path('M-7 1q7 6 14 0','none','#ffe9b5',1.5)+dot(-3,-4,2,'#ffffea'));
-  const scenes={
-    entry:()=> g(81,88,door)+g(216,54,board)+g(278,159,lid,.77)+g(227,167,cone,.85),
-    office:()=>g(65,49,folder,.8)+table+g(89,101,books,.72)+g(279,106,lamp,1.08)+g(172,47,folder,.81)+g(344,96,phone,.62),
-    workshop:()=>rect(70,37,278,108,5,'#162a34')+many(12,i=>many(4,j=>dot(84+i*22,52+23*j,2,'#536a70')))+table+g(223,76,lid)+g(81,145,cone,1.14)+g(143,168,cone,.85)+path('M95 149l100-16','none',gold,9),
-    locker:()=>rect(82,28,265,211,4,metal)+rect(90,34,170,200,0,ink)+many(5,i=>rect(282,48+9*i,46,3,1,ink))+rect(274,136,9,28,4,ink)+g(103,46,lid)+rect(90,130,171,8,2,metal)+path('M129 144h35v53l28 12v17h-65Z',gold)+path('M127 220h65v8h-65Z',ink)+g(189,156,phone,.72),
-    alarm:()=>rect(70,36,275,177,15,metal)+rect(78,44,259,161,10,red)+studs(90,56,233,138)+dot(160,123,60,ink)+dot(160,120,56,red)+dot(160,114,42,'#ed5a47')+dot(160,118,10,metal)+g(241,62,phone,1.12),
-    stairs:()=>g(72,66,door)+many(6,i=>rect(184+i*31,213-i*20,31,26+i*20,1,metal))+path('M187 197v-52l160-102v57','none',gold,6)+many(3,i=>path('M'+(226+i*32)+' '+(121-i*20)+'v59','none',gold,4)),
-    radio:()=>table+g(98,69,radio,.92)+g(292,70,phone,.88)+many(3,i=>path('M'+(230+i*10)+' '+(32-i*4)+'q19 10 8 26','none','#fbd790',3)),
-    shelter:()=>g(70,82,door)+rect(202,60,141,178,4,metal)+rect(215,75,115,163,2,ink)+path('M215 75l23 20v132l-23 11Z',glass)+g(280,124,phone,.82),
-    kit:()=>table+g(137,43,bag)+g(309,84,phone,.75),
-    linen:()=>rect(73,45,152,188,9,wood)+rect(82,54,134,170,3,ink)+g(91,62,pile,.94)+
-      rect(82,146,134,9,2,wood)+g(91,161,pile,.77)+rect(86,55,127,164,1,'#a5e9ff35')+
-      path('M82 112l45-57h20l-65 91Z','#ffffff21')+rect(201,119,6,36,3,metal)+
-      rect(244,119,138,111,12,metal)+rect(249,125,128,95,8,'#525e68')+
-      rect(236,104,154,26,8,gold)+rect(277,85,72,26,11,metal)+rect(284,92,58,14,4,ink)+
-      rect(258,144,111,31,3,paper)+'<text x="313" y="165" text-anchor="middle" fill="#192e3a" font-size="16" font-weight="800">В СТИРКУ</text>'+
-      dot(264,230,9,ink)+dot(360,230,9,ink),
-    mentor:()=>table+g(107,80,books,.97)+g(193,36,folder,.87)+g(331,110,lamp,.92)+g(120,147,seat)+g(265,147,seat),
-    dialogue:()=>table+g(70,144,seat)+g(295,144,seat)+g(170,62,phone,.95)+g(256,111,lamp)+path('M73 40h84v41H99L82 95V81h-9Z',paper)+many(3,i=>dot(96+i*18,61,4,ink))
-  };
-  return `<svg aria-hidden="true" focusable="false" class="studio" viewBox="0 0 460 284">
-  <defs>${grad('metal','#dfe7df','#627983')}${grad('wood','#e5ad6a','#8e5135')}${grad('glass','#9fdfec','#326279')}${grad('paper','#fffef2','#d5d9c9')}${grad('red','#ff8664','#a52224')}${grad('gold','#fff28a','#e58812')}${grad('wall','#'+color,'#102634')}${grad('sky','#132848','#417999')}
-    <radialGradient id="${id}-bloom"><stop stop-color="#fffadf"/><stop offset=".27" stop-color="#ffd47f" stop-opacity=".48"/><stop offset="1" stop-color="#ffbf52" stop-opacity="0"/></radialGradient>
-    <clipPath id="${id}-frost">${rect(286,35,109,113,2,'white')}</clipPath>
-    <g id="${id}-fir">${fir}</g>
-  </defs>
-  ${rect(8,10,443,258,20,'#0e1e2d')}${rect(12,13,435,249,17,paint('wall'))}
-  ${path('M12 30L55 52V211L12 245ZM447 30L401 52V211L447 245Z','#06131f40')}
-  ${path('M14 243L55 209H402L446 243v6H14Z',wood)}${many(9,i=>path('M'+(62+i*41)+' 209l'+(i*9-38)+' 38','none','#4e351a77'))}
-  ${rect(281,30,119,123,5,ink)}${rect(286,35,109,113,2,paint('sky'))}
-  ${many(6,i=>rect(288+17*i,84-i%3*13,15,64+i%3*13,1,ink)+many(small?2:6,j=>rect(291+i*17+j%2*6,90-i%3*13+Math.floor(j/2)*10,3,5,0,(j+i)%3?'#ffc485':'#31607d')))}
-  ${path('M340 31v117m-54-65h110','none','#172c40',5)}
-  <g class="season-art">
-    <g clip-path="${paint('frost')}">${dot(368,54,31,paint('bloom'))}${dot(368,54,10,'#fff6ca')}
-    ${many(6,i=>rect(287+17*i,83-i%3*13,17,3,1.5,paper))}
-    <g class="flurry">${many(small?10:30,i=>dot(286+i*27%110,32+i*17%110,(i%3+1)*.62,'#fbfff7cc'))}</g></g>
-  ${path('M17 250Q150 239 223 249T444 249v5H17Z',paper)}</g>
-  <g>${scenes[s]()}</g>
-  <g class="season-art">${path('M37 23Q229 47 422 23','none','#071e23',2.2)}
-  ${lampSet}<use href="#${id}-fir" transform="translate(30 20)"/><use href="#${id}-fir" transform="translate(429 20) scale(-1 1)"/>
-  ${bauble(44,56,s==='alarm'||s==='stairs')}${bauble(418,64,1)}${bauble(395,49,0)}
-  ${path('M21 19Q42 11 67 19T123 19M351 17Q374 12 410 18T438 18','none','#ebfbff',4)}</g>
-  <g class="inspection">
-    ${path(routes[s],'none','#071b29',8)}
-    <path d="${routes[s]}" class="trace" pathLength="1" fill="none" stroke="#fff299" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
-  </g>
-  <g class="inspection">${path('M32 44h30M32 44v30m396-30h-30m30 0v30M32 233h30m-30 0v-30m396 30h-30m30 0v-30','none','#fff4ba',3)}</g>
-  ${studs(24,25,408,226)}</svg>`;
-};
+// Курс выбирается только из встроенного справочника. Координаты относятся к сцене, не к реальному объекту.
+(()=>{
+ const glyphs={
+ pause:'M8 5v14m8-14v14',
+ route:'M5 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm14 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6ZM8 7h8a2.5 2.5 0 0 1 0 5H8a2.5 2.5 0 0 0 0 5h8',
+ plan:'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12l1.5 1.5L12 10m2 2h2m-8 5h8',
+ shield:'M12 2l9 4v5c0 5-4 9-9 11-5-2-9-6-9-11V6Z M8 12l3 3 5-6',
+ helmet:'M3 16a9 10 0 0 1 6-10m6 0a9 10 0 0 1 6 10M9 12V4h6v8M2 16h20v3H2z',
+ people:'M9 11a4 4 0 1 1 .01 0M2 21v-2a7 5 0 0 1 14 0v2m1-17a4 4 0 0 1 0 7m1 4q4 1 4 6',
+ stop:'M8 2h8l6 6v8l-6 6H8l-6-6V8ZM7 12h10',
+ alert:'M12 3 1.5 21h21ZM12 10v4m0 3v.2',
+ aid:'M8 7V4h8v3M3 7h18v13H3zm6 6h6m-3-3v6',
+ eye:'M2 12Q12-4 22 12 12 28 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+ tools:'M4 3l4 4 3-3-2-2a6 6 0 0 1 5 8l7 7-4 4-7-7A6 6 0 0 1 4 3Zm13 14 1 1',
+ clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-16v6l5 3',
+ book:'M2 4l10 3 10-3v15l-10 2-10-2ZM12 7v14M6 9l2 .5',
+ mask:'M6 8l6-3 6 3v9l-6 3-6-3ZM6 9Q-1 6 6 17M18 9q7-3 0 8M9 11h6m-6 3h6',
+ ear:'M4 13V9a8 7 0 0 1 16 0v4M3 12h5v9H3zm13 0h5v9h-5z',
+ glove:'M7 20 2 11Q2 8 5 10l2 3V5q2-3 3 0v5-7q2-2 3 0v7-6q2-2 3 0v7-4q2-2 3 0v8l-2 5zm0-3h10',
+ boots:'M4 3h9v10l7 2q2 1 1 6H3Zm0 14h16m-7-6h-3m3-4h-3',
+ fire:'M12 2q2 5-4 10l-2-4c-9 16 14 19 14 6 0-5-4-10-8-12Zm0 19q-4-2 1-7 4 7-1 7',
+ call:'M7 3 3 5q0 12 16 16l2-5-6-3-2 2-4-4 2-2ZM15 7q2 0 2 2m-2-6q6 0 6 6',
+ play:'M6 4v16l13-8Z',wide:'M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6',
+ medal:'M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 6m11-6h4q0 7-5 6m-6 3v5m2-5v5M7 21h10',
+ bolt:'M13 2 4 14h7l-1 8 10-13h-8Z',message:'M3 4h18v13H9l-6 4ZM7 9h10m-10 4h6'
+ };
+ const scenes={
+ entry:['route','Путь от проходной',['Вход','Вы пришли на объект впервые. У кого уточните разрешённый маршрут и правила прохода?','Остановитесь у входа и обратитесь к встречающему. Цвет дорожки на рисунке условный.'],['Переход','Коллега сокращает путь через проезд техники. Как поступите?','Останьтесь на установленном пути для пешеходов. Если проход закрыт, запросите безопасный обход.'],['Сбор','Как найти место сбора после эвакуации?','Заранее уточните место сбора и способ сообщить о себе. Его нельзя угадать по расположению проходной.']],
+ office:['plan','Перенос участка',['Риск','Упаковку переносят ближе к складу. Что изменится?','Проверьте пересечение маршрутов людей и погрузчиков. Соберите наблюдения работников обеих смен.'],['Решение','На плане нарисовали новую линию. Достаточно ли этого?','Рассмотрите разделение потоков и физическую защиту. Закрепите исполнителя, срок и способ проверки меры.'],['Контроль','План закрыт. Как понять, помогла ли мера?','Проверьте движение на месте в часы пик. Если люди обходят защиту через проезд, оцените риск заново.']],
+ workshop:['stop','До запуска линии',['Граница','Где заканчивается опасная зона?','Уточните по документации и инструктажу. Дальность движения механизма по рисунку определить нельзя.'],['Ограждение','Калитка ограждения повреждена. Можно начать?','Не запускайте линию. Сообщите ответственному и действуйте по установленному порядку. Не обходите блокировку.'],['Остановка','Движение прекратилось. Можно войти за застрявшей деталью?','Нет. Сохраняется риск повторного пуска и остаточной энергии. Устранение поручают уполномоченным работникам.']],
+ locker:['helmet','Комплект на смену',['Назначение','Весь ли комплект подходит для вашей задачи?','Сопоставьте опасности и выданные средства с требованиями к работе и маркировкой. Фото пригодность не подтверждает.'],['Посадка','Дужки очков мешают плотной посадке наушников. Что изменить?','Сообщите о несовместимости до начала работы. Нужен совместимый комплект, сохраняющий защиту глаз и слуха.'],['Состояние','После удара на каске нет трещин. Достаточно ли осмотра?','Не используйте её до решения по установленному порядку и указаниям изготовителя. Повреждение может быть скрытым.']],
+ alarm:['fire','Признаки горения',['Признак','Чувствуете гарь без открытого пламени. Ждать?','Не ждите появления огня. Сообщите о признаках пожара в пожарную охрану с безопасного места.'],['Вызов','Что сказать диспетчеру 101 или 112?','Назовите объект, адрес, место пожара и свою фамилию. Скажите, есть ли угроза людям.'],['Выход','Можно ли задержаться, чтобы найти источник?','Не подвергайте себя опасности. Предупредите людей и эвакуируйтесь безопасным путём.']],
+ stairs:['route','Проверка выхода',['Дверь','Выход перекрыт при доставке. Что сделать до пожара?','Сообщите ответственному, добейтесь освобождения выхода. Не ждите тревоги.'],['Маршрут','По основному пути распространяется дым.','Не входите в дым. Следуйте по доступному безопасному пути эвакуации согласно указаниям на объекте.'],['Помощь','Безопасного выхода нет.','Сообщите 112 точное местоположение и что выход отрезан. Защититесь от дыма и выполняйте указания диспетчера.']],
+ radio:['call','Сигнал в городе',['Сирена','Слышна сирена. Что она сообщает?','Она привлекает внимание. Получите официальное сообщение через доступные каналы оповещения.'],['Адрес','В чате переслали оповещение без даты.','Проверьте территорию, время и источник по официальному каналу. Не распространяйте непроверенное сообщение.'],['Указание','Сообщение относится к вашему району.','Выполните полученные указания. Решение об укрытии или эвакуации зависит от обстановки.']],
+ shelter:['shield','Внутри здания',['Окно','Снаружи громкий шум. Вы у стекла.','Отойдите от окон. Не задерживайтесь ради съёмки, выполните местные указания по укрытию.'],['Связь','Замечена опасность. Куда обратиться?','Из безопасного места сообщите 112 место и то, что наблюдали. Не идите уточнять детали.'],['Находка','После отбоя на пути лежит обломок.','Не подходите и не трогайте. Предупредите окружающих и сообщите 112 с безопасного расстояния.']],
+ kit:['aid','Помощь на месте',['Обстановка','Человек лежит рядом с повреждённым кабелем.','Остановитесь вне опасной зоны. Не прикасайтесь к человеку и кабелю. Предупредите людей, вызовите 112.'],['Помощник','Вы на безопасном месте с коллегой.','Чётко распределите действия. Поручите конкретному человеку вызов 112 и попросите подтвердить вызов.'],['Средства','Где искать аптечку?','До происшествия выясните её место и доступность. При необходимости попросите помощника принести её.']],
+ linen:['route','Маршрут белья',['Комплект','Чистое бельё ждёт развоза.','Сверьте условия хранения. Защитите чистый комплект от контакта с использованным.'],['Сбор','Куда поставить использованное бельё?','Используйте предусмотренную для него тару и маршрут. Исключите контакт с чистым бельём.'],['Пересечение','Чистую стопку положили на использованное бельё.','Не выдавайте её как чистую. Отделите и сообщите ответственному для обработки по принятой процедуре.']],
+ mentor:['people','Обучение в паре',['Цель','Новичок кивает при объяснении.','Уточните, что он должен показать и когда обязан остановиться. Попросите повторить цель своими словами.'],['Показ','Приём кажется привычным.','Объясните важные решения и опасности во время разрешённого показа. Сохраните все защитные меры.'],['Проверка','Ученик объяснил шаги. Этого достаточно?','Проверьте навык в разрешённых условиях с необходимым наблюдением. Самостоятельный допуск оформляют отдельно.']],
+ dialogue:['message','Разговор с коллегой',['Факт','«Вы всегда задерживаете смену». Что услышит коллега?','Замените обобщение наблюдаемым фактом. Например, сегодня передача началась на десять минут позже.'],['Запрос','Как понять причину задержки?','Задайте открытый вопрос и выслушайте ответ. Договоритесь о конкретном следующем шаге.'],['Граница','Вместо обсуждения звучит угроза.','Прекратите разговор, отойдите в безопасное место и обратитесь за помощью по правилам объекта.']]
+ };
+ const picture=(t,small=false)=>`<img class="artwork" sizes="(max-width: 600px) 100vw, min(93vw, 1216px)" data-scene="${t.scene}" alt="" width="${small?440:1600}" height="${small?246:668}" ${small?'loading="lazy" data-small':'fetchpriority="high"'} decoding="async">`;
+ const assets=root=>{
+   const winter=document.documentElement.dataset.winter==='yes';
+   root.querySelectorAll('img[data-scene]').forEach(img=>{
+     if(img.closest('#hint[hidden]'))return;
+     const tiny=img.hasAttribute('data-small'),compact=document.documentElement.classList.contains('lite')&&matchMedia('(max-width:600px)').matches,path='assets/academy/art/'+img.dataset.scene+(winter?'-w':'');
+     if(img.dataset.loaded===path)return;
+     img.dataset.loaded=path;img.hidden=false;
+     img.onerror=()=>{
+       if(img.getAttribute('src')===path+'-t.webp'){img.hidden=true;return;}
+       img.removeAttribute('srcset');img.src=path+'-t.webp';
+     };
+     if(!tiny&&!document.documentElement.classList.contains('lite'))img.srcset=path+'-s.webp 760w, '+path+'.webp 1600w';
+     img.src=path+(compact?'-l.avif':tiny?'-t.webp':'-s.webp');
+   });
+ };
+ // Загружаем графику только для видимой сцены. Для тренировки остаются статические обложки.
+ const media=matchMedia('(prefers-reduced-motion: reduce)'),scripts=new Map(),times=new WeakMap();
+ function part(name){
+   if(!['atmosphere','works','vignettes','cinema'].includes(name))return Promise.reject();
+   if(!scripts.has(name))scripts.set(name,new Promise((ok,fail)=>{
+     const script=document.createElement('script');
+     script.src='assets/academy/'+name+'.js?v=20261229.9';script.fetchPriority='low';
+     script.onload=ok;script.onerror=()=>{scripts.delete(name);script.remove();fail();};
+     document.head.append(script);
+   }));
+   return scripts.get(name);
+ }
+ const html=document.documentElement;
+ const reduced=()=>media.matches||html.classList.contains('lite');
+ const stopped=()=>reduced()||html.dataset.still==='yes';
+ const season=()=>html.dataset.winter==='yes';
+ let tidy=()=>{};
+ function animate(canvas,img,mode){
+   if(!canvas||!img||stopped()||!('IntersectionObserver' in window))return ()=>{};
+   const scene=img.dataset.scene,winter=season(),work=['entry','office','workshop','locker'].includes(scene);
+   const mini=mode==='card',short=mode==='chapter',stage=canvas.parentElement;
+   let alive=true,shown=false,loading=false,stop=()=>{},player=null;
+   const update=()=>{
+     if(!alive)return;
+     const visible=shown&&!stopped()&&!document.hidden&&canvas.isConnected&&!img.hidden;
+     if(player){player.active(visible);return;}
+     if(!visible||loading||!img.complete||!img.naturalWidth)return;
+     loading=true;
+     Promise.all([part('atmosphere'),part(work?'works':'vignettes'),img.decode?.()]).then(()=>{
+       if(!alive||!canvas.isConnected)return;
+       const create=work?globalThis.academyWorks:globalThis.academyVignettes;
+       player=globalThis.academyAtmosphere({canvas,img,scene,winter,mini,short,stage,create,times});
+       update();
+     }).catch(()=>{loading=false;});
+   };
+   const io=new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;update();});
+   io.observe(canvas);img.addEventListener('load',update);img.addEventListener('error',update);
+   document.addEventListener('visibilitychange',update);
+   stop=()=>{
+     alive=false;io.disconnect();img.removeEventListener('load',update);img.removeEventListener('error',update);
+     document.removeEventListener('visibilitychange',update);
+     player?.destroy();
+   };
+   return stop;
+ }
+ function directory(root){
+   // Один активный фрагмент на весь каталог, по намерению читателя.
+   let selected,finish=()=>{};
+   function off(){finish();selected=null;finish=()=>{};}
+   function on(e){
+     const card=e.target.closest?.('.subject,.small-sub');
+     if(!card||selected===card||e.pointerType==='touch'||!card.querySelector('img'))return;
+     off();selected=card;
+     const host=card.querySelector('.visual')||card;
+     const canvas=document.createElement('canvas');
+     canvas.className='card-light';canvas.setAttribute('aria-hidden','true');
+     host.querySelector('img').after(canvas);
+     const cancel=animate(canvas,host.querySelector('img'),'card');
+     finish=()=>{cancel();canvas.remove();};
+   }
+   function leave(e){if(selected&&!selected.contains(e.relatedTarget))off();}
+   root.addEventListener('pointerover',on);root.addEventListener('pointerout',leave);
+   root.addEventListener('focusin',on);root.addEventListener('focusout',leave);
+   return ()=>{off();root.removeEventListener('pointerover',on);root.removeEventListener('pointerout',leave);
+     root.removeEventListener('focusin',on);root.removeEventListener('focusout',leave);};
+ }
+ function mount(root){
+   tidy();tidy=()=>{};
+   assets(root);
+   root.querySelectorAll('[data-do=still]').forEach(b=>{
+     b.hidden=reduced();b.setAttribute('aria-pressed',String(stopped()));
+     b.title=stopped()?'Включить анимацию':'Приостановить анимацию';
+     b.setAttribute('aria-label',b.title);b.querySelector('path').setAttribute('d',stopped()?glyphs.play:glyphs.pause);
+   });
+   const screen=root.querySelector('dialog.cinema[open],dialog.volume[open]')||root;
+   const reel=screen.querySelector('.reel');if(reel)reel.hidden=stopped();
+   for(const cv of root.querySelectorAll('canvas.weather,canvas.chapter-light')){
+     if(cv.dataset.season!==String(season())||reduced()){
+       cv.width=1;cv.height=1;cv.dataset.season=String(season());
+     }
+   }
+   if(stopped())return;
+   if(screen.querySelector('.subjects')){tidy=directory(screen);return;}
+   const hero=screen.querySelector('.weather');
+   if(hero){tidy=animate(hero,hero.parentElement.querySelector('.artwork'),'hero');return;}
+   const chapter=screen.querySelector('.lesson .chapter');
+   if(chapter){
+     const cv=document.createElement('canvas');cv.className='chapter-light';cv.setAttribute('aria-hidden','true');chapter.querySelector('.artwork').after(cv);
+     const cancel=animate(cv,chapter.querySelector('.artwork'),'chapter');
+     tidy=()=>{cancel();cv.remove();};
+   }
+ }
+ media.addEventListener?.('change',()=>mount(document));
+ addEventListener('pagehide',()=>tidy());
+ addEventListener('pageshow',e=>{if(e.persisted)mount(document);});
+ globalThis.academyStudio={scenes,glyphs,picture,mount,assets,part};
+})();

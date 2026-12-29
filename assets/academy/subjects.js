@@ -145,3 +145,41 @@ globalThis.academyTopics=[
   "Отделите наблюдаемый факт от предположения о намерении. При угрозе безопасности приоритет у выхода и помощи."
  ]
 ].map(([id,title,tag,description,original,scene,color,pale,action,tip])=>({id,title,tag,description,original,scene,color,pale,action,tip}));
+
+// Дать браузеру адрес единственной нужной обложки, пока сценарии и задания ещё в пути.
+if(typeof document!=='undefined'){
+  const id=document.currentScript?.dataset.course||document.body?.dataset.course||new URLSearchParams(location.search).get('course');
+  const course=academyTopics.find(t=>t.id===id);
+  if(course&&(!location.hash||location.hash==='#home')&&!location.pathname.endsWith('/fire-workplace-test.html')){
+    let winter=false;
+    try{winter=JSON.parse(localStorage.getItem('sdo:guide:1:display'))?.winter==='yes';}catch{}
+    const path='assets/academy/art/'+course.scene+(winter?'-w':'');
+    const lite=navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType)||
+      navigator.hardwareConcurrency<=2||navigator.deviceMemory<=2;
+    // Один элемент от старта запроса до готовой обложки, включая режим без кэша.
+    const art=document.createElement('img');
+    art.className='artwork';art.width=1600;art.height=668;art.alt='';art.fetchPriority='high';
+    art.dataset.scene=course.scene;art.dataset.loaded=path;
+    art.onerror=()=>{
+      art.onerror=()=>{art.hidden=true;};
+      art.removeAttribute('srcset');art.src=path+'-t.webp';
+    };
+    art.sizes='(max-width: 600px) 100vw, min(93vw, 1216px)';
+    if(!lite)art.srcset=path+'-s.webp 760w, '+path+'.webp 1600w';
+    art.src=path+(lite&&matchMedia('(max-width:600px)').matches?'-l.avif':'-s.webp');
+    function previewCover(){
+      const main=document.getElementById('main-content');
+      document.body.classList.add(course.scene);
+      document.documentElement.classList.toggle('lite',!!lite);
+      main.innerHTML='<nav class="crumb"><a class="plain" href="course-ot.html">К программам</a></nav>'+
+        '<section class="hero" data-preparing><div class="copy"><div class="eyebrow"></div><h1></h1><p></p>'+
+        '<div class="cover-loading" role="status">Загрузка… При сбое обновите страницу.</div></div></section>';
+      main.querySelector('.hero').prepend(art);
+      main.querySelector('.eyebrow').textContent=course.tag;
+      main.querySelector('h1').textContent=course.title;
+      main.querySelector('p').textContent=course.description;
+    }
+    if(document.readyState==='loading')document.addEventListener('readystatechange',previewCover,{once:true});
+    else previewCover();
+  }
+}
