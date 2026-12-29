@@ -6,7 +6,7 @@ const engine=pw[channel]||pw.chromium,root=path.resolve(__dirname,'..');
 const base='http://localhost/ot-training-portal/';
 const urls=['academy.html?course=ot-intro','academy.html?course=ot-program-a','ot-program-b.html','ot-ppe.html'];
 let stage='';
-const stats={started:0,paused:0,layout:0,phase:0,winter:0,follow:0,repeat:0,ended:0,lesson:0,rendered:0};
+const stats={camera:0,texture:0,started:0,paused:0,layout:0,phase:0,winter:0,follow:0,repeat:0,ended:0,lesson:0,rendered:0};
 const issues=[],vol=k=>'dialog.volume [data-vol="'+k+'"]',scrub='.vol-scrub input';
 async function session(b,phone){
  const ctx=await b.newContext({locale:'ru-RU',serviceWorkers:'block',hasTouch:phone,isMobile:phone&&engine!==pw.firefox,
@@ -22,7 +22,8 @@ async function session(b,phone){
    return r.fulfill({path:f});
  });
  await ctx.addInitScript(flag=>{
-   localStorage.setItem('sdo:guide:1:display',JSON.stringify({winter:'yes'}));
+   // Каждый независимый показ начинается зимой. Предыдущий показ завершался летом.
+   localStorage.removeItem('sdo:guide:1:display');
    for(const prop of ['deviceMemory','hardwareConcurrency'])Object.defineProperty(navigator,prop,{value:flag?2:8});
    window.draws=0;
    if(!window.WebGL2RenderingContext)return;
@@ -33,9 +34,12 @@ async function session(b,phone){
    };
  },phone);
  const p=await ctx.newPage();
+ await p.clock.setFixedTime(new Date('2026-12-20T12:00Z'));
+ const portraits=[];
+ p.on('request',r=>{if(/\/operator(-lite)?\.webp$/.test(r.url()))portraits.push(r.url().split('/').pop())});
  p.on('pageerror',err=>issues.push(err.message));
  p.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,200))});
- return {ctx,p};
+ return {ctx,p,portraits};
 }
 async function layout(p){
  const overflow=await p.evaluate(()=>{
@@ -51,7 +55,7 @@ async function layout(p){
  assert.deepEqual(overflow,[],stage+' / '+JSON.stringify(p.viewportSize())+' / '+overflow.join());stats.layout++;
 }
 async function run(b,phone){
- const {ctx,p}=await session(b,phone);
+ const {ctx,p,portraits}=await session(b,phone);
  const hit=k=>phone?p.locator(vol(k)).tap():p.locator(vol(k)).press('Enter');
  const seek=async t=>{
    await p.locator(scrub).evaluate((r,t)=>{r.value=String(t);r.dispatchEvent(new Event('input',{bubbles:true}))},t);
@@ -66,7 +70,7 @@ async function run(b,phone){
    for(let i=0;i<4;i++){
      stage=(phone?'compact':'desktop')+' / '+urls[i];
      const initial=phone?{width:390,height:844}:{width:1366,height:840};
-     await p.setViewportSize(initial);
+     portraits.length=0;await p.setViewportSize(initial);
      await p.goto(base+urls[i]+(phone?'#lesson-1':'#3d'));
      if(phone){
        await p.locator('[data-observe="1"]').tap();
@@ -74,6 +78,8 @@ async function run(b,phone){
      }
      await p.waitForSelector('dialog.volume[data-ready=yes]');
      assert.equal(await p.isVisible(scrub),false);
+     assert.equal(await p.getAttribute(vol('season'),'aria-pressed'),'true');
+     assert.equal(await p.isVisible(vol('shot')),false);assert.deepEqual(portraits,[]);
      await layout(p);await hit('show');
      await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.15);
      stats.started++;await hit('play');
@@ -87,12 +93,19 @@ async function run(b,phone){
      const before=await p.evaluate(()=>draws);
      await p.waitForTimeout(280);assert.equal(await p.evaluate(()=>draws),before,stage+' / пауза');stats.paused++;
      const pos=await value();
+     assert.deepEqual(portraits,i===1?[phone?'operator-lite.webp':'operator.webp']:[]);stats.texture++;
+     await hit('shot');assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'true');
+     await seek(pos);assert.ok(!(await frame()).equals(d),stage+' / крупный план совпал с общим');
+     await hit('shot');assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'false');
+     assert.equal(await value(),pos);await hit('shot');stats.camera++;
      await hit('season');await p.waitForSelector('.volume[data-ready=yes]');
      assert.equal(await value(),pos);stats.winter++;
+     assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'true');
      for(const [width,height] of phone?[[320,660],[360,740],[568,320],[844,390],[390,844]]:[[768,1024],[1024,768],[1920,1080],[1366,840]]){
        await p.setViewportSize({width,height});await p.waitForTimeout(80);await layout(p);
      }
      await hit('home');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'false');
+     assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'false');
      assert.equal(await value(),pos);await hit('follow');
      await hit('closer');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'false');
      await hit('follow');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'true');stats.follow++;

@@ -89,6 +89,9 @@ export function build(kit){
  };
  // Один профиль для всех стальных винтов с фаской, внутренним шестигранником и гнездом.
  const turned=(profile,sides)=>new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),sides);
+ // Открытое снизу кольцо и диск в глубине гнезда. Скрытых торцов под винтом нет.
+ const washerShape=turned([[1.42,0],[1.36,.25],[.94,.25]],lite?6:10);
+ const insetShape=new T.CircleGeometry(.465,6);
  let headShape;
  function bolt(p,x,y,z,r=.035,ax='z'){
    const part=group(p,x,y,z);
@@ -96,7 +99,9 @@ export function build(kit){
    if(ax==='-z')part.rotation.x=-pi/2;
    if(ax==='x')part.rotation.z=-pi/2;
    if(ax==='-x')part.rotation.z=pi/2;
-   cyl(part,iron,0,r*.12,0,1.43*r,.26*r,1.43*r,lite?8:14);
+   mesh(part,washerShape,iron).scale.setScalar(r);
+   const inset=mesh(part,insetShape,dark,0,r*(lite?.86:.35),0);
+   inset.scale.setScalar(r);inset.rotation.x=-pi/2;
    if(lite){
      cyl(part,metal,0,r*.48,0,r,r*.75,r,6);
      return;
@@ -107,7 +112,6 @@ export function build(kit){
    }
    const head=mesh(part,headShape,metal);
    head.scale.setScalar(r);head.rotation.y=rand()*pi;
-   cyl(part,dark,0,r*.344,0,r*.49,r*.02,r*.49,9);
  }
  // Многослойный силовой рукав. Изменяем радиус колец одной сетки вместо сотен тороидов.
  function loom(p,points,r){
@@ -391,16 +395,49 @@ export function build(kit){
  // Поворотное запястье с пневматическим захватом.
  const fingers=[],hand=moving(yaw,C[0],C[1],z0);
  for(const [m,y,r,h] of [[orange,-.284,.207,.19],[carbon,-.402,.216,.061],[metal,-.46,.191,.058],[anodized,-.53,.152,.094],[bright,-.599,.205,.058],[carbon,-.65,.21,.045]])cyl(hand,m,0,y,0,r,h);
+ if(!lite){
+   // Риски юстировки на муфте и шесть утопленных стопорных винтов.
+   for(let j=0;j<36;j++){
+     const a=j*tau/36,x=Math.sin(a),z=Math.cos(a);
+     box(hand,iron,.205*x,-.586,.205*z,j%3?.004:.008,j%3?.017:.031,.003).rotation.y=a;
+     if(!(j%6)){
+       const screw=group(hand,.188*x,-.46,.188*z);screw.rotation.y=a;
+       disk(screw,iron,0,0,0,.022,.012,16);
+       disk(screw,dark,0,0,.006,.012,.003,6);
+     }
+   }
+   for(const y of [-.491,-.566])cyl(hand,carbon,0,y,0,.156,.01,.156,24);
+ }
  box(hand,iron,0,-.741,0,.624,.185,.338,.043);
+ // Пневмоцилиндр со штоком, ползун и две серьги постоянной длины.
+ const shuttle=moving(hand,0,-1,0);
+ cyl(hand,anodized,0,-.864,0,.078,.099,.078,lite?10:24);
+ cyl(hand,nickel,0,-.91,0,.081,.021,.081,lite?10:24);
+ cyl(shuttle,bright,0,.114,0,.043,.19,.043,lite?10:24);
+ box(shuttle,iron,0,0,.046,.183,.081,.162,lite?0:.012);
+ if(!lite){
+   cyl(hand,carbon,0,-.923,0,.055,.012,.055,24);
+   cyl(shuttle,anodized,0,.049,0,.057,.024,.057,8);
+   label(hand,'ПЗ–06',0,-.743,.17,.168,.069,'#e0e6e9','#121b27');
+ }
  for(const s of [-1,1]){
    const finger=pivot(hand,s*.241,-.761,0),jaw=finger.local;
-   fingers.push([finger.axis,s]);
+   const toggle=moving(hand);
+   fingers.push([finger.axis,s,toggle]);
+   box(toggle,nickel,.145,0,0,.29,.046,.022,lite?0:.007);
+   for(const x of [0,.29]){
+     disk(toggle,nickel,x,0,0,.034,.027,lite?8:18);
+     disk(toggle,iron,x,0,.011,.018,.02,6);
+     if(!lite)disk(toggle,bright,x,0,.021,.009,.006,10);
+   }
+   disk(jaw,anodized,s*.308,-.934,.114,.036,.036,lite?8:16);
+   if(!lite)box(toggle,iron,.145,0,.011,.168,.016,.004,.002);
    bar(jaw,metal,[s*.243,-.77,0],[s*.414,-1.094,0],.067,8);
    bar(jaw,metal,[s*.414,-1.094,0],[s*.286,-1.317,0],.059,8);
    for(const f of [-1,1]){
      const claw=group(jaw,0,0,f*.089);
      edge(claw,[[s*.21,-.78],[s*.362,-1.082],[s*.273,-1.266],[s*.334,-1.296],[s*.47,-1.084],[s*.286,-.76]],anodized,.033,.011);
-     disk(hand,bright,.241*s,-.761,.167*f,.077,.038);
+     disk(hand,bright,.241*s,-.761,.167*f,.077,.038,lite?12:32);
      disk(hand,carbon,.241*s,-.761,.19*f,.044,.019,6);
      disk(jaw,carbon,.414*s,-1.094,.109*f,.031,.021,8);
    }
@@ -412,7 +449,9 @@ export function build(kit){
      disk(hand,rubber,s*.188,-.712,-.227,.034,.027,14);
      bolt(hand,s*.129,-.745,.17,.026);
      for(const f of [-1,1]){
-       disk(hand,iron,.242*s,-.761,.205*f,.031,.023,12);
+       disk(hand,iron,.241*s,-.761,.205*f,.031,.023,12);
+       disk(hand,dark,.241*s,-.761,.217*f,.014,.003,6);
+       mesh(jaw,new T.TorusGeometry(.027,.003,4,12),metal,.414*s,-1.094,.12*f);
        disk(jaw,metal,.414*s,-1.094,.12*f,.016,.02,6);
      }
    }
@@ -484,17 +523,60 @@ export function build(kit){
    }
  }
  const blank=moving(root,C[0],seat,z0);
- const hub=turned([[.101,0],[.25,0],[.283,.017],[.283,.05],[.265,.07],[.227,.082],[.227,.292],[.208,.314],[.111,.314],[.101,.3],[.101,0]],lite?20:52);
- mesh(blank,hub,bright);
- const band=turned([[.227,.093],[.229,.095],[.229,.118],[.227,.12]],lite?20:48);
- mesh(blank,band,nickel);
- if(!lite){
-   for(let i=0;i<6;i++){
-     const a=i*tau/6;
-     cyl(blank,iron,.16*Math.cos(a),.314,.16*Math.sin(a),.019,.0015,.019,10);
+ // Ступица. Полированная фаска, матовая посадочная шейка, цилиндрическая
+ // расточка и глухие сверления с настоящей глубиной сохраняются и в lite.
+ const latheSteps=lite?28:56;
+ const satin=alloy(0xafc2cf,.695,.377);
+ const faceGrain=surface(lite?160:384,lite?160:384,(a,w,h)=>{
+   a.translate(w/2,h/2);a.scale(w/384,h/384);
+   a.fillStyle='#e3e5e3';a.fillRect(-192,-192,384,384);
+   for(let i=0;i<207;i++){
+     a.beginPath();a.arc(0,0,i,.0,tau);
+     a.lineWidth=.25+rand()*.84;a.strokeStyle=i%2?'#9eacb68c':'#f9fcffcd';a.stroke();
    }
-   const ring=mesh(blank,new T.TorusGeometry(.191,.004,5,40),anodized,0,.314,0);
-   ring.rotation.x=pi*.5;
+   for(let i=0;i<45;i++){
+     const v=rand()*tau;a.beginPath();a.arc(0,0,96+rand()*96,v,v+rand()*.248);
+     a.strokeStyle=i%2?'#fffcfcd4':'#57595c8c';a.lineWidth=.58;a.stroke();
+   }
+   for(const r of [109,113,176,178,186]){
+     a.beginPath();a.arc(0,0,r,0,tau);a.strokeStyle='#5e6069';a.lineWidth=1.42;a.stroke();
+   }
+ });
+ const rings=mat(0xe4ebe9,lite?.37:.69,.414,texture(faceGrain,.0016));
+ const ring=(m,profile,steps=latheSteps)=>mesh(blank,turned(profile,steps),m);
+ ring(metal,[[.101,0],[.25,0],[.278,.012],[.284,.021],[.284,.048],[.279,.055]]);
+ ring(bright,[[.279,.055],[.265,.065],[.229,.074],[.227,.08]]);
+ ring(satin,[[.227,.08],[.227,.267],[.224,.27],[.224,.276],[.227,.28],[.227,.29]]);
+ ring(bright,[[.227,.29],[.22,.304],[.208,.314]]);
+ ring(nickel,[[.227,.093],[.229,.095],[.229,.118],[.227,.12]]);
+ ring(anodized,[[.111,.314],[.101,.302],[.101,.291],[.104,.286],[.104,.279],[.101,.276],[.101,0]]);
+ const flange=new T.Shape();
+ function bore(path,x,y,r,n,clockwise){
+   for(let i=0;i<n;i++){
+     const a=(clockwise?-1:1)*tau*i/n;
+     path[i?'lineTo':'moveTo'](x+r*Math.cos(a),y+r*Math.sin(a));
+   }
+   path.closePath();
+   if(path!==flange)flange.holes.push(path);
+ }
+ bore(flange,0,0,.208,latheSteps,true);
+ bore(new T.Path(),0,0,.111,latheSteps,false);
+ const sides=lite?8:16;
+ const lining=turned([[.022,0],[.017,-.005],[.017,-.041]],sides);
+ const baseHole=new T.CircleGeometry(.017,sides);
+ for(let i=0;i<6;i++){
+   const a=i*tau/6,x=.157*Math.cos(a),z=.157*Math.sin(a);
+   bore(new T.Path(),x,-z,.022,sides,false);
+   mesh(blank,lining,anodized,x,.314,z);
+   mesh(blank,baseHole,dark,x,.273,z).rotation.x=-pi/2;
+ }
+ const annulus=new T.ShapeGeometry(flange),uv=annulus.attributes.uv;
+ for(let j=0;j<uv.count;j++)uv.setXY(j,.5+uv.getX(j)/.416,.5+uv.getY(j)/.416);
+ mesh(blank,annulus,rings,0,.314,0).rotation.x=-pi/2;
+ if(!lite){
+   ring(iron,[[.284,.024],[.2844,.025],[.2844,.033],[.284,.034]]);
+   ring(iron,[[.224,.269],[.2248,.271],[.2248,.275],[.224,.276]]);
+   ring(iron,[[.102,.282],[.102,.277]]);
  }
  // Вентиляция и прибор продолжают работу независимо от положения робота.
  function gauge(u,y,width){
@@ -703,6 +785,28 @@ export function build(kit){
      const g=c.createLinearGradient(0,0,0,h);
      g.addColorStop(0,'#89dfff5f');g.addColorStop(.19,'#16497f24');g.addColorStop(.74,'#6fb9ed30');g.addColorStop(1,'#daefffcb');
      c.fillStyle=g;c.fillRect(0,0,w,h);
+     // Отражение тёплых огней под верхней фрамугой. Одна карта на все
+     // пролёты без динамических источников света и дополнительных спрайтов.
+     c.lineWidth=1.6;c.strokeStyle='#132536aa';
+     const sag=x=>8+33*Math.sin(x*tau/w)**2;
+     c.beginPath();c.moveTo(0,8);
+     for(let x=0;x<=w;x+=4)c.lineTo(x,sag(x));
+     c.stroke();
+     for(let j=0;j<12;j++){
+       const x=w*(j+.5)/12,y=sag(x),r=24+8*Math.sin(j*2.7);
+       const glow=c.createRadialGradient(x,y+5,0,x,y+5,r);
+       glow.addColorStop(0,'#fff5b4fa');glow.addColorStop(.21,'#ffd079ac');
+       glow.addColorStop(.52,'#ffb35a45');glow.addColorStop(1,'#ffb35a00');
+       c.fillStyle=glow;c.fillRect(x-r,y+5-r,2*r,2*r);
+       c.fillStyle='#594337';c.fillRect(x-2,y-1,4,4);
+       c.fillStyle='#fffbda';c.beginPath();c.ellipse(x,y+5.4,2.1,3.8,0,0,tau);c.fill();
+     }
+     for(let j=0;j<6;j++){
+       const x=47+144*j,cold=c.createLinearGradient(x-50,h,x+156,h);
+       cold.addColorStop(0,'#deefff00');cold.addColorStop(.31,'#def4ff11');cold.addColorStop(1,'#d7f0ff00');
+       c.fillStyle=cold;c.beginPath();c.moveTo(x-51,0);c.lineTo(x+95,0);
+       c.lineTo(x-4,h);c.lineTo(x-158,h);c.fill();
+     }
      function fern(x,y,angle,len,level){
        const endX=x+Math.sin(angle)*len,endY=y-Math.cos(angle)*len;
        c.beginPath();c.moveTo(x,y);c.lineTo(endX,endY);c.stroke();
@@ -723,7 +827,8 @@ export function build(kit){
        c.fillStyle='#edffff65';c.fillRect(rand()*w,rand()*h,rand()*2,rand()*3);
      }
    });
-   const glass=mat(0xe4f6ff,.22,.33,{map:frost,side:T.DoubleSide,transparent:true,depthWrite:false,emissive:0x367aa9,emissiveIntensity:.65});
+   const glass=mat(0xf6faff,.19,.28,{map:frost,side:T.DoubleSide,transparent:true,depthWrite:false,
+     emissiveMap:frost,emissive:0xffe6c6,emissiveIntensity:.72});
    const z=-3.078;
    for(const x of xs){
      box(root,iron,x,1.941,z,.068,3.876,.069);
@@ -754,14 +859,28 @@ export function build(kit){
    flakes.forEach(g=>g.dispose());
    for(const [x,drop] of [[-3.739,.469],[3.212,.587]]){
      box(root,iron,x,3.856,z-.048,.069,.061,.125);
-     cyl(root,nickel,x,3.856-(drop-.192)/2,z-.085,.007,drop-.192,.007,6);
+     cyl(root,nickel,x,3.856-(drop-.207)/2,z-.085,.006,drop-.207,.006,6);
+     if(!lite)for(let i=0;i<5;i++){
+       const bead=mesh(root,new T.IcosahedronGeometry(i===4?.021:.011,0),i%2?nickel:bright,x,3.856-drop+.238+.038*i,z-.085);
+       bead.castShadow=false;
+     }
      const pendant=group(root,x,3.856-drop,z-.085);
      pendant.userData.dynamic=true;
      const snow=mesh(pendant,shape,nickel);
      snow.castShadow=false;
      if(!lite){
-       const stone=mesh(pendant,new T.IcosahedronGeometry(.049,0),x>0?red:cyan);
-       stone.castShadow=false;
+       const jewel=new T.IcosahedronGeometry(.04,0);
+       for(const f of [-1,1]){
+         const stone=mesh(pendant,jewel,x>0?red:cyan,0,0,.017*f);
+         stone.castShadow=false;
+         const bezel=mesh(pendant,new T.TorusGeometry(.046,.006,5,20),bright,0,0,.017*f);
+         bezel.castShadow=false;
+       }
+       for(let j=0;j<6;j++){
+         const a=j*pi/3;
+         const tip=mesh(pendant,jewel,bright,.216*Math.sin(a),.216*Math.cos(a),0);
+         tip.castShadow=false;tip.scale.set(.44,.61,.41);tip.rotation.z=-a;
+       }
        const light=lamp(root,x,3.856-drop,z-.13,0xffdb96,.436);
        animate(t=>light.scale.setScalar(.374+.048*Math.sin(t*1.21+x)));
      }
@@ -780,24 +899,28 @@ export function build(kit){
    position.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage);
    const p=position.array.slice(),n=normal.array.slice();
    const first=new Float32Array(position.count),second=new Float32Array(position.count);
+   const slack=new Float32Array(position.count);
    for(let j=0;j<position.count;j++){
      const x=p[3*j],y=p[3*j+1];
      first[j]=o===backPipe?ease((y-1.82)/1.62):ease((y-1.28)/1.98);
      second[j]=o===backPipe?0:ease((x+1.53)/1.54);
+     // Только свободные пролёты кабеля отклоняются при повороте.
+     slack[j]=Math.sin(first[j]*pi)**2+.55*Math.sin(second[j]*pi)**2;
      p[3*j]-=A[0];p[3*j+1]-=A[1];
    }
-   return {position,normal,p,n,first,second};
+   return {position,normal,p,n,first,second,slack};
  });
  const v1=B[0]-A[0],v2=B[1]-A[1];
- function bendHoses(c1,s1,c2,s2){
+ function bendHoses(c1,s1,c2,s2,sway){
    const ox=v1*(c1-c2)-v2*(s1-s2),oy=v2*(c1-c2)+v1*(s1-s2);
-   for(const {position,normal,p,n,first,second} of flex){
+   for(const {position,normal,p,n,first,second,slack} of flex){
      const a=position.array,b=normal.array;
      for(let j=0,i=0;j<position.count;j++,i+=3){
        const w=first[j],v=w*second[j];
        const c=1+(c1-1)*w+(c2-c1)*v,s=s1*w+(s2-s1)*v;
        a[i]=A[0]+c*p[i]-s*p[i+1]+v*ox;
        a[i+1]=A[1]+s*p[i]+c*p[i+1]+v*oy;
+       a[i+2]=p[i+2]+slack[j]*sway;
        b[i]=c*n[i]-s*n[i+1];b[i+1]=s*n[i]+c*n[i+1];
      }
      position.needsUpdate=true;normal.needsUpdate=true;
@@ -812,17 +935,23 @@ export function build(kit){
  const rodLength=1.577;
  rod.scale.y=rodLength;
  let lastSample;
- function sample(seconds){
-   const demo=seconds>=0;
+ // Кинематика камеры и захвата использует одну траекторию. Поддерживается
+ // переход к произвольной секунде, в том числе в середине обратного хода.
+ function pathAt(seconds){
    const t=Math.max(0,half-Math.abs(half-seconds));
-   wholeMesh.visible=demo;bentMesh.visible=!demo;
-   if(t===lastSample)return;
-   lastSample=t;
    const approach=ease(t/1.1),closed=ease((t-1.12)/.45)-ease((t-5.86)/.45);
    const lift=ease((t-1.65)/1.23)-ease((t-4.55)/1.26),turn=ease((t-2.67)/2.08);
    const leave=ease((t-6.35)/.85),angle=turn*turnAngle;
    const r=homeR+(farR-homeR)*turn-.212*Math.sin(turn*pi);
    const h=pickH+(C[1]-pickH)*(1-approach+leave)+(4.19-pickH)*lift;
+   return {closed,angle,turn,r,h,lift};
+ }
+ function sample(seconds){
+   const demo=seconds>=0;
+   wholeMesh.visible=demo;bentMesh.visible=!demo;
+   if(seconds===lastSample)return;
+   lastSample=seconds;
+   const {closed,angle,r,h,lift,turn}=pathAt(seconds);
    turntable.axis.rotation.y=angle;
    // Обратная кинематика для локтя сверху. Длины обоих звеньев постоянны.
    const h0=h-A[1];
@@ -834,7 +963,16 @@ export function build(kit){
    elbow.axis.position.set(A[0]+ca*v1-sa*v2,A[1]+sa*v1+ca*v2,z0);
    elbow.axis.rotation.z=b;
    hand.position.set(A[0]+r,h,z0);
-   for(const [finger,sign] of fingers)finger.rotation.z=sign*(1-closed)*.184;
+   // Координаты пальца серьги берём на самой челюсти. Вылет штока
+   // определяется расстоянием между осями, без растяжения металла.
+   const opening=(1-closed)*.184,co=Math.cos(opening),so=Math.sin(opening);
+   const dx=.181+.067*co+.173*so,dy=Math.sqrt(.29*.29-dx*dx);
+   shuttle.position.y=-.761+.067*so-.173*co-dy;
+   for(const [finger,sign,toggle] of fingers){
+     finger.rotation.z=sign*opening;
+     toggle.position.set(sign*.06,shuttle.position.y,.136);
+     toggle.rotation.z=Math.atan2(dy,sign*dx);
+   }
    const x=p3[0]-A[0],y=p3[1]-A[1];
    direction.set(A[0]+ca*x-sa*y-p1[0],A[1]+sa*x+ca*y-p1[1],0);
    sleeve.axis.rotation.z=Math.atan2(direction.y,direction.x)-strut0;
@@ -842,7 +980,8 @@ export function build(kit){
    direction.normalize();
    rod.position.set(...p1).addScaledVector(direction,extension-rodLength*.5);
    rod.quaternion.setFromUnitVectors(up,direction);
-   bendHoses(ca,sa,Math.cos(b),Math.sin(b));
+   const sway=.017*Math.sin(turn*tau)*Math.sin(turn*pi)+.007*Math.sin(lift*tau)*Math.sin(lift*pi);
+   bendHoses(ca,sa,Math.cos(b),Math.sin(b),sway);
    blank.position.set(A[0]+r*Math.cos(angle),seat+(4.19-pickH)*lift,z0-r*Math.sin(angle));
    blank.rotation.y=angle;
  }
@@ -861,9 +1000,23 @@ export function build(kit){
      elevation:.538-.163*pickup-.166*drop
    };
  }
+ function driverView(seconds){
+   const {angle,r,h,lift,turn,closed}=pathAt(seconds);
+   // Сопровождаем точку контакта. На возврате смотрим на вторую губку,
+   // при подлёте отклоняемся от оси, чтобы в кадре было видно опору.
+   const reverse=ease((seconds-5.92)/2.56)-ease((seconds-12.65)/1.75);
+   const standOff=(h-pickH-(4.19-pickH)*lift)/(C[1]-pickH);
+   const azimuth=angle-.377+.468*turn+.462*reverse;
+   const liftY=h-1.1-.174*standOff;
+   return {
+     target:[A[0]+r*Math.cos(angle),liftY,z0-r*Math.sin(angle)],
+     distance:2.418+.415*standOff-.268*closed+.192*lift,
+     azimuth,elevation:.329+.105*turn+.095*standOff-.123*lift
+   };
+ }
  const cycle={
    duration:half*2,
-   view:viewAt(0),viewAt,
+   view:viewAt(0),viewAt,driverView,
    stages:[[0,'Подход к детали'],[1.12,'Захват'],[1.65,'Подъём'],[2.67,'Перенос'],
      [4.55,'Укладка на стойку'],[5.86,'Освобождение детали'],[6.35,'Отвод захвата'],
      [7.2,'Обратный ход'],[8.09,'Захват со стойки'],[8.59,'Подъём'],

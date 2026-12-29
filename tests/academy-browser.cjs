@@ -61,7 +61,7 @@ async function main(){
  const topics=await page.evaluate(()=>academyTopics.map(t=>t.id));
  assert.equal(topics.length,12);
  const links=await page.locator('.subject a.primary,.other a').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
- await click('#winter');await click('#read');await click('[data-val=large]');await click('[data-val=airy]');await click('[data-option=still]');await click('#close');
+ if(await page.getAttribute('#winter','aria-pressed')!=='true')await click('#winter');await click('#read');await click('[data-val=large]');await click('[data-val=airy]');await click('[data-option=still]');await click('#close');
  for(const w of dimensions){await setWidth(w);await screen('directory',w===390||w===1440);}
  for(const [index,id] of topics.entries()){
    const file=links.find(url=>url.includes(id));

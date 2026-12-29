@@ -146,13 +146,24 @@ globalThis.academyTopics=[
  ]
 ].map(([id,title,tag,description,original,scene,color,pale,action,tip])=>({id,title,tag,description,original,scene,color,pale,action,tip}));
 
+// Одна граница сезона для ранней обложки, каталога, панорам, уроков и 3D.
+// В январе и феврале действует тот же выбор, что в предшествующем декабре.
+globalThis.academySeason=function(saved,now=new Date()){
+  const m=now.getMonth(),winter=m===11||m<2;
+  const period=(winter?'winter-':'regular-')+(now.getFullYear()-(m<2?1:0));
+  const manual=saved?.seasonPeriod===period&&['yes','no'].includes(saved.winter);
+  return {period,manual,winter:manual?saved.winter:(winter?'yes':'no')};
+};
+
 // Дать браузеру адрес единственной нужной обложки, пока сценарии и задания ещё в пути.
 if(typeof document!=='undefined'){
   const id=document.currentScript?.dataset.course||document.body?.dataset.course||new URLSearchParams(location.search).get('course');
   const course=academyTopics.find(t=>t.id===id);
   if(course&&(!location.hash||location.hash==='#home')&&!location.pathname.endsWith('/fire-workplace-test.html')){
-    let winter=false;
-    try{winter=JSON.parse(localStorage.getItem('sdo:guide:1:display'))?.winter==='yes';}catch{}
+    let saved;
+    try{saved=JSON.parse(localStorage.getItem('sdo:guide:1:display'));}catch{}
+    const winter=academySeason(saved).winter==='yes';
+    document.documentElement.dataset.winter=winter?'yes':'no';
     const path='assets/academy/art/'+course.scene+(winter?'-w':'');
     const lite=navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType)||
       navigator.hardwareConcurrency<=2||navigator.deviceMemory<=2;

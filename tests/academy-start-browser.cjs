@@ -35,12 +35,16 @@ const files=[['academy.html?course=ot-intro','ot-intro','entry'],['ot-program-b.
        if(name==='assets/academy/'+state+'.js')return r.abort();
        return r.fulfill({path:file});
      });
-     for(const [url,id,scene] of files)for(state of ['early','slow','subjects','studio','engine','guide',id]){
+     for(const [url,id,baseScene] of files)for(state of ['early','slow','subjects','studio','engine','guide',id]){
+       const winter=state==='early';
+       await p.clock.setFixedTime(new Date(winter?'2026-12-15T12:00Z':'2027-06-15T12:00Z'));
+       const scene=baseScene+(winter?'-w':'');
        asked=[];
        await p.goto(base+url);
        if(state==='early'||state==='slow'){
          await p.waitForSelector('.hero a.primary');
          assert.equal(await p.locator('.hero').count(),1);
+         assert.equal(await p.getAttribute('html','data-winter'),winter?'yes':'no');
          assert.equal(await p.evaluate(()=>coursePack.id),id);
          assert.equal(await p.locator('[data-preparing]').count(),0);
          assert.equal(await p.locator('.hero canvas.weather').count(),1);

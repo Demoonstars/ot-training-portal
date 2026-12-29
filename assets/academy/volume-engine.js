@@ -27,21 +27,24 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  let point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:40,interactive=false;
  let activeMotion=!lite,first=true,settling=false;
  // Механика запускается только по команде. Осмотр, пауза и повтор используют один рендерер.
- let clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
+ let closeup=false,clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const syncCycle=()=>onCycle(clock,playing,track);
+ const syncCycle=()=>onCycle(clock,playing,track,closeup);
  function sample(){
    if(!needsSample||!preset.cycle)return;
    preset.cycle.sample(clock);needsSample=false;
    if(!lite)renderer.shadowMap.needsUpdate=true;
  }
  function watch(snap=false){
-   const c=preset.cycle,q=c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
+   const c=preset.cycle;
+   const q=closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
    const [x,y,z]=q.target;
    const a=pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
-   const framing=id==='office'?1.24:id==='workshop'?1.17:1.37;
+   // В портретной ориентации оставляем место по краям для пальцев и обода каски.
+   const framing=closeup?(id==='office'?.87:id==='locker'?1.35:1.05)
+      :id==='office'?1.24:id==='workshop'?1.17:1.37;
    Object.assign(goal,{a,e:q.elevation,x,y,z,d:q.distance*Math.max(1,framing/camera.aspect)});
-   if(snap||!activeMotion)Object.assign(pose,goal);
+   if(snap||!activeMotion||closeup)Object.assign(pose,goal);
  }
  function follow(snap=false){
    stop();point=5;track=true;interactive=false;watch(snap);commit();syncCycle();
@@ -67,7 +70,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  }
  function endCycle(){
    if(clock<0)return;
-   playing=track=false;clock=-1;needsSample=true;previous=next=0;syncCycle();
+   playing=track=closeup=false;clock=-1;needsSample=true;previous=next=0;syncCycle();
  }
  const xyz=new T.Vector3(),v=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
  function viewpoint(){
@@ -96,7 +99,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  }
  function commit(){
    goal.x=clamp(goal.x,-5.24,5.24);goal.y=clamp(goal.y,-.15,5.3);goal.z=clamp(goal.z,-3.47,3.47);
-   goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,.52,65);
+   goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,closeup?.28:.52,65);
    if(!activeMotion){Object.assign(pose,goal);}
    settling=true;later();
  }
@@ -161,7 +164,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  function focus(n,snap=false){
    stop();point=n;interactive=false;
    if(clock>=0&&n===-1){
-     track=false;syncCycle();
+     track=closeup=false;syncCycle();
    }else{endCycle();select(n);}
    const q=n===4?lessonView:n===3?preset.detail:n<0?preset:preset.points[n];
    const p=q.target||q.center;
@@ -188,6 +191,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
    stop();
    if(pack){release(pack.root);scene.remove(pack.root);pack=null;}
    pack=kit(scene,id,winter,lite);
+   pack.invalidate=later;
    base(pack);
    preset=build(pack);batch(pack.root);needsSample=true;
    sun.color.set(winter?0xffdda9:0xfff1de);rim.color.set(winter?0x9acfff:0xd9edff);
@@ -279,7 +283,14 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
    cancelAnimationFrame(tickId);tickId=previous=next=0;pointers.clear();later();
  });
  return {season,focus,scale,motion,play,pause,seek,follow,
- cycleInfo:()=>preset.cycle,leaveCycle:()=>{endCycle();focus(returnTo);},
+ cycleInfo:()=>preset.cycle,
+ changeCamera(){
+   if(clock<0||!preset.cycle.driverView)return;
+   closeup=!closeup;
+   // Открытый и внутренний ракурсы разделены стойками. В них не летим сквозь металл.
+   follow(true);
+ },
+ leaveCycle:()=>{endCycle();focus(returnTo);},
  detailName:()=>preset.detail.name,
  light(on){lit=on;aim.set(0,0);cursor.set(0,0);beam.intensity=on?5.3:0;later();},
  turn(){

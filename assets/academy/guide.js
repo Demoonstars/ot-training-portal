@@ -35,11 +35,15 @@
   const key=name=>id+':'+name;
   const get=name=>read(key(name)),save=(name,value)=>write(key(name),value);
   const check=(name,i)=>get(name+i)===true;
-  const fallback={size:'normal',space:'normal',paper:'white',still:'no',winter:'no'};
+  const fallback={size:'normal',space:'normal',paper:'white',still:'no'};
+  const savedDisplay=read('display');
+  const resolveSeason=globalThis.academySeason||(()=>({winter:'no',period:'',manual:false}));
+  let season=resolveSeason(savedDisplay);
   let prefs={...fallback};
-  for(const [k,v] of Object.entries(read('display')||{})){
+  for(const [k,v] of Object.entries(savedDisplay||{})){
     if(Object.hasOwn(fallback,k)&&['normal','large','airy','cream','white','night','yes','no'].includes(v))prefs[k]=v;
   }
+  prefs.winter=season.winter;
   if(!catalog||!globalThis.academyStudio||!globalThis.academyEngine){
     const status=root.querySelector('[role=status]');
     if(status)status.textContent='Не удалось загрузить часть учебника. Проверьте сеть и обновите страницу.';
@@ -65,6 +69,11 @@
   winter.title='Зимнее оформление';winter.setAttribute('aria-label','Зима — зимнее оформление');
   readKey.setAttribute('aria-label','Аа — настроить чтение');
   winter.hidden=false;
+  const calendar=document.createElement('button');
+  calendar.type='button';calendar.id='auto-winter';
+  calendar.textContent='Зима по календарю';
+  calendar.title='С декабря по февраль включительно, по дате устройства';
+  dialog.querySelector('.reading')?.after(calendar);
   const lite=navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType)||navigator.hardwareConcurrency<=2||navigator.deviceMemory<=2;
   html.classList.toggle('lite',!!lite);
   const badge=(name)=>`<span class="seal" aria-hidden="true">${icon(name)}</span>`;
@@ -87,11 +96,42 @@
   function paint(){
     Object.assign(html.dataset,prefs);mount(root);updateStill();
     winter.setAttribute('aria-pressed',String(prefs.winter==='yes'));
+    calendar.setAttribute('aria-pressed',String(!season.manual));
+    winter.title=season.manual?'Выбрано вручную до смены сезона. Автоматический режим — в «Аа»':'Зима по календарю · декабрь — февраль';
     dialog.querySelectorAll('[data-option]').forEach(b=>b.setAttribute('aria-pressed',String(prefs[b.dataset.option]===b.dataset.val)));
   }
   function settings(){
-    paint();write('display',prefs);
+    if(prefs.winter!==season.winter){
+      season={period:resolveSeason().period,winter:prefs.winter,manual:true};
+    }
+    paint();write('display',{...prefs,seasonPeriod:season.manual?season.period:'auto'});
   }
+  calendar.onclick=()=>{
+    if(season.manual){
+      season=resolveSeason();prefs.winter=season.winter;
+    }else{
+      // Снятие режима «по календарю» оставляет текущий вид до следующего сезона.
+      season={...season,manual:true};
+    }
+    settings();
+  };
+  function refreshSeason(){
+    if(document.hidden||document.querySelector('dialog[open]'))return;
+    const current=resolveSeason(read('display'));
+    if(current.period===season.period&&current.manual===season.manual&&current.winter===prefs.winter)return;
+    season=current;prefs.winter=current.winter;paint();
+  }
+  window.addEventListener('storage',e=>{if(e.key===prefix+'display'||e.key===null)refreshSeason();});
+  window.addEventListener('pageshow',refreshSeason);
+  document.addEventListener('visibilitychange',refreshSeason);
+  document.addEventListener('close',refreshSeason,true);
+  // Единственное пробуждение в полночь смены сезона. Коротких циклических таймеров нет.
+  function nextBoundary(){
+    const now=new Date(),m=now.getMonth(),y=now.getFullYear();
+    const end=m<2?new Date(y,2,1):m<11?new Date(y,11,1):new Date(y+1,2,1);
+    setTimeout(()=>{refreshSeason();nextBoundary();},Math.min(2147400000,end-now+100));
+  }
+  nextBoundary();
   root.addEventListener('click',async e=>{
     const b=e.target.closest('button');
     if(b?.dataset.do==='still'){prefs.still=prefs.still==='yes'?'no':'yes';settings();}
@@ -391,7 +431,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=3');
+            const {display}=await import('./volume.js?v=4');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -623,7 +663,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=3');
+            const {display}=await import('./volume.js?v=4');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,

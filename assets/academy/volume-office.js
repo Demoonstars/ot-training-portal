@@ -1,3 +1,4 @@
+import {buildHead} from './volume-driver.js?v=1';
 // Склад • учебный макет. Переход на разметке упирается в непрерывное ограждение.
 // Геометрия в метрах условной сцены, без привязки к проектным расстояниям.
 export function build(kit) {
@@ -795,12 +796,45 @@ export function build(kit) {
   line(arm,steel,[0,0,0],[-.072,.553,0],.012);
   sphere(arm,rubber,-.072,.569,0,.038);
   for(const x of [-.025,.176]){
-    line(lift,steel,[x,.687,-.405],[x-.072,1.24,-.405],.012);
-    sphere(lift,rubber,x-.072,1.256,-.405,.038);
+    const top=x<0?1.154:1.256;
+    line(lift,steel,[x,.687,-.405],[x-.072,top-.016,-.405],.012);
+    sphere(lift,rubber,x-.072,top,-.405,.038);
   }
-  for(const z of [.021,.195]){
-    line(lift,dark,[.26,.678,z],[.16,.791,z],.02);
-    box(lift,tread,.16,.791,z,.104,.042,.093).rotation.z=.45;
+  // Контакт носка с педалью задаётся общей осью поворота у пятки.
+  const floorY=.706,pedalAngle=.45;
+  const heel=.16-(.791+.021/Math.cos(pedalAngle)-floorY)/Math.tan(pedalAngle);
+  const pedal=pivot(lift,heel,floorY,.195);
+  mould(lift,rubber,[[heel-.024,.703],[heel+.063,.703],[heel+.063,.731],
+    [heel,.706],[heel-.008,.729],[heel-.024,.729]],.139,.195,0);
+  for(const s of both)rotateZ(cyl(lift,steel,heel-.003,.713,.195+s*.07,.008,.006,.008,8));
+  const padX=(.16-heel)/Math.cos(pedalAngle);
+  line(pedal,dark,[padX+.041,-.163,0],[padX,-.021,0],.017);
+  box(pedal,tread,padX,-.021,0,.104,.042,.093);
+  box(lift,iron,.257,.707,.195,.093,.057,.091);
+  line(lift,dark,[.26,.678,.041],[.16,.791,.041],.02);
+  box(lift,tread,.16,.791,.041,.104,.042,.093).rotation.z=pedalAngle;
+  if(!lite)for(let i=-2;i<=2;i++){
+    box(pedal,rubber,padX+i*.019,0,0,.007,.002,.081);
+    box(lift,rubber,.16+i*.016,.814+i*.0077,.041,.008,.003,.081).rotation.z=pedalAngle;
+  }
+  for(const x of [-.025,.078,.176]){
+    for(let i=0;i<4;i++)cyl(lift,rubber,x,.716+i*.016,-.405,.047-i*.009,.019,.052-i*.009,12);
+  }
+  if(!lite){
+    const gauge=map(256,128,c=>{
+      c.fillStyle='#12272f';c.fillRect(0,0,256,128);
+      for(let i=0;i<14;i++){
+        c.fillStyle=i<10?'#68e0c3':'#306568';
+        c.fillRect(15+i*16,88,11,24);
+      }
+      c.fillStyle='#d5fff2';c.font='bold 54px monospace';c.fillText('07',12,65);
+      c.fillStyle='#78b7b4';c.font='bold 20px monospace';c.fillText('ЭП',85,62);
+      c.strokeStyle='#4cf7bc';c.lineWidth=5;c.strokeRect(165,27,51,31);
+      c.fillStyle='#4cf7bc';c.fillRect(217,36,6,12);c.fillRect(171,34,27,17);
+    });
+    face(dash,mat(0xffffff,.07,.45,{map:gauge,emissive:0xffffff,emissiveMap:gauge,emissiveIntensity:.3}),
+      -.11,.534,-.211,.176,.088).rotation.y=-half;
+    for(const z of both)line(wheel,silver,[0,.02,z*.037],[.022,.021,z*.065],.003,6);
   }
   // Проблесковый фонарь. Световой поток постоянный, плавно поворачивается отражатель внутри.
   cyl(lift,dark,-.732,2.36,0,.111,.078,.122,20);
@@ -999,76 +1033,337 @@ export function build(kit) {
   label(platform,'СЕКТОР 03',-.59,1.566,.038,.988,.214,'#f8eaca','#253449');
   for(const x of [-1.132,-.047])for(const y of [1.435,1.697])bolt(platform,x,y,.044);
   // В кабине один пристёгнутый водитель. За передним ограждением людей нет.
-  const jersey=surface(mat(0x244160,.03,.77),grip,.0011);
-  const vest=surface(mat(0xf6b720,.03,.66),paint,.001);
-  const complexion=mat(0xc88761,.01,.68),hair=mat(0x432d24,.01,.89);
-  const reflective=mat(0xcde3e1,.23,.47),visor=mat(0x273945,.41,.19);
+  // Профиль детали задаётся рядами поперечных сечений. Одна оболочка и одна
+  // развёртка на деталь. На сгибах вместо шарниров видны складки ткани.
+  function loft(p,m,rows,n,point){
+    const stride=n+1,v=[],uv=[],ix=[];
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i];
+      for(let j=0;j<=n;j++){
+        const a=pi*(2*j/n-1),k=i*stride+j;
+        v.push(...point(row,Math.cos(a),Math.sin(a),a,i));
+        uv.push(j/n,row.v);
+        if(i&&j)ix.push(k-stride-1,k-1,k-stride,k-1,k,k-stride);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setIndex(ix);
+    g.setAttribute('position',new T.BufferAttribute(new Float32Array(v),3));
+    g.setAttribute('uv',new T.BufferAttribute(new Float32Array(uv),2));
+    g.computeVertexNormals();
+    const normals=g.attributes.normal,nn=new T.Vector3(),sum=new T.Vector3();
+    for(let i=0;i<rows.length;i++){
+      const k=i*stride;
+      nn.fromBufferAttribute(normals,k).add(sum.fromBufferAttribute(normals,k+n)).normalize();
+      for(const j of [k,k+n])normals.setXYZ(j,nn.x,nn.y,nn.z);
+    }
+    return mesh(p,g,m);
+  }
+  function tailor(p,m,rings,n=lite?10:18,v0=0,v1=1){
+    const lo=rings[0][0],height=rings[rings.length-1][0]-lo;
+    return loft(p,m,rings.map(r=>({r,v:v0+(v1-v0)*(r[0]-lo)/height})),n,({r},c,s,a,i)=>{
+      const [y,rx,rz,x=0,z=0,gather=0,bias=0,notch=0]=r;
+      const drape=gather*(.53*Math.sin(3*a+.76*i)+.47*Math.cos(5*a-.38*i));
+      return [x+c*(rx+drape),y+bias*s-notch*Math.max(0,c),z+s*(rz+drape)];
+    });
+  }
+  // Непрерывная изогнутая полоса, в том числе для плоского тканого ремня.
+  function wrap(p,m,points,ref=[1,0,0],n=lite?6:9){
+    const pts=points.map(a=>new T.Vector3(...a));
+    const rows=pts.map((o,i)=>{
+      const d=new T.Vector3().subVectors(pts[Math.min(pts.length-1,i+1)],pts[Math.max(0,i-1)]).normalize();
+      const a=new T.Vector3(...ref);
+      a.addScaledVector(d,-a.dot(d)).normalize();
+      const b=new T.Vector3().crossVectors(a,d);
+      return {o,a:a.multiplyScalar(points[i][3]),b:b.multiplyScalar(points[i][4]??points[i][3]),v:i/(pts.length-1)};
+    });
+    return loft(p,m,rows,n,({o,a,b},c,s)=>[o.x+c*a.x+s*b.x,o.y+c*a.y+s*b.y,o.z+c*a.z+s*b.z]);
+  }
   function oval(p,m,x,y,z,rx,ry,rz){
-    const o=sphere(p,m,x,y,z,1);o.scale.set(rx,ry,rz);return o;
+    const g=new T.SphereGeometry(1,lite?8:12,lite?5:7);
+    const o=mesh(p,g,m,x,y,z);o.scale.set(rx,ry,rz);return o;
   }
-  function sleeve(a,b,r,tip,suit=jersey){
-    const v=new T.Vector3(...a),d=new T.Vector3(...b).sub(v),c=v.addScaledVector(d,.5);
-    const o=cyl(driver,suit,c.x,c.y,c.z,tip,d.length(),r,14);
-    o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+  const canvas=map(lite?128:384,lite?128:384,(c,w,h)=>{
+    c.fillStyle='#dedede';c.fillRect(0,0,w,h);
+    c.fillStyle='#0000000e';
+    for(let i=0;i<w;i+=3)c.fillRect(i,0,1,h);
+    for(let i=0;i<h;i+=2)c.fillRect(0,i,w,1);
+    speckle(c,w,h,lite?3700:37000,.189);
+  });
+  const shell=surface(mat(winter?0x36557a:0x364966,.02,.84),canvas,.0013);
+  const cloth=surface(mat(0x293950,.02,.82),canvas,.0009);
+  const hide=surface(mat(0x313236,.07,.63),canvas,.00075);
+  const skin=mat(0xffffff,.01,.83,{map:map(128,96,(c,w,h)=>{
+    const g=c.createLinearGradient(0,0,0,h);
+    for(const [u,col] of [[0,'#654236'],[.23,'#8e5d47'],[.51,'#b17f60'],[.79,'#ab775e'],[1,'#755143']])g.addColorStop(u,col);
+    c.fillStyle=g;c.fillRect(0,0,w,h);speckle(c,w,h,1760,.12);
+  })});
+  const jacket=surface(mat(0xffffff,.07,.77),map(lite?384:1024,lite?192:512,(c,w,h)=>{
+    c.save();c.scale(w/1024,h/512);
+    c.fillStyle=winter?'#f8ab1e':'#f8c322';c.fillRect(0,0,1024,512);
+    // Жилет с вертикальными лентами по обоим плечам и втачными боковинами.
+    function stripe(x,y,w,h){
+      const g=c.createLinearGradient(x,y,x+w,y+h);
+      for(const [u,col] of [[0,'#a5b1b8'],[.49,'#dfede9'],[1,'#aab2b8']])g.addColorStop(u,col);
+      c.fillStyle='#6b6049';c.fillRect(x-2,y-2,w+4,h+4);
+      c.fillStyle=g;c.fillRect(x,y,w,h);
+      c.setLineDash([4,3]);c.strokeStyle='#65787c';c.lineWidth=1.3;
+      c.strokeRect(x+4,y+4,w-8,h-8);c.setLineDash([]);
+    }
+    for(const x of [70,391,584,906])stripe(x,0,48,325);
+    for(const x of [234,732]){
+      c.fillStyle='#1b2b3e';c.fillRect(x,0,58,512);
+      c.fillStyle='#536071';c.fillRect(x+2,0,3,512);
+    }
+    for(const y of [291,369])stripe(0,y,1024,41);
+    c.fillStyle='#24344c';c.fillRect(0,461,1024,51);
+    // Тканевые карманы с клапанами и молнией.
+    for(const x of [340,573]){
+      c.fillStyle='#8c500b';c.fillRect(x,151,107,113);
+      c.fillStyle='#f7a628';c.fillRect(x+2,153,103,107);
+      c.fillStyle='#5636144f';c.fillRect(x+3,182,104,8);
+      c.fillStyle='#e5901d';c.fillRect(x-3,148,113,36);
+      c.strokeStyle='#ffdc92';c.strokeRect(x,151,106,29);
+      c.fillStyle='#485061';c.fillRect(x+48,169,9,8);
+    }
+    c.fillStyle='#203041';c.fillRect(502,0,20,512);
+    c.fillStyle='#adbac3';
+    for(let y=4;y<512;y+=8){c.fillRect(507,y,6,3);c.fillRect(511,y+4,6,3);}
+    for(let x=0;x<1024;x+=3){c.fillStyle='#35312b0c';c.fillRect(x,0,1,512);}
+    for(let y=0;y<512;y+=2){c.fillStyle='#fffffc19';c.fillRect(0,y,1024,1);}
+    c.restore();speckle(c,w,h,lite?7600:47600,.21);
+  }),.0007);
+  // На ткани строчка, шеврон и канты находятся в общей развёртке. Так лента
+  // замыкается и на малополигональной версии, не проваливаясь в складки.
+  function workwear(sleeve=false){
+    return surface(mat(0xffffff,.018,.86),map(lite?256:512,lite?256:512,(c,w,h)=>{
+      c.save();c.scale(w/512,h/512);
+      c.fillStyle=winter?'#365073':'#40516d';c.fillRect(0,0,512,512);
+      for(const x of [68,324]){
+        c.fillStyle='#182a4470';c.fillRect(x-11,0,112,512);
+        c.strokeStyle='#263a54';c.lineWidth=4;
+        c.strokeRect(x-9,-6,109,527);
+        c.setLineDash([4,3]);c.strokeStyle='#b9ccdc85';c.lineWidth=1.35;
+        c.strokeRect(x-5,-6,101,527);c.setLineDash([]);
+      }
+      const stripe=sleeve?232:358;
+      c.fillStyle='#1b2c47';c.fillRect(0,stripe-3,512,49);
+      c.fillStyle='#c8d6d8';c.fillRect(0,stripe,512,43);
+      for(const y of [stripe+4,stripe+38]){
+        c.setLineDash([4,3]);c.strokeStyle='#32476199';c.lineWidth=1.5;
+        c.beginPath();c.moveTo(0,y);c.lineTo(512,y);c.stroke();
+      }
+      c.setLineDash([]);
+      if(sleeve)for(const x of [128,384]){
+        c.save();c.translate(x,128);c.scale(x===384?-1:1,1);
+        c.fillStyle='#152338';c.strokeStyle='#c38b39';c.lineWidth=3;
+        c.beginPath();c.moveTo(-44,-36);c.lineTo(44,-36);c.lineTo(44,14);
+        c.quadraticCurveTo(44,32,0,47);c.quadraticCurveTo(-44,32,-44,14);c.closePath();
+        c.fill();c.stroke();
+        c.strokeStyle='#ffd587';c.setLineDash([3,3]);c.lineWidth=1.7;c.stroke();c.setLineDash([]);
+        c.strokeStyle='#e3edf6';c.lineWidth=4;c.beginPath();c.moveTo(-23,3);
+        c.lineTo(-23,-7);c.lineTo(-14,-7);c.lineTo(-14,-21);c.lineTo(4,-21);c.lineTo(11,-7);
+        c.lineTo(11,3);c.closePath();c.moveTo(16,-22);c.lineTo(16,6);c.lineTo(32,6);c.stroke();
+        c.fillStyle='#fee5a5';for(const j of [-15,6]){c.beginPath();c.arc(j,7,5,0,pi*2);c.fill();}
+        c.fillStyle='#adbacb';c.fillRect(-18,20,37,2);
+        c.restore();
+      }
+      // Складки расходятся от изнанки локтя или колена.
+      for(let i=0;i<34;i++){
+        c.save();
+        const length=49+random()*183,y=sleeve?320+random()*189:random()*156;
+        c.translate(random()*546-19,y);c.rotate((random()-.5)*.81);
+        const fold=c.createLinearGradient(0,-11,0,14);
+        for(const [u,a] of [[0,'#00000000'],[.36,'#0e162230'],[.49,'#0d162139'],[.64,'#acb8cd30'],[1,'#ffffff00']])fold.addColorStop(u,a);
+        c.fillStyle=fold;c.beginPath();c.moveTo(-length*.5,0);
+        c.quadraticCurveTo(0,-24,length*.5,2);c.quadraticCurveTo(0,26,-length*.5,0);c.fill();
+        c.restore();
+      }
+      c.fillStyle='#ffffff0a';
+      for(let i=0;i<512;i+=3){c.fillRect(0,i,512,1);c.fillRect(i,0,1,512);}
+      c.restore();speckle(c,w,h,lite?4200:32000,.196);
+    }),.00084);
   }
+  const coat=workwear(true),trousers=workwear();
   const body=pivot(driver,-.472,1.376,.03);
-  oval(body,jersey,.018,.022,0,.147,.117,.211);
-  oval(body,vest,.014,.225,0,.154,.301,.214);
-  oval(body,jersey,.024,.493,0,.107,.041,.117);
-  cyl(body,complexion,.029,.524,0,.07,.111,.075,14);
-  for(const s of both){
-    tube(body,reflective,[[.114,.214,s*.118],[.115,.33,s*.122],[.068,.45,s*.123],[-.045,.464,s*.107]],.017);
-    tube(body,reflective,[[.143,.161,0],[.12,.154,s*.119],[.006,.154,s*.204],[-.085,.154,s*.16]],.017);
-    const hip=[-.436,1.376,.03+s*.125],knee=[-.033,1.296,.035+s*.135],ankle=[.066,.821,.047+s*.123];
-    sleeve(hip,knee,.11,.084);
-    oval(driver,jersey,...knee,.092,.093,.092);
-    sleeve(knee,ankle,.084,.056);
-    oval(driver,rubber,.114,.821,.051+s*.117,.142,.065,.071).rotation.z=.22;
-    const shoulder=[-.432,1.773,.031+s*.19],elbow=s>0?[-.15,1.451,.321]:[-.257,1.466,-.296];
-    const wrist=s>0?[.191,1.353,.253]:[-.033,1.299,-.392];
-    oval(driver,jersey,...shoulder,.093,.092,.09);
-    sleeve(shoulder,elbow,.092,.066);
-    oval(driver,jersey,...elbow,.068,.07,.07);
-    sleeve(elbow,wrist,.067,.041);
-    oval(driver,rubber,...wrist,.054,.043,.046);
+  for(const fabric of [coat,trousers,jacket])fabric.roughnessMap=null;
+  tailor(driver,cloth,[
+    [1.245,.108,.152,-.444,.032],[1.271,.155,.184,-.448,.032],
+    [1.308,.179,.213,-.452,.032],[1.364,.177,.218,-.451,.032],
+    [1.424,.153,.207,-.458,.032],[1.458,.129,.167,-.449,.032]
+  ]);
+  tailor(body,jacket,[
+    [.024,.115,.137,.025],[.034,.149,.174,.025,0,.005],
+    [.061,.157,.18,.025,0,.008,.003],[.088,.141,.174,.023,0,.011,-.005],
+    [.114,.152,.181,.019,0,.011,-.004],[.135,.142,.171,.02,0,.006,.003],
+    [.208,.15,.184,.023,0,.007],[.262,.157,.199,.025,0,.007],
+    [.323,.164,.209,.029,0,.006],[.387,.156,.224,.029,0,.005,.004],
+    [.428,.137,.222,.026,0,.004,.004,.016],[.455,.118,.188,.027,0,.003,0,.023],
+    [.481,.095,.134,.029,0,0,0,.037],[.486,.079,.087,.029,0,0,0,.039]
+  ],lite?18:32);
+  tailor(body,cloth,[
+    [.447,.115,.136,.028,0,0,0,.025],[.465,.122,.134,.028,0,.006,0,.032],
+    [.484,.111,.117,.027,0,.005,0,.039],[.494,.121,.121,.028,0,.005,0,.043],
+    [.51,.112,.119,.024,0,.003,0,.046],[.516,.074,.083,.025,0,0,0,.046]
+  ]);
+  if(winter)tailor(body,shell,[
+    [.485,.115,.127,.027,0,0,0,.041],[.501,.118,.126,.028,0,.008,-.004,.045],
+    [.512,.105,.116,.026,0,.004,0,.048],[.526,.107,.116,.021,0,.004,.003,.052],
+    [.534,.075,.08,.019,0,0,0,.054]
+  ]);
+  tailor(body,skin,[
+    [.456,.082,.081,.013],[.479,.071,.074,.013],
+    [.509,.064,.066,.013],[.531,.056,.061,.009],
+    [.551,.053,.058,.009],[.58,.052,.054,.013]
+  ],lite?14:22);
+  if(!lite){
+    box(body,steel,.17,.398,0,.013,.022,.012);
+    box(body,iron,.178,.378,0,.011,.036,.014).rotation.z=.13;
+    for(const s of both)line(body,shell,[.115,.433,.091*s],[.159,.385,.086*s],.004,6);
   }
-  // Перчатка охватывает обод в его плоскости. Локальная ось X направлена вдоль касательной.
+  // Запястья привязаны к органам управления. Изменение позы тянет за собой
+  // локоть и плечо, сохраняя хват. Секции рукавов нормированы по длине.
   const steering=group(driver,.368,1.342,.109);steering.rotation.z=.492;
   const gripAngle=2.33;
   const fingers=group(steering,.181*Math.cos(gripAngle),0,.181*Math.sin(gripAngle));
   fingers.rotation.y=half-gripAngle;
-  oval(fingers,rubber,0,.034,.007,.052,.025,.048);
-  oval(fingers,rubber,-.03,.007,.031,.024,.036,.015).rotation.x=.29;
-  if(lite){
-    oval(fingers,rubber,.004,.008,-.025,.046,.039,.019).rotation.x=-.19;
-  }else for(let i=0;i<4;i++){
-    const x=(i-1.5)*.021;
-    oval(fingers,rubber,x,.01,-.026,.0117,.031,.014).rotation.x=.25;
-    oval(fingers,rubber,x,-.016,-.016,.011,.012,.02).rotation.x=.58;
-    oval(fingers,jersey,x,.033,-.02,.009,.009,.012);
+  const glove=pivot(driver,.078,.687,-.405),leverHand=group(glove,-.072,.569,0);
+  const reach=new T.Vector3(),up=new T.Vector3(0,1,0),joint=new T.Vector3(),wrist=new T.Vector3();
+  function align(o,from,to){
+    reach.subVectors(to,from);o.position.copy(from);
+    o.scale.y=reach.length();
+    o.quaternion.setFromUnitVectors(up,reach.normalize());
   }
-  const glove=pivot(driver,.078,.687,-.405);
-  oval(glove,rubber,-.074,.588,0,.061,.054,.047);
-  oval(glove,rubber,-.041,.576,.035,.038,.025,.018);
-  // Поясной ремень через бёдра, замок у боковины кресла.
-  tube(driver,axleShade,[[-.492,1.268,.294],[-.334,1.446,.229],[-.282,1.452,.022],[-.328,1.444,-.155],[-.476,1.27,-.238]],.021);
-  box(driver,steel,-.43,1.336,.271,.068,.048,.045);
-  oval(head,complexion,.012,.075,0,.108,.137,.1);
-  oval(head,complexion,.041,.006,0,.086,.073,.082);
-  oval(head,hair,-.034,.096,0,.092,.119,.101);
-  oval(head,complexion,.122,.043,0,.025,.029,.022);
-  oval(head,hair,.064,-.022,0,.067,.048,.078);
-  oval(head,complexion,.124,-.006,0,.011,.009,.038);
+  const arms=[];
   for(const s of both){
-    oval(head,complexion,-.012,.041,s*.099,.026,.037,.014);
-    oval(head,visor,.101,.077,s*.048,.028,.033,.059).rotation.y=s*.364;
-    line(head,dark,[.098,.089,.079*s],[-.049,.087,.096*s],.007,7);
-    line(head,dark,[-.021,.096,.103*s],[.053,-.046,.075*s],.005,6);
+    const upper=pivot(driver),lower=pivot(driver);
+    tailor(upper,coat,[
+      [-.145,.023,.024],[-.108,.048,.045],[-.041,.067,.067,0,0,.005],
+      [.03,.069,.069,.002,0,.011,-.013],[.1,.063,.065,.005,0,.007,.018],
+      [.181,.071,.072,0,0,.007,.009],[.228,.069,.071,0,0,.008,-.009],
+      [.48,.081,.081,0,0,.004],[.7,.086,.084,.002,0,.004],
+      [.86,.094,.094,.006,0,.004],[1,.092,.087,0,0,.002],
+      [1.124,.077,.074],[1.194,.047,.046],[1.226,0,0]
+    ],lite?9:16);
+    tailor(lower,trousers,[
+      [.049,.043,.043],[.137,.047,.046],[.168,.056,.053,0,0,.004,.01],
+      [.24,.054,.051,0,0,.006,-.007],[.288,.057,.055,0,0,.005,.006],
+      [.57,.066,.062,0,0,.003],[.773,.07,.07,0,0,.004],
+      [.84,.073,.072,.002,0,.007,.013],[.89,.067,.068,.001,0,.006,-.016],
+      [.97,.073,.074,0,0,.005],[1.038,.068,.067],[1.119,.046,.048],[1.149,.004,.004]
+    ],lite?9:16,.39,1);
+    tailor(lower,hide,[[-.072,.036,.035],[-.018,.046,.044],[.108,.048,.047],[.141,.053,.051],[.159,.05,.05]],lite?8:14);
+    if(!lite){
+      tailor(lower,amber,[[.095,.049,.048],[.113,.0495,.049]]);
+      tailor(lower,rubber,[[.002,.046,.045],[.011,.048,.047],[.061,.049,.048],[.073,.047,.046]]);
+    }
+    const upperAnchor=new T.Vector3(.035,.395,s*.196);
+    const elbow=new T.Vector3();
+    arms.push(look=>{
+      joint.copy(upperAnchor).applyQuaternion(body.quaternion).add(body.position);
+      if(s>0){
+        wrist.set(.191,1.353,.253);
+        elbow.set(-.126-.024*look,1.476+.023*look,.334+.019*look);
+      }else{
+        wrist.set(-.13,.599,.011).applyQuaternion(glove.quaternion).add(glove.position);
+        elbow.set(-.229+.031*look-.16*glove.rotation.z,1.493+.016*look,-.309);
+      }
+      align(upper,elbow,joint);align(lower,wrist,elbow);
+    });
   }
-  line(head,dark,[.122,.086,.03],[.122,.086,-.03],.008,7);
-  oval(head,white,-.007,.167,0,.143,.097,.128);
-  oval(head,white,.026,.135,0,.173,.016,.138);
-  box(head,white,-.013,.248,0,.169,.031,.036,lite?0:.012);
+  // Накладки ладоней и отдельные фаланги огибают обод и шар рычага.
+  wrap(fingers,hide,[
+    [-.009,.104,.026,.032,.029],[-.007,.065,.023,.044,.03],
+    [0,.038,.011,.053,.021],[0,.032,-.01,.047,.014]
+  ]);
+  wrap(fingers,hide,[[-.031,.057,.021,.022],[-.048,.035,.018,.019],
+    [-.048,.009,.029,.017],[-.032,-.009,.03,.014],[-.023,-.01,.026,.006],[-.018,-.012,.024,0]],[0,0,1]);
+  wrap(leverHand,hide,[[-.071,.035,.012,.032,.033],[-.044,.039,.006,.045,.028],
+    [-.007,.05,0,.05,.023],[.02,.04,0,.045,.016]],[0,0,1]);
+  wrap(leverHand,hide,[[-.05,.037,.021,.02],[-.027,.007,.041,.018],
+    [-.008,-.013,.044,.016],[.012,-.015,.035,.009],[.019,-.016,.031,0]],[1,0,0]);
+  if(!lite){
+    oval(fingers,cloth,-.002,.056,.039,.037,.034,.01).rotation.x=.32;
+    oval(leverHand,cloth,-.022,.066,-.001,.031,.009,.038).rotation.z=.15;
+    for(const j of [-.018,0,.018]){
+      line(fingers,tread,[j,.041,.046],[j,.068,.052],.0025,6);
+      line(leverHand,tread,[-.031,.076,j],[-.004,.074,j],.0025,6);
+    }
+  }
+  for(let i=0;i<4;i++){
+    const u=(i-1.5)*.021,len=i===3?.83:i===0?.91:1;
+    wrap(fingers,hide,[[u,.041,.002,.013],[u,.029,-.021,.012],[u,.009,-.032,.0113],
+      [u,-.012*len,-.029,.0112],[u,-.024*len,-.018,.01],[u,-.027*len,-.009,.007],[u,-.027*len,-.005,0]]);
+    const r=Math.sqrt(.05*.05-u*u);
+    wrap(leverHand,hide,[[.004,r,u,.012],[r*.67,r*.77,u,.0115],
+      [r,r*.28,u,.011],[r,-.006*len,u,.011],[r*.87,-.019*len,u,.009],
+      [r*.79,-.025*len,u,.004],[r*.74,-.028*len,u,0]],[0,0,1]);
+    if(!lite)oval(fingers,cloth,u,.041,-.015,.009,.007,.013);
+  }
+  // Ремень проходит поверх бёдер к замку с кнопкой на боку кресла.
+  wrap(driver,axleShade,[[-.474,1.275,.305,.025,.006],[-.309,1.436,.24,.026,.006],
+    [-.279,1.474,.174,.026,.006],[-.268,1.49,.033,.026,.006],[-.279,1.473,-.11,.026,.006],
+    [-.317,1.424,-.183,.026,.006],[-.47,1.27,-.245,.025,.006]]);
+  box(driver,steel,-.436,1.311,.291,.085,.043,.026).rotation.z=.69;
+  box(driver,rubber,-.469,1.27,.304,.084,.093,.041,lite?0:.01);
+  box(driver,red,-.476,1.301,.32,.067,.024,.022);
+  const boot=pivot(driver,heel,floorY,.195);
+  shadow(driver,heel+.062,.706,.195,.321,.229,.83);
+  shadow(driver,.039,.706,-.115,.404,.22,.93);
+  shadow(driver,-.413,1.281,.035,.751,.662,.86);
+  for(const s of both){
+    const shod=s>0?boot:group(driver,-.117,floorY,-.115);
+    const knee=new T.Vector3(s>0?-.033:-.055,1.311,.038+s*.136);
+    const hip=new T.Vector3(-.442,1.375,.034+s*.121);
+    const thigh=group(driver);
+    align(thigh,knee,hip);
+    tailor(thigh,trousers,[
+      [-.205,.013,.012],[-.182,.055,.05],[-.101,.083,.086],
+      [.048,.093,.092,0,0,.005],[.176,.092,.093,0,0,.005,.009],
+      [.281,.09,.091,0,0,.004,-.007],[.405,.101,.099],[.737,.114,.11],
+      [.954,.121,.121],[1.109,.091,.085],[1.222,.042,.042]
+    ],lite?9:16,.39,1);
+    const calf=group(driver);
+    align(calf,new T.Vector3(s>0?-.041:-.046,s>0?.854:.837,s>0?.192:-.112),knee);
+    tailor(calf,trousers,[
+      [.006,.061,.061],[.044,.076,.073,0,0,.006,.003],
+      [.09,.081,.079,0,0,.007,.007],[.135,.069,.073,0,0,.007,-.009],
+      [.233,.075,.073,-.003,0,.003],[.46,.078,.078,-.007,0,.003],
+      [.656,.081,.079,-.008,0,.003],[.738,.078,.076,-.004,0,.009,.013],
+      [.794,.082,.08,0,0,.006,-.007],[.941,.091,.09,.003],
+      [1.052,.083,.082],[1.137,.062,.066],[1.183,.025,.023]
+    ],lite?10:16);
+    if(!lite){
+      box(driver,shell,-.212,1.35,.033+s*.23,.177,.118,.024,.012).rotation.z=-.12;
+      box(driver,cloth,-.211,1.379,.033+s*.243,.184,.043,.012,.005).rotation.z=-.12;
+      line(driver,steel,[-.295,1.375,.033+s*.25],[-.129,1.356,.033+s*.25],.002,6);
+    }
+    // Рельефная подошва, окантовка мыска, берцы и шнуровка.
+    mould(shod,axleShade,[[0,0],[.252,0],[.293,.016],[.293,.036],[.008,.038]],.103,0,0);
+    tailor(shod,rubber,[
+      [.007,.132,.066,.148],[.014,.146,.069,.148],[.041,.149,.069,.149],
+      [.051,.144,.068,.15],[.056,.139,.065,.148]
+    ],lite?10:18);
+    tailor(shod,hide,[
+      [.04,.138,.065,.148],[.063,.139,.066,.147],[.085,.129,.065,.138],
+      [.107,.103,.063,.112],[.128,.076,.065,.085],[.143,.066,.061,.072],
+      [.166,.065,.063,.071],[.181,.056,.055,.071]
+    ],lite?10:18);
+    if(!lite){
+      for(let j=0;j<7;j++)box(shod,tread,.024+.034*j,.014,0,.012,.023,.122);
+      for(let j=0;j<4;j++)for(const d of both){
+        line(shod,tread,[.136+j*.016,.129-j*.009,d*.032],[.156+j*.016,.127-j*.008,-d*.029],.0037,6);
+      }
+      oval(shod,rubber,.244,.065,0,.048,.03,.053);
+      for(const d of both){
+        line(shod,tread,[.063,.073,d*.063],[.111,.101,d*.058],.004,6);
+        line(shod,steel,[.091,.066,d*.065],[.136,.092,d*.062],.002,6);
+        line(shod,amber,[.06,.044,d*.055],[.16,.045,d*.068],.002,6);
+        line(shod,amber,[.16,.045,d*.068],[.243,.046,d*.052],.002,6);
+      }
+    }
+  }
+  const faceMotion=buildHead(kit,head);
   // Траектория задаётся временем без интегратора, обратная перемотка не накапливает смещение.
   function ease(t,from,to){
     const u=Math.max(0,Math.min(1,(t-from)/(to-from)));
@@ -1081,6 +1376,22 @@ export function build(kit) {
     return {travel,h,drive:entry*pickup+run*travel-exit*back};
   }
   const duration=22.36;
+  function pose(t,look,check){
+    const breath=.004*Math.sin(1.59*t);
+    body.rotation.y=-.414*look+.008*Math.sin(1.37*t);
+    body.rotation.z=-.036*check;
+    body.position.y=1.376+breath;
+    body.position.z=.03+.024*look;
+    head.rotation.y=-1.98*look+.038*Math.sin(t*1.17);
+    head.rotation.z=-.194*check-.06+.012*Math.sin(2*t);
+    head.position.set(-.459+.021*check,1.942+breath,.03+.041*look);
+    const lever=(position(t+.08).h-position(t-.08).h)*1.12;
+    arm.rotation.z=glove.rotation.z=lever;
+    for(const moveArm of arms)moveArm(look);
+    const speed=Math.abs(position(t+.18).drive-position(t-.18).drive);
+    boot.rotation.z=pedal.rotation.z=pedalAngle-.181*speed;
+    if(driver.visible&&t>=0)faceMotion(t,look,check);
+  }
   function sample(t){
     const scene=t>=0;
     pad.visible=cargo.visible=shade.visible=driver.visible=scene;
@@ -1089,7 +1400,7 @@ export function build(kit) {
       lift.scale.setScalar(1);lift.position.set(-2.91,0,.056);lift.rotation.y=.57;
       for(const [hub] of wheels)hub.rotation.z=0;
       carriage.position.y=ram.position.y=arm.rotation.z=0;
-      updateChain(0);return;
+      updateChain(0);pose(0,0,0);return;
     }
     t=Math.min(t,duration);
     const {travel,h,drive}=position(t);
@@ -1102,12 +1413,17 @@ export function build(kit) {
     // Водитель осматривает путь до начала движения назад и возвращается к вилам после остановки.
     const look=ease(t,15.46,16.49)-ease(t,20.2,21.34);
     const check=ease(t,.36,1.46)-ease(t,6.53,7.68)+ease(t,12.48,13.75)-ease(t,15.22,15.78);
-    head.rotation.y=-1.98*look+.038*Math.sin(t*1.17);
-    head.rotation.z=-.194*check-.06+.012*Math.sin(2*t);
-    body.rotation.y=-.44*look;head.position.z=.03+.041*look;
-    head.position.x=-.459+.021*check;
-    const lever=(position(t+.08).h-position(t-.08).h)*1.12;
-    arm.rotation.z=glove.rotation.z=lever;
+    pose(t,look,check);
+  }
+  // Камера привязана к продольной оси машины. При оглядывании сопровождает поворот головы.
+  function driverView(t,steady=false){
+    const {drive}=position(t),look=ease(t,15.46,16.49)-ease(t,20.2,21.34);
+    // На подъёме мягко открываем обзор на кисть и гидравлическую рукоять.
+    const hand=steady?0:ease(t,4.59,6.12)-ease(t,7.14,8.85);
+    const [x,z]=at(drive+scale*(-.304-.072*look+.115*hand)),side=(.055+.036*look)*scale;
+    return {target:[x+side*sin,F.position.y+dockH+scale*(1.693+.046*look-.082*hand),z+side*cos],
+      distance:1.362-.13*look+.106*hand,azimuth:yaw+.676-.781*look+.055*Math.sin(.31*t),
+      elevation:.061+.013*Math.cos(t*.56)+.095*hand};
   }
   function viewAt(t){
     const {drive}=position(t);
@@ -1120,7 +1436,7 @@ export function build(kit) {
       elevation:.499-.178*close-.174*place+.109*ease(t,17.41,21.17)};
   }
   sample(-1);
-  const cycle={duration,view:{target:[-2.147,.862,.25],distance:9.647,azimuth:.345,elevation:.509},viewAt,sample,stages:[
+  const cycle={duration,view:{target:[-2.147,.862,.25],distance:9.647,azimuth:.345,elevation:.509},driverView,viewAt,sample,stages:[
     [0,'Осмотр закрытой площадки'],[.59,'Выравнивание вил'],[1.84,'Вход вил в поддон А'],
     [5.68,'Подъём на месте'],[8.05,'Перевозка к позиции Б'],[13.18,'Постановка поддона'],
     [15.46,'Проверка пути сзади'],[16.58,'Вывод вил'],[20.49,'Остановка и опускание вил']

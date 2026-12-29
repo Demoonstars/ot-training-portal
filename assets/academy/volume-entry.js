@@ -252,12 +252,16 @@ export function build(k){
      image.data[i]=image.data[i+1]=image.data[i+2]=n;image.data[i+3]=255;
    }
    c.putImageData(image,0,0);
-   c.strokeStyle='#1219252e';c.lineWidth=.8;
+   c.lineWidth=.61;
    for(let i=0;i<28;i++){
-     const x=rng()*w,y=rng()*h;c.beginPath();c.moveTo(x,y);c.lineTo(x+.9,y+rng()*3);c.stroke();
+     const x=rng()*w,y=rng()*h,d=.4+rng()*2;
+     for(let j=0;j<2;j++){
+       c.strokeStyle=j?'#12192566':'#ffffff81';c.beginPath();
+       c.moveTo(x+j*.5,y);c.lineTo(x+.9+j*.5,y+d);c.stroke();
+     }
    }
  });
- const enamel=mat(0xffaf10,.37,.31,{map:powder,...(!lite?{roughnessMap:powder,bumpMap:powder,bumpScale:.001}: {})});
+ const enamel=mat(0xffb52b,.26,.45,{map:powder,...(!lite?{roughnessMap:powder,bumpMap:powder,bumpScale:.00052}: {})});
  const coat=mat(0xfaf8ef,.41,.26,{map:brushed});
  const tape=texture(144,72,(c,w,h)=>{
    c.fillStyle='#ff3944';c.fillRect(0,0,w,h);
@@ -270,33 +274,98 @@ export function build(k){
  const reflector=mat(0xfcb7ba,.21,.23,{map:tape,emissive:0x350004});
  box(root,enamel,.19,.623,-.68,.289,1.213,.45,.046);
  box(root,paint,.19,.157,-.68,.354,.31,.492,.013);
- box(root,iron,.19,1.24,-.68,.318,.078,.446,.016);
- const plate=group(root,.19,1.027,-.414);plate.userData.dynamic=true;
+ box(root,rubber,.19,1.202,-.68,.299,.019,.454,.004);
+ box(root,iron,.19,1.242,-.68,.318,.074,.462,.014);
+ box(root,zinc,.19,1.217,-.68,.319,.004,.463);
+ // Корпус неподвижен. Передняя и задняя щеки вращаются вместе со стрелой,
+ // зазор между ними и лимбом сохраняется на всём подъёме.
+ const plate=group(root,.19,1.027,-.385);plate.userData.dynamic=true;
  const disk=(p,m,r,z,h,n=32)=>{const a=cyl(p,m,0,0,z,r,h,r,n);a.rotation.x=Math.PI/2;return a;};
  box(plate,coat,1.17,0,0,2.344,.119,.078,.014);
- for(let i=0;i<5;i++)box(plate,reflector,.266+i*.46,0,0,.22,.1195,.080,.003);
+ for(let i=0;i<5;i++)box(plate,reflector,.36+i*.456,0,0,.22,.1195,.080,lite?0:.003);
  box(plate,rubber,1.252,-.07,0,2.125,.023,.056,.009);
  box(plate,rubber,2.342,0,0,.027,.123,.082,.009);
- box(plate,steel,.091,.001,.036,.298,.151,.02,.008);
- disk(plate,iron,.105,.029,.083);
- disk(plate,steel,.087,.078,.022);
+ for(const side of [-1,1]){
+   box(plate,steel,.091,.001,side*.043,.298,.151,.016,.005);
+   box(plate,rubber,.241,0,side*.038,.007,.117,.009);
+   box(plate,zinc,.119,.065*side,0,.225,.011,.078);
+ }
+ disk(plate,iron,.105,.012,.116,lite?28:56);
+ disk(plate,steel,.087,.078,.022,lite?24:48);
  disk(plate,rubber,.062,.093,.014);
  disk(plate,zinc,.042,.101,.019,12);
  rivet(plate,0,0,.112,.027);
- for(let i=0;i<6;i++)rivet(plate,.074*Math.cos(i*Math.PI/3),.074*Math.sin(i*Math.PI/3),.09,.009);
+ for(let i=0;i<6;i++)rivet(plate,.074*Math.cos(i*Math.PI/3),.074*Math.sin(i*Math.PI/3),.089,.009);
  for(const s of [-1,1]){
-   rivet(plate,.19,s*.043,.048,.014);
+   rivet(plate,.19,s*.043,.051,.014);
+   disk(group(plate,.19,s*.043,0),iron,.018,-.054,.008,8);
    box(plate,zinc,1.26,.051*s,.041,2.007,.003,.003);
  }
  const axle=group(root,.19,1.027,-.517);
- disk(axle,iron,.105,0,.149);
- const beacon=mat(0xec9226,.22,.255,{emissive:0xff6a00,emissiveIntensity:.07});
+ disk(axle,rubber,.137,.063,.01);
+ disk(axle,zinc,.132,.07,.009);
+ disk(axle,iron,.101,.078,.01);
+ disk(axle,steel,.088,.085,.008);
+ // Отсчёт угла по неподвижной шкале и метке на вращающейся ступице.
+ for(let i=0;i<=18;i++){
+   const a=-Math.PI*.5+i*Math.PI/36;
+   const tick=box(axle,i%9===0?red:iron,-.12*Math.cos(a),.12*Math.sin(a),.075,
+     i%3?.009:.019,i%3?.0025:.004,.002);
+   tick.rotation.z=-a;
+ }
+ box(plate,gold,-.098,0,.07,.014,.008,.003);
+ if(!lite){
+   for(const [r,z,d,m] of [[.103,.065,.0024,zinc],[.088,.086,.002,iron],[.061,.099,.0025,steel],[.045,.098,.002,orange]]){
+     mesh(plate,new T.TorusGeometry(r,d,5,40),m,0,0,z);
+   }
+   for(const y of [-.055,.055])box(plate,zinc,.136,y,.051,.078,.004,.003);
+   for(const y of [-.023,.023])box(plate,iron,.164,y,.051,.111,.002,.001);
+   for(const side of [-1,1]){
+     box(plate,zinc,1.267,.046*side,-.04,2.026,.004,.003);
+     box(plate,iron,1.261,-.069,.026*side,2.109,.002,.003);
+   }
+ }
+ // Призматическая оптика. Мягкое постоянное свечение без стробоскопа.
+ const opticMap=texture(lite?96:256,128,(c,w,h)=>{
+   const color=c.createLinearGradient(0,0,0,h);
+   for(const [p,v] of [[0,'#a64816'],[.11,'#ffd965'],[.4,'#ffb545'],[.51,'#ffdc7f'],[.79,'#ffba43'],[1,'#993911']])color.addColorStop(p,v);
+   c.fillStyle=color;c.fillRect(0,0,w,h);
+   for(let j=0;j<w;j+=4){
+     c.fillStyle='#fffbda87';c.fillRect(j,0,.92,h);
+     c.fillStyle='#53281480';c.fillRect(j+2,0,.85,h);
+   }
+   for(let j=15;j<h;j+=18){
+     c.fillStyle='#732b0899';c.fillRect(0,j,w,2);
+     c.fillStyle='#fff9eacc';c.fillRect(0,j+2,w,1);
+   }
+ });
+ const beacon=mat(0xffc15c,.18,.186,{map:opticMap,emissiveMap:opticMap,emissive:0xffae41,emissiveIntensity:.07});
  cyl(root,iron,.19,1.305,-.71,.086,.055,.094);
  cyl(root,beacon,.19,1.394,-.71,.077,.131,.08,24);
  cyl(root,iron,.19,1.469,-.71,.064,.019,.079);
- if(winter)cyl(root,snow,.19,1.484,-.71,.056,.018,.062);
- for(let i=0;i<6;i++)cyl(root,orange,.19,1.349+.018*i,-.71,.0808,.003,.0808,18);
- const aura=lamp(root,.19,1.39,-.616,0xff9d36,.68);
+ if(!lite)for(let i=0;i<6;i++)cyl(root,orange,.19,1.349+.018*i,-.71,.081-i*.0005,.002,.081-i*.0005,24);
+ cyl(root,zinc,.19,1.324,-.71,.088,.007,.089,24);
+ cyl(root,rubber,.19,1.283,-.71,.095,.01,.101,24);
+ const aura=lamp(root,.19,1.398,-.559,0xffa232,.57);
+ if(winter){
+   // Снег лежит на неподвижном козырьке, вне плоскости движения стрелы.
+   // Высота плавно убывает у основания фонаря, по краям виден наст.
+   const drift=new T.PlaneGeometry(.317,.46,lite?9:24,lite?13:32);
+   drift.rotateX(-Math.PI/2);
+   const v=drift.attributes.position,flake=random(715);
+   for(let i=0;i<v.count;i++){
+     const x=v.getX(i),z=v.getZ(i),r=Math.hypot(x,z+.03);
+     const edge=Math.min(.1585-Math.abs(x),.23-Math.abs(z));
+     const cover=Math.min(1,Math.max(0,(r-.074)*41));
+     const depth=.025+.006*Math.cos(23*x+3*z)+.005*Math.sin(z*61+x*12)+.006*flake();
+     const border=Math.min(1,Math.max(0,edge*63));
+     v.setXYZ(i,x*(.991-.027*flake()),cover*depth*border-(1-border)*(.009+.009*flake()),z*(.991-.027*flake()));
+   }
+   drift.computeVertexNormals();
+   mesh(root,drift,snow,.19,1.279,-.68);
+   const top=new T.SphereGeometry(1,lite?10:21,lite?4:8,0,Math.PI*2,0,Math.PI*.52);
+   mesh(root,top,snow,.19,1.477,-.71).scale.set(.069,.024,.069);
+ }
  box(root,iron,.19,.68,-.448,.201,.287,.009);
  box(root,enamel,.19,.68,-.44,.19,.277,.012);
  for(let q=0;q<7;q++)box(root,iron,.19,.428+.019*q,-.45,.117,.009,.017);
@@ -304,19 +373,53 @@ export function build(k){
    for(const y of [.572,.779])rivet(root,.19+.067*s,y,-.43,.011);
    for(const z of [-.54,-.84])cyl(root,zinc,.19+s*.147,.32,z,.018,.024,.018,6);
  }
+ // Шов уплотнения, цилиндровый замок и жалюзи сервисной крышки.
+ const lock=group(root,.19,.749,-.433);
+ disk(lock,rubber,.031,0,.009,18);
+ disk(lock,zinc,.026,.008,.009,20);
+ disk(lock,iron,.019,.014,.005,16);
+ box(lock,steel,0,0,.017,.024,.004,.002).rotation.z=.66;
+ for(const side of [-1,1]){
+   const hatch=group(root,.19+side*.144,.78,-.68);
+   hatch.rotation.y=side*Math.PI/2;
+   box(hatch,rubber,0,0,0,.338,.733,.005);
+   box(hatch,enamel,0,0,.004,.329,.722,.005);
+   for(let i=0;i<6;i++){
+     const y=.16+i*.023;
+     box(hatch,iron,0,y,.007,.207,.01,.002);
+     box(hatch,orange,0,y+.006,.011,.217,.008,.014).rotation.x=.34;
+   }
+   if(!lite){
+     for(const x of [-.14,.14])for(const y of [-.321,.321])rivet(hatch,x,y,.007,.011);
+     for(const y of [-.224,.12])box(hatch,iron,-.164,y,.011,.017,.085,.014);
+     for(const y of [-.199,.145])box(hatch,zinc,-.164,y,.018,.017,.007,.002);
+   }
+ }
  label(root,'ПР-01',.19,.654,-.428,.155,.066,'#e1e6ea','#2d3542');
  // Мягкая контактная тень под стрелой для устройств без теневой карты.
  const wash=shadow(root,1.35,.025,-.518,2.94,.39,.33);wash.userData.dynamic=true;
  const ease=v=>v<0?0:v>1?1:v*v*v*(10+v*(-15+v*6));
+ const angleAt=t=>1.52*(ease((t-1)/3.2)-ease((t-6.1)/3.6));
+ // Точка на стреле всегда остаётся в кадре. Отъезд на обратном ходе
+ // показывает положение вала относительно неподвижного лимба и корпуса.
+ function driverView(t){
+   const a=angleAt(t),orbit=ease((t-.97)/4.48)-ease((t-6.22)/4.34);
+   const approach=ease((t-.12)/1.92)-ease((t-3.23)/1.52);
+   return {
+     target:[.19+.129*Math.cos(a),1.083+.092*Math.sin(a),-.395],
+     distance:1.482-.308*approach+.077*orbit,
+     azimuth:.34-.497*orbit,elevation:.185+.069*orbit
+   };
+ }
  const cycle={
    duration:11,view:{target:[1.15,1.55,-.56],distance:6.34,azimuth:-.12,elevation:.21},
+   driverView,
    stages:[[0,'Привод в покое'],[1,'Стрела поднимается'],[4.2,'Верхнее положение'],[6.1,'Плавное опускание'],[9.7,'Привод остановлен']],
    sample(t){
      const power=ease((t-.34)/.52)-ease((t-9.71)/.6);
-     const lift=ease((t-1)/3.2)-ease((t-6.1)/3.6);
-     plate.rotation.z=lift*1.52;
-     beacon.emissiveIntensity=.07+power*1.35;
-     aura.visible=power>.003;aura.scale.setScalar(.68*power);
+     plate.rotation.z=angleAt(t);
+     beacon.emissiveIntensity=.07+power*1.62;
+     aura.visible=power>.003;aura.scale.setScalar(.57*power);
      const u=Math.cos(plate.rotation.z);
      wash.position.x=.19+1.16*u;wash.scale.x=.22+2.72*u;
    }

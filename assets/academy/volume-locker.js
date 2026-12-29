@@ -45,6 +45,14 @@ export function build(kit) {
     return mesh(parent,geo,material);
   }
   const along=(f,n=20,loop=false)=>Array.from({length:loop?n:n+1},(_,i)=>f(i/n));
+  // Раскрой шкурок по месту: зерно не закручивается к центру радиальной выкройки.
+  function unwrap(part,project){
+    const {position,uv}=part.geometry.attributes;
+    for(let i=0;i<position.count;i++)uv.setXY(i,...project(
+      position.getX(i),position.getY(i),position.getZ(i),uv.getX(i),uv.getY(i)));
+    return part;
+  }
+  const leatherPanel=part=>unwrap(part,(x,y,z)=>[x*.327+.024*z,z*.569+.013*x]);
   // Локальные бесшовные атласы. По высоте зерна считаем нормали один раз.
   // На бюджетном GPU оставляем различия оттенков, без выборки дополнительных карт.
   const seeded=(n=1974)=>()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
@@ -90,10 +98,12 @@ export function build(kit) {
       }else{
         const grain=pebble(u*count+.32*warp[y],v*count+.264*warp[x]);
         const shade=sin(tau*2*u+warp[y])*cos(tau*v)+sin(tau*4*v+warp[x])*.52;
-        const pore=h>.983?1:0;
-        relief=.418*grain+.296*f+.139*h+.049*shade-.299*pore;
-        brightness=91+111*relief+29*h+19*shade-37*pore;
-        tint=6*shade+3*(h-.5);
+        const pore=h>.982?1:0;
+        // Прожилки и фолликулы меняют и цвет, и наклон зерна.
+        const fibre=lite?0:crest(sin(tau*4*v+3.1*sin(tau*u)+.36*warp[x]),.14)*(.2+.8*h);
+        relief=.436*grain+.223*f+.119*h+.066*shade-.315*pore-.135*fibre;
+        brightness=99+101*relief+27*h+14*shade-39*pore-12*fibre;
+        tint=6*shade+4*(h-.5);
       }
       height[i]=relief;
       data[k]=brightness+tint;data[k+1]=brightness;data[k+2]=brightness-tint;data[k+3]=255;
@@ -109,7 +119,7 @@ export function build(kit) {
     }
     return {map,normalMap:bitmap(new Uint8Array(normal.buffer),n,sx,sy)};
   }
-  const leather=atlas('hide',lite?96:256,1.9,1.12);
+  const leather=atlas('hide',lite?96:288,3.32,1.88);
   const weave=atlas('fabric',lite?96:192,2,1.5);
   const machine=atlas('steel',lite?64:128,1,1);
   const polymer=atlas('satin',lite?64:128,2,1);
@@ -127,7 +137,7 @@ export function build(kit) {
   const pale=mat(0xece7db,.045,.246,finish(polymer,.055)),offwhite=mat(0xdcd2bf,.05,.38,two);
   const steelBlue=mat(0x254557,.39,.273,two);
   const pearls=mat(0xc8e1e4,.41,.13,two);
-  const strap=hide(0x40525c,.79,true);
+  const strap=hide(0x68828c,.79,true);
   const binding=hide(0x211e20,.8,true),velvet=hide(0xa2865c,.89,true);
   const nap=winter&&!lite?mat(0xffffff,.01,.95,{...two,vertexColors:true}):null;
   // Контактное затенение в складках и швах. Сетка запекается вместе с матовой краской.
@@ -150,10 +160,10 @@ export function build(kit) {
   function flatPin(g,x,y,z,r,axis=1) {
     const p=group(g,x,y,z);p.rotation.z=-PI/2*axis;
     cyl(p,gun,0,0,0,r,.032,r,20);
-    cyl(p,chrome,0,.017,0,.74*r,.022,.74*r,16);
+    cyl(p,chrome,0,.017,0,.737*r,.022,.78*r,lite?16:24);
     cyl(p,graphite,0,.029,0,.31*r,.008,.31*r,6);
     if(!lite){
-      cyl(p,gun,0,.035,0,.227*r,.004,.227*r,6);
+      cyl(p,gun,0,.035,0,.235*r,.004,.267*r,6);
       cyl(p,carbon,0,.038,0,.168*r,.004,.168*r,6);
       const ring=mesh(p,new T.TorusGeometry(r*.812,r*.036,5,24),graphite,0,.016,0);
       ring.rotation.x=PI/2;
@@ -202,7 +212,7 @@ export function build(kit) {
       const height=(.115*mid+.075*outer)*ease(.19,.62,sin(p));
       return [1.50*x,.325+2.03*sin(p)+height-.018*front(z),1.78*z-.06*sin(p)+.032*mid*front(z)];
     };
-    const dome=skin(h,pale,lite?88:184,lite?18:45,shellPoint,true);
+    const dome=skin(h,pale,lite?88:168,lite?18:39,shellPoint,true);
     tint(dome,(u,v,x,y)=>.811+.20*ease(.315,.646,y)
       -.072*crest(abs(x)-.378,.052)-.065*crest(abs(x)-.93,.083));
     const brim=(t,s)=>{
@@ -218,14 +228,14 @@ export function build(kit) {
     line(h,offwhite,along(t=>{const [x,y,z]=brim(t,1);return [x,y-.06,z];},64,true),.021,80,true);
     for(const s of [-1,1]){
       const rib=group(h,s*1.50,.444,-.20);
-      box(rib,offwhite,0,0,0,.194,.39,.69,.048);
+      box(rib,offwhite,.022*s,0,0,.137,.39,.69,.042);
       box(rib,pale,s*.07,.04,0,.114,.34,.61,.038);
       box(rib,rubber,s*.018,.193,0,.08,.02,.43,.009);
       // Проушины крепления, паз и рельеф на боковой грани.
       if(!lite){
         for(const z of [-.24,.24])box(rib,offwhite,.114*s,.005,z,.057,.283,.033,.011);
         box(rib,offwhite,.128*s,-.103,0,.045,.071,.503,.023);
-        for(let i=0;i<5;i++)box(rib,offwhite,.131*s,.043,(i-2)*.079,.024,.141,.029,.009);
+        for(let i=0;i<5;i++)box(rib,offwhite,.131*s,.043,(i-2)*.079,.024,.141,.029);
       }
       for(const k of [-1,1]){
         const a=PI*.5+k*.69;
@@ -233,7 +243,7 @@ export function build(kit) {
         // Прессованный переход от купола к поясу с наклонными рёбрами.
         const post=(u,v)=>{
           const w=.305-.119*v,y=.292*v;
-          return [w*cos(u*tau),y,(.147-.071*v)*sin(u*tau)-.037*v];
+          return [w*cos(u*tau),y,(.095-.064*v)*sin(u*tau)+.052-.064*v];
         };
         skin(foot,pale,lite?18:28,6,post,true);
         skin(foot,offwhite,18,2,(u,v)=>{
@@ -260,12 +270,12 @@ export function build(kit) {
     }
     // Настоящая изнанка купола. Кромка отливки и внутренняя поверхность
     // соединены с козырьком, на них опираются шесть текстильных лент.
-    const lining=skin(h,offwhite,lite?32:64,lite?8:15,(u,v)=>{
+    const lining=skin(h,offwhite,lite?32:84,lite?8:15,(u,v)=>{
       const k=cos(v*PI*.5);
       return [1.435*sin(u*tau)*k,.263+1.955*sin(v*PI*.5),1.713*cos(u*tau)*k];
     },true,true);
     tint(lining,(u,v)=>.672-.391*ease(.08,.82,v)+.048*sin(6*tau*u)*(1-v));
-    skin(h,offwhite,lite?42:77,lite?1:3,(u,v)=>{
+    skin(h,offwhite,lite?42:96,lite?1:3,(u,v)=>{
       const [x,y,z]=brim(u,1);
       return [1.435*sin(u*tau)*(1-v)+v*x,.263*(1-v)+v*(y-.068),1.713*cos(u*tau)*(1-v)+v*z];
     },true);
@@ -274,13 +284,22 @@ export function build(kit) {
       return [(1.317+.053*v)*sin(a),.094+.404*v+.036*cos(a*2), (1.552+.067*v)*cos(a)];
     };
     skin(h,graphite,lite?40:76,2,band,true);
+    if(!lite){
+      // Внутренний кант и формованная кромка закрывают торец несущего обруча.
+      skin(h,rubber,76,2,(u,v)=>{
+        const [x,y,z]=band(u,0);
+        return [(1-.034*v)*x,y-.012*sin(v*PI),z*(1-.034*v)];
+      },true);
+    }
     line(h,carbon,along(t=>band(t,0),40,true),.035,48,true);
     if(!lite){
       const liningEdge=(u,v)=>{
         const [x,y,z]=band(.578+.844*u,v);
-        return [.972*x,y+.021,z*.971];
+        const fold=sin(u*tau*27+v)*sin(PI*v)*.007;
+        return [(.961+fold)*x,y+.009,z*(.961+fold)];
       };
-      skin(h,binding,42,3,liningEdge);
+      const edging=skin(h,binding,94,5,liningEdge);
+      unwrap(edging,(x,y,z,u,v)=>[u*4.5,v*.28]);
       for(const row of [.143,.857])line(h,flax,along(t=>liningEdge(t,row),31),.006,65,false,true);
     }
     for(let i=0;i<6;i++){
@@ -289,8 +308,9 @@ export function build(kit) {
         const p=v*PI/2,f=(u-.5)*.242;
         return [1.347*st*cos(p)+ct*f,.341+(1.51+.009*i)*sin(p),1.582*ct*cos(p)-st*f];
       };
-      const woven=skin(h,strap,2,lite?9:17,strapPoint);
-      tint(woven,(u,v)=>.75+.515*sin(PI*u)-.494*v);
+      const woven=skin(h,strap,lite?2:4,lite?9:17,strapPoint);
+      tint(woven,(u,v)=>.79+.67*sin(PI*u)-.437*v);
+      unwrap(woven,(x,y,z,u,v)=>[u*.176,v*1.52]);
       if(!lite)for(const edge of [.106,.894]){
         const hem=t=>{const [x,y,z]=strapPoint(edge,t*.81);return [x-.008*st,y-.006,z-.008*ct];};
         line(h,carbon,along(hem,10),.011,13);
@@ -299,14 +319,17 @@ export function build(kit) {
           const f=sin(t*1.21);
           return [x-.008*st,y-.016*f,z-.008*ct];
         };
-        line(h,velvet,along(seam,16),.006,27,false,true);
+        line(h,flax,along(seam,16),.006,27,false,true);
       }
       const lug=group(h,1.36*st,.383,1.609*ct);lug.rotation.y=angle;
       box(lug,carbon,0,0,0,.323,.224,.19,lite?0:.027);
       box(lug,gun,0,.055,-.095,.252,.031,.023);
       if(!lite){
-        cyl(lug,gun,0,-.041,-.108,.048,.042,.053,16).rotation.x=PI*.5;
-        cyl(lug,graphite,0,-.041,-.128,.024,.021,.024,6).rotation.x=PI*.5;
+        // Внутренняя планка видна с изнанки поверх мягкой обкладки.
+        box(lug,graphite,0,-.013,-.106,.302,.179,.046);
+        box(lug,steelBlue,0,.048,-.139,.261,.031,.023);
+        cyl(lug,gun,0,-.028,-.138,.052,.045,.056,16).rotation.x=PI*.5;
+        cyl(lug,graphite,0,-.028,-.16,.025,.021,.025,6).rotation.x=PI*.5;
       }
     }
     cyl(h,rubber,0,1.897,0,.266,.108,.267,24);
@@ -329,7 +352,7 @@ export function build(kit) {
       box(wheel,graphite,.2*sin(a),0,.2*cos(a),.018,.142,.022).rotation.y=a;
     }
     // Номер места выдачи нанесён по кривизне купола.
-    const mark=label(h,'№ 04',0,0,0,.57,.181,'#203c43','#e3e5dc');
+    const mark=label(h,'№ 04',0,0,0,lite?.57:1.425,lite?.181:.4525,'#203c43','#e3e5dc');
     h.remove(mark);mark.geometry.dispose();
     skin(h,mark.material,18,5,(u,v)=>{
       const [x,y,z]=shellPoint((u-.5)*.064,.086+.057*v);
@@ -348,10 +371,17 @@ export function build(kit) {
       cup.rotation.order='YXZ';cup.rotation.y=-s*.21;cup.rotation.z=s*.16;
       phones.contact(pair,s*.84,.012,.02,1.98,2.07,.8);
       const shell=(material,profile,wrinkle=false)=>{
-        skin(cup,material,wrinkle&&!lite?80:42,profile.length-1,(u,v,i)=>{
-          const a=tau*u,[d,r]=profile[i],l=r*(1+(wrinkle?.0045*sin(37*a+sin(a*7))*sin(PI*v):0));
+        const profileMesh=skin(cup,material,wrinkle&&!lite?88:42,profile.length-1,(u,v,i)=>{
+          const a=tau*u,[d,r]=profile[i];
+          const wrinkleDepth=(.007*sin(37*a+sin(a*7))+.004*sin(21*a+v*5))*sin(PI*v);
+          const l=r*(1+(wrinkle?wrinkleDepth:0));
           return [s*d,-sin(a)*l,cos(a)*l*.809];
         },true,s<0);
+        if(wrinkle){
+          tint(profileMesh,(u,v)=>.93+.092*sin(37*tau*u+sin(tau*u*7))-.27*crest(v-.03,.13)
+            -.49*ease(.62,1,v)-.22*crest(v-.197,.056));
+          unwrap(profileMesh,(x,y,z,u,v)=>[u,v*.53]);
+        }
       };
       shell(turquoise,[[-.027,.861],[.05,.867],[.18,.864],[.23,.84],[.392,.748],[.517,.6],[.594,.43],[.64,.21],[.65,.002]]);
       if(!lite){
@@ -362,10 +392,21 @@ export function build(kit) {
       shell(cyan,[[.064,.864],[.08,.87],[.096,.863]]);
       shell(graphite,[[-.244,.845],[-.228,.874],[-.192,.888],[-.085,.891],[-.064,.886],[-.041,.867],[-.035,.836]]);
       shell(gun,[[-.124,.891],[-.11,.895],[-.1,.891]]);
-      shell(darkFoam,[[-.20,.819],[-.226,.877],[-.295,.9],[-.395,.912],[-.49,.89],[-.558,.84],[-.593,.755],[-.591,.67],[-.562,.61],[-.489,.565],[-.36,.533],[-.222,.552]],true);
+      shell(darkFoam,[[-.20,.819],[-.226,.877],[-.271,.894],[-.292,.889],[-.306,.902],[-.395,.912],[-.49,.89],[-.558,.84],[-.593,.755],[-.591,.67],[-.562,.61],[-.489,.565],[-.36,.533],[-.222,.552]],true);
+      if(!lite){
+        // Термический шов по внешнему краю мягкого валика, два формованных кольца чашки.
+        shell(graphite,[[-.295,.889],[-.299,.901],[-.305,.896]]);
+        shell(turquoise,[[.555,.521],[.568,.516],[.587,.48],[.592,.448]]);
+        shell(steelBlue,[[.621,.294],[.634,.286],[.641,.239]]);
+      }
       shell(carbon,[[-.23,.558],[-.219,.411],[-.206,.001]]);
       const pivot=group(cup,s*.638,0,0);
       cyl(pivot,graphite,0,0,0,.196,.1,.196,24).rotation.z=PI/2;
+      if(!lite){
+        cyl(pivot,gun,s*.046,0,0,.166,.017,.19,32).rotation.z=PI/2;
+        cyl(pivot,graphite,s*.058,0,0,.131,.019,.146,32).rotation.z=PI/2;
+        mesh(pivot,new T.TorusGeometry(.164,.006,5,32),chrome,s*.053,0,0).rotation.y=PI/2;
+      }
       flatPin(pivot,s*.068,0,0,.111,s);
       // Стальные полозья идут из обивки через направляющую к оси.
       const rail=group(pair,s*1.41,2.09,.009);rail.rotation.z=s*.34;
@@ -419,9 +460,12 @@ export function build(kit) {
           float stripB=(1.0-smoothstep(.075,.16,abs(studioUv.x+.69-.127*studioUv.y)))
               *(1.0-smoothstep(.30,.514,abs(studioUv.y+.092)));
           float reflection=(stripA+.57*stripB)*smoothstep(.2,.52,dirGlass.z);
-          diffuseColor.a=clamp(.13+.44*angleGlass+.45*fresnelGlass+.36*reflection,.105,.935);
+          float archGlass=(1.0-smoothstep(.04,.09,abs(dirGlass.y-.61+.127*dirGlass.x)))
+              *smoothstep(.03,.44,dirGlass.z);
+          diffuseColor.a=clamp(.142+.42*angleGlass+.45*fresnelGlass+.36*reflection+.12*archGlass,.105,.935);
           outgoingLight=outgoingLight*vec3(.69,.86,.992)
-              +vec3(1.34,1.625,1.80)*reflection+vec3(.81,1.305,1.64)*fresnelGlass;
+              +vec3(1.34,1.625,1.80)*reflection+vec3(.81,1.305,1.64)*fresnelGlass
+              +vec3(.846,.986,1.214)*archGlass;
           #include <opaque_fragment>
         `);
       };
@@ -438,19 +482,31 @@ export function build(kit) {
     };
     skin(g,lens,lite?38:92,lite?8:18,pane);
     // Полированная кромка линзы, верхний двухкомпонентный обод с мягким вкладышем.
-    line(g,edge,along(u=>pane(u,0),62),.022,72);
-    if(!lite)line(g,pearls,along(u=>{const [x,y,z]=pane(u,0);return [x,y+.016,z-.027];},58),.006,76);
+    line(g,edge,along(u=>pane(u,0),62),.021,72);
+    if(!lite){
+      // Шлифованный торец поликарбоната с узкой фаской.
+      skin(g,edge,84,2,(u,v)=>{
+        const [x,y,z]=pane(u,0);
+        return [x*(1-.006*v),y+.015*v,z-.027*v];
+      });
+      line(g,pearls,along(u=>{const [x,y,z]=pane(u,0);return [x*.994,y+.013,z-.03];},58),.006,76);
+    }
     const rail=(u,v)=>{
-      const [x,y,z]=pane(v,1),a=tau*u;
-      return [x, y+.014+.076*pow(abs(sin(a)),.789)*Math.sign(sin(a)),
+      const [x,y,z]=pane(.004+.992*v,1),a=tau*u;
+      return [x, y+.014-.057*ease(.91,.995,abs(2*v-1))+.076*pow(abs(sin(a)),.789)*Math.sign(sin(a)),
         z-.029+.08*cos(a)];
     };
     skin(g,graphite,lite?10:16,54,rail,true);
-    line(g,bridge,along(t=>rail(.235,.021+.958*t),48),.027,58);
-    line(g,cyan,along(t=>rail(.039,.022+.956*t),36),.015,54);
+    line(g,bridge,along(t=>rail(.235,.006+.988*t),48),.027,58);
+    line(g,cyan,along(t=>rail(.039,.006+.988*t),36),.015,54);
     const nose=t=>pane(.379+.242*t,0);
     line(g,rubber,along(nose,24),.064,34);
     line(g,bridge,along(t=>{const [x,y,z]=nose(t);return [x,y,z+.046];}),.031,29);
+    for(const t of [0,1]){
+      const [x,y,z]=nose(t);
+      kit.ball(g,rubber,x,y,z,.064);
+      kit.ball(g,bridge,x,y,z+.046,.031);
+    }
     for(const s of [-1,1]){
       const cup=group(g,s*.219,.291,.738);
       cup.rotation.z=s*.48;
@@ -476,13 +532,15 @@ export function build(kit) {
       }
       const hinge=group(g,s*1.52,.869,.331);
       box(hinge,graphite,0,0,-.045,.159,.229,.235,.051);
-      cyl(hinge,gun,0,.012,0,.081,.239,.081,18);
-      cyl(hinge,chrome,0,.141,0,.072,.022,.069,16);
-      cyl(hinge,graphite,0,.154,0,.035,.01,.036,6);
+      cyl(hinge,gun,0,.012,0,.091,.239,.087,lite?18:30);
+      cyl(hinge,chrome,0,.141,0,.069,.022,.079,lite?16:30);
+      cyl(hinge,graphite,0,.153,0,.031,.009,.038,6);
       flatPin(hinge,s*.094,.005,-.05,.068,s);
       if(!lite){
+        cyl(hinge,carbon,0,.159,0,.022,.005,.028,6);
+        mesh(hinge,new T.TorusGeometry(.076,.007,6,24),graphite,0,.136,0).rotation.x=PI/2;
         for(let i=0;i<4;i++){
-          cyl(hinge,chrome,0,.042*i-.078,0,.084,.013,.084,18);
+          cyl(hinge,chrome,0,.048*i-.078,0,.092,.012,.093,24);
         }
       }
       const armPath=[[1.518,.891,.274],[1.624,.862,.104],[1.614,.829,-.268],[1.533,.77,-.514],
@@ -522,7 +580,7 @@ export function build(kit) {
       shadow(lower,.09,.014,.13,2.77,5.87,.69);
       shadow(lower,.8,.013,-.225,1.56,2.731,.55);
     }
-    const count=lite?18:44,rng=seeded(top?3154:1079);
+    const count=lite?18:42,rng=seeded(top?3154:1079);
     const sgnPow=(n,k)=>Math.sign(n)*pow(abs(n),k);
     const width=z=>.934+.127*crest(z+2.10,.618)-.16*crest(z+.904,.371)-.134*ease(.576,.909,z);
     // Свободный край верхней краги провисает за манжетой нижней.
@@ -548,7 +606,7 @@ export function build(kit) {
       const a=Math.acos(sgnPow(T.MathUtils.clamp(x/width(z),-1,1),1/.722));
       const p=sleeve(a/tau,z);p[1]+=bias;return p;
     };
-    const segments=lite?25:59;
+    const segments=lite?25:55;
     const hand=skin(g,skinColor,count,segments,(u,v)=>sleeve(u,cuff+(end-cuff)*v),true);
     tint(hand,(u,v,x,y,z)=>{
       const wrist=crest(z+.9,.432),bend=fold(x,z);
@@ -556,6 +614,10 @@ export function build(kit) {
       const exposed=top?1:.48+.52*ease(.72,1.159,x);
       const wear=.1*sin(z*3+2*x)+.106*sin(16*x+z*7)+.031*sin(11*z-24*x);
       return Math.max(.22,(.89+wear-.29*wrist+1.78*bend+.24*abs(x))*seat*exposed);
+    });
+    unwrap(hand,(x,y,z,u,v)=>{
+      const a=tau*u,angle=Math.atan2(sgnPow(sin(a),.722),sgnPow(cos(a),.722))/tau;
+      return [(angle<0?1+angle:angle)*.747+.253*u,v];
     });
     const cuffLine=z=>along(t=>sleeve(t,z,-.006),count,true);
     const lip=(u,v)=>{
@@ -611,6 +673,20 @@ export function build(kit) {
       line(g,edging,strapSeam,.012,32);
       line(g,flax,along(t=>surface((t-.5)*1.47,-1.091+.05*sin(t*4.5),.008)),.008,23,false,true);
     }
+    // Двойная строчка. Входы уходят под поверхность, середина стежка слегка поднята.
+    function seam(path,stitches,radius,sign) {
+      const samples=along(path,54,true);
+      if(lite||!top){line(g,flax,samples,radius,stitches,true,true);return;}
+      const outline=new T.CatmullRomCurve3(samples.map(point),true);
+      const n=stitches*4,rail=outline.getSpacedPoints(n);
+      const thread=skin(g,flax,n,3,(u,v)=>{
+        const i=Math.round(u*n),s=sin(PI*(i%4)/4),angle=tau*v+.25*sin(2.94*i);
+        const dir=rail[(i+1)%n].clone().sub(rail[(i+n-1)%n]).normalize();
+        const p=rail[i],r=radius*(.68+.46*s),run=r*cos(angle);
+        return [p.x+run*dir.z,p.y+sign*(radius*(1.93*s-.86)+r*sin(angle)),p.z-run*dir.x];
+      },true);
+      tint(thread,(u,v)=>.29+.84*abs(sin(PI*u*stitches))+.09*cos(tau*(v+stitches*u)));
+    }
     // Усиление ладони повторяет форму нижней стороны и становится видно в витрине.
     if(top){
       const pad=(u,v)=>{
@@ -623,10 +699,11 @@ export function build(kit) {
         return p;
       };
       const grip=skin(g,glovePalm,lite?25:47,lite?8:16,pad,true,true);
-      tint(grip,(u,v,x,y,z)=>.765+.137*sin(16*z)+.115*sin(9*x+5*z)+.296*v);
+      tint(grip,(u,v,x,y,z)=>.765+.137*sin(16*z)+.115*sin(9*x+5*z)+.296*v-.23*crest(v-.879,.042));
+      leatherPanel(grip);
       line(g,edging,along(t=>pad(t,.972),38,true),.014,54,true);
-      line(g,flax,along(t=>pad(t,.882),38,true),.009,53,true,true);
-      if(!lite)line(g,flax,along(t=>pad(t,.785),38,true),.007,52,true,true);
+      seam(t=>pad(t,.882),53,.008,-1);
+      if(!lite)seam(t=>pad(t,.785),52,.0065,-1);
     }
     // Накладка на тыле с мягкой фаской и строчкой по периметру.
     const patch=(u,v)=>{
@@ -635,10 +712,11 @@ export function build(kit) {
       return surface(x,z,.065+.014*sin(11*x+6*z)-.05*ease(.858,1,v));
     };
     const inset=skin(g,suede,lite?28:48,lite?8:16,patch,true);
-    tint(inset,(u,v,x,y,z)=>.62+.69*pow(v,3)+.26*crest(x+z,.34)+.18*sin(22*x-3*z));
+    tint(inset,(u,v,x,y,z)=>.62+.69*pow(v,3)+.26*crest(x+z,.34)+.18*sin(22*x-3*z)-.26*crest(v-.882,.039));
+    leatherPanel(inset);
     line(g,edging,along(t=>patch(t,.977),34,true),.014,54,true);
-    line(g,flax,along(t=>patch(t,.885),42,true),.009,58,true,true);
-    if(!lite)line(g,flax,along(t=>patch(t,.771),42,true),.006,54,true,true);
+    seam(t=>patch(t,.885),58,.008,1);
+    if(!lite)seam(t=>patch(t,.771),54,.0065,1);
     for(let n=0;n<4;n++){
       const len=[1.54,1.711,1.518,1.163][n];
       const px=[-.666,-.207,.235,.646][n], r=[.221,.219,.205,.18][n];
@@ -647,8 +725,8 @@ export function build(kit) {
         return crest(k-.454,.032)+.69*crest(k-.717,.031)+.31*crest(k-.365,.028);
       };
       const finger=(u,f)=>{
-        const k=bend(u,f),z=.536+f*len;
-        const scale=sqrt(Math.max(0,1-pow(Math.max(0,(f-.837)/.163),2)));
+        const k=bend(u,f),z=.502+f*(len+.034);
+        const scale=(.39+.61*ease(0,.177,f))*sqrt(Math.max(0,1-pow(Math.max(0,(f-.837)/.163),2)));
         const turn=.021*sin(PI*(f+.22*n))-.03*ease(.26,1,f);
         const x=px*(1+.138*f)+(.986-.135*k-.076*f)*r*scale*sgnPow(cos(u*tau),.792)+turn;
         const arch=top?-(.112+.039*sin(n*3))*ease(.191,1,f):-.037*ease(.61,1,f);
@@ -656,9 +734,10 @@ export function build(kit) {
         const y=-.015-.059*f+.049*sin(f*PI)+arch+((1-.205*k-.089*f)*r*scale+wrinkle)*sgnPow(sin(u*tau),.77);
         return [s*x,y,z];
       };
-      const pad=skin(g,skinColor,lite?12:24,lite?22:47,finger,true,s===-1);
-      tint(pad,(u,f)=>Math.max(.25,(.59+.47*sin(u*tau)+.04*sin(44*f+14*u))
+      const pad=skin(g,skinColor,lite?12:22,lite?22:44,finger,true,s===-1);
+      tint(pad,(u,f)=>Math.max(.25,(.62+.41*abs(sin(u*tau))+.04*sin(44*f+14*u))
         *(1.13-.53*bend(u,f)+.091*sin(15*u+14*f))*(top?1:.52+.48*ease(.18,.57,f))));
+      unwrap(pad,(x,y,z,u)=>[.31*u,z*.529]);
       if(top&&!lite){
         // Дополнительная накладка на стороне захвата с вдавленной строчкой.
         const tab=(u,v)=>{
@@ -667,10 +746,10 @@ export function build(kit) {
           const p=finger(a,f);
           p[1]-=.032-.023*ease(.683,1,v);return p;
         };
-        skin(g,suede,25,10,tab,true,true);
+        leatherPanel(skin(g,suede,25,10,tab,true,true));
         line(g,flax,along(t=>tab(t,.793),24,true),.006,19,true,true);
       }
-      const path=along(t=>t<.5?finger(0,2*t):finger(.5,2-2*t),34);
+      const path=along(t=>t<.5?finger(0,2*t):finger(.5,2-2*t),lite?34:60);
       line(g,edging,path,.017,42);
       for(const u of [.085,.415])line(g,flax,along(t=>finger(u,.056+.921*t),lite?12:38),.007,19,false,true);
       if(!lite){
@@ -691,14 +770,16 @@ export function build(kit) {
       return [s*(-.613-.586*sin(a)+dx),-.032-.021*v+.835*r*sin(u*tau)-(top?.204:.05)*v*v,-.641+1.539*v+.474*dx*cos(a)];
     };
     const thumbPad=skin(g,skinColor,lite?14:22,lite?20:32,thumb,true,s===-1);
-    tint(thumbPad,(u,v)=>.751+.293*sin(u*tau)-.198*crest(v-.45,.079));
-    line(g,suede,along(t=>thumb(.5,t),14),.018,18);
+    tint(thumbPad,(u,v)=>.751+.293*abs(sin(u*tau))-.198*crest(v-.45,.079));
+    unwrap(thumbPad,(x,y,z,u,v)=>[.42*u,.913*v]);
+    // Переход через кончик большого пальца к внутреннему шву.
+    line(g,suede,along(t=>t<.5?thumb(.5,2*t):thumb(0,1-1.22*(t-.5)),36),.017,36);
     line(g,flax,along(t=>thumb(.419,t*.94),16),.008,21,false,true);
     const badge=(u,v)=>surface(1.133*(u-.5),-1.728+.39*v,.023);
     skin(g,binding,18,8,badge);
     if(top){
       // Вшитая этикетка повторяет изгиб манжеты.
-      const id=label(g,'09 / L',0,0,0,.743,.202,'#ffdea2','#392b24');
+      const id=label(g,'09 / L',0,0,0,lite?.743:1.486,lite?.202:.404,'#ffdea2','#392b24');
       const badgeMat=id.material;
       g.remove(id);id.geometry.dispose();
       skin(g,badgeMat,12,5,(u,v)=>surface(.615*(u-.5),-1.438-.193*v,.031));
@@ -741,6 +822,20 @@ export function build(kit) {
         bevelSize:.0034,bevelThickness:.004}),pearls,0,0,-.0295);
       cyl(star,gold,0,0,0,.048,.077,.048,6).rotation.x=PI/2;
       if(!lite){
+        // Грани вставки и мелкая гильошировка по эмали с обеих сторон.
+        for(const s of [-1,1]){
+          const spin=group(star);
+          spin.rotation.y=s<0?PI:0;
+          cyl(spin,cyan,0,0,.042,.019,.016,.034,6).rotation.x=PI/2;
+          for(let j=0;j<12;j++){
+            const a=tau*j/12,r=j%2?.164:.215;
+            cyl(spin,j%2?gold:pearls,r*sin(a),r*cos(a),.024,.006,.014,.014,6).rotation.x=PI/2;
+          }
+          skin(spin,cyan,216,1,(u,v)=>{
+            const a=u*tau,r=.214+.005*cos(54*a)+.005*v;
+            return [r*cos(a),r*sin(a),.0226+.002*v];
+          },true);
+        }
         // Насечка по ободу, один вызов рендера.
         skin(star,gun,216,1,(u,v)=>{
           const a=u*tau,r=.303+.008*cos(54*a);
@@ -797,22 +892,61 @@ export function build(kit) {
     [30.74,0,1.14,0,15.77,-.064,.541],
     [duration,0,1.14,0,15.77,-.064,.541]
   ];
+  // Отдельный проезд объектива вдоль швов, шарнира, амбушюра и подвески каски.
+  // В промежутках выбираем безопасный коридор над столом, когда предметы поворачиваются.
+  const macro=[
+    [0,0,1.14,0,12.42,-.064,.541],
+    [.57,.461,1.051,.045,11.86,-.012,.648],
+    [1.71,3.257,1.744,-.049,5.309,.14,.933],
+    [2.67,3.537,2.7,-.421,2.653,.252,1.059],
+    [3.77,3.541,2.42,-.337,4.832,.21,.65],
+    [4.93,3.445,2.723,-.411,2.891,.065,.997],
+    [5.66,3.337,2.701,.16,2.488,-.043,1.144],
+    [6.82,3.4,2.124,-.18,5.942,.178,.849],
+    [7.95,1.911,.983,1.026,7.23,.316,.612],
+    [9.07,-.238,1.429,2.313,3.67,-.377,.271],
+    [9.84,.034,1.916,2.856,2.519,-.254,.139],
+    [10.93,1.318,2.057,2.713,2.12,.393,.253],
+    [11.84,1.51,2.063,2.727,1.493,.915,.341],
+    [12.73,1.509,2.112,2.715,1.779,1.387,.197],
+    [13.73,.705,1.802,2.472,4.388,.936,.428],
+    [14.94,.131,1.311,-.249,6.854,.241,.655],
+    [16.18,.489,1.607,-.889,3.83,.162,.277],
+    [16.946,.497,1.795,-1.057,2.97,.168,.171],
+    [17.996,-.529,1.952,-.776,3.193,-.854,.319],
+    [18.61,-.759,1.953,-.833,2.323,-1.108,.254],
+    [19.25,.017,2.77,-1.061,3.661,-.622,.171],
+    [19.98,.663,3.299,-1.24,1.868,-.048,.13],
+    [20.52,.678,3.182,-1.337,2.277,.257,.171],
+    [21.995,-1.431,1.392,-.334,6.92,-.021,.535],
+    [23.49,-2.945,2.496,1.067,3.123,-.196,.244],
+    [24.739,-3.137,3.473,-.049,5.73,-.215,.316],
+    [25.76,-3.064,3.042,-.628,3.196,-.36,.172],
+    [26.65,-2.576,3.977,-.233,2.452,-.304,.014],
+    [27.87,-3.207,3.27,-.32,6.709,.255,.425],
+    [29.229,-2.598,1.92,-.326,8.312,.074,.617],
+    [30.74,0,1.14,0,12.42,-.064,.541],
+    [duration,0,1.14,0,12.42,-.064,.541]
+  ];
   // Ограниченные касательные предотвращают рывки и перелёт за точку наблюдения.
-  const tangents=track.map((row,i)=>row.map((v,j)=>{
-    if(i===0||i===track.length-1)return 0;
-    const prev=track[i-1],next=track[i+1];
-    const a=(v-prev[j])/(row[0]-prev[0]),b=(next[j]-v)/(next[0]-row[0]);
-    return a*b>0?2*a*b/(a+b):0;
-  }));
-  function viewAt(t){
-    let k=0;
-    while(k<track.length-2&&t>track[k+1][0])k++;
-    const a=track[k],b=track[k+1],step=b[0]-a[0];
-    const u=T.MathUtils.clamp((t-a[0])/step,0,1),v=1-u;
-    const f=j=>a[j]*v*v*(1+2*u)+b[j]*u*u*(1+2*v)
-      +step*(tangents[k][j]*u*v*v-tangents[k+1][j]*v*u*u);
-    return {target:[f(1),f(2),f(3)],distance:f(4),azimuth:f(5),elevation:f(6)};
+  function trajectory(track){
+    const tangents=track.map((row,i)=>row.map((v,j)=>{
+      if(i===0||i===track.length-1)return 0;
+      const prev=track[i-1],next=track[i+1];
+      const a=(v-prev[j])/(row[0]-prev[0]),b=(next[j]-v)/(next[0]-row[0]);
+      return a*b>0?2*a*b/(a+b):0;
+    }));
+    return t=>{
+      let k=0;
+      while(k<track.length-2&&t>track[k+1][0])k++;
+      const a=track[k],b=track[k+1],step=b[0]-a[0];
+      const u=T.MathUtils.clamp((t-a[0])/step,0,1),v=1-u;
+      const f=j=>a[j]*v*v*(1+2*u)+b[j]*u*u*(1+2*v)
+        +step*(tangents[k][j]*u*v*v-tangents[k+1][j]*v*u*u);
+      return {target:[f(1),f(2),f(3)],distance:f(4),azimuth:f(5),elevation:f(6)};
+    };
   }
+  const viewAt=trajectory(track),driverView=trajectory(macro);
   function sample(t){
     const show=(a,b,c,d)=>ease(a,b,t)*(1-ease(c,d,t));
     showcase=t>0&&t<duration;
@@ -838,7 +972,7 @@ export function build(kit) {
     const tilt=show(23.427,25.597,26.795,28.739);
     hardHat.turn(1.907*crown,-.102*crown,.134*crown,-1.963*tilt,-.173*tilt,0);
   }
-  const cycle={duration,stages,view:viewAt(0),viewAt,sample};
+  const cycle={duration,stages,view:viewAt(0),viewAt,driverView,sample};
   helmet();earmuffs();glasses();glove(false);glove(true);ticket();
   return {
     cycle,

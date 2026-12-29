@@ -6,11 +6,13 @@ const names={
  locker:['Перчатки','Очки и наушники','Каска']
 };
 const imports={
- entry:()=>import('./volume-entry.js?v=3'),office:()=>import('./volume-office.js?v=3'),
- workshop:()=>import('./volume-workshop.js?v=3'),locker:()=>import('./volume-locker.js?v=3')
+ entry:()=>import('./volume-entry.js?v=4'),office:()=>import('./volume-office.js?v=4'),
+ workshop:()=>import('./volume-workshop.js?v=4'),locker:()=>import('./volume-locker.js?v=4')
 };
+const detailCameras={office:'Водитель',workshop:'Камера захвата',entry:'Привод',locker:'Макросъёмка'};
 const shows={entry:'Шлагбаум',office:'Погрузка',workshop:'Цикл робота',locker:'Показ СИЗ'};
 const symbols={
+ shot:'M3 6h4l2-3h6l2 3h4v14H3ZM8 13a4 4 0 1 1 8 0 4 4 0 1 1-8 0',
  back:'M20 12H4M11 5l-7 7 7 7',play:'M7 4v16l13-8Z',pause:'M8 5v14m8-14v14',
  prior:'M18 5 8 12l10 7V5ZM5 5v14',next:'M6 5l10 7-10 7V5Zm13 0v14',
  follow:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z',
@@ -26,7 +28,7 @@ let styles;
 function style(){
  if(!styles)styles=new Promise((ok,fail)=>{
    const link=document.createElement('link');
-   link.rel='stylesheet';link.href=new URL('./volume.css?v=3',import.meta.url);
+   link.rel='stylesheet';link.href=new URL('./volume.css?v=4',import.meta.url);
    link.onload=ok;link.onerror=()=>{link.remove();styles=null;fail();};document.head.append(link);
  });
  return styles;
@@ -45,6 +47,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  </div>
  <div class="vol-space">
    <div class="vol-start"><button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
+   <button type="button" data-vol="shot" aria-pressed="false" hidden>${svg('shot')}${detailCameras[id]}</button>
    <button type="button" class="vol-macro" data-vol="macro" aria-pressed="false">${svg('macro')}<span>Детали</span></button></div>
    <canvas tabindex="0" aria-label="Интерактивная модель. Стрелки вращают, с Shift сдвигают, плюс и минус меняют масштаб. Home возвращает общий вид." aria-describedby="vol-tip"></canvas>
    <div class="vol-center" role="status"><b>Собираем макет…</b><span>Готовим освещение и материалы</span></div>
@@ -72,12 +75,15 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  const chapter=$('.vol-chapter'),timecode=$('.vol-time'),toggle=key('play'),lock=key('follow');
  let demo=false,running=false,stage=-1,tenth=-1;
  const seconds=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- function onCycle(t,run,tracking){
+ function onCycle(t,run,tracking,closeup=false){
    const active=t>=0;
+   const view=key('shot');
+   if(view.getAttribute('aria-pressed')!==String(closeup))view.setAttribute('aria-pressed',String(closeup));
    if(demo!==active){
      demo=active;
      d.classList.toggle('showing',demo);
      sequence.hidden=!demo;
+     view.hidden=!demo||!player?.cycleInfo().driverView;
      show.innerHTML=demo?svg('back')+'К осмотру':svg('play')+shows[id];
      $('#volume-title').textContent=demo?'Демонстрация · '+shows[id]:title;
      stage=tenth=-1;
@@ -170,7 +176,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=3'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=4'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;
@@ -200,7 +206,8 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(cmd==='show'){
      if(demo)player.leaveCycle();else player.play();
      if(demo)toggle.focus({preventScroll:true});else show.focus({preventScroll:true});
-   }else if(cmd==='play')playback();
+   }else if(cmd==='shot')player.changeCamera();
+   else if(cmd==='play')playback();
    else if(cmd==='follow')player.follow();
    else if(cmd==='prior'||cmd==='next'){
      const c=player.cycleInfo();
