@@ -1,0 +1,20 @@
+.site-main>.academy-entry{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:min(1140px,93%);margin:0 auto 16px;
+  padding:10px 12px 10px 20px;border-radius:17px;border:1px solid #d5dfdd;background:#fff;
+  box-shadow:0 6px 16px -11px #1a303862;font:600 16px/1.35 'Segoe UI',sans-serif;color:#142c39
+}
+.site-main>.academy-entry strong{margin-right:auto;display:inline-flex;align-items:center;gap:12px}
+.site-main>.academy-entry strong:before{content:'';display:block;width:7px;height:22px;border-radius:4px;background:var(--academy)}
+.site-main>.academy-entry a{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:white;
+  text-decoration:none;border:1px solid var(--academy);border-radius:11px;color:var(--academy);padding:8px 14px
+}
+.site-main>.academy-entry a:first-of-type{background:var(--academy);color:white}
+.site-main>.academy-entry a:focus-visible{outline:3px solid #157bc4;outline-offset:3px}
+.site-main>.academy-entry a:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:670px){
+ .site-main>.academy-entry{padding:10px;font-size:14px}
+ .site-main>.academy-entry strong{width:100%;margin-left:3px}
+ .site-main>.academy-entry a{flex:auto;padding-inline:8px}
+}
+@media print{.site-main>.academy-entry{display:none}}

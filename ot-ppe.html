@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'">
+  <title>Охрана труда · Самоподготовка</title>
+  <link rel="stylesheet" href="assets/academy/guide.css?v=20261229.3">
+  <script defer src="assets/academy/subjects.js?v=20261229.3"></script>
+  <script defer src="assets/academy/studio.js?v=20261229.3"></script>
+  <script defer src="assets/academy/engine.js?v=20261229.3"></script>
+  <script defer src="assets/academy/guide.js?v=20261229.3"></script>
+</head>
+<body data-course="ot-ppe">
+  <a class="skip" href="#main-content">К содержанию</a>
+  <header><nav class="wrap" aria-label="Портал">
+    <a class="brand" href="index.html" aria-label="СДО · главная"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M8 9l10 4 10-4v16l-10 3-10-3ZM18 13v15" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>СДО</a>
+    <a class="catalog" href="programs.html">Каталог</a>
+    <button id="winter" hidden aria-pressed="false"></button>
+    <button id="read" hidden aria-haspopup="dialog" aria-label="Настроить чтение">Аа</button>
+    <a class="sos" aria-label="Первая помощь и порядок вызова 112" href="course-first-aid.html#sos">+ 112</a>
+  </nav></header>
+  <div id="warning" class="wrap" role="status"></div>
+  <main class="wrap" tabindex="-1" id="main-content"><h1>Учебная программа</h1><p role="status">Для открытия интерактивного учебника нужен JavaScript и доступ к файлам курса.</p><a href="course-ot.html">К разделу</a></main>
+  <footer class="wrap">
+    <p>Самоподготовка. Тренировка не заменяет инструктаж, обязательное обучение, практику и проверку знаний. Её результат не даёт допуска к работе.</p>
+    <nav aria-label="Справочная информация"><a href="instructions.html">Инструкции</a><a href="for-responsibles.html">Ответственным</a>
+    <a href="https://www.consultant.ru/document/cons_doc_LAW_405174/" rel="noopener noreferrer" target="_blank">Правила № 2464 ↗</a>
+    <a href="https://www.consultant.ru/document/cons_doc_LAW_34683/68eed3fd8007a14b9a146cfe56ec8581ad2b98e5/" rel="noopener noreferrer" target="_blank">ТК РФ · раздел X ↗</a></nav>
+  </footer>
+  <dialog id="settings" aria-labelledby="prefs-title">
+    <div class="line"><h2 id="prefs-title">Чтение</h2><button id="close" aria-label="Закрыть настройки">×</button></div>
+    <fieldset><legend>Размер текста</legend><button data-option="size" data-val="normal">Обычный</button><button data-option="size" data-val="large">Крупный</button></fieldset>
+    <fieldset><legend>Интервал строк</legend><button data-option="space" data-val="normal">Обычный</button><button data-option="space" data-val="airy">Шире</button></fieldset>
+    <fieldset><legend>Фон</legend><button data-option="paper" data-val="white">Светлый</button><button data-option="paper" data-val="cream">Бумага</button><button data-option="paper" data-val="night">Ночной</button></fieldset>
+    <p class="reading">Здесь видно, как будет выглядеть текст урока.</p>
+    <button data-option="still" data-val="yes">Без анимации</button><button id="defaults">Сбросить</button>
+  </dialog>
+</body>
+</html>

@@ -1,390 +1,44 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>СДО | Обучение требованиям ОТ</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Обучение требованиям охраны труда по ПП РФ № 2464. Вводный инструктаж, программы А, Б и СИЗ.">
-  <link rel="stylesheet" href="assets/style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@1,700&display=swap" rel="stylesheet">
-
-  <style>
-    /* === LMS LAYOUT === */
-    .course-layout {
-      display: grid;
-      grid-template-columns: 1fr 300px; /* Сайдбар чуть уже */
-      gap: 30px;
-      margin-top: 30px;
-      align-items: start;
-    }
-
-    /* === HERO CARD (Glass + Gradient) === */
-    .course-hero {
-      background: radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.15) 0%, rgba(37, 99, 235, 0.05) 100%), rgba(255,255,255,0.8);
-      border: 1px solid rgba(255,255,255,0.9);
-      border-radius: 24px;
-      padding: 40px;
-      margin-bottom: 30px;
-      position: relative;
-      overflow: hidden;
-      backdrop-filter: blur(20px);
-      box-shadow: 0 20px 40px -10px rgba(0,0,0,0.05);
-    }
-    
-    .course-hero::before {
-      content: "🛡️";
-      position: absolute; right: -20px; bottom: -40px; font-size: 12rem;
-      opacity: 0.08; transform: rotate(-15deg); pointer-events: none;
-    }
-
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: #ecfdf5; color: #047857; border: 1px solid #d1fae5;
-      padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700;
-      margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px;
-    }
-
-    .hero-title { font-size: 2rem; font-weight: 800; color: #0f172a; margin: 0 0 15px; line-height: 1.1; }
-    .hero-desc { font-size: 1.05rem; color: #475569; max-width: 650px; line-height: 1.6; }
-
-    /* === MANDATORY BLOCK (Акцентный) === */
-    .mandatory-block {
-      background: #ffffff;
-      border-radius: 24px;
-      padding: 30px;
-      border: 2px solid #10b981; /* Зеленая рамка */
-      box-shadow: 0 10px 30px -5px rgba(16, 185, 129, 0.15);
-      position: relative;
-      overflow: hidden;
-      margin-bottom: 40px;
-      transition: transform 0.3s ease;
-    }
-    .mandatory-block:hover { transform: translateY(-3px); box-shadow: 0 20px 40px -5px rgba(16, 185, 129, 0.25); }
-
-    .mandatory-label {
-      position: absolute; top: 0; right: 0;
-      background: #10b981; color: #fff;
-      font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
-      padding: 6px 16px; border-bottom-left-radius: 16px;
-    }
-
-    .mandatory-title { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
-    .mandatory-text { font-size: 1rem; color: #64748b; margin-bottom: 25px; max-width: 90%; }
-
-    /* Кнопка старта */
-    .btn-start-big {
-      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      width: 100%; padding: 16px;
-      background: #10b981; color: #fff; font-size: 1.1rem; font-weight: 700;
-      border-radius: 16px; text-decoration: none;
-      box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4);
-      transition: all 0.3s; position: relative; overflow: hidden;
-    }
-    .btn-start-big:hover { background: #059669; transform: translateY(-2px); box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.5); }
-    
-    .btn-start-big::after {
-      content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-      animation: shine 3s infinite;
-    }
-
-    /* === SPECIAL PROGRAMS GRID === */
-    .programs-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;
-    }
-
-    /* Карточки с прожектором (Spotlight) */
-    .prog-card {
-      background: rgba(255,255,255,0.9);
-      border-radius: 20px; padding: 24px;
-      border: 1px solid rgba(226, 232, 240, 0.8);
-      position: relative; overflow: hidden;
-      display: flex; flex-direction: column;
-      transition: transform 0.3s, box-shadow 0.3s;
-    }
-    /* Слой прожектора */
-    .prog-card::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-      background: radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(37, 99, 235, 0.1), transparent 40%);
-      opacity: 0; transition: opacity 0.5s; z-index: 0; pointer-events: none;
-    }
-    .prog-card:hover::before { opacity: 1; }
-    .prog-card:hover { transform: translateY(-4px); border-color: #3b82f6; box-shadow: 0 20px 40px -10px rgba(0,0,0,0.1); }
-
-    .prog-content { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; }
-
-    .prog-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
-    .prog-icon { font-size: 2rem; background: #f8fafc; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #e2e8f0; }
-    .prog-badge { font-size: 0.7rem; font-weight: 700; color: #64748b; background: #fff; padding: 4px 8px; border-radius: 6px; border: 1px solid #e2e8f0; }
-
-    .prog-title { font-size: 1.1rem; font-weight: 700; color: #1e293b; margin: 0 0 8px; }
-    .prog-desc { font-size: 0.9rem; color: #64748b; line-height: 1.5; margin-bottom: 20px; flex-grow: 1; }
-
-    .btn-prog-link {
-      display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px;
-      background: #f8fafc; color: #334155; border: 1px solid #e2e8f0;
-      border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 0.9rem;
-      transition: 0.2s;
-    }
-    .btn-prog-link:hover { background: #0f172a; color: #fff; border-color: #0f172a; }
-
-    /* === SIDEBAR (Sticky) === */
-    .course-sidebar {
-      position: sticky; top: 100px;
-      background: rgba(255,255,255,0.6); backdrop-filter: blur(15px);
-      border: 1px solid rgba(255,255,255,0.8); border-radius: 20px; padding: 20px;
-    }
-
-    .npa-title { font-size: 0.9rem; font-weight: 700; color: #0f172a; margin: 0 0 15px; display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-    
-    .npa-link {
-      display: flex; align-items: flex-start; gap: 10px; padding: 12px;
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
-      text-decoration: none; color: #334155; font-size: 0.85rem; margin-bottom: 10px;
-      transition: 0.2s;
-    }
-    .npa-link:hover { border-color: #2563eb; transform: translateX(3px); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-    .npa-icon { font-size: 1.2rem; flex-shrink: 0; }
-
-    /* === TOAST === */
-    .toast-notification {
-      position: fixed; bottom: 30px; right: 30px;
-      background: #fff; border-left: 4px solid #f97316;
-      padding: 16px 20px; border-radius: 12px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-      z-index: 100; display: flex; align-items: flex-start; gap: 12px;
-      animation: slideIn 0.5s ease-out forwards;
-    }
-    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-    @keyframes shine { 0% { left: -100%; } 20% { left: 100%; } 100% { left: 100%; } }
-
-    @media (max-width: 900px) {
-      .course-layout { grid-template-columns: 1fr; }
-      .course-sidebar { position: relative; top: 0; margin-bottom: 30px; }
-      .toast-notification { left: 20px; right: 20px; bottom: 20px; }
-    }
-
-    /* Header & Pulse */
-    .system-status-pulse {
-      display: inline-block; width: 8px; height: 8px; background-color: #10b981; border-radius: 50%;
-      box-shadow: 0 0 0 rgba(16, 185, 129, 0.7); animation: pulse-green 2s infinite; margin-right: 6px;
-    }
-    @keyframes pulse-green {
-      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-    .header-meta { font-size: 0.75rem; color: #64748b; font-weight: 500; display: flex; align-items: center; gap: 15px; margin-left: auto; }
-    @media (max-width: 900px) { .header-meta { display: none; } }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'">
+  <title>Охрана труда · Самоподготовка</title>
+  <link rel="stylesheet" href="assets/academy/guide.css?v=20261229.3">
+  <script defer src="assets/academy/subjects.js?v=20261229.3"></script>
+  <script defer src="assets/academy/studio.js?v=20261229.3"></script>
+  <script defer src="assets/academy/engine.js?v=20261229.3"></script>
+  <script defer src="assets/academy/guide.js?v=20261229.3"></script>
 </head>
-<body class="masterpiece-theme">
-
-<a class="skip-link" href="#main-content">Перейти к контенту</a>
-
-<div class="glass-wrapper">
-  
-  <header class="site-header transparent-header">
-    <div class="container header-inner">
-      <div class="header-brand">
-        <div class="brand-logo">
-          <img src="assets/Филин от.png" alt="Логотип СДО" style="width: 100%; height: 100%; object-fit: contain;">
-        </div>
-        <div>
-          <h1 class="site-title-mini">СДО</h1>
-          <p class="site-subtitle-mini">Система дистанционного обучения и проверки знаний</p>
-        </div>
-      </div>
-      <div class="header-meta">
-        <span id="current-date">Загрузка...</span>
-        <span style="display:flex; align-items:center;"><span class="system-status-pulse"></span> Online</span>
-      </div>
-      <nav class="main-nav">
-        <ul class="nav-list">
-          <li><a href="index.html" class="nav-link">Главная</a></li>
-          <li><a href="programs.html" class="nav-link nav-link-active active">Каталог программ</a></li>
-          <li><a href="instructions.html" class="nav-link">Инструкции</a></li>
-          <li><a href="for-responsibles.html" class="nav-link">Ответственным</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main-content" class="site-main">
-    <div class="container">
-
-      <nav class="breadcrumbs" style="margin-bottom: 20px; font-size: 0.9rem; color: #64748b;">
-        <a href="programs.html" style="color: inherit; text-decoration: none; transition: 0.2s;">← Каталог программ</a>
-        <span style="margin: 0 8px; opacity: 0.5;">/</span>
-        <span style="color: #0f172a; font-weight: 600;">Охрана труда</span>
-      </nav>
-
-      <div class="course-layout">
-        
-        <div class="course-content">
-          
-          <div class="course-hero reveal-up">
-            <span class="hero-badge">ПП РФ № 2464</span>
-            <h1 class="hero-title"><span id="greeting-text">Добрый день</span>, коллега!</h1>
-            <p class="hero-desc">
-              Это раздел обучения требованиям охраны труда. Процесс организован в строгом соответствии с Правилами обучения и проверки знания требований ОТ.
-            </p>
-          </div>
-
-          <div class="mandatory-block reveal-up delay-100">
-            <div class="mandatory-label">Основной этап</div>
-            <h2 class="mandatory-title">
-              <span style="font-size: 2rem;">🛡️</span> Вводный инструктаж
-            </h2>
-            <p class="mandatory-text">
-              Базовая программа обучения для вновь принятых работников. Включает общие вопросы охраны труда, правила внутреннего трудового распорядка и основы безопасности.
-            </p>
-            
-            <a href="ot-intro.html" class="btn-start-big">
-              Начать вводный инструктаж ➔
-            </a>
-          </div>
-
-          <h3 style="margin-bottom: 20px; font-size: 1.4rem; color: #0f172a;" class="reveal-up delay-200">
-            Специализированные программы
-            <span style="font-size:0.9rem; color:#64748b; font-weight:400; margin-left:10px;">(программы А, Б, СИЗ)</span>
-          </h3>
-
-          <div class="programs-grid reveal-up delay-200">
-            
-            <div class="prog-card">
-              <div class="prog-content">
-                <div class="prog-header">
-                  <div class="prog-icon">🅰️</div>
-                  <span class="prog-badge">Программа А</span>
-                </div>
-                <h3 class="prog-title">Общие вопросы ОТ</h3>
-                <p class="prog-desc">Система управления охраной труда (СУОТ). Оценка рисков и НПА.</p>
-                <a href="ot-program-a.html" class="btn-prog-link">Перейти к обучению</a>
-              </div>
-            </div>
-
-            <div class="prog-card">
-              <div class="prog-content">
-                <div class="prog-header">
-                  <div class="prog-icon">🅱️</div>
-                  <span class="prog-badge">Программа Б</span>
-                </div>
-                <h3 class="prog-title">Безопасные методы</h3>
-                <p class="prog-desc">Приемы выполнения работ при воздействии вредных факторов.</p>
-                <a href="ot-program-b.html" class="btn-prog-link">Перейти к обучению</a>
-              </div>
-            </div>
-
-            <div class="prog-card">
-              <div class="prog-content">
-                <div class="prog-header">
-                  <div class="prog-icon">🦺</div>
-                  <span class="prog-badge">СИЗ</span>
-                </div>
-                <h3 class="prog-title">Применение СИЗ</h3>
-                <p class="prog-desc">Правила ношения и применения средств защиты.</p>
-                <a href="ot-ppe.html" class="btn-prog-link">Перейти к обучению</a>
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-
-        <aside class="course-sidebar reveal-up delay-100">
-          
-          <h4 class="npa-title">⚖️ Нормативная база</h4>
-          
-          <a href="https://www.consultant.ru/document/cons_doc_LAW_405174/" target="_blank" class="npa-link" rel="noopener noreferrer">
-            <span class="npa-icon">📜</span>
-            <div>
-              <div style="font-weight: 600;">Постановление № 2464</div>
-              <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Порядок обучения</div>
-            </div>
-          </a>
-          
-          <a href="https://www.consultant.ru/document/cons_doc_LAW_34683/68eed3fd8007a14b9a146cfe56ec8581ad2b98e5/" target="_blank" class="npa-link" rel="noopener noreferrer">
-            <span class="npa-icon">🏛️</span>
-            <div>
-              <div style="font-weight: 600;">Трудовой кодекс РФ</div>
-              <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">Раздел X. Охрана труда</div>
-            </div>
-          </a>
-
-        </aside>
-
-      </div>
-
-    </div>
-  </main>
-
-  <footer class="glass-footer">
-    <div class="container">
-      <p>© 2026 Служба Охраны Труда. Внутренний ресурс.</p>
-    </div>
+<body data-course="directory">
+  <a class="skip" href="#main-content">К содержанию</a>
+  <header><nav class="wrap" aria-label="Портал">
+    <a class="brand" href="index.html" aria-label="СДО · главная"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M8 9l10 4 10-4v16l-10 3-10-3ZM18 13v15" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>СДО</a>
+    <a class="catalog" href="programs.html">Каталог</a>
+    <button id="winter" hidden aria-pressed="false"></button>
+    <button id="read" hidden aria-haspopup="dialog" aria-label="Настроить чтение">Аа</button>
+    <a class="sos" aria-label="Первая помощь и порядок вызова 112" href="course-first-aid.html#sos">+ 112</a>
+  </nav></header>
+  <div id="warning" class="wrap" role="status"></div>
+  <main class="wrap" tabindex="-1" id="main-content"><h1>Охрана труда</h1><h2>Первые шаги</h2><p>Как сориентироваться на объекте, заметить опасность и сообщить о ней.</p><a href="ot-intro.html">Вводный инструктаж</a>
+<h2>Программа А</h2><p>Кто организует работу, как распределяют обязанности и проверяют результат.</p><a href="ot-program-a.html">Общие вопросы охраны труда и СУОТ</a>
+<h2>Программа Б</h2><p>Как разобрать задачу до старта и остановиться при изменении условий.</p><a href="ot-program-b.html">Безопасные методы работы</a>
+<h2>Защита работника</h2><p>Как проверить назначение, совместимость и состояние комплекта перед работой.</p><a href="ot-ppe.html">Применение СИЗ</a></main>
+  <footer class="wrap">
+    <p>Самоподготовка. Тренировка не заменяет инструктаж, обязательное обучение, практику и проверку знаний. Её результат не даёт допуска к работе.</p>
+    <nav aria-label="Справочная информация"><a href="instructions.html">Инструкции</a><a href="for-responsibles.html">Ответственным</a>
+    <a href="https://www.consultant.ru/document/cons_doc_LAW_405174/" rel="noopener noreferrer" target="_blank">Правила № 2464 ↗</a>
+    <a href="https://www.consultant.ru/document/cons_doc_LAW_34683/68eed3fd8007a14b9a146cfe56ec8581ad2b98e5/" rel="noopener noreferrer" target="_blank">ТК РФ · раздел X ↗</a></nav>
   </footer>
-
-  <div class="toast-notification" id="courseToast">
-    <div style="font-size: 1.5rem;">🔔</div>
-    <div>
-      <div style="font-weight: 700; font-size: 0.9rem; color: #0f172a;">Напоминание</div>
-      <div style="font-size: 0.85rem; color: #64748b;">Проверьте сроки прохождения вводного инструктажа.</div>
-    </div>
-    <div class="toast-close" style="margin-left:auto; cursor:pointer; color:#94a3b8;" onclick="document.getElementById('courseToast').style.display='none'">✕</div>
-  </div>
-
-</div>
-
-<script>
-  document.addEventListener("DOMContentLoaded", function() {
-    // 1. Дата
-    const now = new Date();
-    const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-    const dateStr = now.toLocaleDateString('ru-RU', dateOptions);
-    const dateEl = document.getElementById('current-date');
-    if(dateEl) dateEl.textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
-
-    // 2. Приветствие
-    const hours = now.getHours();
-    let greeting = "Добрый день";
-    if (hours < 12) greeting = "Доброе утро";
-    else if (hours >= 17) greeting = "Добрый вечер";
-    document.getElementById('greeting-text').textContent = greeting;
-
-    // 3. Анимация появления
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) entry.target.classList.add('visible');
-      });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.reveal-up').forEach((el) => observer.observe(el));
-
-    // 4. SPOTLIGHT EFFECT (Для карточек программ)
-    if (window.matchMedia("(min-width: 768px)").matches) {
-      document.querySelectorAll('.prog-card').forEach(card => {
-        card.addEventListener('mousemove', e => {
-          const rect = card.getBoundingClientRect();
-          card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-          card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-        });
-      });
-    }
-
-    // 5. Авто-скрытие уведомления
-    setTimeout(() => {
-        const toast = document.getElementById('courseToast');
-        if(toast) {
-            toast.style.transition = "opacity 0.5s, transform 0.5s";
-            toast.style.opacity = "0";
-            toast.style.transform = "translateX(100%)";
-            setTimeout(() => toast.style.display = 'none', 500);
-        }
-    }, 8000);
-  });
-</script>
-
+  <dialog id="settings" aria-labelledby="prefs-title">
+    <div class="line"><h2 id="prefs-title">Чтение</h2><button id="close" aria-label="Закрыть настройки">×</button></div>
+    <fieldset><legend>Размер текста</legend><button data-option="size" data-val="normal">Обычный</button><button data-option="size" data-val="large">Крупный</button></fieldset>
+    <fieldset><legend>Интервал строк</legend><button data-option="space" data-val="normal">Обычный</button><button data-option="space" data-val="airy">Шире</button></fieldset>
+    <fieldset><legend>Фон</legend><button data-option="paper" data-val="white">Светлый</button><button data-option="paper" data-val="cream">Бумага</button><button data-option="paper" data-val="night">Ночной</button></fieldset>
+    <p class="reading">Здесь видно, как будет выглядеть текст урока.</p>
+    <button data-option="still" data-val="yes">Без анимации</button><button id="defaults">Сбросить</button>
+  </dialog>
 </body>
 </html>
