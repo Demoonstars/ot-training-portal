@@ -108,12 +108,16 @@ export function batch(root){
 }
 // Студийное окружение с мягким верхним светом, тёплой полосой и холодными отражателями.
 export function studio(){
- const tex=texture(512,256,(c,w,h)=>{
+ const tex=texture(1024,512,(c,w,h)=>{
    const g=c.createLinearGradient(0,0,0,h);
-   for(const [p,col] of [[0,'#e1f4ff'],[.25,'#92a7c7'],[.455,'#34425a'],[.47,'#161c29'],[.52,'#415060'],[1,'#667281']])g.addColorStop(p,col);
+   for(const [p,col] of [[0,'#bdd6f0'],[.232,'#5d728f'],[.448,'#17263a'],[.498,'#0a1119'],[.515,'#272421'],[.683,'#77797a'],[1,'#45484f']])g.addColorStop(p,col);
    c.fillStyle=g;c.fillRect(0,0,w,h);
-   for(const [x,y,a,b,k] of [[32,40,120,56,'#fff6dd'],[222,70,80,40,'#e0f6ff'],[422,22,44,114,'#ffefe1'],[195,52,5,85,'#efffff'],[345,40,18,60,'#fbfff4']]){
-     c.fillStyle=k;c.fillRect(x,y,a,b);
+   // В криволинейных поверхностях читаются оконные переплёты, флаги и софтбоксы.
+   for(const [x,y,a,b,k] of [[60,94,174,108,'#fff4d8'],[470,108,186,69,'#e0f6ff'],[827,36,81,184,'#fffaf1'],[367,74,14,174,'#efffff'],[706,60,8,186,'#fbfff4'],[255,50,5,188,'#fffff8']]){
+     const grad=c.createLinearGradient(0,y,0,y+b);grad.addColorStop(0,k);grad.addColorStop(.61,k);grad.addColorStop(1,'#92b4d2');
+     c.fillStyle=grad;c.fillRect(x,y,a,b);
+     if(a>70){c.fillStyle='#21334b';for(let j=1;j<4;j++)c.fillRect(x+j*a/4,y,4,b);c.fillRect(x,y+b*.6,a,3);}
+     c.fillStyle='#182234';c.fillRect(x+a+9,y-12,7,b+30);
    }
  });
  tex.mapping=T.EquirectangularReflectionMapping;

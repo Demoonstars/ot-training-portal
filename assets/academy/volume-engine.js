@@ -1,21 +1,25 @@
-import {T,kit,batch,studio,release} from './volume-kit.js';
-import {base} from './volume-base.js';
+import {T,kit,batch,studio,release} from './volume-kit.js?v=2';
+import {base} from './volume-base.js?v=2';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),PI=Math.PI;
-export function create({id,canvas,gl,lite,build,select,moving,fail}){
+export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lite});
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.shadowMap.enabled=!lite;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.05,110);
- if(!lite){scene.environment=studio();scene.environmentIntensity=.8;}
- const ambient=new T.HemisphereLight(0xfffaff,0x8994a1,lite?2.16:1.55);
- const sun=new T.DirectionalLight(0xffedcf,2.38),rim=new T.DirectionalLight(0xc0e6ff,1.58);
- sun.position.set(-5.3,9,4.6);rim.position.set(4,4,-6);
+ if(!lite){scene.environment=studio();scene.environmentIntensity=1.08;}
+ const ambient=new T.HemisphereLight(0xe0ebff,0x79695f,lite?1.98:1.02);
+ const sun=new T.DirectionalLight(0xffedcf,2.85),rim=new T.DirectionalLight(0xc0e6ff,2.10);
+ sun.position.set(-5.4,8.35,4.9);rim.position.set(4,4,-6);
  const sh=sun.shadow;
  Object.assign(sh.camera,{left:-7,right:7,bottom:-7,top:7,near:.6,far:23});
  sh.camera.updateProjectionMatrix();sh.mapSize.setScalar(Math.min(2048,renderer.capabilities.maxTextureSize));
  sh.normalBias=.018;sh.bias=-.00015;sun.castShadow=!lite;
  scene.add(ambient,sun,rim);
+ // Ручной фонарь следует за указателем в экранной плоскости. Не требует пересчёта теней.
+ const beam=new T.SpotLight(0xfff2d8,0,0,.147,.91,0),aim=new T.Vector2(),cursor=new T.Vector2();
+ let lit=false;
+ scene.add(beam,beam.target);
  const controls=new AbortController(),listen=(o,t,fn,opts)=>o.addEventListener(t,fn,{...opts,signal:controls.signal});
  const goal={x:0,y:1,z:0,a:0,e:.6,d:16},pose={...goal};
  const pointers=new Map(),ray=new T.Raycaster();
@@ -27,6 +31,12 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
    const p=pose,length=p.d*Math.cos(p.e);
    camera.position.set(p.x+length*Math.sin(p.a),p.y+p.d*Math.sin(p.e),p.z+length*Math.cos(p.a));
    camera.lookAt(xyz.set(p.x,p.y,p.z));camera.updateMatrixWorld();
+   if(lit){
+     beam.position.copy(camera.position);
+     beam.target.position.set(aim.x,aim.y,.5).unproject(camera);
+     beam.target.updateMatrixWorld();
+     beam.angle=camera.aspect<.94?.111:.162;
+   }
  }
  function draw(){
    for(const fn of pack.callbacks)fn(time,0);
@@ -39,7 +49,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
  function gesture(){stop();interactive=true;point=-2;later();}
  function commit(){
    goal.x=clamp(goal.x,-5.24,5.24);goal.y=clamp(goal.y,-.15,5.3);goal.z=clamp(goal.z,-3.47,3.47);
-   goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,1.3,54);
+   goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,.52,65);
    if(!activeMotion){Object.assign(pose,goal);}
    settling=true;later();
  }
@@ -58,6 +68,10 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
    for(const key in goal){
      const gap=goal[key]-pose[key];pose[key]+=gap*blend;
      if(Math.abs(gap)>.00028)settling=true;else pose[key]=goal[key];
+   }
+   if(lit){
+     aim.lerp(cursor,blend);
+     if(aim.distanceToSquared(cursor)>.000002)settling=true;
    }
    if(!pointers.size)interactive=false;
    if(animating)time+=dt;
@@ -92,7 +106,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
  }
  function focus(n,snap=false){
    stop();point=n;select(n);interactive=false;
-   const q=n<0?preset:preset.points[n];
+   const q=n===4?lessonView:n===3?preset.detail:n<0?preset:preset.points[n];
    const p=q.target||q.center;
    const distance=n<0?overview(q,false):q.distance*Math.max(1,1.37/camera.aspect);
    const a=pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
@@ -117,10 +131,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
    pack=kit(scene,id,winter,lite);
    base(pack);
    preset=build(pack);batch(pack.root);
-   sun.color.set(winter?0xffe6c6:0xfff2d9);rim.color.set(winter?0x9acfff:0xd9edff);
+   sun.color.set(winter?0xffdda9:0xfff1de);rim.color.set(winter?0x9acfff:0xd9edff);
+   scene.environmentRotation.y=winter?.27:-.39;
    renderer.shadowMap.needsUpdate=true;
    resize(true);
-   if(first){first=false;focus(-1,true);}
+   if(first){first=false;focus(lessonView?4:-1,true);}
    draw();previous=next=0;later();
  }
  function motion(on){
@@ -152,7 +167,13 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
    stop();
  });
  listen(canvas,'pointermove',e=>{
-   const p=pointers.get(e.pointerId);if(!p)return;
+   const p=pointers.get(e.pointerId);
+   if(lit&&!p&&e.pointerType==='mouse'){
+     const b=canvas.getBoundingClientRect();cursor.set((e.clientX-b.left)/b.width*2-1,1-2*(e.clientY-b.top)/b.height);
+     if(!activeMotion)aim.copy(cursor);
+     later();
+   }
+   if(!p)return;
    const dx=e.clientX-p.x,dy=e.clientY-p.y;
    p.travel+=Math.abs(dx)+Math.abs(dy);
    if(!dx&&!dy)return;
@@ -175,6 +196,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
    pointers.delete(e.pointerId);
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,end);
+ listen(canvas,'pointerleave',()=>{if(lit){cursor.set(0,0);if(!activeMotion)aim.copy(cursor);later();}});
  listen(canvas,'contextmenu',e=>e.preventDefault());
  listen(canvas,'dblclick',e=>{if(!e.sourceCapabilities?.firesTouchEvents)zoomAt(e.clientX,e.clientY);});
  listen(canvas,'wheel',e=>{
@@ -197,7 +219,10 @@ export function create({id,canvas,gl,lite,build,select,moving,fail}){
  listen(document,'visibilitychange',()=>{
    cancelAnimationFrame(tickId);tickId=previous=next=0;pointers.clear();later();
  });
- return {season,focus,scale,motion,turn(){
+ return {season,focus,scale,motion,
+ detailName:()=>preset.detail.name,
+ light(on){lit=on;aim.set(0,0);cursor.set(0,0);beam.intensity=on?5.3:0;later();},
+ turn(){
    if(!activeMotion)return;
    if(!turning&&point===-1){goal.d=overview(preset,true);commit();}
    turning=!turning;moving(turning);point=-2;later();

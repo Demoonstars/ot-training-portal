@@ -1,4 +1,4 @@
-import {T,random,texture} from './volume-kit.js';
+import {T,random,texture} from './volume-kit.js?v=2';
 // Ветки строятся отдельными рядами. Верхушки наклонены к свету, на концах лап лежит снег.
 export function pine(k,parent,x,y,z,height,lit=false){
  const {group,lite,winter,cyl,mesh,ball,mat,lamp,animate}=k;
@@ -78,7 +78,17 @@ export function base(k){
  if(!winter)return;
  // Сезонная отделка на цоколе, вне путей движения людей и оборудования.
  const cord=mat(0x0c3227,.12,.8),shell=mat(0x186140,.2,.6),wire=mat(0xefd798,.41,.32,{emissive:0xff9f22,emissiveIntensity:1.55});
- const lamps=[];
+ const lamps=[],needles=[],tints=[],color=new T.Color();
+ function sprig(x,y,z,axis,s){
+   const push=(u,v,w)=>needles.push(x+(axis?w*s:u),y+v,z+(axis?u:w*s));
+   for(let j=0;j<(lite?5:21);j++){
+     const a=rng()*6.283,b=rng()*.19-.095,r=.065+rng()*.05,dir=b>0?1:-1;
+     const v=Math.sin(a)*r,w=Math.cos(a)*r;
+     push(b,-.009,.008);push(b+.025*dir,.012,.014);push(b+dir*.055,v,w);
+     color.set(j%6===1?0x4f976e:0x287352);
+     tints.push(.003,.018,.012,.005,.043,.027,color.r,color.g,color.b);
+   }
+ }
  for(const s of [-1,1])for(const axis of [0,1]){
    const len=axis?6.55:10.1,N=axis?26:40;
    const points=[];
@@ -86,17 +96,25 @@ export function base(k){
      const a=(i/N-.5)*len,b=-.366+.064*Math.cos(i*.924),d=(axis?5.25:3.47)*s;
      const x=axis?d:a,z=axis?a:d;
      points.push([x,b,z]);
-     const p=ball(root,cord,x,b,z,axis?.043:.156,.063,axis?.156:.043);
+     sprig(x,b,z,axis,s);
+     const p=ball(root,cord,x,b,z,axis?.035:.14,.039,axis?.14:.035);
      p.rotation.y=(rng()-.5)*.24;
-     ball(root,shell,x,b+.045,z,axis?.048:.09,.038,axis?.09:.048);
-     ball(root,wire,x+(axis?s*.062:0),b,z+(axis?0:s*.062),.033);
+     if(i%4===0){
+       const cap=k.cyl(root,gold,x+(axis?s*.061:0),b+.047,z+(axis?0:s*.061),.021,.034,.02,8);
+       cap.rotation.z=.18*Math.sin(i);
+     }
+     ball(root,shell,x,b+.029,z,axis?.038:.082,.028,axis?.082:.038);
+     ball(root,wire,x+(axis?s*.074:0),b,z+(axis?0:s*.074),.023,.032,.023);
      if(!lite&&i%5===1)lamps.push(lamp(root,x+(axis?s*.094:0),b,z+(axis?0:s*.094),0xffad48,.31));
    }
    k.tube(root,cord,points,.018);
  }
- animate(t=>lamps.forEach((p,i)=>p.scale.setScalar(.28+.055*Math.sin(t*1.4+i*.7))));
+ const fir=new T.BufferGeometry();
+ fir.setAttribute('position',new T.Float32BufferAttribute(needles,3));fir.setAttribute('color',new T.Float32BufferAttribute(tints,3));fir.computeVertexNormals();
+ mesh(root,fir,mat(0xffffff,.01,.81,{vertexColors:true,side:T.DoubleSide}));
+ animate(t=>lamps.forEach((p,i)=>p.scale.setScalar(.284+.078*Math.sin(t*1.32+i*.71)+.03*Math.sin(i*.27+t*.52))));
  // Снежинки перед витриной и за ней. Внутренние сцены остаются чистыми.
- const count=lite?45:outside?320:170;
+ const count=lite?45:outside?428:220;
  const dots=new Float32Array(count*3),speed=[];
  for(let i=0;i<count;i++){
    dots[i*3]=rng()*18-9;dots[i*3+1]=rng()*10-2;dots[i*3+2]=(rng()-.5)*15;
@@ -110,7 +128,7 @@ export function base(k){
    for(let i=0;i<count;i++){
      dots[i*3+1]-=speed[i]*dt;
      if(dots[i*3+1]<(outside?0:-2))dots[i*3+1]+=outside?8:10;
-     dots[i*3]+=.145*Math.cos(t+7*i)*dt;
+     dots[i*3]+=((.085+speed[i]*.15)*Math.cos(.72*t+7*i)+.105*Math.sin(.53*t))*dt;
    }
    g.attributes.position.needsUpdate=true;
  });

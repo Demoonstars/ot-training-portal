@@ -1,12 +1,48 @@
-import {pine} from './volume-base.js';
-import {texture,random} from './volume-kit.js';
+import {pine} from './volume-base.js?v=2';
+import {texture,random} from './volume-kit.js?v=2';
 export function build(k){
  const {root,box,ball,mat,mesh,cyl,group,tube,lamp,shadow,label,T,winter,lite,animate}=k;
  const rng=random(129),steel=mat(0xb3c3cf,.81,.29),iron=mat(0x243647,.72,.41),light=mat(0x8c979e,.51,.5);
  const zinc=mat(0x8795a5,.78,.26),gold=mat(0xfbbc23,.42,.3),white=mat(0xf9f6e8,.06,.65),red=mat(0xbe291d,.12,.48);
  const paint=mat(0x415767,.53,.42),panel=mat(0x132d30,.21,.33);
  const glow=mat(0xffe6a2,.1,.4,{emissive:0xffae41,emissiveIntensity:2});
- const glass=mat(0x8ed8eb,.37,.22,{transparent:true,opacity:.27,depthWrite:false,side:T.DoubleSide});
+ const rubber=mat(0x101a22,.01,.84);
+ const brushed=texture(lite?96:256,lite?128:384,(c,w,h)=>{
+   const a=c.createImageData(w,h);
+   for(let j=0;j<h;j++){
+     const v=216+33*rng();
+     for(let i=0;i<w;i++){
+       const off=4*(i+j*w),n=v+15*(rng()-.5)+7*Math.cos(i*.079+j*.024);
+       a.data[off]=n;a.data[off+1]=n;a.data[off+2]=n;a.data[off+3]=255;
+     }
+   }
+   c.putImageData(a,0,0);
+   for(let j=0;j<90;j++){c.fillStyle=j%3?'#3b41441c':'#ffffff81';c.fillRect(rng()*w,rng()*h,8+rng()*79,rng()*.92);}
+ });
+ brushed.wrapS=brushed.wrapT=T.RepeatWrapping;
+ Object.assign(steel,{map:brushed,metalness:.76,roughness:.245});
+ Object.assign(zinc,{map:brushed,roughness:.36});
+ Object.assign(light,{map:brushed,roughness:.52});
+ if(!lite){steel.roughnessMap=brushed;steel.bumpMap=brushed;steel.bumpScale=.0008;}
+ const grainRubber=texture(96,96,c=>{
+   c.fillStyle='#ccc';c.fillRect(0,0,96,96);
+   for(let i=0;i<1800;i++){c.fillStyle=i%2?'#555':'#eee';c.fillRect(rng()*96,rng()*96,1,1);}
+ });
+ if(!lite){rubber.bumpMap=grainRubber;rubber.bumpScale=.002;}
+ const mist=texture(lite?128:384,lite?96:256,(c,w,h)=>{
+   c.fillStyle='#b9def0';c.fillRect(0,0,w,h);
+   if(winter){
+     for(let i=0;i<w*4;i++){
+       const x=rng()*w,L=h*(.018+rng()*.18)*(.6+.32*Math.cos(x*.12)+.08*Math.sin(x*.31));
+       c.strokeStyle='rgba(240,249,255,'+(.34+rng()*.43)+')';c.lineWidth=.85;
+       c.beginPath();c.moveTo(x,h);c.lineTo(x-L*.28,h-L);c.moveTo(x,.4);c.lineTo(x+2,L*.28);c.stroke();
+     }
+   }
+   c.fillStyle='#f9ffffbc';c.fillRect(0,0,w,3);c.fillRect(0,0,2,h);c.fillRect(w-3,0,3,h);
+ });
+ const glass=new T.MeshPhysicalMaterial({color:0xc9f0ff,map:mist,roughness:.125,metalness:.24,clearcoat:lite?0:1,clearcoatRoughness:.071,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
+ const lens=mat(0x0b2541,.68,.069,{emissive:0x001530});
+ const orange=mat(0xd18623,.55,.3);
  function grain(w,h,color,bump,spread,tracks=false){
    const map=texture(w,h,(c,w,h)=>{
      const img=c.createImageData(w,h);
@@ -22,16 +58,26 @@ export function build(k){
  }
  const snow=grain(160,160,0xf3faff,.006,24);
  const stone=grain(96,96,0xa9a59e,.006,43),turf=grain(200,350,0x457a39,.025,67);
- function bolt(x,y,z){cyl(root,zinc,x,y,z,.027,.02,.027,6).rotation.x=Math.PI/2;}
+ function rivet(host,x,y,z,r=.026){
+   const b=group(host,x,y,z);
+   const disk=(m,r,d,h,n)=>{cyl(b,m,0,0,d,r,h,r,n).rotation.x=Math.PI/2;};
+   disk(iron,r*1.29,.001,.006,12);
+   disk(steel,r,.007,.012,6);
+   if(!lite){disk(rubber,r*.39,.014,.003,6);disk(zinc,r*.27,.015,.001,6);}
+   return b;
+ }
+ function bolt(x,y,z){rivet(root,x,y,z);}
  // Проезд, трап и площадка из отдельных плит. Разметка со стороны клумбы заканчивается у бордюра.
  const road=grain(344,780,0x434b54,.011,66,true);
+ if(!lite){road.roughnessMap=road.map;road.roughness=winter?.52:.83;}
+ const stripes=grain(80,240,0xf2eee3,.005,67);
  box(root,road,1.3,.005,0,2.52,.025,6.6);
  for(let i=0;i<8;i++)for(let j=0;j<10;j++)box(root,stone,-4.75+i*.635,.056,-2.98+j*.66,.628,.116,.651,.014);
  for(const x of [.04,2.57]){
    box(root,stone,x,.074,0,.115,.15,6.59,.015);
    for(const z of [-1.57,2.97])box(root,gold,x+Math.sign(1.3-x)*.12,.021,z,.05,.009,z<0?3.29:.61);
  }
- for(let i=0;i<6;i++)box(root,white,.37+i*.37,.021,1.87,.197,.008,1.14);
+ for(let i=0;i<6;i++)box(root,stripes,.37+i*.37,.021,1.87,.197,.008,1.14);
  box(root,iron,1.31,.026,-2.65,2.24,.018,.22);
  for(let j=0;j<39;j++)box(root,light,.24+.056*j,.037,-2.65,.029,.008,.214);
  box(root,winter?snow:turf,3.88,.08,0,2.44,.14,6.49,.045);
@@ -55,8 +101,16 @@ export function build(k){
      box(root,iron,x,1.88,z0+s*1.268,.123,1.64,.15,.014);
      bolt(x,2.47,z0+1.35);
    }
-   box(root,glass,x0,1.89,z0+s*1.238,2.13,1.31,.021);
-   box(root,glass,x0+s*1.125,1.89,z0,.023,1.31,2.43);
+   mesh(root,new T.PlaneGeometry(2.13,1.31),glass,x0,1.89,z0+s*1.238);
+   for(const y of [1.255,2.488]){
+     box(root,rubber,x0,y,z0+s*1.257,2.157,.034,.063);
+     box(root,rubber,x0+s*1.132,y,z0,.056,.034,2.4);
+   }
+   for(const x of [-2.42,-.34]){
+     box(root,rubber,x,1.872,z0+s*1.249,.026,1.26,.051);
+     for(const y of [.23,1.03])rivet(root,x,y,z0+s*1.363,.022).rotation.y=s<0?Math.PI:0;
+   }
+   mesh(root,new T.PlaneGeometry(2.43,1.31),glass,x0+s*1.125,1.89,z0).rotation.y=Math.PI/2;
    for(const y of [1.197,2.55]){
      box(root,paint,x0,y,z0+s*1.26,2.38,.096,.112);
      box(root,paint,x0+s*1.142,y,z0,.102,.096,2.46);
@@ -69,17 +123,54 @@ export function build(k){
  for(let i=0;i<16;i++)box(root,light,-2.54+.154*i,2.916,z0,.019,.052,2.67);
  if(winter)box(root,snow,x0,2.956,z0,2.52,.084,2.83,.038);
  label(root,'ПРОХОДНАЯ',x0,2.727,.203,1.73,.226,'#fff6dd','#254550');
+ // Внутренние детали видны через тонированное окно и с тыльной стороны поста.
  box(root,0x985e33,-1.34,1.255,-.42,1.95,.067,.49,.023);
+ box(root,iron,-1.79,1.306,-.44,.37,.026,.29);
+ const vents=group(root,-1.79,1.678,-.405);
+ vents.rotation.y=-.18;
+ for(let i=0;i<8;i++)box(vents,rubber,-.084+i*.024,.091,.03,.014,.038,.007);
+ box(root,paint,-.67,2.315,-.422,.074,.54,.116,.009);
+ box(root,zinc,-.67,2.553,-.422,.17,.036,.198,.008);
+ const clock=group(root,-.67,2.04,-.35);
+ cyl(clock,iron,0,0,0,.172,.037).rotation.x=Math.PI/2;
+ cyl(clock,white,0,0,.024,.154,.018).rotation.x=Math.PI/2;
+ for(let i=0;i<12;i++){
+   const a=Math.PI*i/6;
+   box(clock,iron,.13*Math.sin(a),.13*Math.cos(a),.035,.007,i%3?.014:.032,.004).rotation.z=-a;
+ }
+ const hand=(color,length)=>{const a=group(clock,0,0,.042);box(a,color,0,length*.375,0,.012,length,.006);a.userData.dynamic=true;return a;};
+ const h=hand(iron,.091),m=hand(iron,.136),seconds=hand(red,.157);
+ ball(clock,steel,0,0,.049,.015);
+ animate(t=>{seconds.rotation.z=-t*Math.PI/30;m.rotation.z=-1.24-t*Math.PI/1800;h.rotation.z=1.074-t*Math.PI/21600;});
  box(root,iron,-1.79,1.445,-.437,.109,.32,.11);
  box(root,iron,-1.79,1.678,-.405,.685,.414,.059,.02).rotation.y=-.18;
+ box(root,iron,-.778,1.441,-.298,.593,.274,.032,.01);
+ box(root,zinc,-.778,1.301,-.298,.61,.026,.13,.01);
  label(root,'КПП   01',-.778,1.441,-.28,.586,.264,'#d7f0eb','#203035');
  for(let i=0;i<4;i++)box(root,i%2?white:0x19967c,-.948,1.316+i*.032,-.531,.33,.032,.24).rotation.y=.11*i;
+ cyl(root,iron,-1.39,1.203,-1.65,.277,.079);
+ cyl(root,steel,-1.39,1.356,-1.65,.057,.257);
  box(root,0x482f22,-1.39,1.55,-1.65,.61,.173,.59,.07);
  box(root,0x482f22,-1.39,1.79,-1.918,.61,.56,.154,.059);
  for(let i=0;i<6;i++)box(root,0xd4b488,-2.22+i*.332,1.853,-2.35,.126,1.35,.049).rotation.y=.4;
  if(!lite){const desk=new T.PointLight(0xffbf60,4.3,3);desk.position.set(-1.22,2.185,-.869);root.add(desk);}
  box(root,glow,x0,2.5,-.344,1.54,.038,.118);
  lamp(root,x0,2.4,-.071,0xffb64a,1.37);
+ // Несущий узел крыши и теплоизоляция кромки.
+ for(const s of [-1,1]){
+   box(root,zinc,-1.38,2.84,z0+s*1.431,2.567,.043,.039);
+   for(const x of [-2.511,-.235])rivet(root,x,2.72,z0+s*1.442,.035).rotation.y=s<0?Math.PI:0;
+ }
+ if(winter){
+   const path=[];
+   for(let i=0;i<=30;i++){
+     const x=-5.016+2.42*i/30,y=2.313-.082*Math.abs(Math.sin(i*Math.PI/10));
+     path.push([x,y,.596]);
+     if(i%2===0){box(root,iron,x,y-.007,.596,.023,.04,.021);ball(root,glow,x,y-.046,.596,.019,.027,.019);}
+     if(!lite&&i%4===0)lamp(root,x,y-.046,.62,0xffb048,.19);
+   }
+   tube(root,iron,path,.006);
+ }
  // Козырёк, считыватели, поворотные штанги и камеры.
  for(const x of [-4.94,-2.676]){
    box(root,paint,x,1.231,-.207,.099,2.25,.134);
@@ -94,6 +185,10 @@ export function build(k){
    box(root,steel,x,.718,.074,.244,1.047,.852,.075);
    box(root,iron,x,1.246,.076,.25,.072,.77,.033);
    box(root,panel,x,1.287,.242,.172,.028,.265,.01);
+   box(root,rubber,x,1.086,.507,.169,.012,.009);
+   label(root,'0'+(i+1),x,.706,.503,.133,.067,'#263039','#c9cbc9');
+   for(let j=0;j<4;j++)box(root,rubber,x,.319+.021*j,.502,.123,.007,.01);
+   if(!lite)for(const side of [-1,1])for(const y of [.235,1.141])rivet(root,x+side*.078,y,.502,.012);
    for(let j=0;j<3;j++)box(root,0x46c9b9,x,1.304,.193+j*.049,.056+j*.025,.006,.014);
    label(root,'↑',x,.968,.503,.163,.225,'#71ffbb','#172c2a');
    bolt(x,.553,.501);
@@ -107,10 +202,21 @@ export function build(k){
    }
  }
  shadow(root,-3.85,.126,-.08,3.4,2.39,.66);
- const cam=group(root,-2.361,2.519,.25);cam.rotation.y=-.42;cam.rotation.x=.355;
+ const mount=group(root,-2.39,2.593,.23);
+ box(mount,iron,0,0,0,.193,.18,.093,.027);
+ box(mount,steel,0,0,.136,.075,.075,.253);
+ for(const side of [-1,1])rivet(mount,side*.063,.046,.048,.018);
+ const cam=group(mount,0,-.077,.249);cam.rotation.y=-.42;cam.rotation.x=.355;
+ cam.userData.dynamic=true;
+ animate(t=>{cam.rotation.y=-.398+.364*Math.sin(t*.357);cam.rotation.x=.308+.059*Math.cos(t*.714);});
  box(cam,steel,0,0,0,.198,.155,.44,.038);
  cyl(cam,iron,0,0,.226,.069,.086).rotation.x=Math.PI/2;
- cyl(cam,0x15344a,0,0,.274,.048,.015).rotation.x=Math.PI/2;
+ cyl(cam,lens,0,0,.274,.048,.015).rotation.x=Math.PI/2;
+ ball(cam,lens,0,0,.284,.043,.043,.014);
+ box(cam,paint,0,.079,.049,.224,.017,.527);
+ for(let i=0;i<8;i++)ball(cam,zinc,.056*Math.cos(i*Math.PI/4),.056*Math.sin(i*Math.PI/4),.272,.005);
+ const link=tube(root,rubber,[[-2.53,2.648,.175],[-2.55,2.56,.337],[-2.472,2.555,.408],[-2.398,2.556,.424]],.014);
+ link.castShadow=false;
  // Привод закрытого шлагбаума, светоотражатели и тумбы освещения.
  box(root,gold,.19,.623,-.68,.289,1.213,.45,.046);
  box(root,paint,.19,.157,-.68,.354,.31,.492,.013);
@@ -119,8 +225,14 @@ export function build(k){
  for(let i=0;i<5;i++)box(root,red,.445+i*.46,1.027,-.414,.22,.121,.081);
  cyl(root,iron,.19,1.023,-.396,.09,.126).rotation.x=Math.PI/2;
  bolt(.19,1.024,-.323);
+ box(root,rubber,1.438,.958,-.415,2.127,.02,.056,.009);
+ box(root,iron,.19,.68,-.448,.201,.287,.009);
+ box(root,gold,.19,.68,-.44,.19,.277,.012);
+ for(let q=0;q<7;q++)box(root,iron,.19,.428+.019*q,-.45,.117,.009,.017);
+ for(const s of [-1,1])rivet(root,.19+.067*s,.707,-.43,.017);
  for(const x of [-.336,2.939])for(const z of [.68,2.927]){
    cyl(root,iron,x,.48,z,.071,.73,.079);
+   for(let j=0;j<3;j++)cyl(root,zinc,x,.76+j*.033,z,.077,.009,.077);
    cyl(root,light,x,.179,z,.11,.08);cyl(root,glow,x,.887,z,.067,.139);
    cyl(root,iron,x,.987,z,.075,.038,.091);lamp(root,x,.905,z,0xffbb4e,.724);
    shadow(root,x,.154,z,.46,.39);
@@ -148,6 +260,10 @@ export function build(k){
    }
  });
  const stand=group(root,4.039,0,1.61);stand.rotation.y=-.259;
+ for(const s of [-1,1])for(const h of [1.103,2.039]){
+   box(stand,zinc,s*.367,h,-.048,.163,.077,.052);
+   for(const dx of [-.055,.055])rivet(stand,s*.367+dx,h,-.074,.016).rotation.y=Math.PI;
+ }
  for(const x of [-.367,.367])cyl(stand,zinc,x,.88,0,.037,1.63);
  box(stand,steel,0,1.57,0,1.17,1.17,.085,.035);
  mesh(stand,new T.PlaneGeometry(1.118,1.118),mat(0xffffff,.07,.63,{map:sign}),0,1.57,.044);
@@ -178,7 +294,7 @@ export function build(k){
    mesh(root,g,mat(0xffffff,.01,.81,{vertexColors:true,side:T.DoubleSide}));
  }
  // Флюгер с тремя полусферическими чашками на крыше.
- const post=group(root,-.681,3.012,-1.951);
+ const post=group(root,-.681,winter?2.996:2.907,-1.951);
  cyl(post,iron,0,.21,0,.034,.51);cyl(post,steel,0,.023,0,.119,.071);
  const rotor=group(post,0,.51,0);rotor.userData.dynamic=true;
  cyl(rotor,iron,0,0,0,.063,.133);
@@ -188,7 +304,8 @@ export function build(k){
    mesh(arm,new T.SphereGeometry(.083,12,8,0,Math.PI),mat(0x243b51,.65,.32,{side:T.DoubleSide}),.374,0,0);
  }
  animate((t,dt)=>{rotor.rotation.y+=dt*(2.166+.587*Math.sin(t*.92));});
- return {center:[0,1.14,0],azimuth:.172,elevation:.471,points:[
+ return {center:[0,1.14,0],azimuth:.172,elevation:.471,
+   detail:{name:'Камера КПП',target:[-2.37,2.534,.46],distance:1.518,azimuth:-.269,elevation:.065},points:[
    {target:[-3.772,1.09,.169],distance:4.584,azimuth:.178,elevation:.223},
    {target:[1.49,.19,1.448],distance:6.115,azimuth:-.388,elevation:1.021},
    {target:[4.04,1.564,1.63],distance:3.464,azimuth:-.218,elevation:.166}

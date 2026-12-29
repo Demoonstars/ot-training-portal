@@ -20,7 +20,7 @@ dialog.volume[open]{display:grid;grid-template-rows:auto minmax(240px,1fr) auto}
 .volume [data-vol=exercise]{font-weight:770;padding-inline:20px;min-height:48px}
 .volume [data-vol=exercise] svg{flex-shrink:0}
 .volume button span{font-size:.77rem;min-width:24px;min-height:24px;line-height:24px;border-radius:50%;background:#c9e8ff20}
-.volume button[aria-pressed=true] span{background:#172d44;color:white}
+.volume .vol-points button[aria-pressed=true] span{background:#172d44;color:white}
 @media(hover:hover){.volume button:hover{border-color:white;filter:brightness(1.15)}}
 .vol-space{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#44576f 0%,#1d3146 37%,#081221 80%)}
 [data-winter=yes] .vol-space{background:radial-gradient(ellipse at 32% -30%,#54888780,transparent 58%),radial-gradient(ellipse at 60% 19%,#425475,#152c45 51%,#060f20 88%)}
@@ -66,3 +66,34 @@ dialog.volume[open]{display:grid;grid-template-rows:auto minmax(240px,1fr) auto}
  .volume [data-vol=exercise]{font-size:.8rem;min-height:42px}
 }
 @media(max-width:420px) and (max-height:420px){.vol-bottom{flex-wrap:wrap}.vol-tools{flex-direction:row;bottom:5px;top:auto;transform:none}}
+/* Осмотр мелких деталей, дополнительный свет и возврат в урок. */
+.volume .vol-macro{position:absolute;z-index:1;left:15px;top:15px;max-width:min(65%,315px);color:#fff;font-size:.86rem;background:#081222e8;box-shadow:0 6px 19px #01081733}
+.volume .vol-macro[aria-pressed=true]{color:#10202c;background:var(--light)}
+.volume .vol-macro span{border-radius:0;line-height:1.24;background:none;min-height:auto;font-size:inherit;color:inherit;text-align:left}
+.volume .vol-macro svg{flex-shrink:0}
+.volume:not([data-ready=yes]) .vol-macro{visibility:hidden}
+.volume.from-lesson .vol-points button{font-size:.865rem;padding-inline:10px}
+.volume .vol-points [data-vol=lesson-view]{border-color:var(--light)}
+.vol-space{background:radial-gradient(ellipse at 48% 80%,#091727 0%,transparent 42%),radial-gradient(ellipse at 50% 34%,#51677a,#243850 40%,#091426 83%)}
+.vol-space:before{content:"";width:62%;height:13%;position:absolute;bottom:7%;left:19%;background:radial-gradient(closest-side,#020611a6,transparent);pointer-events:none}
+[data-winter=yes] .vol-space:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 18% 0%,#6adddd17,transparent 45%),radial-gradient(ellipse at 98% 20%,#ffc9790d,transparent 37%)}
+@media(min-width:701px) and (max-width:980px){
+ .volume.from-lesson .vol-points{display:grid;grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:700px) and (orientation:portrait){
+ .volume .vol-macro{top:9px;left:50%;transform:translateX(-50%);max-width:95%;white-space:normal;width:max-content;min-height:40px;padding:7px 12px}
+ .volume #vol-tip{top:56px;font-size:.72rem}
+ .volume.from-lesson .vol-points{grid-template-columns:1fr 1fr}
+ .volume.from-lesson .vol-points button{flex-direction:row;font-size:.76rem;padding:5px 4px;line-height:1.12}
+ .volume.from-lesson .vol-points button span{min-width:20px;min-height:20px;line-height:20px}
+}
+@media(max-height:615px) and (orientation:portrait){.volume #vol-tip{display:none}}
+@media(max-height:540px){
+ .volume .vol-macro{top:6px;left:6px;min-height:35px;font-size:.76rem;padding:4px 8px;max-width:31%}
+ .volume.from-lesson .vol-points{display:flex}
+ .volume.from-lesson .vol-points button{font-size:clamp(10px,1.8vw,14px);padding-inline:4px}
+ .volume .vol-tools button{min-height:34px}
+}
+@media(max-width:510px) and (max-height:420px) and (orientation:landscape){
+ .volume .vol-bottom{flex-wrap:wrap}
+}

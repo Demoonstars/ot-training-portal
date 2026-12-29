@@ -21,6 +21,28 @@ for(const {id} of topics){
   if(id==='aid')run('aid/lessons',c);
   run('academy/'+id,c);
   const p=c.coursePack,engine=c.academyEngine(p),{bank,search,create,mark,valid,score}=engine;
+  if(['ot-intro','ot-program-a','ot-program-b','ot-ppe'].includes(id)){
+    test(id+' · каждому уроку соответствуют осмотр, ракурс и две лёгкие иллюстрации',()=>{
+      const lessonData=vm.createContext({});
+      run('academy/cases/'+id,lessonData);
+      const rows=lessonData.studyCases.observations;
+      assert.equal(rows.length,p.lessons.length);
+      assert.equal(new Set(rows.map(row=>row[3])).size,rows.length);
+      for(const [i,[scene,pose,label,q,answer,trap,why]] of rows.entries()){
+        assert.ok(['entry','office','workshop','locker'].includes(scene));
+        assert.ok(pose.length===6&&pose.every(Number.isFinite)&&pose[3]>.52&&pose[5]<=1.52,label);
+        assert.ok([label,q,answer,trap,why].every(s=>typeof s==='string'&&s.trim()),label);
+        assert.notEqual(answer,trap);
+        assert.doesNotMatch(why,/в (первой|второй) записи|первый вариант|второй вариант/i);
+        for(const suffix of ['','-w']){
+          const file='look-'+id+'-'+(i+1)+suffix+'.webp';
+          const data=fs.readFileSync(path.resolve(__dirname,'../assets/academy/art',file));
+          assert.equal(data.toString('ascii',8,12),'WEBP',file);
+          assert.ok(data.length<=90*1024,file);
+        }
+      }
+    });
+  }
   test(id+' · полнота и привязка банка к урокам',()=>{
     assert.equal(p.id,id);assert.ok(p.version);
     assert.ok(bank.length>=50);assert.equal(new Set(bank.map(x=>x.q[0].trim().toLowerCase())).size,bank.length);

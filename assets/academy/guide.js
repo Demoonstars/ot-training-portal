@@ -74,8 +74,18 @@
   mode.id='network';mode.setAttribute('role','status');$('#warning').after(mode);
   const connectivity=()=>{mode.textContent=navigator.onLine?'':'Нет сети. Открытый курс доступен, пока вкладка открыта. Для внешних ссылок и новых страниц нужна связь.';};
   for(const name of ['online','offline'])addEventListener(name,connectivity);connectivity();
+  function updateStill(){
+    const image=root.querySelector('#observe img');
+    if(!image)return;
+    const path=image.dataset.base+(prefs.winter==='yes'?'-w':'')+'.webp';
+    if(image.getAttribute('src')===path)return;
+    image.hidden=false;
+    image.onerror=()=>{image.hidden=true;image.closest('.observation-photo').classList.add('no-still');};
+    image.onload=()=>image.closest('.observation-photo').classList.remove('no-still');
+    image.src=path;
+  }
   function paint(){
-    Object.assign(html.dataset,prefs);mount(root);
+    Object.assign(html.dataset,prefs);mount(root);updateStill();
     winter.setAttribute('aria-pressed',String(prefs.winter==='yes'));
     dialog.querySelectorAll('[data-option]').forEach(b=>b.setAttribute('aria-pressed',String(prefs[b.dataset.option]===b.dataset.val)));
   }
@@ -163,14 +173,14 @@
   document.body.classList.add(current.scene);
   function script(file){return new Promise((ok,fail)=>{
     const el=document.createElement('script');
-    el.src='assets/'+file+'.js?v=20261229.10';el.onload=ok;el.onerror=fail;document.head.append(el);
+    el.src='assets/'+file+'.js?v=20261229.11';el.onload=ok;el.onerror=fail;document.head.append(el);
   });}
   let inspection;
   function prepareInspection(){
     if(!inspection){
       const styles=new Promise((ok,fail)=>{
         const link=document.createElement('link');
-        link.rel='stylesheet';link.href='assets/academy/inspect.css?v=20261229.10';
+        link.rel='stylesheet';link.href='assets/academy/inspect.css?v=20261229.11';
         link.onload=ok;link.onerror=fail;document.head.append(link);
       });
       inspection=Promise.all([styles,script('academy/inspect')]).catch(()=>{inspection=null;});
@@ -381,7 +391,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=1');
+            const {display}=await import('./volume.js?v=2');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -514,6 +524,22 @@
         <section id="checklist"><h2>Проверка перед действием</h2>${item.check.map(t=>`<label class="verify"><input type="checkbox">${esc(t)}</label>`).join('')}
         <p class="muted" role="status" id="checks">Отметьте то, что можете объяснить без подсказки.</p></section>`;
     }
+    // У каждого урока свой короткий разбор и ракурс. На чтении нужен только один снимок.
+    function observation(data,i){
+      if(!data)return '';
+      const [,,label,question,correct,trap]=data;
+      return `<section class="observation" id="observe" aria-labelledby="observe-label">
+       <div class="observation-photo">
+        <img loading="lazy" decoding="async" data-base="assets/academy/art/look-${id}-${i+1}" width="640" height="425" alt="${esc(label)}. Учебный макет">
+        ${hasVolume?btn('study-view',icon('cube')+' Открыть в 3D','','aria-haspopup="dialog"'):''}
+       </div>
+       <div class="observation-side"><span class="look-tag">Осмотр · ${num(i+1)}</span>
+       <h2 id="observe-label">${esc(label)}</h2>
+       <p>${esc(question)}</p>
+       <div class="observe-options">${mix([0,1]).map(n=>btn('observe',esc(n?trap:correct),'','aria-pressed="false" data-observe="'+n+'"')).join('')}</div>
+       </div>
+       <div class="observation-result" role="status" hidden></div></section>`;
+    }
     function lesson(i,origin){
       const direct=origin==='example';
       if(direct)origin=null;
@@ -528,7 +554,8 @@
       const back=origin?.startsWith('spot-')?anchor('#'+origin,'К осмотру','plain','back'):origin==='review'?anchor('#review','К разбору','plain','back'):origin==='guide'?anchor('#guide','К заданиям','plain','back'):fromList&&groups[fromUnit]?anchor('#unit-'+(fromUnit+1),'К разделу','plain','back'):fromList?anchor(filter==='saved'?'#saved':'#topics',filter==='saved'?'К закладкам':query||filter!=='all'?'К выборке':'Все уроки','plain','back'):anchor('#topics','Все уроки','plain','back');
       const points=l.steps.map((text,k)=>`<li><b>${num(k+1)}</b><span>${esc(text)}</span></li>`).join('');
       const next=i+1<count?lessonUrl(i+1):'#test';
-      const sections=[['essence','Главное'],['points','Как действовать'],['case','Ситуация'],...(item?[['decision','Практикум'],['checklist','Проверка']]:[]),['task','Вопросы']];
+      const observationData=has?globalThis.studyCases.observations?.[i]:null;
+      const sections=[['essence','Главное'],...(observationData?[['observe','Осмотр']]:[]),['points','Как действовать'],['case','Ситуация'],...(item?[['decision','Практикум'],['checklist','Проверка']]:[]),['task','Вопросы']];
       const map=`<nav id="chapter-links" class="map" aria-label="В этом уроке">${sections.map(([key,name],j)=>`<a href="#${key}"><span>${num(j+1)}</span>${name}</a>`).join('')}</nav>`;
       show(`<nav class="crumb">${back}${anchor('#home','К курсу','plain')}${btn('star',icon('bookmark')+(star(i)?'В закладках':'В закладки'),'','aria-pressed="'+star(i)+'"')}</nav>
         <article class="lesson reading">
@@ -537,6 +564,7 @@
           <div class="columns"><aside class="outline"><h2>В этом уроке</h2>${btn('contents',icon('list')+'В этом уроке','drawer','aria-controls="chapter-links" aria-expanded="true"')}${map}<progress value="${readCount()}" max="${count}" aria-label="Изученные уроки"></progress>Изучено ${readCount()} из ${count}</aside>
           <div class="sheet copybook">
           <section id="essence" class="lead"><h2>Главное</h2>${esc(l.lead)}<div class="refs">${source(l)}</div>${item?anchor("#decision",icon("route")+"Практикум · "+esc(item.title),"plain jump","next"):""}</section>
+          ${observation(observationData,i)}
           <h2 id="points">Как действовать</h2><ol class="steps">${points}</ol>
           <section class="situation" id="case"><h2>Рабочая ситуация</h2><p>${esc(l.example)}</p></section>
           <aside class="caution"><b>${icon('alert')} Что важно не упустить</b><p>${esc(l.stop)}</p></aside>
@@ -578,7 +606,37 @@
       };
       const position=()=>{if(!request)request=requestAnimationFrame(highlight);};
       addEventListener('scroll',position,{passive:true});highlight();
-      cleanup=()=>{removeEventListener('scroll',position);cancelAnimationFrame(request);};
+      let closeInspection;
+      cleanup=()=>{closeInspection?.();removeEventListener('scroll',position);cancelAnimationFrame(request);};
+      if(observationData){
+        updateStill();
+        const [scene,view,caption,,,,explanation]=observationData;
+        const buttons=root.querySelectorAll('[data-observe]'),panel=$('.observation-result');
+        for(const b of buttons)b.onclick=()=>{
+          const ok=b.dataset.observe==='0';
+          buttons.forEach(k=>k.setAttribute('aria-pressed',String(k===b)));
+          panel.hidden=false;panel.dataset.right=String(ok);
+          panel.innerHTML=`<b>${ok?'Верно':'Присмотритесь ещё раз'}</b><p>${esc(explanation)}</p><div class="refs">${source(l)}</div>`;
+        };
+        const open=$('[data-do=study-view]');
+        if(open)open.onclick=async()=>{
+          if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
+          open.setAttribute('aria-busy','true');
+          try{
+            const {display}=await import('./volume.js?v=2');
+            if(!open.isConnected||$('dialog[open]'))return;
+            const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
+            closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,
+              exercise(){
+                const focused=$('#observe [aria-pressed=true]')||buttons[0];
+                focused.focus({preventScroll:true});$('#observe').scrollIntoView({block:'center'});
+              }
+            });
+          }catch{
+            if(open.isConnected)mode.textContent='Не удалось открыть 3D. На вопрос можно ответить в уроке.';
+          }finally{open.removeAttribute('aria-busy');}
+        };
+      }
       $('[data-do=star]').onclick=e=>{
         const on=!star(i);save('star:'+i,on);e.currentTarget.innerHTML=icon('bookmark')+(on?'В закладках':'В закладки');
         e.currentTarget.setAttribute('aria-pressed',String(on));

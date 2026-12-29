@@ -3,10 +3,10 @@
 export function build(kit) {
   const {T,root,group,box,cyl,tube,mat,mesh,shadow,label,lamp,animate,winter,lite}=kit;
   const pi=Math.PI,half=pi/2,both=[-1,1];
-  const steel=mat(0x697b90,.68,.32),silver=mat(0xc8d7e3,.83,.24), iron=mat(0x374151,.65,.38);
-  const navy=mat(0x18395d,.5,.35), blue=mat(0x245493,.54,.35), dark=mat(0x18202d,.44,.49);
-  const rubber=mat(0x15181e,.04,.86), tread=mat(0x282e37,.07,.8), neutral=mat(0x8795a7,.5,.55);
-  const amber=mat(0xffaf14,.38,.32), safety=mat(0xff7910,.31,.32), red=mat(0xb72d20,.4,.34);
+  const steel=mat(0x7d8ca0,.64,.41),silver=mat(0xd0dce4,.79,.29),iron=mat(0x455468,.53,.44);
+  const navy=mat(0x204268,.46,.39),blue=mat(0x295a9c,.48,.46),dark=mat(0x252f3c,.37,.45);
+  const rubber=mat(0x272b30,.03,.77),tread=mat(0x373c44,.05,.79),neutral=mat(0x98a5b3,.42,.56);
+  const amber=mat(0xffad0c,.23,.36),safety=mat(0xff8215,.25,.42),red=mat(0xc33624,.29,.35);
   const white=mat(0xe4ddca,.11,.57), gold=mat(0xe3b664,.69,.32);
   const emitting=(color,power)=>mat(color,.18,.26,{emissive:color,emissiveIntensity:power});
   const bulb=emitting(0xffdeb1,1.8),signal=emitting(0xff8a0a,.84),led=emitting(0x47d7d0,.62);
@@ -53,8 +53,21 @@ export function build(kit) {
     return mesh(p,new T.PlaneGeometry(w,h),m,x,y,z);
   }
   function bolt(p,x,y,z,side=1,size=.022){
-    const b=cyl(p,silver,x,y,z,size,.018,size,6);
+    const b=cyl(p,silver,x,y,z,size*.88,.018,size,6);
     b.rotation.x=side*half;
+    if(!lite){
+      cyl(p,iron,x,y,z-side*.008,size*1.22,.007,size*1.32,12).rotation.x=side*half;
+      cyl(p,dark,x,y,z+side*.009,size*.42,.002,size*.42,6).rotation.x=side*half;
+    }
+  }
+  // Карты заготавливаются при открытии. На мобильном остаётся цвет и геометрия рельефа.
+  function surface(m,tex,depth=.001){
+    m.map=tex;
+    if(!lite){
+      m.roughnessMap=tex;
+      if(depth){m.bumpMap=tex;m.bumpScale=depth;}
+    }
+    return m;
   }
   // Наносим разметку и следы разворота на один слой. Упор перехода виден и сверху, и вблизи.
   const floorTex=map(lite?768:1536,lite?512:1024,(c,w,h)=>{
@@ -101,23 +114,83 @@ export function build(kit) {
       const o=c.createRadialGradient(x,y,0,x,y,r);o.addColorStop(0,'#ffc47149');o.addColorStop(1,'#fcc47900');
       c.fillStyle=o;c.fillRect(0,0,1000,640);
     }
-    c.restore();speckle(c,w,h,52000,.22);
+    // Потёртости в основном в местах разворота и на линиях пересечения.
+    for(let i=0;i<1360;i++){
+      const x=66+random()*528,y=154+random()*471;
+      c.fillStyle=i%3?'#3e4d6357':'#14203538';c.fillRect(x,y,random()*2+.7,random()*4);
+    }
+    for(let i=0;i<53;i++){
+      c.strokeStyle=i%2?'#ffffff10':'#06121e0e';c.lineWidth=.85+random();
+      c.beginPath();c.arc(432,670,(i%3?251:366)+random()*21,pi*(1+random()*.2),pi*(1.25+random()*.25));c.stroke();
+    }
+    const ao=c.createLinearGradient(0,0,0,118);
+    ao.addColorStop(0,'#000514e0');ao.addColorStop(.28,'#07101b6e');ao.addColorStop(1,'#00000000');
+    c.fillStyle=ao;c.fillRect(0,10,1000,118);
+    c.restore();speckle(c,w,h,lite?12000:46000,.185);
   });
   const enamel=mat(0xffffff,.16,.54,{map:floorTex});
   box(F,enamel,0,-.013,0,10,.026,6.4);
-  const panelTexture=map(256,256,(c,w,h)=>{
-    c.fillStyle='#ecddc5';c.fillRect(0,0,w,h);speckle(c,w,h,18000,.24);
-    c.fillStyle='#66443124';for(let i=0;i<500;i++)c.fillRect(random()*w,random()*h,.6,random()*30);
+  const panelTexture=map(320,320,(c,w,h)=>{
+    const g=c.createLinearGradient(0,0,0,h);
+    for(const [a,b] of [[0,'#d7cdbf'],[.02,'#fff6e2'],[.13,'#eedfc5'],[.83,'#e6d5bd'],[1,'#b29d85']])g.addColorStop(a,b);
+    c.fillStyle=g;c.fillRect(0,0,w,h);speckle(c,w,h,17500,.189);
+    c.fillStyle='#66443113';for(let i=0;i<w;i+=3.8)c.fillRect(i,0,1.3,h);
+    c.fillStyle='#64443124';for(let i=0;i<580;i++)c.fillRect(random()*w,random()*h,random()*3+.6,1);
+    for(const x of [1,w-4]){
+      c.fillStyle='#52412f40';c.fillRect(x,0,1.7,h);
+      c.fillStyle='#fff7e680';c.fillRect(x+1.6,0,1.6,h);
+    }
   });
   const carton=mat(0xd79956,0,.78,{map:panelTexture}),kraft=mat(0xf1ba7c,0,.76,{map:panelTexture});
-  const grain=map(192,192,(c,w,h)=>{
+  surface(carton,panelTexture,.0013);surface(kraft,panelTexture,.0013);
+  const grain=map(256,256,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h);
     g.addColorStop(0,'#e4e6ed');g.addColorStop(.21,'#c7c9d1');
     g.addColorStop(.64,'#efeff2');g.addColorStop(.94,'#ceced6');g.addColorStop(1,'#acb0b6');
-    c.fillStyle=g;c.fillRect(0,0,w,h);speckle(c,w,h,5200,.097);
+    c.fillStyle=g;c.fillRect(0,0,w,h);speckle(c,w,h,8000,.106);
+    for(let i=0;i<260;i++){
+      const x=random()*w,y=random()*h;
+      c.fillStyle=i%3?'#ffffff2e':'#101b2824';
+      c.fillRect(x,y,random()*29,.7);
+    }
+    for(let i=0;i<28;i++){
+      const x=random()*w,y=random()*h;
+      c.strokeStyle=i%3?'#ffffff5e':'#1f26394a';c.lineWidth=.7;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+random()*12,y+random()*6);c.stroke();
+    }
   });
-  for(const material of [steel,neutral,navy,blue,iron,amber,safety])material.map=grain;
-  const wood=mat(0xcf8e54,.03,.69,{map:panelTexture}),tape=mat(0xedc18a,.12,.37);
+  for(const material of [steel,neutral,navy,blue,iron,silver,dark])surface(material,grain,.00068);
+  // При вытяжке сложных деталей Three даёт UV в координатах профиля, повторяем фактуру.
+  grain.wrapS=grain.wrapT=T.RepeatWrapping;
+  const paint=map(384,384,(c,w,h)=>{
+    c.fillStyle='#fffcf7';c.fillRect(0,0,w,h);speckle(c,w,h,13800,.125);
+    for(let i=0;i<150;i++){
+      const a=i%3===0,x=random()*w,y=a?random()*h:(i%2?h-1:0)+random()*5;
+      c.fillStyle=a?'#38282a60':'#64584670';c.fillRect(x,y,random()*4,.5+random()*1.7);
+      c.fillStyle='#fff';c.fillRect(x,y+1.7,random()*3,.8);
+    }
+    for(let i=0;i<16;i++){
+      const x=random()*w,y=random()*h;
+      c.strokeStyle='#483f3268';c.lineWidth=.9;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+random()*17,y-random()*6);c.stroke();
+    }
+  });
+  paint.wrapS=paint.wrapT=T.RepeatWrapping;
+  for(const m of [amber,safety,red])surface(m,paint,.0013);
+  const grip=map(192,192,(c,w,h)=>{
+    c.fillStyle='#d5d5d5';c.fillRect(0,0,w,h);speckle(c,w,h,9800,.34);
+    c.fillStyle='#00000015';for(let i=0;i<h;i+=4)c.fillRect(0,i,w,1);
+  });
+  for(const m of [rubber,tread])surface(m,grip,.0016);
+  const timber=map(384,128,(c,w,h)=>{
+    c.fillStyle='#f6dec0';c.fillRect(0,0,w,h);
+    for(let i=0;i<88;i++){
+      const y=random()*h;c.strokeStyle=i%3?'#8841163a':'#ffe6b7b0';c.lineWidth=random()*2+.4;
+      c.beginPath();c.moveTo(0,y);c.bezierCurveTo(120,y+Math.sin(y*.055)*8,192,y+Math.cos(y*.11)*14,w,y);c.stroke();
+    }
+    speckle(c,w,h,4500,.16);
+  });
+  const wood=surface(mat(0xd99c66,.034,.74),timber,.0023),tape=surface(mat(0xeac292,.12,.37),paint,.0003);
   const sticker=mat(0xffffff,.05,.6,{map:map(256,144,c=>{
     c.fillStyle='#fffce7';c.fillRect(0,0,256,144);c.fillStyle='#151f29';
     c.font='900 30px sans-serif';c.fillText('A • 03',12,34);c.fillRect(12,46,232,3);
@@ -130,26 +203,30 @@ export function build(kit) {
   })});
   function parcel(p,x,y,z,w,h,d,index,strap=false){
     const q=group(p,x,y+h/2,z);
-    box(q,index%2?carton:kraft,0,0,0,w,h,d);
+    box(q,index%2?carton:kraft,0,0,0,w,h,d,lite?0:.008);
     box(q,tape,0,h/2+.001,0,w*.122,.003,d+.005);
     box(q,wood,0,h/2+.003,0,.005,.002,d);
     for(const side of both){
       box(q,tape,0,h*.36,side*(d/2+.002),w*.122,h*.28,.004);
       if(strap)box(q,iron,side*w*.3,0,0,.018,h+.009,d+.009);
     }
-    if(!lite||w>.63)face(q,sticker,-w*.16,h*.017,d/2+.009,w*.38,w*.21);
+    if(!lite||w>.63){
+      face(q,sticker,-w*.14,h*.017,d/2+.009,w*.322,w*.181);
+      face(q,sticker,w/2+.002,h*.16,-d*.13,d*.26,d*.146).rotation.y=half;
+    }
     return q;
   }
   function pallet(p,x,y,z,w,d){
     const part=group(p,x,y,z);
     for(const dx of [-.42,0,.42]){
       box(part,wood,dx*w,.018,0,.15*w,.036,d);
-      for(const dz of [-.41,0,.41])box(part,kraft,dx*w,.084,dz*d,w*.15,.097,d*.15);
+      for(const dz of [-.41,0,.41])box(part,wood,dx*w,.084,dz*d,w*.15,.097,d*.15);
     }
     for(let i=0;i<6;i++)box(part,wood,0,.149,(i-2.5)*d/6,w,.034,d/7);
     return part;
   }
   // Остекление сквозное с отдельными рамами с обеих сторон. За ним смена сезона.
+  const stacks=[];
   const windowTex=map(1024,256,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h);
     g.addColorStop(0,winter?'#0c294d':'#4a95c0');g.addColorStop(.79,winter?'#6099c3':'#e0edf3');g.addColorStop(1,'#ecd4a0');
@@ -157,7 +234,13 @@ export function build(kit) {
     if(winter){
       c.fillStyle='#fffae7ad';
       for(let i=0;i<220;i++)c.fillRect(w*random(),h*random(),1.7,1.8);
-      c.fillStyle='#e3fafe';c.beginPath();c.arc(624,68,31,0,pi*2);c.fill();
+      const halo=c.createRadialGradient(622,68,17,622,68,114);
+      halo.addColorStop(0,'#deffffab');halo.addColorStop(1,'#dcfaff00');c.fillStyle=halo;c.fillRect(508,0,228,190);
+      c.fillStyle='#e3fafe';c.beginPath();c.arc(624,68,23,0,pi*2);c.fill();
+      c.fillStyle='#749aaf35';
+      for(let j=0;j<21;j++){
+        const r=random()*14,a=j*1.317;c.beginPath();c.arc(624+r*Math.sin(a),68+r*Math.cos(a),1+random()*5,0,pi*2);c.fill();
+      }
     }
     for(let i=0;i<2;i++){
       c.fillStyle=i?'#486985':'#7497ad';
@@ -169,6 +252,7 @@ export function build(kit) {
       const x=45*i-30,y=172+random()*54;
       c.fillStyle=winter?'#183459':'#6d8ca0';c.fillRect(x,y,55,96);
       if(i%5===1){
+        if(x>0&&x+71<w)stacks.push([x+12,y-87]);
         c.fillRect(x+5,y-84,14,92);
         c.fillStyle=winter?'#653647':'#bd6f62';for(let j=0;j<3;j++)c.fillRect(x+5,y-84+j*26,14,12);
         c.fillStyle=winter?'#dfedfe':'#abb9c5';c.fillRect(x+4,y-87,16,3);
@@ -184,13 +268,69 @@ export function build(kit) {
       c.beginPath();c.moveTo(i*90,0);c.lineTo(i*90+58,0);c.lineTo(i*90-60,h);c.lineTo(i*90-92,h);c.fill();
     }
     if(winter){
-      c.fillStyle='#edfeffbf';for(let i=0;i<176;i++){const r=.65+random()*2;
-        c.beginPath();c.arc(w*random(),h*random(),r,0,pi*2);c.fill();}
+      for(let j=0;j<8;j++){
+        const base=j*w/8;
+        const glaze=c.createLinearGradient(base,0,base+128,0);
+        for(const [u,a] of [[0,.66],[.03,.29],[.16,.02],[.82,0],[.96,.21],[1,.55]])glaze.addColorStop(u,'rgba(215,232,248,'+a+')');
+        c.fillStyle=glaze;c.fillRect(base,0,128,h);
+        c.strokeStyle='#e0f3ff77';c.lineWidth=.9;
+        // Перистый иней у нижней кромки и по краям рамы.
+        c.beginPath();
+        for(let i=0;i<65;i++){
+          const x=random()*128,y=h-10;
+          const len=6+random()*(10+Math.abs(x-64)*.68);
+          const vx=(random()-.5)*.8;
+          for(let k=0;k<len;k+=3.8){
+            const dx=base+x+k*vx,dy=y-k;
+            c.moveTo(dx,dy);c.lineTo(dx+vx*4,dy-4);
+            for(const s of both){c.moveTo(dx,dy);c.lineTo(dx+s*(1-k/len)*5,dy-5);}
+          }
+        }c.stroke();
+      }
     }
   });
   const windowMat=mat(0xe4f6ff,.06,.36,{map:windowTex,emissive:0xffffff,emissiveMap:windowTex,emissiveIntensity:.42,side:T.DoubleSide});
   const hall=group(F,0,0,-2.973);
   face(hall,windowMat,-2.16,3.32,0,5.25,1.1);
+  if(!lite){
+    // Пар и снег за стеклом. Один буфер на все фасадные секции без обновления текстуры.
+    const cloudCount=stacks.length*13,n=cloudCount+(winter?154:0);
+    const geom=new T.BufferGeometry(),verts=new Float32Array(18*n),tint=new Float32Array(18*n);
+    const tex=new Float32Array(n*12);
+    for(let i=0;i<n;i++)tex.set([0,0,1,0,1,1,0,0,1,1,0,1],i*12);
+    geom.setAttribute('position',new T.BufferAttribute(verts,3));
+    geom.setAttribute('color',new T.BufferAttribute(tint,3));
+    geom.setAttribute('uv',new T.BufferAttribute(tex,2));
+    const mist=mesh(hall,geom,new T.MeshBasicMaterial({map:kit.dot,vertexColors:true,
+      transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.76}),0,0,.009);
+    mist.frustumCulled=false;mist.userData.dynamic=true;
+    const particles=Array.from({length:n},()=>[random()*1024,random(),random()]);
+    animate(t=>{
+      for(let i=0;i<n;i++){
+        const [u,v,w]=particles[i];
+        let x,y,b,r;
+        if(i<cloudCount){
+          const source=stacks[i%stacks.length],f=(t*.179+Math.floor(i/stacks.length)/13+v*.025)%1;
+          x=source[0]+f*f*62+f*10*Math.sin(t*.92+i*.65);y=source[1]-f*76;
+          b=(winter?.166:.098)*(1-f);r=8+f*29;
+        }else{
+          const f=(t*(.105+w*.19)+v)%1;
+          x=6+((u+1012-(t*(9+w*13))%1012+4*Math.cos(i+t))%1012);y=f*248+4;
+          b=(.57+w*.41)*Math.min(1,f*12,(1-f)*12);r=1.5+w*2.7;
+        }
+        const x0=-4.785+Math.max(0,x-r)*.005127,x1=-4.785+Math.min(1024,x+r)*.005127;
+        const y0=3.87-Math.min(256,y+r)*.004297,y1=3.87-Math.max(0,y-r)*.004297;
+        const offset=i*18;
+        for(let j=0;j<6;j++){
+          const a=offset+j*3;
+          verts[a]=(j===1||j===2||j===4)?x1:x0;
+          verts[a+1]=(j===2||j>3)?y1:y0;
+          tint[a]=.9*b;tint[a+1]=.96*b;tint[a+2]=b;
+        }
+      }
+      geom.attributes.position.needsUpdate=geom.attributes.color.needsUpdate=true;
+    });
+  }
   function wall(x,y,w,h){
     box(hall,neutral,x,y,0,w,h,.064);
     const count=Math.floor(w/.171);
@@ -246,6 +386,7 @@ export function build(kit) {
   }
   box(rear,iron,.579,1.118,.014,1.204,2.235,.055);
   box(rear,navy,.579,1.089,.059,1.117,2.178,.054);
+  line(rear,silver,[.128,1.053,.058],[.128,1.053,.118],.018);
   line(rear,silver,[.128,1.053,.118],[.32,1.053,.118],.019);
   label(rear,'СКЛАД   •   А 03',.58,1.624,.091,.95,.222,'#ffefe0','#1b2c4a');
   for(const x of [-3.759,3.544]){
@@ -258,6 +399,7 @@ export function build(kit) {
   box(hall,navy,-.59,1.69,.258,.64,.41,.026);
   for(const y of [.32,1.11,1.92])cyl(hall,silver,-1.15,y,.255,.022,.107,.022,10);
   box(hall,dark,-.16,1,.26,.068,.215,.04);
+  line(hall,silver,[-.17,1.03,.261],[-.17,1.03,.33],.019);
   line(hall,silver,[-.17,1.03,.33],[-.33,1.03,.33],.021);
   label(hall,'А 03',-.59,1.69,.278,.542,.25,'#fff7e7','#15324c');
   for(const x of [-3.34,-3.21]){
@@ -268,16 +410,39 @@ export function build(kit) {
   box(hall,neutral,-3.28,1.59,.334,.66,.8,.046);
   for(let i=0;i<8;i++)box(hall,iron,-3.28,1.28+.03*i,.36,.38,.015,.013);
   box(hall,led,-3.47,1.86,.365,.061,.061,.02);
+  // Секундная стрелка работает от времени сцены и останавливается вместе с ней.
+  const clock=group(hall,-1.621,2.067,.142);
+  cyl(clock,iron,0,0,0,.286,.116,.281,36).rotation.x=half;
+  const dial=map(256,256,(c,w,h)=>{
+    c.fillStyle='#f6eddc';c.fillRect(0,0,w,h);c.fillStyle='#0f1b28';c.translate(128,128);
+    c.textAlign='center';c.textBaseline='middle';c.font='bold 27px Arial';
+    for(let j=0;j<60;j++){
+      const a=j*pi/30;c.save();c.rotate(a);c.fillRect(j%5?-1:-2.7,-118,j%5?2:5.4,j%5?8:16);c.restore();
+      if(!(j%5))c.fillText(String(j/5||12),83*Math.sin(a),-83*Math.cos(a));
+    }
+  });
+  const dialGeo=new T.CircleGeometry(.253,40);
+  mesh(clock,dialGeo,mat(0xffffff,.07,.61,{map:dial}),0,0,.061);
+  mesh(clock,new T.TorusGeometry(.261,.012,6,36),silver,0,0,.059);
+  for(const [i,len] of [.113,.174,.205].entries()){
+    const needle=group(clock,0,0,.07+i*.009);
+    needle.userData.dynamic=true;
+    box(needle,i===2?red:dark,0,len*.42,0,[.024,.018,.009][i],len*1.16,.005);
+    animate(t=>{needle.rotation.z=-(36567+t)*2*pi/[43200,3600,60][i];});
+  }
+  cyl(clock,red,0,0,.091,.022,.021,.022,10).rotation.x=half;
   for(const y of [2.41,2.54])line(hall,steel,[-4.79,y,.116],[4.74,y,.116],.037);
   for(const x of [-4.29,-3.29,-1.73,.14,1.37,2.32,3.42,4.4]){
     box(hall,navy,x,2.475,.15,.046,.265,.074);
     bolt(hall,x,2.468,.197);
   }
-  for(const x of [-4.6,-1.85,.54,4.67]){
+  for(const x of [-4.78,-2.16,.47,4.82]){
     box(hall,navy,x,3.85,.47,.091,.115,1.055);
+    box(hall,iron,x,3.244,.143,.179,.221,.044);
+    for(const y of [3.174,3.317])bolt(hall,x,y,.164,1,.022);
     line(hall,steel,[x,3.24,.148],[x,3.84,.878],.036);
   }
-  box(hall,iron,0,3.805,.965,9.38,.086,.102);
+  box(hall,iron,0,3.805,.965,9.761,.086,.102);
   for(const x of [-3.6,-.754,2.44]){
     line(hall,dark,[x,3.8,.965],[x,3.49,.965],.016);
     cyl(hall,silver,x,3.5,.965,.078,.147,.079,12);
@@ -290,6 +455,7 @@ export function build(kit) {
     // Свет в виде пятиконечной звезды подвешен у окна вдали от рабочей зоны.
     const star=group(hall,-2.68,3.38,.222);
     line(hall,gold,[-2.68,3.65,.222],[-2.68,3.92,.222],.006);
+    line(hall,gold,[-2.68,3.92,.222],[-2.68,3.92,.083],.012);
     const rays=Array.from({length:10},(_,i)=>[Math.sin(i*pi/5)*(i%2?.13:.289),Math.cos(i*pi/5)*(i%2?.13:.289),0]);
     const edges=rays.map((v,i)=>{
       const beam=line(star,bulb,v,rays[(i+1)%10],.015,6);
@@ -308,8 +474,11 @@ export function build(kit) {
     for(let i=0;i<41;i++){
       const x=-4.77+i*.131,y=3.817-.19*Math.sin(i*pi/20)**2;
       festoon.push([x,y,.156]);
-      line(hall,gold,[x,y,.156],[x,y-.061,.156],.009,6);
-      if(i%2||!lite)sphere(hall,i%4===0?led:bulb,x,y-.067,.156,.024);
+      if(i%20===0)line(hall,dark,[x,y,.156],[x,y,.056],.015,6);
+      if(i%2||!lite){
+        line(hall,gold,[x,y,.156],[x,y-.061,.156],.009,6);
+        sphere(hall,i%4===0?led:bulb,x,y-.067,.156,.024);
+      }
     }
     tube(hall,dark,festoon,.009);
     if(!lite)for(let i=0;i<25;i++){
@@ -376,12 +545,12 @@ export function build(kit) {
   box(desk,iron,.546,.376,0,.78,.149,.654);
   box(desk,neutral,.543,.5,0,.81,.114,.664);
   box(desk,navy,0,2.256,.167,2.26,.094,.183);
-  box(desk,bulb,0,2.205,.161,2.117,.021,.149);
-  tube(desk,rubber,[[1.085,2.267,.216],[1.132,2.19,-.367],[1.105,1.447,-.46],[1.05,1.116,-.484],[.992,.951,-.512],[.21,.654,-.476]],.015);
+  box(desk,bulb,0,2.198,.161,2.117,.032,.163);
+  tube(desk,rubber,[[1.085,2.267,.216],[1.132,2.19,-.367],[1.105,1.447,-.46],[1.05,1.116,-.484],[.992,.951,-.512],[.21,.654,-.476],[.154,.524,-.332]],.015);
   box(desk,dark,-.419,1.155,.017,1.025,.148,.765);
   box(desk,silver,-.419,1.235,.017,1.042,.029,.78);
   box(desk,led,-.648,1.151,.402,.344,.094,.012);
-  label(desk,'2.845 кг',-.648,1.151,.411,.298,.085,'#19282a','#65efe2');
+  label(desk,'2,845 кг',-.648,1.151,.411,.298,.085,'#19282a','#65efe2');
   for(const x of [-.316,-.246,-.176])box(desk,white,x,1.155,.403,.043,.039,.013);
   parcel(desk,-.423,1.253,.011,.758,.622,.621,1);
   shadow(desk,.623,1.081,.181,.752,.492,.75);
@@ -398,7 +567,7 @@ export function build(kit) {
     cyl(pen,silver,0,.166,0,.0125,.029,.0125,8);
   }
   box(desk,blue,.649,1.124,.195,.474,.086,.268);
-  box(desk,blue,.806,1.274,.195,.105,.208,.268);
+  box(desk,blue,.806,1.271,.195,.105,.211,.268);
   cyl(desk,tape,.556,1.256,.181,.132,.127,.132,22).rotation.x=half;
   box(desk,tape,.723,1.385,.181,.27,.005,.122).rotation.z=-.048;
   for(let i=0;i<7;i++)box(desk,silver,.855,1.38,.118+i*.022,.011,.013,.012);
@@ -436,62 +605,132 @@ export function build(kit) {
   shadow(lift,.179,.009,0,3.873,2.142,.94);
   shadow(lift,-.163,.013,.028,3.55,1.682,.75);
   const rotateZ=(part)=>{part.rotation.x=half;return part;};
+  // На боковине надпись отлита вместе с резиной. Контур остаётся круглым при ракурсе в профиль.
+  const tyreTex=map(lite?256:512,lite?256:512,(c,w,h)=>{
+    c.save();c.scale(w/512,h/512);
+    c.fillStyle='#b9b9b9';c.fillRect(0,0,512,512);speckle(c,512,512,lite?7500:27000,.256);
+    c.translate(256,256);
+    for(const [r,a] of [[145,'#696969'],[151,'#ececec'],[156,'#878787'],[214,'#efefef'],[219,'#808080']]){
+      c.beginPath();c.arc(0,0,r,0,pi*2);c.strokeStyle=a;c.lineWidth=2;c.stroke();
+    }
+    c.textAlign='center';c.font='900 24px sans-serif';
+    function emboss(text,angle){
+      for(let j=0;j<text.length;j++){
+        c.save();c.rotate(angle+(j-(text.length-1)/2)*.108);
+        c.fillStyle='#595959';c.fillText(text[j],1,-177);
+        c.fillStyle='#f8f8f8';c.fillText(text[j],-1,-180);c.restore();
+      }
+    }
+    emboss('INDUSTRIAL',0);emboss('SOLID',pi);
+    for(let i=0;i<42;i++){
+      c.rotate(2*pi/42);
+      if(Math.abs(Math.cos(i*2*pi/42))<.61){
+        c.fillStyle='#dfdfdf';c.fillRect(-6,-199,10,19);
+        c.fillStyle='#868686';c.fillRect(-6,-180,10,3);
+      }
+    }
+    c.restore();
+  });
+  const tyreMat=surface(mat(0x484749,.02,.88),tyreTex,.0026);
+  const disc=surface(mat(0x8e979e,.59,.42),grain,.00068);
+  const axleShade=mat(0x10151c,.12,.87);
+  const serial=mat(0xffffff,.38,.42,{map:map(256,108,c=>{
+    c.fillStyle='#101922';c.fillRect(0,0,256,108);
+    c.fillStyle='#cedbe5';c.fillRect(8,10,240,26);c.fillRect(8,92,240,4);
+    c.fillStyle='#13202f';c.font='bold 21px Arial';c.fillText('СКЛАД    А 03',16,31);
+    c.fillStyle='#fbd783';c.font='bold 37px Arial';c.fillText('ЭП • 07',13,77);
+    for(let j=0;j<18;j++)c.fillRect(172+4*j,46,1+(j%3),34);
+    speckle(c,256,108,730,.087);
+  })});
   for(const [x,r,span] of [[-.987,.332,.238],[.765,.411,.298]]){
     rotateZ(cyl(lift,iron,x,r,0,.142,1.372,.142,14));
+    const n=lite?22:34;
+    const treadGeo=lite?null:new T.ExtrudeGeometry(new T.Shape([
+      [-.49,-.48],[.34,-.48],[.49,-.28],[.49,.37],[.31,.48],[-.35,.48],[-.49,.31]
+    ].map(([x,y])=>new T.Vector2(x,y))),{
+      bevelEnabled:true,bevelSize:.034,bevelThickness:.066,bevelSegments:1,depth:.9
+    });
+    if(treadGeo)treadGeo.translate(0,0,-.45).rotateX(-half).scale(r*3.93/n,.073*r,.422*span);
     for(const s of both){
       const hub=group(lift,x,r,s*.627);
       if(s===-1)hub.rotation.y=pi;
       shadow(hub,0,.012-r,0,r*2.7,.58,.87);
-      const n=lite?20:32;
       // Выпуклая боковина, отдельный обод и два смещённых ряда зацепов.
-      rotateZ(lathe(hub,rubber,0,0,0,[
+      const tyre=rotateZ(lathe(hub,tyreMat,0,0,0,[
         [r*.51,-span*.42],[r*.74,-span*.53],[r*.89,-span*.48],
         [r*.96,-span*.34],[r*.96,span*.34],[r*.89,span*.48],
         [r*.74,span*.53],[r*.51,span*.42],[r*.51,-span*.42]
       ],n));
+      const {uv,position}=tyre.geometry.attributes;
+      for(let j=0;j<uv.count;j++)uv.setXY(j,.5+position.getX(j)/(2*r),.5-position.getZ(j)/(2*r));
+      if(!lite)for(const [u,v] of [[.592,.489],[.836,.509],[.882,.481]]){
+        mesh(hub,new T.TorusGeometry(u*r,.0039,4,n),tread,0,0,span*v);
+      }
       for(let j=0;j<n;j++){
         const a=j*pi*2/n;
         const cleat=group(hub,Math.sin(a)*r*.958,Math.cos(a)*r*.958,0);cleat.rotation.z=-a;
         for(const lane of both){
-          const k=box(cleat,tread,0,0,lane*span*.204,r*3.93/n,.073*r,.422*span);
+          const k=lite?box(cleat,tread,0,0,lane*span*.204,r*3.93/n,.073*r,.422*span)
+            :mesh(cleat,treadGeo,tread,0,0,lane*span*.204);
           k.rotation.y=lane*.21;
         }
       }
       rotateZ(cyl(hub,iron,0,0,0,r*.539,span*.89,r*.539,n));
-      rotateZ(cyl(hub,steel,0,0,span*.44,r*.483,.018,r*.483,n));
+      rotateZ(cyl(hub,disc,0,0,span*.44,r*.483,.018,r*.483,n));
+      if(!lite)mesh(hub,new T.TorusGeometry(r*.446,.006,5,n),steel,0,0,span*.487);
       mesh(hub,new T.TorusGeometry(r*.506,r*.034,6,n),silver,0,0,span*.438);
       rotateZ(cyl(hub,dark,0,0,span*.494,r*.302,.032,r*.302,16));
       rotateZ(cyl(hub,iron,0,0,span*.528,r*.197,.052,r*.224,16));
+      rotateZ(cyl(hub,steel,0,0,span*.528+.028,r*.169,.008,r*.174,16));
+      if(!lite)rotateZ(cyl(hub,silver,0,0,span*.528+.039,r*.087,.018,r*.089,6));
       for(let j=0;j<8;j++){
         const a=j*pi/4;
         bolt(hub,Math.sin(a)*r*.254,Math.cos(a)*r*.254,span*.552,1,.019);
-        rotateZ(cyl(hub,dark,Math.sin(a)*r*.39,Math.cos(a)*r*.39,span*.474,.018,.012,.018,8));
+        rotateZ(cyl(hub,axleShade,Math.sin(a)*r*.39,Math.cos(a)*r*.39,span*.474,.017,.007,.021,12));
       }
     }
   }
   box(lift,dark,-.147,.424,0,2.435,.436,.978,.064);
-  mould(lift,amber,[[-1.368,.643],[-.481,.634],[-.362,.536],[-.284,.265],[.362,.265],[.391,.686],
+  mould(lift,amber,[[-1.368,.687],[-.541,.698],[-.362,.536],[-.284,.265],[.362,.265],[.391,.686],
     [.589,.849],[.941,.849],[1.04,.903],[.842,.946],[.52,.962],[.297,.858],[.199,.656],
     [-.231,.656],[-.332,1.007],[-1.289,1.007],[-1.449,.924],[-1.445,.75]],1.207,0,.028);
   box(lift,amber,-1.206,.924,0,.592,.449,1.264,.131);
   box(lift,iron,-1.171,1.138,0,.573,.092,1.172,.043);
   box(lift,dark,-1.491,.957,0,.058,.241,.834,.024);
+  face(lift,serial,-1.51,.763,0,.27,.112).rotation.y=-half;
   for(let i=0;i<5;i++)box(lift,steel,-1.527,.873+i*.041,0,.021,.015,.782);
   box(lift,iron,-1.369,.543,0,.239,.237,1.035,.059);
   box(lift,dark,-1.49,.515,0,.12,.166,.341,.023);
   cyl(lift,silver,-1.534,.516,0,.028,.181,.028,10);
   box(lift,iron,-.612,1.037,0,.908,.15,1.14,.078);
+  box(lift,steel,-.488,1.117,.02,.628,.047,.516,.015);
+  box(lift,rubber,-.479,1.141,.02,.577,.027,.449,.011);
   box(lift,tread,.036,.643,0,.752,.126,.994,.034);
   for(const s of both){
-    box(lift,rubber,.021,.354,.629*s,.628,.081,.163);
-    box(lift,steel,.021,.459,.62*s,.632,.042,.137);
+    for(const x of [-.21,.224]){
+      box(lift,iron,x,.414,.633*s,.041,.107,.116);
+      bolt(lift,x,.414,.695*s,s,.014);
+    }
+    box(lift,rubber,.021,.354,.629*s,.628,.081,.163,lite?0:.014);
+    box(lift,steel,.021,.459,.62*s,.632,.042,.137,lite?0:.006);
     for(let i=0;i<11;i++)box(lift,silver,i*.053-.245,.483,.62*s,.015,.011,.13);
-    for(const [x,y] of [[.72,.863],[.619,.865],[-1.186,.773],[-.61,.723],[-.388,.745]])bolt(lift,x,y,.613*s,s,.017);
+    for(const [x,y] of [[.72,.863],[.619,.865],[-.628,.73],[-.388,.745]])bolt(lift,x,y,.611*s,s,.017);
     box(lift,dark,-1.472,.979,.489*s,.086,.179,.176,.03);
     box(lift,red,-1.519,1.014,.49*s,.036,.085,.159,.012);
     box(lift,signal,-1.519,.945,.49*s,.036,.041,.159);
-    box(lift,iron,-.845,.861,s*.612,.498,.165,.025);
-    for(let i=0;i<7;i++)box(lift,dark,-1.031+i*.061,.86,.63*s,.023,.104,.012).rotation.z=-.18;
+    if(!lite)for(let k=-2;k<=2;k++)box(lift,rubber,-1.539,1.014,.49*s+.026*k,.003,.072,.003);
+    const service=group(lift,-1.082,.878,s*.619);if(s<0)service.rotation.y=pi;
+    box(service,iron,0,0,0,.539,.186,.063,lite?0:.017);
+    box(service,axleShade,0,0,.033,.504,.157,.015);
+    for(let i=0;i<8;i++)box(service,steel,-.207+i*.06,0,.041,.018,.122,.017).rotation.z=-.25;
+    const plate=group(lift,-.574,.861,s*.607);if(s<0)plate.rotation.y=pi;
+    box(plate,silver,0,0,0,.307,.141,.009);
+    face(plate,serial,0,0,.008,.293,.123);
+    if(!lite)for(const u of both)bolt(plate,u*.139,.011,.009,1,.006);
+    for(const x of [-1.132,-.996])bolt(lift,x,1.056,.636*s,s,.016);
+    box(lift,dark,-.978,1.159,.525*s,.187,.05,.18);
+    box(lift,iron,.765,.951,.525*s,.156,.06,.154);
+    for(const y of [1.223,2.184])bolt(lift,y>2?-.807:-.968,y,.586*s,s,.018);
     // Охранная крыша, стойки и зеркала.
     mould(lift,dark,[[-1.039,1.174],[-.853,2.258],[-.763,2.335],[.586,2.335],
       [.685,2.217],[.829,.967],[.732,.928],[.598,2.189],[.535,2.246],[-.691,2.246],
@@ -502,11 +741,20 @@ export function build(kit) {
     box(lift,silver,.64,2.042,s*.758,.007,.156,.096);
     box(lift,dark,.691,2.239,s*.407,.147,.162,.213,.03);
     box(lift,white,.77,2.239,s*.407,.022,.111,.169,.01);
+    if(!lite)for(let k=-2;k<=2;k++)box(lift,silver,.781,2.239,s*.407+k*.028,.005,.101,.005);
     tube(lift,silver,[[.715,1.16,.551*s],[.708,1.19,.617*s],[.693,1.591,.617*s],[.687,1.624,.558*s]],.016);
   }
   box(lift,dark,-.809,2.258,0,.128,.097,1.109);
   box(lift,dark,.597,2.258,0,.128,.097,1.109);
   for(let i=0;i<6;i++)box(lift,iron,-.109,2.284,(i-2.5)*.177,1.284,.054,.084);
+  const glass=mat(0x9acfef,.24,.093,{transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false});
+  const windscreen=group(lift,.683,1.586,0);windscreen.rotation.z=.111;
+  for(const z of both)box(windscreen,rubber,0,.013,.492*z,.037,1.221,.023);
+  for(const y of [-.621,.63])box(windscreen,dark,0,y,0,.036,.036,1);
+  face(windscreen,glass,0,0,0,.986,1.251).rotation.y=half;
+  line(windscreen,rubber,[.023,-.621,-.224],[.023,-.201,.114],.012);
+  line(windscreen,dark,[.025,-.452,-.046],[.025,.092,.316],.014);
+  box(lift,iron,-.732,2.315,0,.222,.042,.27);
   // Приборы, отлитые подлокотники и профилированная спинка.
   const seat=group(lift,-.423,1.173,.03);
   box(seat,rubber,0,-.023,0,.588,.063,.567,.015);
@@ -517,12 +765,20 @@ export function build(kit) {
     box(seat,iron,-.145,.144,.313*s,.058,.261,.067);
     box(seat,rubber,-.069,.279,.313*s,.305,.068,.084,.031);
     box(seat,red,-.045,.098,.278*s,.078,.051,.041);
-    tube(seat,steel,[[-.213,.093,.226*s],[-.197,.248,.232*s],[-.262,.578,.236*s]],.006);
+    box(seat,iron,-.29,.064,.272*s,.065,.114,.056,lite?0:.013);
+    bolt(seat,-.29,.063,.305*s,s,.022);
+    if(!lite){
+      tube(seat,steel,[[-.216,.143,.221*s],[-.216,.248,.217*s],[-.248,.537,.215*s]],.004);
+      tube(seat,steel,[[-.194,.106,.219*s],[.159,.103,.219*s],[.214,.097,.18*s]],.004);
+      for(let j=0;j<7;j++)box(seat,rubber,-.199+.054*j,.106,.229*s,.021,.003,.004);
+    }
   }
   const dash=group(lift,.48,.69,.109);
   line(dash,dark,[0,0,0],[-.112,.652,0],.073);
   box(dash,iron,.046,.483,-.129,.264,.316,.617,.047);
-  box(dash,led,-.097,.53,-.093,.022,.058,.168);
+  box(dash,led,-.097,.53,-.211,.022,.058,.168);
+  for(let i=0;i<5;i++)box(dash,dark,-.11,.53,-.268+.026*i,.005,.028,.012);
+  line(dash,iron,[.044,.074,-.19],[.044,.399,-.19],.041);
   for(let j=0;j<4;j++)box(dash,j===0?red:amber,-.097,.427,-.272+j*.069,.028,.041,.054);
   const wheel=group(dash,-.112,.652,0);wheel.rotation.z=.492;
   const hoop=mesh(wheel,new T.TorusGeometry(.181,.019,8,32),rubber);hoop.rotation.x=half;
@@ -534,11 +790,16 @@ export function build(kit) {
     line(lift,steel,[x,.687,-.405],[x-.072,1.24,-.405],.012);
     sphere(lift,rubber,x-.072,1.256,-.405,.038);
   }
-  for(const z of [.021,.195])box(lift,tread,.302,.738,z,.104,.058,.093).rotation.z=.184;
+  for(const z of [.021,.195]){
+    line(lift,dark,[.26,.678,z],[.16,.791,z],.02);
+    box(lift,tread,.16,.791,z,.104,.042,.093).rotation.z=.45;
+  }
   // Проблесковый фонарь. Световой поток постоянный, плавно поворачивается отражатель внутри.
   cyl(lift,dark,-.732,2.36,0,.111,.078,.122,20);
   cyl(lift,signal,-.732,2.468,0,.061,.126,.065,22);
   cyl(lift,amber,-.732,2.541,0,.081,.02,.094,22);
+  cyl(lift,glass,-.732,2.466,0,.089,.147,.099,26);
+  if(!lite)for(let i=0;i<4;i++)mesh(lift,new T.TorusGeometry(.098-i*.002,.0028,4,24),gold,-.732,2.41+i*.032,0).rotation.x=half;
   const rotor=group(lift,-.732,2.466,0);rotor.userData.dynamic=true;
   box(rotor,gold,0,0,-.07,.116,.127,.022);
   lamp(rotor,0,0,.079,0xff9a22,.386);
@@ -558,10 +819,36 @@ export function build(kit) {
       [.915,2.252,s*.204],[.979,2.397,s*.201],[1.18,2.42,s*.2],[1.283,2.32,s*.203],
       [1.286,.661,s*.194],[1.148,.503,s*.194]],.024);
     rotateZ(cyl(lift,steel,1.12,2.328,s*.208,.082,.065,.082,14));
-    for(const y of [.222,.526,1.267,2.378,2.582])bolt(lift,1.171,y,s*.583,s,.023);
-    box(lift,amber,1.163,1.712,s*.574,.095,.231,.009);
+    line(lift,iron,[1.12,2.328,s*.204],[1.12,2.328,s*.525],.034);
+    line(lift,silver,[1.077,.38,s*.284],[1.12,.38,s*.498],.036);
+    if(!lite){
+      for(const y of [.42,.59,1.768,1.852])cyl(lift,steel,1.077,y,s*.284,.086,.023,.086,16);
+      for(const y of [1.054,1.214,1.38,1.62]){
+        line(lift,silver,[.922,y,s*.204],[1.11,y,s*.284],.01);
+        cyl(lift,gold,.925,y,s*.204,.036,.025,.036,10);
+      }
+      // Парные цепи огибают звёздочку и закреплены на каретке и раме.
+      box(lift,iron,1.272,.707,s*.346,.139,.118,.117);
+      rotateZ(cyl(lift,steel,1.202,2.184,s*.347,.071,.068,.071,20));
+      rotateZ(cyl(lift,iron,1.202,2.184,s*.429,.026,.188,.026,10));
+      box(lift,iron,1.114,1.007,s*.395,.087,.163,.136);
+      function link(x,y,angle,length){
+        const q=group(lift,x,y,s*.347);q.rotation.z=angle;
+        for(const lane of both)box(q,steel,0,0,.026*lane,.031,length+.002,.012);
+        rotateZ(cyl(q,iron,0,length/2,0,.016,.074,.016,8));
+      }
+      for(let j=0;j<18;j++)link(1.283,.737+j*.082,0,.082);
+      for(let j=0;j<6;j++){
+        const a=pi*(j+.5)/6;
+        link(1.202+.079*Math.cos(a),2.184+.079*Math.sin(a),a,.043);
+      }
+      for(let j=0;j<14;j++)link(1.121,2.146-j*.082,0,.082);
+    }
+    for(const y of [.222,.526,1.267,2.378,2.582])bolt(lift,1.171,y,s*.576,s,.023);
+    box(lift,amber,1.163,1.712,s*.574,.095,.231,.011);
     for(let k=0;k<3;k++)box(lift,dark,1.163,1.67+k*.059,s*.583,.081,.019,.005).rotation.z=-.5;
-    mould(lift,iron,[[1.374,.029],[2.665,.029],[2.665,.048],[2.416,.079],[1.499,.09],
+    box(lift,iron,1.368,.468,.298*s,.071,.438,.117);
+    mould(lift,iron,[[1.374,.007],[2.665,.007],[2.665,.028],[2.416,.059],[1.499,.07],
       [1.445,.142],[1.445,.721],[1.374,.721]],.148,.298*s,.005);
     shadow(lift,1.963,.009,.298*s,1.83,.263,.69);
   }
@@ -570,6 +857,7 @@ export function build(kit) {
   for(let i=0;i<9;i++)box(lift,iron,1.33,.75,(i-4)*.151,.06,.913,.034);
   return {
     center:[.205,.9,.34],azimuth:-.284,elevation:.43,
+    detail:{target:[-2.735,1.19,.114],distance:5.49,azimuth:.123,elevation:.191,name:'Погрузчик'},
     points:[
       {target:[-1.42,.52,1.18],distance:6.16,azimuth:-.46,elevation:.84},
       {target:[.618,.576,.856],distance:5.47,azimuth:-.885,elevation:.46},

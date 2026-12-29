@@ -11,8 +11,10 @@ const channel=process.env.BROWSER_CHANNEL||'msedge';
 const engine=pw[channel]||pw.chromium;
 const issues=[];
 const scenes=['entry','office','workshop','locker'];
+const details=['Камера КПП','Погрузчик','Редуктор локтя','Крепление дужки'];
 const stats={desktop:0,phone:0,poorGpu:0,openedByHash:0,views:0,drag:0,touchDrag:0,pinch:0,
-  zoom:0,winter:0,layout:0,keyboard:0,rotation:0,paused:0,exercise:0,focus:0,changes:0};
+  zoom:0,winter:0,layout:0,keyboard:0,rotation:0,paused:0,exercise:0,focus:0,changes:0,
+  macro:0,light:0,beamMove:0};
 let stage='каталог';
 const dialog='dialog.volume',open='.display .volume-key',canvas=dialog+' canvas';
 const vol=cmd=>dialog+' [data-vol="'+cmd+'"]';
@@ -131,6 +133,43 @@ async function gesture(env){
    diff(start,await shot(page),'поворот мышью');stats.drag++;
  }
 }
+async function detail(env,index,prev){
+ const {page,phone,hit}=env;
+ const pressed=cmd=>page.getAttribute(vol(cmd),'aria-pressed');
+ assert.equal((await page.locator(vol('macro')).innerText()).trim(),details[index],stage+' / название детали');
+ assert.equal(await pressed('macro'),'false');
+ assert.equal(await pressed('light'),'false');
+ await hit(vol('macro'));
+ assert.equal(await pressed('macro'),'true');
+ assert.equal(await page.locator(dialog+' [data-point][aria-pressed=true]').count(),0);
+ const close=await shot(page);
+ diff(prev,close,'крупный план');
+ stats.macro++;
+ await hit(vol('light'));
+ assert.equal(await pressed('light'),'true');
+ const lit=await shot(page);
+ diff(close,lit,'включение фонаря');
+ // Изменение подсказки у краёв холста или сглаживания не доказывает, что на модели появился свет.
+ let litPixels=0;
+ for(let y=10;y<38;y++)for(let x=14;x<58;x++){
+   const k=(y*72+x)*4;
+   if(lit[k]+lit[k+1]+lit[k+2]>close[k]+close[k+1]+close[k+2]+24)litPixels++;
+ }
+ assert.ok(litPixels>=45,stage+' / в центре крупного плана под фонарём посветлело всего '+litPixels+' пикселей');
+ if(!phone){
+   const b=await page.locator(canvas).boundingBox();
+   await page.mouse.move(b.x+b.width*.68,b.y+b.height*.48);
+   diff(lit,await shot(page),'перемещение луча');stats.beamMove++;
+ }
+ await hit(vol('light'));
+ assert.equal(await pressed('light'),'false');
+ assert.equal(await pressed('macro'),'true');
+ const unlit=await shot(page);
+ diff(lit,unlit,'выключение фонаря');
+ assert.ok(close.filter((n,i)=>Math.abs(n-unlit[i])>15).length<500,stage+' / освещение после выключения');
+ stats.light++;
+ return unlit;
+}
 async function finish(env,point){
  const {page,hit}=env;
  await hit(vol('exercise'));
@@ -160,6 +199,8 @@ async function run(browser,profile){
      await hit(open);
      if(profile==='poorGpu'){
        await ready(page,'error');
+       assert.equal(await page.isVisible(vol('macro')),false);
+       assert.equal(await page.isVisible(vol('light')),false);
        assert.equal(requested.some(f=>/^volume-(?:engine|kit|entry|locker|workshop|office)/.test(f)),false);
        await layout(page);await finish(env,0);stats.poorGpu++;
        continue;
@@ -207,9 +248,10 @@ async function run(browser,profile){
      assert.equal(await page.getAttribute(vol('season'),'aria-pressed'),String(before==='false'));
      await ready(page);
      await layout(page);stats.winter++;
-     let prev=await shot(page);
+     let prev=await detail(env,index,await shot(page));
      for(const i of [0,1,2]){
        await hit(dialog+' [data-point="'+i+'"]');
+       assert.equal(await page.getAttribute(vol('macro'),'aria-pressed'),'false');
        assert.equal(await page.locator(dialog+' [data-point][aria-pressed=true]').getAttribute('data-point'),String(i));
        const next=await shot(page);diff(prev,next,'точка '+(i+1));prev=next;
        stats.views++;

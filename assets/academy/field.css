@@ -398,3 +398,43 @@ html:has(dialog.volume[open]){overflow:hidden}
 @media(min-width:761px) and (max-width:1070px){.hero .display{max-width:48%;gap:5px}.hero .display .inspect{padding:8px 10px;font-size:.84rem;white-space:normal;line-height:1.2}.hero .display .inspect svg{display:none}}
 @media(max-width:760px){.hero .display .volume-key{font-size:.84rem;min-height:40px;padding:6px 9px}.hero .volume-key svg{display:none}}
 @media(max-width:370px){.hero .display:has(.volume-key){max-width:148px;gap:4px}.hero .display .volume-key{padding:5px 7px;min-width:40px}}
+/* Обзор детали рядом с заданием. Место под иллюстрацию зарезервировано до декодирования. */
+.observation{display:grid;grid-template-columns:42% minmax(0,1fr);margin:26px 0 30px;border-radius:20px;overflow:hidden;background:var(--deep);color:#f8fbff;box-shadow:0 12px 30px -20px #05162b88;isolation:isolate}
+.observation-photo{position:relative;display:grid;place-items:center;min-height:210px;overflow:hidden;background:radial-gradient(ellipse at 42% 45%,#425e7b,#0d1d32 79%)}
+.observation-photo img{width:100%;height:auto;max-height:100%;object-fit:contain;aspect-ratio:640/425;mask-image:linear-gradient(180deg,transparent 0,#000 6% 94%,transparent 100%)}
+.observation-photo.no-still:before{content:"Иллюстрация недоступна";font-size:.875rem;line-height:1.35;padding:0 12px 32px;text-align:center}
+.observation .observation-photo button{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);white-space:normal;width:max-content;max-width:92%;background:#081528ed;color:white;border:1px solid #ffffff78;border-radius:30px;font-size:.86rem;padding:8px 14px;min-height:44px;box-shadow:0 4px 11px #030e2455}
+.observation-photo button[aria-busy=true]{cursor:progress;opacity:.8}
+.observation-side{padding:21px 23px 23px;min-width:0;background:linear-gradient(140deg,#ffffff10,transparent 78%)}
+.observation .look-tag{display:block;color:var(--light);font-size:.76rem;line-height:1.35;letter-spacing:.092em;text-transform:uppercase;font-weight:780}
+.copybook .observation h2{color:#fff;font-size:1.28rem;line-height:1.16;margin:9px 0 11px;letter-spacing:-.02em}
+.copybook .observation p{font-size:.98rem;line-height:1.48;margin:0 0 15px;color:#f0f7ff}
+.observation .observe-options{display:grid;gap:8px}
+.observe-options button{background:#ffffff0b;justify-content:start;padding:9px 12px;text-align:left;border:1px solid #f1f8ff66;color:#fff;border-radius:12px;min-height:44px;font-size:.93rem;line-height:1.32;white-space:normal;box-shadow:none}
+.observe-options button:before{content:"";flex:none;width:13px;height:13px;box-sizing:border-box;border:2px solid currentColor;border-radius:50%;margin-right:3px}
+.observe-options button[aria-pressed=true]{color:#102136;background:var(--light);border-color:transparent}
+.observe-options button[aria-pressed=true]:before{box-shadow:inset 0 0 0 2px var(--light);background:#102136}
+.observation button:focus-visible{outline:2px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px #10263e}
+.observation-result{grid-column:1/-1;background:#0c1a2cde;border-top:1px solid #aebffc38;padding:19px 24px;color:#ffcf83}
+.observation-result[data-right=true]{color:#9df4d7}
+.copybook .observation-result p{margin:4px 0}
+.observation-result .refs{margin-top:5px}
+.observation-result a.source{color:#c7e4ff}
+@media(hover:hover){.observation button:hover{border-color:var(--light);box-shadow:0 0 0 1px var(--light)}.observation-photo button:hover{color:var(--light)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.lite,[data-still=yes]) .observation-result{animation:unfold .22s ease-out}
+ html:not(.lite,[data-still=yes]) .observation-photo button{transition:color .18s,box-shadow .18s}
+}
+@media(max-width:1110px){
+ .observation{grid-template-columns:1fr}
+ .observation-photo{max-height:320px}
+ .observation-photo img{max-height:320px;width:min(100%,520px)}
+ .observation-side,.observation-result{padding:18px}
+}
+@media(max-width:500px){
+ .observation{border-radius:16px;margin-block:19px 24px}
+ .observation-photo{min-height:167px}
+ .observation .observation-photo button{bottom:8px;padding:7px 12px;font-size:.8rem}
+ .observation-side,.observation-result{padding:16px 14px}
+}
+@media print{.observation button{display:none}.observation{break-inside:avoid}}
