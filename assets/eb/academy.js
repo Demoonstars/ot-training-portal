@@ -35,6 +35,7 @@
   const lessonLink=i=>'#lesson-'+(i+1);
   const back='<a href="#topics">← Все темы</a>';
   let state={lesson:0,done:[],saved:[],cards:[],practice:null};
+  window.ebFinder?.(()=>topics.map((t,i)=>({title:t.title,section:t.section,done:state.done.includes(i)})),route);
   let filter='',bookmarks=false,offline=false,searchTimer;
   const scripts=new Map();
   function script(name){
@@ -483,21 +484,19 @@
       <div class="brief"><div>
       <div class="over">II группа · до 1000 В</div>
       <h1>Тренировка</h1>
-      <p>Без анкеты и отправки данных. ${offline?'Ответы доступны до обновления страницы.':'Сохранённую попытку можно продолжить в этом браузере.'} Отметьте сложные вопросы флажком, чтобы найти их в разборе.</p></div>
+      <p>Без анкеты и отправки данных. ${offline?'Ответы доступны до обновления страницы.':'Можно продолжить в этом браузере.'}</p></div>
       <figure class="scheme"><figcaption>Условия зачёта</figcaption><div class="metrics">
         <b>50<small>вопросов</small></b><b>47<small>верных для зачёта</small></b><b>3<small>ошибки максимум</small></b></div></figure></div>
-      <p class="note">Это условия портала. Состав заданий и порог на проверке знаний могут отличаться. Тренировка не присваивает группу.</p>
       ${r?`<div class="case"><b>${r.order.some(id=>id>=121)?'Смешанный тест':'Тест по перечню'}</b><br>${done(r)?`Верных ответов · ${ebProgress.score(r)} из 50`:`Сохранено ответов · ${r.answers.length} из 50`}
         <div class="actions"><a class="btn dark" href="#training">${done(r)?'Результат и разбор':'Продолжить'} →</a>${action('clear-practice','Удалить тренировку','link')}</div></div>`:''}
       <h2>Выберите формат</h2>
       <div class="modes">
-        <section><div class="mode-art list-art" aria-hidden="true"></div><h3>По перечню</h3><p>50 из 121 учебного вопроса по темам перечня Ростехнадзора. Для повторения формулировок и норм.</p>
-        ${action('practice',r?'Новый тест по перечню':'Начать тренировку →',r?'alt':'')}</section>
-        <section><div class="mode-art case-art" aria-hidden="true"></div><h3>С рабочими ситуациями</h3><p>40 вопросов по перечню и 10 из 30 рабочих ситуаций. Потренируйтесь применять правила на объекте.</p>
-        ${action('mixed','Начать смешанный тест','alt')}</section>
+        <button type="button" class="format" data-action="practice"><span class="mode-art list-art" aria-hidden="true"></span><span><b>По перечню</b><small>50 из 121 вопроса по темам перечня Ростехнадзора</small></span></button>
+        <button type="button" class="format" data-action="mixed"><span class="mode-art case-art" aria-hidden="true"></span><span><b>С рабочими ситуациями</b><small>40 вопросов и 10 из 30 задач на применение правил</small></span></button>
       </div>
-      <a href="#coach">Занятия по 5 вопросов с объяснениями →</a>
-      <p>Выберите один вариант. Вопросы и ответы перемешиваются. Ограничения по времени нет. После 50 ответов откроется разбор.</p>
+      <a href="#coach">По 5 вопросов с разбором&nbsp;→</a>
+      <p>Выберите один ответ. Вопросы и варианты перемешиваются. Время не ограничено. Отметьте трудные вопросы флажком, чтобы найти их в разборе после теста.</p>
+      <p class="note">Это условия портала. Состав заданий и порог на проверке знаний могут отличаться. Тренировка не присваивает группу.</p>
       <details class="concept"><summary>Как выбираются вопросы из 121</summary>
       <p>Минимум 6 вопросов по первой помощи, 4 по организации работ, 3 по защите в сети, 2 по инструменту и освещению и 1 по безопасности на месте. В обычной тренировке ещё 34 выбираются случайно из оставшихся. В смешанной к этим 16 добавляются 24 вопроса по перечню и 10 авторских задач. Повторов нет. Порядок вопросов и ответов перемешивается.</p></details>
       <a href="#guide">Все разборы →</a></section></div>`);
@@ -509,17 +508,18 @@
     const expected=JSON.stringify(r);
     const i=r.answers.length;
     const q=bank[r.order[i]];
-    display(`<div class="reading"><div class="split quiz-count"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из 50</b></div>
-      <form class="paper quiz" aria-labelledby="prompt"><div class="quiz-status"><div class="quiz-line"><div class="over">${q.applied?'Рабочая ситуация':'Выберите один ответ'}</div><span class="answered">${i*2}%</span></div>
-      <div class="quiz-track">${progress(i,50)}<span aria-hidden="true"></span></div></div><h1 id="prompt">${q.title}</h1>
+    display(`<div class="reading">
+      <form class="paper quiz" aria-labelledby="prompt" autocomplete="off"><div class="quiz-status">
+      <div class="split quiz-count"><b>Вопрос ${i+1} из 50</b><span class="answered">Отвечено ${i} из 50</span><a href="#test" class="pause">Пауза</a></div>
+      <div class="quiz-track">${progress(i,50)}<span aria-hidden="true"></span></div></div>
+      ${q.applied?'<div class="over">Рабочая ситуация</div>':''}<h1 id="prompt">${q.title}</h1>
       ${r.variants[i].map((v,index)=>`<label><b class="letter">${"АБВГД"[index]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
-      ${ebStudy.toggle()}
-      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===49?'Завершить тест':'Подтвердить ответ →'}</button><a href="#test" class="pause">Сделать перерыв</a></div>
+      <div class="answer-bar"><div id="draft-note" class="draft-note" role="status"></div>
+      <div class="actions quiz-end">${ebStudy.toggle()}<button class="btn dark" type="submit" aria-describedby="draft-note" disabled>${i===49?'Завершить тест':'Ответить →'}</button></div></div>
       <details class="stop-run"><summary>Управление попыткой</summary>Ответы сохраняются в этом браузере, если хранилище доступно. ${action('cancel','Отменить попытку','link')}</details>
       </form></div>`);
-    const form=view.querySelector('form'),marked=ebStudy.bind(form);
+    const form=view.querySelector('form'),marked=ebStudy.bind(form,r,2);
     if(i>0)form.querySelector('.quiz-track').style.setProperty('--lit',(2*i-1)+'%');
-    form.onchange=()=>{form.querySelector('button[type=submit]').disabled=!form.elements.answer.value;};
     form.onsubmit=async e=>{
       e.preventDefault();
       const answer=new FormData(e.target).get('answer'),flagged=marked();
@@ -596,8 +596,13 @@
     const passed=score>=47;
     const critical=entries.filter(({a,q})=>a&&[7,8,13,29,80,89,103,104,121,122,123,124,125,126,128].includes(q.id));
     const total=50-score;
-    const plural=total%10===1&&total!==11?'ошибку':[2,3,4].includes(total%10)&&![12,13,14].includes(total)?'ошибки':'ошибок';
-    const mistakes=[...new Set(entries.filter(x=>x.a).map(x=>x.q.topic))];
+    const missed=entries.filter(x=>x.a);
+    const mistakes=[...new Set(missed.map(x=>x.q.topic))];
+    const card=({q,i,a})=>`<details data-reviewed="${q.id}" class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}><summary><span><b class="answer-state">${ebFinish.glyph(a?'close':'check')}${a?'Ошибка':'Верно'} · ${i+1}</b>${q.title}</span></summary>
+      <div class="case ${a===0?'ok':'wrong'}">${a&&r.revision===2?`<p>Ваш выбор<br>${q.options[a]}</p>`:''}
+      ${ebLessons.solution(q)}</div>
+      <a href="#note-${q.id+1}">Повторить · ${q.heading} →</a></details>`;
+    const correct=entries.filter(x=>!x.a).map(card).join('');
     display(`<div class="reading result">${back}<section class="paper">
     <div class="outcome ${passed?'pass':'repeat'}">
       <div class="outcome-copy">
@@ -617,7 +622,7 @@
       <div class="quiz-track complete" aria-hidden="true">${progress(50,50)}</div>
     </div>
     ${score===50?ebFinish.ribbon(1)+`<div class="next-week">${state.reviewAt?ebFinish.reminder(state):action('schedule','Вернуться через неделю','')}</div>`:''}
-    ${total?`<button type="button" class="btn discuss" data-action="mistakes">Разобрать ${total} ${plural} ↓</button>`:''}
+    ${total?`<button type="button" class="btn discuss" data-action="mistakes">${ebStudy.reviewLabel(total)} ↓</button>`:''}
     ${ebStudy.list(r,bank)}
     ${critical.length?`<section class="priority"><b>Повторите в первую очередь</b>${critical.map(({q})=>`<a href="#note-${q.id+1}">${q.heading} →</a>`).join('')}<a href="#lesson-5">Практикум по электротравме →</a></section>`:''}
     ${r.revision!==2?'<p class="note">Тренировка начата до обновления формулировок. Балл сохранён. Ниже приведены актуальные варианты и объяснения.</p>':''}
@@ -628,16 +633,16 @@
     ${breakdown(entries)}
     ${mistakes.length?`<section class="review-box"><button type="button" class="btn dark">Повторить ошибки · ${50-score}</button></section>`:''}
     <h2 tabindex="-1" id="answers">Разбор ответов</h2><p class="note">${score<50?'Ошибки показаны первыми.':'Откройте любой вопрос для разбора.'}</p>
-    ${entries.map(({q,i,a})=>`<details data-reviewed="${q.id}" class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}><summary><span><b class="answer-state">${ebFinish.glyph(a?'close':'check')}${a?'Ошибка':'Верно'} · ${i+1}</b>${q.title}</span></summary>
-      <div class="case ${a===0?'ok':'wrong'}">${a&&r.revision===2?`<p>Ваш выбор<br>${q.options[a]}</p>`:''}
-      ${ebLessons.solution(q)}</div>
-      <a href="#note-${q.id+1}">Повторить · ${q.heading} →</a></details>`).join('')}
+    ${missed.map(card).join('')}
+    ${total&&score?`<details class="chapter correct-answers"><summary><span>Верные ответы</span> <small>${score}</small></summary>${correct}</details>`:correct}
     </section></div>`);
     ebStudy.connect(view,r,id=>view.querySelector('[data-reviewed="'+id+'"]'));
     if(reviewItem!==null){
       const target=view.querySelector('[data-reviewed="'+reviewItem+'"]');
       reviewItem=null;
       if(target){
+        const chapter=target.closest('.chapter');
+        if(chapter)chapter.open=true;
         target.open=true;
         target.querySelector('summary').focus({preventScroll:true});
         target.scrollIntoView({block:'start'});

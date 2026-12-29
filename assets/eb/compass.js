@@ -35,8 +35,22 @@
     if(outline){
       key.setAttribute('aria-controls',outline.id);
       key.setAttribute('aria-label','Оглавление урока');
-    }else key?.removeAttribute('aria-controls');
+      key.setAttribute('aria-expanded',String(outline.open));
+    }else{
+      key?.removeAttribute('aria-controls');
+      key?.removeAttribute('aria-expanded');
+    }
   }
+  view.addEventListener('toggle',event=>{
+    if(event.target.id==='lesson-outline')key.setAttribute('aria-expanded',String(event.target.open));
+  },true);
+  view.addEventListener('click',event=>{
+    const summary=event.target.closest('#lesson-outline[open]>summary');
+    if(!summary||wide.matches)return;
+    event.preventDefault();
+    summary.parentElement.open=false;
+    key.focus({preventScroll:true});
+  });
   function reflow(){
     const outline=view.querySelector('#lesson-outline');
     if(outline&&!outline.contains(document.activeElement))outline.open=wide.matches;

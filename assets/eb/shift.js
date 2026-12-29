@@ -17,6 +17,7 @@
     'Перечень':'https://bazanpa.ru/rostekhnadzor-perechen-ot10082026-h7217878/'
   };
   const symbols={
+    pause:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM9.5 8v8m5-8v8',
     next:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',check:'m4 12 5 5L20 6',
     mark:'M6 4Q6 3 7 3h10q1 0 1 1v17l-6-4-6 4z',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
     bulb:'M9 21h6m-6-4c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9H9Zm3 0V9m-2 0 2 2 2-2',
@@ -236,6 +237,7 @@
   };
   let local=false,state,bank,loading,observer,version=0,practice,lit=true,celebrate=false,locked=false;
   let guideText='',topicText='',savedOnly=false,guideDoc='';
+  window.ebFinder?.(()=>shiftStudy.map((t,i)=>({title:t.title,section:chapters[section(i)],done:state?.done.includes(i)})),()=>$('.menu3').click());
   const prefs='ot-training:eb:3:';
   try{
     lit=localStorage.getItem(prefs+'light')!=='0';
@@ -289,16 +291,18 @@
       }
     });
   }
-  function show(markup){
+  function show(markup,refresh=false){
     observer?.disconnect();
     ebShow.stop();
     view.innerHTML=markup;
     const title=view.querySelector('h1');
     document.title=(title?.textContent||'III группа')+' · Электробезопасность';
-    if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+    if(title)title.tabIndex=-1;
+    if(refresh)return;
+    title?.focus({preventScroll:true});
     window.scrollTo(0,0);
   }
-  function home(){
+  function home(refresh){
     const count=state.done.length,run=state.exam;
     const next=ebProgress.nextTopic(state,shiftStudy.length);
     const resume=run&&run.answers.length<50;
@@ -316,17 +320,17 @@
       <div class="dock3">${dock('tasks','tasks','Рабочая смена','5 ситуаций с разбором')}
         ${dock('scene-1','repeat','Быстрый повтор','20 схем и 20 задач')}
         ${dock('guide','guide','Банк вопросов','291 вопрос и 50 задач')}
-        ${run?dock('exam','test',resume?'Прерванный тест':'Итоги теста',resume?'Ответов · '+run.answers.length+' из 50':'Верно · '+ebProgress.score(run)+' из 50'):dock('topics','mark','Мои закладки','Сохранено тем · '+state.saved.length)}
+        ${run?dock('exam','test',resume?'Прерванный тест':'Итоги теста',resume?'Ответов · '+run.answers.length+' из 50':'Верно · '+ebProgress.score(run)+' из 50'):dock('saved','mark','Мои закладки','Сохранено тем · '+state.saved.length)}
       </div>
       ${state.missed.length?`<div class="alert3">${link('mistakes','Отработать ошибки · '+state.missed.length,'','repeat')}</div>`:''}
       ${window.ebExample?.library(shiftStudy,12)||''}
-      ${syllabus(true)}${sources}`);
+      ${syllabus(true)}${sources}`,refresh);
     const art=$('.art3');
     if('IntersectionObserver' in window){
       observer=new IntersectionObserver(([entry])=>art.classList.toggle('on3',entry.isIntersecting));
       observer.observe(art);
     }
-    bindTopics();
+    bindTopics(!refresh);
   }
   function syllabus(onHome){
     const tag=onHome?'h2':'h1';
@@ -338,7 +342,10 @@
       <div id="list3"></div></section>
       <div class="row3 foot3">${link('materials','К началу курса','','back')}${link('test','Перейти к тесту','gold3')}</div>`;
   }
-  function bindTopics(){
+  function rememberTopics(href,url){
+    history.replaceState({...history.state,list3:{href,topicText,savedOnly}},'',url);
+  }
+  function bindTopics(restore=false){
     const input=$('#search3');
     input.value=topicText;
     input.oninput=()=>{
@@ -356,6 +363,11 @@
       }).join('')||`<div><p>${savedOnly?'Здесь будут темы, отмеченные закладкой.':'Тема не найдена. Попробуйте другое слово или поищите в банке вопросов.'}</p>${button('clear','Показать все темы')}</div>`;
     };
     input.oninput();
+    const href=restore&&history.state?.list3?.href;
+    if(href){
+      const entry=Array.from(view.querySelectorAll('.entry3')).find(a=>a.hash===href);
+      focusBlock(entry||input);
+    }
   }
   const intent=q=>shiftManual.caution(q);
   const alertLabel=q=>intent(q)?`<div class="caution3">${icon('bulb')}${intent(q)[0]}</div>`:'';
@@ -522,7 +534,7 @@
       <div class="row3 foot3">${link('topics','Все темы','','grid')}${link('test','К тесту','gold3')}</div>
       </article>`);
     if(current)focusBlock($('#selected3 summary'));
-    save(s=>{s.lesson=i;s.opened=true;});
+    else save(s=>{s.lesson=i;s.opened=true;});
   }
   function test(){
     const run=state.exam,n=run?.answers.length;
@@ -531,30 +543,31 @@
       `<div class="metrics3"><b>50 <small>вопросов</small></b><b>47 <small>верных для зачёта</small></b><b>3 <small>ошибки допустимы</small></b></div>`)}
       ${run?`<div class="sample3 between3"><b>${modeName[run.mode]} · ${n===50?'Верно '+ebProgress.score(run)+'/50':'Ответов '+n+'/50'}</b>${link('exam',n===50?'Мой результат':'Продолжить','gold3')}</div>`:''}
       <h2>${run?'Новая попытка':'Выберите тренировку'}</h2>
-      <p>Вопросы и ответы перемешиваются. В каждой подборке есть задания по допуску, подготовке места и первой помощи. Разбор откроется после завершения. Чтобы быстро найти трудные вопросы, отметьте их флажком.</p>
       ${option('core','Общая часть','50 вопросов из 291 по перечню Ростехнадзора')}
       ${option('mixed','С рабочими задачами','40 вопросов и 10 задач на применение правил')}
       <div id="confirm3" hidden class="sample3" role="group" aria-label="Замена попытки"><p>Новая попытка заменит текущую. Отметки уроков и список ошибок сохранятся.</p>
       <div class="row3">${button('cancel','Отмена')}${button('replace','Начать заново','gold3')}</div></div>
       <p>Без анкеты и отправки данных. ${local?'Ответы доступны до обновления страницы.':'В браузере сохраняется последняя попытка. Можно продолжить с того же вопроса.'}</p>
+      <p>Вопросы и варианты перемешиваются. В обеих тренировках есть задания по допуску, подготовке места и первой помощи. Отметьте трудные вопросы флажком, чтобы найти их в разборе после теста.</p>
       ${state.missed.length?link('mistakes','Отработать ошибки · '+state.missed.length,'','repeat'):''}${sources}</section>`);
   }
   function question(run,practiceMode=false){
     const n=run.answers.length,total=run.order.length,q=bank[run.order[n]];
-    const choices=run.variants[n].map((id,j)=>`<label class="variant3"><input type="radio" name="answer" value="${id}"><span>${'АБВГД'[j]}</span><b>${q.options[id]}</b></label>`).join('');
+    const choices=run.variants[n].map((id,j)=>`<label class="variant3"><input type="radio" name="answer" autocomplete="off" value="${id}"><span>${'АБВГД'[j]}</span><b>${q.options[id]}</b></label>`).join('');
     show(`<section class="sheet3 quiz3">
       <div class="between3">${label(practiceMode?'Самопроверка':modeName[run.mode])}
-        ${link(practiceMode?practice.back:'test',practiceMode?'Выйти':'Пауза','mini3','back')}</div>
+        ${practiceMode?link(practice.back,'Выйти','mini3','back'):link('test','Пауза','mini3 pause3','pause')}</div>
       <div class="counter3">${n+1} из ${total} ${bar(n,total)}</div>
       ${alertLabel(q)}
       <h1 id="task3">${q.title}</h1>
       <div class="options3" role="radiogroup" aria-labelledby="task3">${choices}</div>
       <div id="feedback3" tabindex="-1"></div>
+      ${practiceMode?'':'<div class="answer-bar"><div id="draft-note" class="draft-note" role="status"></div>'}
       <div class="between3">${practiceMode?'<span>С разбором сразу</span>':ebStudy.toggle()}
-      <button class="push3 gold3" data-act="answer" disabled>${practiceMode?'Проверить':n===49?'Завершить тест':'Ответить'}${icon('next')}</button></div>
+      <button class="push3 gold3" data-act="answer" ${practiceMode?'':'aria-describedby="draft-note"'} disabled>${practiceMode?'Проверить':n===49?'Завершить тест':'Ответить'}${icon('next')}</button></div>${practiceMode?'':'</div>'}
       </section>`);
-    $('.options3').onchange=()=>{$('[data-act="answer"]').disabled=false;};
-    if(!practiceMode)ebStudy.bind(view);
+    if(practiceMode)$('.options3').onchange=()=>{$('[data-act="answer"]').disabled=false;};
+    else ebStudy.bind($('.quiz3'),run,3);
   }
   function track(s,id,value){
     if(value===0)s.missed=s.missed.filter(v=>v!==id);
@@ -635,17 +648,17 @@
     show(`<section class="sheet3">
       <div class="score3 ${pass?'pass3':''}">${label('III группа · '+modeName[run.mode])}
         <h1>${pass?'Зачёт!':'Пока без зачёта'}</h1><div class="points3">${score}<small> / 50</small></div>
-        <div>Ошибок · ${50-score} из 3 допустимых</div>
+        <div>Ошибок · ${errors.length} &nbsp; Допускается · 3</div>
         ${pass?`<button type="button" class="replay" aria-label="Повторить салют"><span class="medallion">III</span></button>`:''}
       </div>
-      <div class="row3">${errors.length?button('review','Разбор ошибок · '+errors.length,'gold3'):link('tasks','Решить рабочие задачи','gold3')}
+      <div class="row3">${errors.length?button('review',ebStudy.reviewLabel(errors.length),'gold3'):link('tasks','Решить рабочие задачи','gold3')}
         ${link('test','Новая попытка','','repeat')}</div>
-      <p>${pass?'Поздравляем! Вы прошли учебный тест.':'Для зачёта нужно 47 верных ответов. Разберите ошибки и попробуйте ещё раз.'}</p>
+      <p>${pass?'Поздравляем! Вы прошли учебный тест.':score===46?'До зачёта не хватило одного верного ответа. Разберите ошибки и попробуйте ещё раз.':'Для зачёта нужно 47 верных ответов. Разберите ошибки и попробуйте ещё раз.'}</p>
       ${ebStudy.list(run,bank)}
       ${urgent.length?`<aside class="sample3">${label('Особое внимание · безопасность')}${urgent.map(i=>link(lessonLink(i),shiftStudy[i].title,'mini3')).join('')}</aside>`:''}
       ${reviewPanel(run)}
       <section id="review3" tabindex="-1">${errors.length?`<div class="between3"><h2>Разбор ошибок</h2>${link('retry','Повторить','ink3','repeat')}</div>${review}`:''}
-      <details class="scope3"><summary>Верные ответы · ${score}</summary>${run.order.filter((_,j)=>!run.answers[j]).map(id=>card(bank[id])).join('')}</details></section>
+      ${score?`<details class="scope3" ${errors.length?'':'open'}><summary>Верные ответы · ${score}</summary>${run.order.filter((_,j)=>!run.answers[j]).map(id=>card(bank[id])).join('')}</details>`:''}</section>
       ${link('materials','К курсу','','back')}</section>`);
     ebStudy.connect(view,run,id=>$('#card-'+id));
     if(pass)ebShow.result($('.score3'),celebrate);
@@ -660,15 +673,21 @@
     if(location.hash==='#'+to)route();
     else location.hash=to;
   }
-  async function route(){
+  async function route(event){
     const active=++version;
     practice=null;focusTopics=null;state=read();
     const key=location.hash.slice(1);
     const [,type,num]=/^(lesson|practice|item|rule|scene|focus)-(\d+)$/.exec(key)||[];
     const i=Number(num)-1;
     const validTopic=i>=0&&i<shiftStudy.length;
-    if(key==='topics'){
-      show(syllabus(false)+sources);bindTopics();return;
+    const refresh=event?.type==='storage';
+    if(!refresh){
+      const list=history.state?.list3;
+      topicText=list?.topicText||'';
+      savedOnly=key==='saved'||!!list?.savedOnly;
+    }
+    if(key==='topics'||key==='saved'){
+      show(syllabus(false)+sources,refresh);bindTopics(!refresh);return;
     }
     if(key==='test'||(key==='exam'&&!state.exam)){test();return;}
     if(validTopic&&type==='scene'){
@@ -679,7 +698,7 @@
     }
     if(validTopic&&type==='focus'&&state.exam?.answers.length!==50){test();return;}
     if(!(validTopic&&['lesson','practice','focus'].includes(type))&&!(('item'===type||'rule'===type)&&Number(num)<341)&&
-      !['guide','exam','tasks','mistakes','retry'].includes(key)){home();return;}
+      !['guide','exam','tasks','mistakes','retry'].includes(key)){home(refresh);return;}
     if(!bank)show('<div class="sheet3" role="status">Открываем материалы…</div>');
     try{await Promise.all([questions(),(type==='lesson'||type==='rule'||type==='focus')&&loadScenes()]);}
     catch{
@@ -753,6 +772,7 @@
       case 'clear':
         savedOnly=action==='saved'&&!savedOnly;
         if(action==='clear')topicText='';
+        if(['#topics','#saved'].includes(location.hash))rememberTopics(null,savedOnly?'#saved':'#topics');
         $('[data-act="saved"]').setAttribute('aria-pressed',String(savedOnly));bindTopics();break;
       case 'cancel':$('#confirm3').hidden=true;break;
       case 'core':
@@ -794,15 +814,18 @@
       const selected=$('#selected3');
       selected.open=true;focusBlock(selected.querySelector('summary'));return;
     }
-    if(e.target.closest('.tile3[href="#topics"]')){savedOnly=true;topicText='';}
+    const entry=e.target.closest('.entry3');
+    if(entry&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)rememberTopics(entry.hash);
     const control=e.target.closest('button[data-act]');
     if(!control||locked)return;
     locked=true;
     try{await act(control);}finally{locked=false;}
   });
-  $('.menu3').addEventListener('click',()=>{
+  $('.menu3').addEventListener('click',e=>{
+    if(location.hash!=='#topics'||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();
     savedOnly=false;topicText='';
-    if(location.hash==='#topics')route();
+    rememberTopics(null);route();
   });
   window.addEventListener('hashchange',route);
   window.addEventListener('pageshow',e=>{if(e.persisted)route();});
@@ -813,7 +836,19 @@
         notice.textContent='Тест обновлён в другой вкладке. Здесь открыт последний сохранённый шаг.';
         route();
       }
-    }else if(!location.hash||['#topics','#materials'].includes(location.hash))route();
+    }else if(!location.hash||['#topics','#saved','#materials'].includes(location.hash)){
+      const active=document.activeElement,y=window.scrollY;
+      const {selectionStart,selectionEnd,selectionDirection}=active;
+      route(e);
+      if(!active.isConnected){
+        const target=Array.from(view.querySelectorAll('a,button,input,h1')).find(el=>
+          el.tagName===active.tagName&&el.id===active.id&&el.href===active.href&&el.dataset.act===active.dataset.act
+        )||$('#search3');
+        target.focus({preventScroll:true});
+        if(selectionStart!=null)target.setSelectionRange(selectionStart,selectionEnd,selectionDirection);
+      }
+      window.scrollTo(0,y);
+    }
   });
   route();
 })();

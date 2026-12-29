@@ -458,6 +458,64 @@ async function studyRoutes(context){
   await page.close();
 }
 
+// С компьютера можно начать любой курс без прокрутки. На телефоне та же
+// навигация доступна с клавиатуры и не закрывает начало карточки.
+async function navigation(context){
+  const page=await context.newPage(),errors=[];
+  page.setDefaultTimeout(7500);
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>localStorage.setItem('ot-training:eb:2:winter','0'));
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto(base+'course-electrical-safety.html');
+  await page.evaluate(()=>document.fonts.ready);
+  const buttons=page.locator('.program .entry a');
+  assert.equal(await buttons.count(),6);
+  assert.ok(await buttons.evaluateAll(links=>links.every(a=>a.getBoundingClientRect().bottom<=innerHeight)));
+  await page.setViewportSize({width:390,height:844});
+  for(const n of [3,2,1]){
+    await page.click('.group-jump [href="#group-'+n+'"]');
+    await page.waitForSelector('.group-jump [href="#group-'+n+'"][aria-current=location]');
+    await page.waitForFunction(n=>{
+      const card=document.querySelector('#group-'+n).getBoundingClientRect();
+      const bar=document.querySelector('.group-jump').getBoundingClientRect();
+      return card.top>=bar.bottom-1&&card.top<bar.bottom+24;
+    },n);
+  }
+  for(const [file,count,lesson] of [['el-group-1.html',8,6],['el-group-2-materials.html',43,43],['el-group-3.html',20,6]]){
+    await page.goto(base+file+'#test');
+    const field=page.locator('.lesson-finder input'),rows=page.locator('.finder-list a');
+    for(const width of [320,390,768,1280]){
+      await page.setViewportSize({width,height:760});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(count===43)assert.ok(await page.locator('.modes .format b').evaluateAll(headings=>
+        headings.length===2&&headings.every(b=>b.parentElement.getBoundingClientRect().width>100&&b.getBoundingClientRect().height<70)));
+      await page.click('.find-lesson');
+      await page.waitForSelector('.lesson-finder input:focus');
+      assert.equal(await rows.count(),count);
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.lesson-finder,.finder-list')].every(e=>e.scrollWidth<=e.clientWidth)));
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.find-lesson:focus');
+    }
+    await page.keyboard.press('Control+k');
+    await field.fill('шаговое напрежение');
+    assert.equal(await rows.first().getAttribute('href'),'#lesson-'+lesson);
+    await field.fill('абвгдж');
+    await page.click('.finder-list button');
+    await page.click('.finder-tools button');
+    assert.equal(await page.locator('.finder-list .is-read').count(),0);
+    await page.click('.finder-tools button');
+    await field.fill('№ '+count);
+    assert.equal(await rows.count(),1);
+    await field.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(base+file+'#lesson-'+count);
+    await page.waitForSelector('#view h1:focus');
+    assert.equal(await page.locator('dialog[open]').count(),0);
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 async function run(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
   try{
@@ -496,7 +554,8 @@ async function run(){
     await referenceBook(first);
     await first.click('.rail a:first-child');
     await lessonFlow(first);
-    await first.click('.outline summary');
+    await first.click('.outline-key');
+    await first.waitForSelector('.outline[open] summary:focus');
     await first.click('.outline button:first-of-type');
     await first.click('.type-control');
     await first.reload();
@@ -597,6 +656,7 @@ async function run(){
     await lightWinter(context);
     await basicCourse(context);
     await studyRoutes(context);
+    await navigation(context);
     assert.deepEqual(blocked,[]);
     console.log('I–III группы, практикум, устная репетиция, маршруты, разборы, флажки, повтор, две вкладки, закладки, шар, салют, облегчённая зима и отсутствие отправки проверены');
   }finally{await browser.close();}

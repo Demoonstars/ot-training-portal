@@ -22,6 +22,7 @@
     return fallback.get(name)??null;
   }
   const done=i=>storage('read-'+i)===true;
+  window.ebFinder?.(()=>topics.map((t,i)=>({title:t.title,section:t.short,done:done(i)})),route);
   const readCount=()=>topics.filter((_,i)=>done(i)).length;
   function attempt(){
     const saved=storage('test20');
@@ -332,7 +333,7 @@
   }
   function lesson(i,section=0,from=null,selected=null){
     const t=topics[i];
-    storage('last',i);
+    if(!from)storage('last',i);
     const origin=from?`<a href="#${from}" class="back-review">← ${from==='training'?'К разбору':'К вопросу'}</a>`:allTopics;
     const card=(j,k)=>`<section class="challenge coach" data-item="${j}"><div class="paper"><div class="over">Ситуация ${k+1} из 2</div>
       <h3>${bank[j].ask}</h3>${options(j)}<div class="why" tabindex="-1" hidden></div></div></section>`;
@@ -556,12 +557,12 @@
       <div class="test-options">
         <section class="test-option named">
           <h2>${recordIcon}Именной тест</h2>
-          <p>По коду приглашения. Укажите ФИО, организацию и должность. Организатор получит результат при любом балле.</p>
+          <p>По коду приглашения. Понадобятся ФИО, организация и должность. Организатор увидит любой результат.</p>
           <a class="btn" href="el-group-1-record.html">Заполнить анкету →</a>
         </section>
         <section class="test-option private">
           <h2>${glyph('practice')}Самопроверка</h2>
-          <p>Без анкеты и отправки результата. ${temporary?'При обновлении страницы ответы пропадут.':'Можно прерваться и продолжить в этом браузере.'}</p>
+          <p>Без анкеты и отправки результата. ${temporary?'При обновлении страницы ответы пропадут.':'Можно продолжить в этом браузере.'}</p>
           ${r?`<strong>${msg}</strong>${link('training',complete?'Открыть разбор →':'Продолжить →','dark')}`:''}
           ${button('start',r?'Новая попытка без ФИО':'Начать без ФИО →',r?'link':'alt')}
         </section>
@@ -606,18 +607,16 @@
     if(!r)return test();
     if(doneTest(r))return summary(r);
     const i=r.answers.length,q=bank[r.order[i]];
-    display(`<div class="reading"><div class="split quiz-count"><a href="#test">← К условиям</a><b>Вопрос ${i+1} из ${total}</b></div>
-      <form class="paper quiz" aria-labelledby="prompt"><div class="quiz-status">
-      <div class="quiz-line"><div class="over">Выберите один ответ</div><span class="answered">${i*100/total}%</span></div>
+    display(`<div class="reading">
+      <form class="paper quiz" aria-labelledby="prompt" autocomplete="off"><div class="quiz-status">
+      <div class="split quiz-count"><b>Вопрос ${i+1} из ${total}</b><span class="answered">Отвечено ${i} из ${total}</span><a href="#test" class="pause">${glyph('pause')}Пауза</a></div>
       <div class="quiz-track">${progress(i,total)}</div></div><h1 id="prompt">${q.ask}</h1>
       ${r.variants[i].map((v,n)=>`<label><b class="letter">${'АБВ'[n]}</b><input type="radio" name="answer" required value="${v}"><span>${q.options[v]}</span></label>`).join('')}
-      ${ebStudy.toggle()}
-      <div class="actions quiz-end"><button class="btn dark" type="submit" disabled>${i===total-1?'Завершить тест':'Подтвердить ответ →'}</button>
-      <a href="#test" class="pause">${glyph('pause')}Сделать перерыв</a></div></form></div>`);
+      <div class="answer-bar"><div id="draft-note" class="draft-note" role="status"></div>
+      <div class="actions quiz-end">${ebStudy.toggle()}<button class="btn dark" type="submit" aria-describedby="draft-note" disabled>${i===total-1?'Завершить тест':'Ответить →'}</button></div></div></form></div>`);
     const form=view.querySelector('form'),submit=form.querySelector('button[type=submit]');
-    const marked=ebStudy.bind(form);
+    const marked=ebStudy.bind(form,r,1);
     if(i>0)form.querySelector('.quiz-track').style.setProperty('--lit',((i-.5)*100/total)+'%');
-    form.onchange=()=>{submit.disabled=false;};
     form.onsubmit=e=>{
       e.preventDefault();
       const v=new FormData(form).get('answer');
@@ -664,9 +663,15 @@
     const ok=passed(r),sum=score(r),errors=total-sum;
     const gap=threshold-sum;
     const shortfall=gap%10===1&&gap!==11?'верного ответа':'верных ответов';
-    const entries=r.order.map((id,i)=>({id,i,a:r.answers[i]})).sort((a,b)=>Number(!!b.a)-Number(!!a.a));
-    const wrong=entries.filter(x=>x.a).map(x=>x.id);
+    const entries=r.order.map((id,i)=>({id,i,a:r.answers[i]}));
+    const missed=entries.filter(x=>x.a);
+    const wrong=missed.map(x=>x.id);
     const safety=[7,6,5,4,2,1,3].filter(t=>wrong.some(id=>bank[id].topic===t)).slice(0,3);
+    const card=({id,i,a})=>`<details data-question="${id}" class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}>
+        <summary><span><b class="answer-state">${glyph(a?'close':'check')}${a?'Ошибка':'Верно'} · ${i+1}</b>${bank[id].ask}</span></summary>
+        ${a?`<p class="your-answer">Ваш выбор · ${bank[id].options[a]}</p>`:''}${answer(id,a)}
+        ${ruleLink(id,'review')}</details>`;
+    const correct=entries.filter(x=>!x.a).map(card).join('');
     display(`<div class="reading result">${back}<section class="paper"><div class="outcome ${ok?'pass':'repeat'}">
       <div class="outcome-copy"><div class="over">Учебный тест · I группа</div>
       <h1>${ok?'Зачёт':'Не зачтено'}<span> · </span><b>${sum} из ${total}</b></h1>
@@ -675,17 +680,16 @@
       ${ok?`<div class="spark-stage"><div class="medal"><div class="medallion"><img src="assets/eb/intro-crest.webp" width="340" height="340" alt=""></div>
         <button type="button" class="replay" aria-label="Повторить салют" title="Повторить салют"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.5 8.5 0 1 1 2 8M4 4v6h6"/></svg></span></button></div></div>`:dial(sum)}
       <div class="quiz-track complete" aria-hidden="true">${progress(total,total)}</div></div>
-      ${errors?button('mistakes',glyph('mistakes')+' Разобрать '+errors+' '+(errors%10===1&&errors!==11?'ошибку':[2,3,4].includes(errors%10)&&![12,13,14].includes(errors)?'ошибки':'ошибок'),'discuss'):''}
+      ${errors?button('mistakes',glyph('mistakes')+' '+ebStudy.reviewLabel(errors),'discuss'):''}
       ${ebStudy.list(r,bank)}
       ${safety.length?`<div class="priority"><b>Повторите в первую очередь</b>${safety.map(i=>`<a href="#lesson-${i+1}">${topics[i].title} →</a>`).join('')}</div>`:''}
       <p class="note">${notice}</p>
       <div class="actions pager">${link('oral','Устный опрос','dark')}${link('test','К условиям')}${button('export','Скачать результат · CSV','alt')}${button('print','Печать','link')}</div>
       <h2 tabindex="-1" id="answers">Разбор ответов</h2>
       ${errors?button('repeat','Решить ошибки заново','dark'):''}
-      ${entries.map(({id,i,a})=>`<details data-question="${id}" class="concept answered-item ${a?'incorrect':'correct'}" ${a?'open':''}>
-        <summary><span><b class="answer-state">${glyph(a?'close':'check')}${a?'Ошибка':'Верно'} · ${i+1}</b>${bank[id].ask}</span></summary>
-        ${a?`<p class="your-answer">Ваш выбор · ${bank[id].options[a]}</p>`:''}${answer(id,a)}
-        ${ruleLink(id,'review')}</details>`).join('')}</section></div>`);
+      ${missed.map(card).join('')}
+      ${errors&&sum?`<details class="chapter correct-answers"><summary><span>Верные ответы</span> <small>${sum}</small></summary>${correct}</details>`:correct}
+      </section></div>`);
     if(returnId!==null){
       showItem(view.querySelector('[data-question="'+returnId+'"]'));returnId=null;
     }
