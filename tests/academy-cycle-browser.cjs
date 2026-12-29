@@ -1,0 +1,129 @@
+'use strict';
+// node tests/academy-cycle-browser.cjs — автономная проверка четырёх демонстраций.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const pw=require('playwright'),channel=process.env.BROWSER_CHANNEL||'msedge';
+const engine=pw[channel]||pw.chromium,root=path.resolve(__dirname,'..');
+const base='http://localhost/ot-training-portal/';
+const urls=['academy.html?course=ot-intro','academy.html?course=ot-program-a','ot-program-b.html','ot-ppe.html'];
+let stage='';
+const stats={started:0,paused:0,layout:0,phase:0,winter:0,follow:0,repeat:0,ended:0,lesson:0,rendered:0};
+const issues=[],vol=k=>'dialog.volume [data-vol="'+k+'"]',scrub='.vol-scrub input';
+async function session(b,phone){
+ const ctx=await b.newContext({locale:'ru-RU',serviceWorkers:'block',hasTouch:phone,isMobile:phone&&engine!==pw.firefox,
+   viewport:phone?{width:390,height:844}:{width:1366,height:840},reducedMotion:phone?'reduce':'no-preference'});
+ ctx.setDefaultTimeout(28000);
+ await ctx.route('**/*',r=>{
+   const req=r.request(),url=req.url();
+   const rel=url.startsWith(base)?decodeURIComponent(url.slice(base.length).split(/[?#]/)[0]):'';
+   const f=path.resolve(root,rel);
+   if(req.method()!=='GET'||!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){
+     issues.push(stage+' / запрос за пределами проекта');return r.abort();
+   }
+   return r.fulfill({path:f});
+ });
+ await ctx.addInitScript(flag=>{
+   localStorage.setItem('sdo:guide:1:display',JSON.stringify({winter:'yes'}));
+   for(const prop of ['deviceMemory','hardwareConcurrency'])Object.defineProperty(navigator,prop,{value:flag?2:8});
+   window.draws=0;
+   if(!window.WebGL2RenderingContext)return;
+   const gl=WebGL2RenderingContext.prototype,clear=gl.clear;
+   gl.clear=function(...args){
+     if(this.canvas.closest?.('.volume'))window.draws++;
+     return clear.apply(this,args);
+   };
+ },phone);
+ const p=await ctx.newPage();
+ p.on('pageerror',err=>issues.push(err.message));
+ p.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,200))});
+ return {ctx,p};
+}
+async function layout(p){
+ const overflow=await p.evaluate(()=>{
+   const d=document.querySelector('dialog.volume'),bad=[];
+   for(const item of d.querySelectorAll('button,input,canvas')){
+     const r=item.getBoundingClientRect();
+     if(r.width&&(r.left<-1||r.right>innerWidth+1||r.top<-1||r.bottom>innerHeight+1))
+       bad.push(item.dataset.vol||item.tagName);
+   }
+   if(d.scrollWidth>d.clientWidth+1||d.scrollHeight>d.clientHeight+1)bad.push('scroll');
+   return bad;
+ });
+ assert.deepEqual(overflow,[],stage+' / '+JSON.stringify(p.viewportSize())+' / '+overflow.join());stats.layout++;
+}
+async function run(b,phone){
+ const {ctx,p}=await session(b,phone);
+ const hit=k=>phone?p.locator(vol(k)).tap():p.locator(vol(k)).press('Enter');
+ const seek=async t=>{
+   await p.locator(scrub).evaluate((r,t)=>{r.value=String(t);r.dispatchEvent(new Event('input',{bubbles:true}))},t);
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))));
+ };
+ const value=async()=>Number(await p.inputValue(scrub));
+ const frame=async()=>{
+   const r=await p.locator('dialog.volume canvas').boundingBox();
+   return p.screenshot({clip:{x:r.x+r.width*.23,y:r.y+r.height*.22,width:r.width*.54,height:r.height*.56}});
+ };
+ try{
+   for(let i=0;i<4;i++){
+     stage=(phone?'compact':'desktop')+' / '+urls[i];
+     const initial=phone?{width:390,height:844}:{width:1366,height:840};
+     await p.setViewportSize(initial);
+     await p.goto(base+urls[i]+(phone?'#lesson-1':'#3d'));
+     if(phone){
+       await p.locator('[data-observe="1"]').tap();
+       await p.locator('[data-do=study-view]').tap();
+     }
+     await p.waitForSelector('dialog.volume[data-ready=yes]');
+     assert.equal(await p.isVisible(scrub),false);
+     await layout(p);await hit('show');
+     await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.15);
+     stats.started++;await hit('play');
+     assert.equal(await p.getAttribute(vol('play'),'data-state'),'play');
+     const at=await value();await p.waitForTimeout(330);assert.equal(await value(),at);
+     const max=Number(await p.getAttribute(scrub,'max'));
+     await seek(0);const a=await frame();
+     await seek([5,11,4,11][i]);const d=await frame();
+     assert.ok(!a.equals(d),stage+' / одинаковые кадры');stats.rendered++;
+     await p.waitForTimeout(330);
+     const before=await p.evaluate(()=>draws);
+     await p.waitForTimeout(280);assert.equal(await p.evaluate(()=>draws),before,stage+' / пауза');stats.paused++;
+     const pos=await value();
+     await hit('season');await p.waitForSelector('.volume[data-ready=yes]');
+     assert.equal(await value(),pos);stats.winter++;
+     for(const [width,height] of phone?[[320,660],[360,740],[568,320],[844,390],[390,844]]:[[768,1024],[1024,768],[1920,1080],[1366,840]]){
+       await p.setViewportSize({width,height});await p.waitForTimeout(80);await layout(p);
+     }
+     await hit('home');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'false');
+     assert.equal(await value(),pos);await hit('follow');
+     await hit('closer');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'false');
+     await hit('follow');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'true');stats.follow++;
+     await seek(0);
+     const count=Number((await p.textContent('.vol-chapter')).split('/')[1].split('·')[0].trim());
+     assert.ok(count>=4);
+     for(let j=1;j<count;j++){
+       const prev=await value();await hit('next');
+       assert.ok(await value()>prev);
+       assert.equal(Number((await p.textContent('.vol-chapter')).split('/')[0]),j+1);
+       stats.phase++;
+     }
+     await hit('prior');assert.equal(Number((await p.textContent('.vol-chapter')).split('/')[0]),count-1);
+     await seek(max-.16);await hit('play');
+     await p.waitForSelector('[data-vol=play][data-state=again]');assert.equal(await value(),max);
+     stats.ended++;await hit('play');assert.ok(await value()<max/2);stats.repeat++;
+     await hit('show');assert.equal(await p.isVisible(scrub),false);
+     assert.equal(await p.isVisible(vol('exercise')),true);
+     if(phone){
+       await hit('exercise');await p.waitForSelector('.observation-result[data-right=false]');
+       assert.ok(p.url().endsWith('#lesson-1'));stats.lesson++;
+     }else await p.keyboard.press('Escape');
+     await p.waitForSelector('dialog.volume',{state:'detached'});
+     console.log(stage,'OK');
+   }
+ }finally{await ctx.close();}
+}
+(async()=>{
+ const b=await engine.launch({headless:true,...(pw[channel]?{}:{channel})});
+ try{
+   for(const phone of [false,true])await run(b,phone);
+   assert.deepEqual(issues,[]);console.log(channel,b.version(),stats);
+ }finally{await b.close()}
+})().catch(err=>{console.error(stage,err.message.slice(0,460),err.stack.split('\n').slice(-4),issues.slice(0,5));process.exitCode=1;});

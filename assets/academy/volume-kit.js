@@ -61,7 +61,7 @@ export function kit(scene,id,winter,lite){
    o.rotation.x=-Math.PI*.5;o.scale.set(w,d,1);o.renderOrder=-2;return o;
  }
  function label(parent,text,x,y,z,w,h,fg='#fff',bg='#122032'){
-   const tw=Math.max(64,Math.min(768,Math.round(w*220))),th=Math.max(32,Math.round(tw*h/w));
+   const tw=Math.max(64,Math.min(1024,Math.round(w*(lite?226:404)))),th=Math.max(32,Math.round(tw*h/w));
    const map=texture(tw,th,(c,a,b)=>{
      c.fillStyle=bg;c.fillRect(0,0,a,b);c.textAlign='center';c.textBaseline='middle';
      c.font='bold '+Math.floor(b*.63)+'px Arial';c.fillStyle=fg;c.fillText(text,a/2,b*.54,a*.92);
@@ -74,25 +74,36 @@ export function kit(scene,id,winter,lite){
  }
  return {id,T,root,winter,lite,callbacks,animate,mat,mesh,group,box,cyl,ball,tube,label,shadow,lamp,dot};
 }
-// Выпекаем мировые преобразования неподвижных деталей один раз. Подвижные узлы и стекло независимы.
+// Неподвижные детали объединяем в системе координат ближайшего сустава.
+ // Меш с собственным флагом dynamic остаётся доступен механизму (например, гибкий шланг).
 export function batch(root){
  const bins=new Map(),old=new Set(),keep=new Set();
  root.updateMatrixWorld(true);
- const inverse=root.matrixWorld.clone().invert();
+ const anchors=new Map();
+ function anchor(o){
+   let p=o.parent;
+   while(p&&p!==root&&!p.userData.dynamic)p=p.parent;
+   return p||root;
+ }
  root.traverse(o=>{
    if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh)return;
    const g=o.geometry,m=o.material;
-   for(let p=o;p;p=p.parent)if(p.userData.dynamic){keep.add(g);return;}
+   if(o.userData.dynamic){keep.add(g);return;}
+   const owner=anchor(o);
+   for(let p=o.parent;p&&p!==owner;p=p.parent)if(!p.visible){keep.add(g);return;}
    if(m.transparent||Array.isArray(m)||Object.keys(g.morphAttributes).length||!g.attributes.normal||
      o.matrixWorld.determinant()<0||!o.visible||o.renderOrder!==0||o.onBeforeRender!==T.Object3D.prototype.onBeforeRender){
      keep.add(g);return;
    }
-   const key=[m.id,o.castShadow,o.receiveShadow,!!g.attributes.color,!!g.attributes.uv].join();
+   const key=[owner.id,m.id,o.castShadow,o.receiveShadow,!!g.attributes.color,!!g.attributes.uv].join();
    if(!bins.has(key))bins.set(key,[]);
    bins.get(key).push(o);
  });
  for(const bin of bins.values()){
    const first=bin[0];if(bin.length<2){keep.add(first.geometry);continue;}
+   const owner=anchor(first);
+   if(!anchors.has(owner))anchors.set(owner,owner.matrixWorld.clone().invert());
+   const inverse=anchors.get(owner);
    const geoms=bin.map(o=>{
      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
      g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld));
@@ -102,7 +113,7 @@ export function batch(root){
    if(!g){bin.forEach(o=>keep.add(o.geometry));continue;}
    const out=new T.Mesh(g,first.material);out.castShadow=first.castShadow;out.receiveShadow=first.receiveShadow;
    for(const o of bin){old.add(o.geometry);o.removeFromParent();}
-   root.add(out);
+   owner.add(out);
  }
  for(const g of old)if(!keep.has(g))g.dispose();
 }
@@ -126,6 +137,7 @@ export function studio(){
 export function release(scene){
  const resources=new Set();
  scene.traverse(o=>{
+   if(o.isInstancedMesh)o.dispose();
    if(o.geometry&&!o.isSprite)resources.add(o.geometry);
    if(o.shadow)o.shadow.dispose?.();
    if(o.material)for(const m of [].concat(o.material)){

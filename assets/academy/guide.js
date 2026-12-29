@@ -173,14 +173,14 @@
   document.body.classList.add(current.scene);
   function script(file){return new Promise((ok,fail)=>{
     const el=document.createElement('script');
-    el.src='assets/'+file+'.js?v=20261229.11';el.onload=ok;el.onerror=fail;document.head.append(el);
+    el.src='assets/'+file+'.js?v=20261229.12';el.onload=ok;el.onerror=fail;document.head.append(el);
   });}
   let inspection;
   function prepareInspection(){
     if(!inspection){
       const styles=new Promise((ok,fail)=>{
         const link=document.createElement('link');
-        link.rel='stylesheet';link.href='assets/academy/inspect.css?v=20261229.11';
+        link.rel='stylesheet';link.href='assets/academy/inspect.css?v=20261229.12';
         link.onload=ok;link.onerror=fail;document.head.append(link);
       });
       inspection=Promise.all([styles,script('academy/inspect')]).catch(()=>{inspection=null;});
@@ -391,7 +391,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=2');
+            const {display}=await import('./volume.js?v=3');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -623,7 +623,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=2');
+            const {display}=await import('./volume.js?v=3');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,

@@ -1,5 +1,5 @@
-import {pine} from './volume-base.js?v=2';
-import {texture,random} from './volume-kit.js?v=2';
+import {pine} from './volume-base.js?v=3';
+import {texture,random} from './volume-kit.js?v=3';
 export function build(k){
  const {root,box,ball,mat,mesh,cyl,group,tube,lamp,shadow,label,T,winter,lite,animate}=k;
  const rng=random(129),steel=mat(0xb3c3cf,.81,.29),iron=mat(0x243647,.72,.41),light=mat(0x8c979e,.51,.5);
@@ -31,11 +31,22 @@ export function build(k){
  if(!lite){rubber.bumpMap=grainRubber;rubber.bumpScale=.002;}
  const mist=texture(lite?128:384,lite?96:256,(c,w,h)=>{
    c.fillStyle='#b9def0';c.fillRect(0,0,w,h);
+   const reflection=c.createLinearGradient(0,h,0,0);
+   reflection.addColorStop(0,'#2d4d69ad');reflection.addColorStop(.4,'#39698e70');
+   reflection.addColorStop(.43,'#efffff3d');reflection.addColorStop(1,'#daeeff4a');
+   c.fillStyle=reflection;c.fillRect(0,0,w,h);
+   for(let i=0;i<34;i++){
+     c.fillStyle='#182c422b';const y=h*(.41+rng()*.16);c.fillRect(w*i/34,y,w/34,h*.6-y);
+   }
    if(winter){
      for(let i=0;i<w*4;i++){
        const x=rng()*w,L=h*(.018+rng()*.18)*(.6+.32*Math.cos(x*.12)+.08*Math.sin(x*.31));
        c.strokeStyle='rgba(240,249,255,'+(.34+rng()*.43)+')';c.lineWidth=.85;
        c.beginPath();c.moveTo(x,h);c.lineTo(x-L*.28,h-L);c.moveTo(x,.4);c.lineTo(x+2,L*.28);c.stroke();
+       if(!lite)for(let j=1;j<=6;j++){
+         const a=j*.14,xx=x-L*.28*a,yy=h-L*a;
+         c.beginPath();c.moveTo(xx,yy);c.lineTo(xx+L*(1-a)*.10,yy-L*.12);c.stroke();
+       }
      }
    }
    c.fillStyle='#f9ffffbc';c.fillRect(0,0,w,3);c.fillRect(0,0,2,h);c.fillRect(w-3,0,3,h);
@@ -188,6 +199,14 @@ export function build(k){
    box(root,rubber,x,1.086,.507,.169,.012,.009);
    label(root,'0'+(i+1),x,.706,.503,.133,.067,'#263039','#c9cbc9');
    for(let j=0;j<4;j++)box(root,rubber,x,.319+.021*j,.502,.123,.007,.01);
+   if(!lite){
+     for(const side of [-1,1]){
+       box(root,rubber,x+.115*side,.836,.068,.015,.004,.604);
+       box(root,rubber,x+.115*side,.433,.068,.015,.004,.604);
+     }
+     box(root,iron,x,1.096,.503,.163,.027,.014,.004);
+     box(root,lens,x,1.096,.512,.127,.014,.01);
+   }
    if(!lite)for(const side of [-1,1])for(const y of [.235,1.141])rivet(root,x+side*.078,y,.502,.012);
    for(let j=0;j<3;j++)box(root,0x46c9b9,x,1.304,.193+j*.049,.056+j*.025,.006,.014);
    label(root,'↑',x,.968,.503,.163,.225,'#71ffbb','#172c2a');
@@ -215,21 +234,94 @@ export function build(k){
  ball(cam,lens,0,0,.284,.043,.043,.014);
  box(cam,paint,0,.079,.049,.224,.017,.527);
  for(let i=0;i<8;i++)ball(cam,zinc,.056*Math.cos(i*Math.PI/4),.056*Math.sin(i*Math.PI/4),.272,.005);
+ // Кольца объектива, вентиляция, крепления и защитная плёнка купола.
+ const optic=mat(0x6786cb,.5,.037,{opacity:.43,transparent:true,depthWrite:false,envMapIntensity:2});
+ ball(cam,optic,0,0,.291,.043,.043,.016);
+ for(const side of [-1,1]){
+   for(let i=0;i<6;i++)box(cam,rubber,.099*side,0,-.145+i*.022,.003,.065,.008);
+   for(const z of [-.176,.199])rivet(cam,side*.098,.029,z,.008).rotation.y=side*Math.PI/2;
+ }
+ if(winter)box(cam,snow,0,.093,.017,.201,.015,.436,.007);
  const link=tube(root,rubber,[[-2.53,2.648,.175],[-2.55,2.56,.337],[-2.472,2.555,.408],[-2.398,2.556,.424]],.014);
  link.castShadow=false;
- // Привод закрытого шлагбаума, светоотражатели и тумбы освещения.
- box(root,gold,.19,.623,-.68,.289,1.213,.45,.046);
+ // Подъёмная стрела с опорным подшипником, стальным фланцем и нижним амортизатором.
+ const powder=texture(128,128,(c,w,h)=>{
+   const image=c.createImageData(w,h);
+   for(let i=0;i<image.data.length;i+=4){
+     const n=202+Math.floor(rng()*53);
+     image.data[i]=image.data[i+1]=image.data[i+2]=n;image.data[i+3]=255;
+   }
+   c.putImageData(image,0,0);
+   c.strokeStyle='#1219252e';c.lineWidth=.8;
+   for(let i=0;i<28;i++){
+     const x=rng()*w,y=rng()*h;c.beginPath();c.moveTo(x,y);c.lineTo(x+.9,y+rng()*3);c.stroke();
+   }
+ });
+ const enamel=mat(0xffaf10,.37,.31,{map:powder,...(!lite?{roughnessMap:powder,bumpMap:powder,bumpScale:.001}: {})});
+ const coat=mat(0xfaf8ef,.41,.26,{map:brushed});
+ const tape=texture(144,72,(c,w,h)=>{
+   c.fillStyle='#ff3944';c.fillRect(0,0,w,h);
+   for(let j=0;j<h;j+=5)for(let i=0;i<w;i+=5){
+     c.fillStyle=j%2?'#88000977':'#a6061899';
+     c.beginPath();c.moveTo(i,j);c.lineTo(i+4,j+1);c.lineTo(i+2,j+4);c.fill();
+   }
+   c.fillStyle='#ffffff95';c.fillRect(0,2,w,1);
+ });
+ const reflector=mat(0xfcb7ba,.21,.23,{map:tape,emissive:0x350004});
+ box(root,enamel,.19,.623,-.68,.289,1.213,.45,.046);
  box(root,paint,.19,.157,-.68,.354,.31,.492,.013);
  box(root,iron,.19,1.24,-.68,.318,.078,.446,.016);
- box(root,white,1.35,1.027,-.414,2.344,.119,.078,.016);
- for(let i=0;i<5;i++)box(root,red,.445+i*.46,1.027,-.414,.22,.121,.081);
- cyl(root,iron,.19,1.023,-.396,.09,.126).rotation.x=Math.PI/2;
- bolt(.19,1.024,-.323);
- box(root,rubber,1.438,.958,-.415,2.127,.02,.056,.009);
+ const plate=group(root,.19,1.027,-.414);plate.userData.dynamic=true;
+ const disk=(p,m,r,z,h,n=32)=>{const a=cyl(p,m,0,0,z,r,h,r,n);a.rotation.x=Math.PI/2;return a;};
+ box(plate,coat,1.17,0,0,2.344,.119,.078,.014);
+ for(let i=0;i<5;i++)box(plate,reflector,.266+i*.46,0,0,.22,.1195,.080,.003);
+ box(plate,rubber,1.252,-.07,0,2.125,.023,.056,.009);
+ box(plate,rubber,2.342,0,0,.027,.123,.082,.009);
+ box(plate,steel,.091,.001,.036,.298,.151,.02,.008);
+ disk(plate,iron,.105,.029,.083);
+ disk(plate,steel,.087,.078,.022);
+ disk(plate,rubber,.062,.093,.014);
+ disk(plate,zinc,.042,.101,.019,12);
+ rivet(plate,0,0,.112,.027);
+ for(let i=0;i<6;i++)rivet(plate,.074*Math.cos(i*Math.PI/3),.074*Math.sin(i*Math.PI/3),.09,.009);
+ for(const s of [-1,1]){
+   rivet(plate,.19,s*.043,.048,.014);
+   box(plate,zinc,1.26,.051*s,.041,2.007,.003,.003);
+ }
+ const axle=group(root,.19,1.027,-.517);
+ disk(axle,iron,.105,0,.149);
+ const beacon=mat(0xec9226,.22,.255,{emissive:0xff6a00,emissiveIntensity:.07});
+ cyl(root,iron,.19,1.305,-.71,.086,.055,.094);
+ cyl(root,beacon,.19,1.394,-.71,.077,.131,.08,24);
+ cyl(root,iron,.19,1.469,-.71,.064,.019,.079);
+ if(winter)cyl(root,snow,.19,1.484,-.71,.056,.018,.062);
+ for(let i=0;i<6;i++)cyl(root,orange,.19,1.349+.018*i,-.71,.0808,.003,.0808,18);
+ const aura=lamp(root,.19,1.39,-.616,0xff9d36,.68);
  box(root,iron,.19,.68,-.448,.201,.287,.009);
- box(root,gold,.19,.68,-.44,.19,.277,.012);
+ box(root,enamel,.19,.68,-.44,.19,.277,.012);
  for(let q=0;q<7;q++)box(root,iron,.19,.428+.019*q,-.45,.117,.009,.017);
- for(const s of [-1,1])rivet(root,.19+.067*s,.707,-.43,.017);
+ for(const s of [-1,1]){
+   for(const y of [.572,.779])rivet(root,.19+.067*s,y,-.43,.011);
+   for(const z of [-.54,-.84])cyl(root,zinc,.19+s*.147,.32,z,.018,.024,.018,6);
+ }
+ label(root,'ПР-01',.19,.654,-.428,.155,.066,'#e1e6ea','#2d3542');
+ // Мягкая контактная тень под стрелой для устройств без теневой карты.
+ const wash=shadow(root,1.35,.025,-.518,2.94,.39,.33);wash.userData.dynamic=true;
+ const ease=v=>v<0?0:v>1?1:v*v*v*(10+v*(-15+v*6));
+ const cycle={
+   duration:11,view:{target:[1.15,1.55,-.56],distance:6.34,azimuth:-.12,elevation:.21},
+   stages:[[0,'Привод в покое'],[1,'Стрела поднимается'],[4.2,'Верхнее положение'],[6.1,'Плавное опускание'],[9.7,'Привод остановлен']],
+   sample(t){
+     const power=ease((t-.34)/.52)-ease((t-9.71)/.6);
+     const lift=ease((t-1)/3.2)-ease((t-6.1)/3.6);
+     plate.rotation.z=lift*1.52;
+     beacon.emissiveIntensity=.07+power*1.35;
+     aura.visible=power>.003;aura.scale.setScalar(.68*power);
+     const u=Math.cos(plate.rotation.z);
+     wash.position.x=.19+1.16*u;wash.scale.x=.22+2.72*u;
+   }
+ };
+ cycle.sample(-1);
  for(const x of [-.336,2.939])for(const z of [.68,2.927]){
    cyl(root,iron,x,.48,z,.071,.73,.079);
    for(let j=0;j<3;j++)cyl(root,zinc,x,.76+j*.033,z,.077,.009,.077);
@@ -304,7 +396,7 @@ export function build(k){
    mesh(arm,new T.SphereGeometry(.083,12,8,0,Math.PI),mat(0x243b51,.65,.32,{side:T.DoubleSide}),.374,0,0);
  }
  animate((t,dt)=>{rotor.rotation.y+=dt*(2.166+.587*Math.sin(t*.92));});
- return {center:[0,1.14,0],azimuth:.172,elevation:.471,
+ return {cycle,center:[0,1.14,0],azimuth:.172,elevation:.471,
    detail:{name:'Камера КПП',target:[-2.37,2.534,.46],distance:1.518,azimuth:-.269,elevation:.065},points:[
    {target:[-3.772,1.09,.169],distance:4.584,azimuth:.178,elevation:.223},
    {target:[1.49,.19,1.448],distance:6.115,azimuth:-.388,elevation:1.021},

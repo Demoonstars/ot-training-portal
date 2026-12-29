@@ -1,4 +1,4 @@
-import {T,random,texture} from './volume-kit.js?v=2';
+import {T,random,texture} from './volume-kit.js?v=3';
 // Ветки строятся отдельными рядами. Верхушки наклонены к свету, на концах лап лежит снег.
 export function pine(k,parent,x,y,z,height,lit=false){
  const {group,lite,winter,cyl,mesh,ball,mat,lamp,animate}=k;
@@ -10,6 +10,7 @@ export function pine(k,parent,x,y,z,height,lit=false){
    for(let j=0;j<3;j++)rgb.push(u.r,u.g,u.b);
  }
  const n=lite?8:12;
+ const firRng=random(1797);
  for(let i=0;i<n;i++){
    const h=i/n,reach=(1-h)*.228+.025;
    const width=lite?7:10;
@@ -26,6 +27,13 @@ export function pine(k,parent,x,y,z,height,lit=false){
            const p=v+.084*l;
            tri(at(p-.12,0,0),at(p+.08,s*w*.62,.018),at(p+.19+rng()*.07,s*w*(.9+rng()*.35),rng()*.024-.024),rng()>.45?0x0b5b43:0x337450,br);
          }
+         // Отдельные кончики хвои по бокам лап. Они попадают в тот же буфер, что и ветви.
+         if(!lite||lit&&q%2===0)for(let l=0;l<(lite?1:lit?5:2);l++){
+           const p=v+firRng()*.16,b=s*w*(.23+firRng()*.65);
+           const y= .011-.015*firRng(),a=at(p,b,y),c=at(p+.076,b*.95,y-.004);
+           const end=at(p+.17+firRng()*.074,b+s*.039,y+firRng()*.036-.021);
+           tri(a,c,end,firRng()<.13&&winter?0xd4e7ef:firRng()>.4?0x28745d:0x508761,br);
+         }
          if(winter&&q<6&&(j+i*3)%4!==2){
            tri(at(v,0,.024),at(v+.1,s*w*.73,.013),at(v+.28,0,.022),0xd6e8f7,.79+rng()*.21);
          }
@@ -37,16 +45,23 @@ export function pine(k,parent,x,y,z,height,lit=false){
  mesh(tree,g,mat(0xffffff,.01,.92,{side:T.DoubleSide,vertexColors:true}));
  if(!lit||!winter)return tree;
  const gold=mat(0xf1a440,.7,.21),red=mat(0xa61e18,.48,.2),warm=new T.MeshBasicMaterial({color:0xffe6a8});
- const lights=[];
+ const lights=[],spiral=[];
+ const garnet=mat(0x9d1532,.74,.15),cap=mat(0xf4cb83,.84,.27);
  for(let i=0;i<78;i++){
    const v=i/78,a=35*v,h=.2+v*.74,r=.265*(1-v)+.018;
    const x=r*Math.cos(a),z=r*Math.sin(a);
-   if(i%3===0)ball(tree,i%2?gold:red,x,h,z,.023);
+   spiral.push([x,h+.012,z]);
+   if(i%3===0){
+     ball(tree,i%2?gold:i%4?red:garnet,x,h-.013,z,.023);
+     if(!lite)cyl(tree,cap,x,h+.011,z,.007,.008,.009,8);
+   }
    else{
      ball(tree,warm,x,h,z,.009);
      if(!lite&&i%2===0)lights.push(lamp(tree,x,h,z,0xffac45,.126));
    }
  }
+ k.tube(tree,0x263e34,spiral,.0015);
+ cyl(tree,gold,0,1.005,0,.005,.117,.009,8);
  const star=new T.Shape();
  for(let i=0;i<10;i++){const a=i*K/10,R=i%2?.037:.081;star[i?'lineTo':'moveTo'](Math.sin(a)*R,Math.cos(a)*R);}
  star.closePath();
@@ -65,7 +80,7 @@ export function base(k){
      a.data[i]=a.data[i+1]=a.data[i+2]=v;a.data[i+3]=255;
    }c.putImageData(a,0,0);
  });
- const zinc=mat(0x415572,.77,.32),gold=mat(winter?0xeeb15a:0xb6ccd9,.67,.23);
+ const zinc=mat(0x415572,.77,.32,{roughnessMap:grain}),gold=mat(winter?0xeeb15a:0xb6ccd9,.67,.23);
  const graphite=mat(0x15273b,.56,.36),floor=mat(fabric?0x293d48:outside?0x394550:0x738091,.13,.69,{map:grain,bumpMap:grain,bumpScale:.004});
  box(root,graphite,0,-.385,0,10.48,.37,6.91,.145);
  box(root,gold,0,-.247,0,10.52,.045,6.96,.02);
@@ -79,6 +94,7 @@ export function base(k){
  // Сезонная отделка на цоколе, вне путей движения людей и оборудования.
  const cord=mat(0x0c3227,.12,.8),shell=mat(0x186140,.2,.6),wire=mat(0xefd798,.41,.32,{emissive:0xff9f22,emissiveIntensity:1.55});
  const lamps=[],needles=[],tints=[],color=new T.Color();
+ const bauble=mat(0xac2231,.56,.18);
  function sprig(x,y,z,axis,s){
    const push=(u,v,w)=>needles.push(x+(axis?w*s:u),y+v,z+(axis?u:w*s));
    for(let j=0;j<(lite?5:21);j++){
@@ -108,6 +124,15 @@ export function base(k){
      if(!lite&&i%5===1)lamps.push(lamp(root,x+(axis?s*.094:0),b,z+(axis?0:s*.094),0xffad48,.31));
    }
    k.tube(root,cord,points,.018);
+   // На металлических серьгах по кромке витрины закреплены гранёные подвесы.
+   if(!lite){
+     for(let i=3;i<N-1;i+=7){
+       const [x,y,z]=points[i],X=x+(axis?s*.062:0),Z=z+(axis?0:s*.062);
+       k.cyl(root,gold,X,y-.035,Z,.011,.078,.012,8);
+       const cut=mesh(root,new T.IcosahedronGeometry(.053),i%2?gold:bauble,X,y-.098,Z);
+       cut.scale.y=1.28;cut.rotation.y=i*.734;
+     }
+   }
  }
  const fir=new T.BufferGeometry();
  fir.setAttribute('position',new T.Float32BufferAttribute(needles,3));fir.setAttribute('color',new T.Float32BufferAttribute(tints,3));fir.computeVertexNormals();

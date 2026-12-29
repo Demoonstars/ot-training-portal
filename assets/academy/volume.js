@@ -6,10 +6,15 @@ const names={
  locker:['Перчатки','Очки и наушники','Каска']
 };
 const imports={
- entry:()=>import('./volume-entry.js?v=2'),office:()=>import('./volume-office.js?v=2'),
- workshop:()=>import('./volume-workshop.js?v=2'),locker:()=>import('./volume-locker.js?v=2')
+ entry:()=>import('./volume-entry.js?v=3'),office:()=>import('./volume-office.js?v=3'),
+ workshop:()=>import('./volume-workshop.js?v=3'),locker:()=>import('./volume-locker.js?v=3')
 };
+const shows={entry:'Шлагбаум',office:'Погрузка',workshop:'Цикл робота',locker:'Показ СИЗ'};
 const symbols={
+ back:'M20 12H4M11 5l-7 7 7 7',play:'M7 4v16l13-8Z',pause:'M8 5v14m8-14v14',
+ prior:'M18 5 8 12l10 7V5ZM5 5v14',next:'M6 5l10 7-10 7V5Zm13 0v14',
+ follow:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z',
+ again:'M3 4v6h6M3 10a9 9 0 1 1 1 7',
  light:'M4 3h16v4l-4 5v8a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-8L4 7V3Zm0 4h16M8 12h8m-4 3v2',
  macro:'M4 13a8 8 0 1 0 16 0 8 8 0 1 0-16 0Zm4 0h8M12 9v8M3 5l2-2m16 2-2-2',
  rotate:'M5 8C7 3 17 2 21 9m-6-1 6 1 1-6M19 16c-2 5-12 6-16-1m6 1-6-1-1 6',
@@ -21,7 +26,7 @@ let styles;
 function style(){
  if(!styles)styles=new Promise((ok,fail)=>{
    const link=document.createElement('link');
-   link.rel='stylesheet';link.href=new URL('./volume.css?v=2',import.meta.url);
+   link.rel='stylesheet';link.href=new URL('./volume.css?v=3',import.meta.url);
    link.onload=ok;link.onerror=()=>{link.remove();styles=null;fail();};document.head.append(link);
  });
  return styles;
@@ -39,7 +44,8 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
   <div class="vol-bar">${b('season','Зимнее оформление')}${b('motion','Приостановить анимацию')}${b('exit','Закрыть 3D-макет')}</div>
  </div>
  <div class="vol-space">
-   <button type="button" class="vol-macro" data-vol="macro" aria-pressed="false">${svg('macro')}<span>Детали</span></button>
+   <div class="vol-start"><button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
+   <button type="button" class="vol-macro" data-vol="macro" aria-pressed="false">${svg('macro')}<span>Детали</span></button></div>
    <canvas tabindex="0" aria-label="Интерактивная модель. Стрелки вращают, с Shift сдвигают, плюс и минус меняют масштаб. Home возвращает общий вид." aria-describedby="vol-tip"></canvas>
    <div class="vol-center" role="status"><b>Собираем макет…</b><span>Готовим освещение и материалы</span></div>
    <div class="vol-tools">${b('closer','Приблизить')}${b('farther','Отдалить')}${b('home','Общий вид')}${b('light','Фонарь')}${b('rotate','Вращать автоматически')}</div>
@@ -48,17 +54,72 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  <div class="vol-bottom">
    <div class="vol-points" role="group" aria-label="Ракурсы макета">${names[id].map((s,i)=>`<button type="button" data-point="${i}" aria-pressed="false"><span>${i+1}</span>${s}</button>`).join('')}</div>
    <button type="button" data-vol="exercise">${lessonView?'К уроку':'К заданию'}${icon('next')}</button>
+ </div>
+ <div class="vol-sequence" role="group" aria-label="Демонстрация движения" hidden>
+   <div class="vol-chapter" aria-live="polite" aria-atomic="true"></div>
+   <div class="vol-scrub">
+     ${b('prior','Предыдущий этап')}${b('play','Приостановить показ')}${b('next','Следующий этап')}
+     <input type="range" min="0" max="1" step="0.01" value="0" aria-label="Положение в демонстрации">
+     <span class="vol-time"></span>
+     ${b('follow','Вернуть камеру показа')}
+   </div>
  </div>`;
  root.append(d);
  const canvas=$('canvas'),status=$('.vol-center'),points=[...d.querySelectorAll('[data-point]')];
  if(navigator.maxTouchPoints>0)$('#vol-tip').textContent='Одним пальцем вращайте, двумя меняйте масштаб и положение';
  let closed=false,player,selected=-1,shown=false;
+ const show=key('show'),sequence=$('.vol-sequence'),range=sequence.querySelector('input');
+ const chapter=$('.vol-chapter'),timecode=$('.vol-time'),toggle=key('play'),lock=key('follow');
+ let demo=false,running=false,stage=-1,tenth=-1;
+ const seconds=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+ function onCycle(t,run,tracking){
+   const active=t>=0;
+   if(demo!==active){
+     demo=active;
+     d.classList.toggle('showing',demo);
+     sequence.hidden=!demo;
+     show.innerHTML=demo?svg('back')+'К осмотру':svg('play')+shows[id];
+     $('#volume-title').textContent=demo?'Демонстрация · '+shows[id]:title;
+     stage=tenth=-1;
+   }
+   if(running!==run)chapter.setAttribute('aria-live',run?'off':'polite');
+   running=run;
+   if(!active)return;
+   const {duration,stages}=player.cycleInfo();
+   const action=run?'pause':t>=duration?'again':'play';
+   if(toggle.dataset.state!==action){
+     toggle.dataset.state=action;toggle.innerHTML=svg(action);
+     toggle.setAttribute('aria-label',toggle.title=run?'Приостановить показ':t>=duration?'Повторить показ':'Продолжить показ');
+   }
+   if(lock.getAttribute('aria-pressed')!==String(tracking))lock.setAttribute('aria-pressed',String(tracking));
+   let index=0;
+   while(index+1<stages.length&&stages[index+1][0]<=t)index++;
+   if(stage!==index){
+     stage=index;
+     chapter.textContent=(index+1)+' / '+stages.length+'  ·  '+stages[index][1];
+   }
+   if(!run||tenth!==Math.floor(10*t)){
+     tenth=Math.floor(10*t);
+     range.value=String(t);
+     range.setAttribute('aria-valuetext',seconds(t)+' из '+seconds(duration)+'. '+stages[stage][1]);
+     const stamp=seconds(t)+' / '+seconds(duration);
+     if(timecode.textContent!==stamp)timecode.textContent=stamp;
+   }
+ }
+ range.oninput=()=>player?.seek(range.valueAsNumber);
+ function playback(){
+   if(running)player.pause();else player.play();
+ }
+ canvas.addEventListener('keydown',e=>{
+   if(demo&&e.code==='Space'){e.preventDefault();if(!e.repeat)playback();}
+ });
  const tip=$('#vol-tip'),hint=tip.textContent;
  key('light').setAttribute('aria-pressed','false');
  if(lessonView){
    const q=document.createElement('button');q.type='button';q.dataset.vol='lesson-view';
    q.textContent='Ракурс урока';$('.vol-points').prepend(q);d.classList.add('from-lesson');
  }
+ let activePref=media.matches;
  const update=()=>{
    key('season').setAttribute('aria-pressed',String(prefs.winter==='yes'));
    const paused=prefs.still==='yes'||media.matches;
@@ -66,6 +127,8 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    key('motion').innerHTML=svg(paused?'resume':'motion');
    key('motion').setAttribute('aria-label',key('motion').title=paused?'Включить анимацию':'Приостановить анимацию');
    key('rotate').hidden=paused||lite;
+   if(media.matches&&running&&activePref!==media.matches)player?.pause();
+   activePref=media.matches;
    player?.motion(!paused&&!lite);
  };
  function select(n){selected=n;key('macro').setAttribute('aria-pressed',String(n===3));key('lesson-view')?.setAttribute('aria-pressed',String(n===4));points.forEach((p,i)=>p.setAttribute('aria-pressed',String(i===n)));}
@@ -86,6 +149,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  function leave(){close();}
  function unavailable(message){
    if(closed)return;
+   if(demo)onCycle(-1,false,false);
    d.dataset.ready='error';player?.dispose();player=null;
    status.hidden=false;status.querySelector('b').textContent=message;
    status.querySelector('span').textContent=lessonView?'Рассмотрите иллюстрацию и ответьте на вопрос в уроке.':'Можно продолжить по схеме и разобрать те же три ситуации.';
@@ -106,15 +170,17 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=2'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=3'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;
    }
    if(closed||d.dataset.ready==='error'){gl.getExtension('WEBGL_lose_context')?.loseContext();return;}
-   player=engine.create({id,canvas,gl,lite,build:subject.build,select,moving,lessonView,fail:()=>unavailable('Не удалось показать макет')});
+   player=engine.create({id,canvas,gl,lite,build:subject.build,select,moving,lessonView,onCycle,fail:()=>unavailable('Не удалось показать макет')});
    player.season(prefs.winter==='yes');
    key('macro').querySelector('span').textContent=player.detailName();
+   const c=player.cycleInfo();
+   if(c){range.max=String(c.duration);show.hidden=false;}
    update();moving(false);
    status.hidden=true;d.dataset.ready='yes';canvas.focus({preventScroll:true});
  }
@@ -131,7 +197,16 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    }
    if(cmd==='motion'){prefs.still=prefs.still==='yes'?'no':'yes';settings();update();}
    if(!player)return;
-   if(cmd==='light'){
+   if(cmd==='show'){
+     if(demo)player.leaveCycle();else player.play();
+     if(demo)toggle.focus({preventScroll:true});else show.focus({preventScroll:true});
+   }else if(cmd==='play')playback();
+   else if(cmd==='follow')player.follow();
+   else if(cmd==='prior'||cmd==='next'){
+     const c=player.cycleInfo();
+     const index=cmd==='next'?stage+1:Math.max(0,stage-1);
+     player.seek(c.stages[index]?.[0]??c.duration);
+   }else if(cmd==='light'){
      const on=key('light').getAttribute('aria-pressed')!=='true';
      key('light').setAttribute('aria-pressed',String(on));player.light(on);
      tip.textContent=on?(navigator.maxTouchPoints?'Поверните нужную деталь к центру луча':'Наведите луч на деталь. Для перемещения макета удерживайте Shift'):hint;

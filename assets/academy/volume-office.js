@@ -384,24 +384,25 @@ export function build(kit) {
     line(rear,steel,[-4.757,y,.075],[-.673,y,.075],.052,12);
     for(let i=0;i<6;i++)line(rear,silver,[-4.5+i*.695,y,.075],[-4.444+i*.695,y,.075],.069,12);
   }
-  box(rear,iron,.579,1.118,.014,1.204,2.235,.055);
-  box(rear,navy,.579,1.089,.059,1.117,2.178,.054);
-  line(rear,silver,[.128,1.053,.058],[.128,1.053,.118],.018);
-  line(rear,silver,[.128,1.053,.118],[.32,1.053,.118],.019);
-  label(rear,'СКЛАД   •   А 03',.58,1.624,.091,.95,.222,'#ffefe0','#1b2c4a');
+  const doors=pivot(hall),backDoors=pivot(rear);
+  box(backDoors,iron,.579,1.118,.014,1.204,2.235,.055);
+  box(backDoors,navy,.579,1.089,.059,1.117,2.178,.054);
+  line(backDoors,silver,[.128,1.053,.058],[.128,1.053,.118],.018);
+  line(backDoors,silver,[.128,1.053,.118],[.32,1.053,.118],.019);
+  label(backDoors,'СКЛАД   •   А 03',.58,1.624,.091,.95,.222,'#ffefe0','#1b2c4a');
   for(const x of [-3.759,3.544]){
     box(rear,navy,x,2.447,.041,1.262,.125,.11);
     box(rear,bulb,x,2.438,.104,1.073,.057,.024);
     for(const dx of [-.47,.47])lamp(rear,x+dx,2.427,.118,0xfab378,.259);
   }
-  box(hall,dark,-.59,1.105,.174,1.21,2.21,.085);
-  box(hall,steel,-.59,1.084,.225,1.136,2.166,.05);
-  box(hall,navy,-.59,1.69,.258,.64,.41,.026);
-  for(const y of [.32,1.11,1.92])cyl(hall,silver,-1.15,y,.255,.022,.107,.022,10);
-  box(hall,dark,-.16,1,.26,.068,.215,.04);
-  line(hall,silver,[-.17,1.03,.261],[-.17,1.03,.33],.019);
-  line(hall,silver,[-.17,1.03,.33],[-.33,1.03,.33],.021);
-  label(hall,'А 03',-.59,1.69,.278,.542,.25,'#fff7e7','#15324c');
+  box(doors,dark,-.59,1.105,.174,1.21,2.21,.085);
+  box(doors,steel,-.59,1.084,.225,1.136,2.166,.05);
+  box(doors,navy,-.59,1.69,.258,.64,.41,.026);
+  for(const y of [.32,1.11,1.92])cyl(doors,silver,-1.15,y,.255,.022,.107,.022,10);
+  box(doors,dark,-.16,1,.26,.068,.215,.04);
+  line(doors,silver,[-.17,1.03,.261],[-.17,1.03,.33],.019);
+  line(doors,silver,[-.17,1.03,.33],[-.33,1.03,.33],.021);
+  label(doors,'А 03',-.59,1.69,.278,.542,.25,'#fff7e7','#15324c');
   for(const x of [-3.34,-3.21]){
     line(hall,silver,[x,.08,.115],[x,2.54,.115],.028);
     for(const y of [.39,.73,1.16,2.26])box(hall,iron,x,y,.12,.08,.06,.086);
@@ -585,7 +586,7 @@ export function build(kit) {
     box(gift,gold,0,.248,0,.641,.498,.063);
     for(const z of both)tube(gift,gold,[[0,.503,0],[z*.174,.62,0],[z*.201,.53,-.01],[z*.091,.51,-.008]],.021,true);
   }
-  const rail=group(F,.655,0,0);
+  const rail=pivot(F,.655,0,0);
   for(const z of [-1.22,.034,1.297,2.56]){
     shadow(rail,0,.01,z,.697,.596,.67);
     box(rail,steel,0,.027,z,.336,.054,.33);
@@ -601,7 +602,11 @@ export function build(kit) {
     }
   }
   // Погрузчик на стоянке. На местной оси +X расположены мачта и опущенные вилы.
-  const lift=group(F,-2.91,0,.056);lift.rotation.y=.57;
+  function pivot(p,x=0,y=0,z=0){
+    const node=group(p,x,y,z);node.userData.dynamic=true;return node;
+  }
+  const lift=pivot(F,-2.91,0,.056);lift.rotation.y=.57;
+  const carriage=pivot(lift),ram=pivot(lift),wheels=[],arm=pivot(lift,.078,.687,-.405);
   shadow(lift,.179,.009,0,3.873,2.142,.94);
   shadow(lift,-.163,.013,.028,3.55,1.682,.75);
   const rotateZ=(part)=>{part.rotation.x=half;return part;};
@@ -652,9 +657,10 @@ export function build(kit) {
     });
     if(treadGeo)treadGeo.translate(0,0,-.45).rotateX(-half).scale(r*3.93/n,.073*r,.422*span);
     for(const s of both){
-      const hub=group(lift,x,r,s*.627);
+      const hub=pivot(lift,x,r,s*.627);
       if(s===-1)hub.rotation.y=pi;
-      shadow(hub,0,.012-r,0,r*2.7,.58,.87);
+      shadow(lift,x,.012,s*.627,r*2.7,.58,.87);
+      wheels.push([hub,s/r]);
       // Выпуклая боковина, отдельный обод и два смещённых ряда зацепов.
       const tyre=rotateZ(lathe(hub,tyreMat,0,0,0,[
         [r*.51,-span*.42],[r*.74,-span*.53],[r*.89,-span*.48],
@@ -786,7 +792,9 @@ export function build(kit) {
   cyl(wheel,silver,0,.032,0,.038,.007,.039,16);
   for(let j=0;j<3;j++)line(wheel,iron,[0,0,0],[.177*Math.cos(j*2*pi/3),0,.177*Math.sin(j*2*pi/3)],.016);
   sphere(wheel,dark,.18,.036,0,.031);
-  for(const x of [-.025,.078,.176]){
+  line(arm,steel,[0,0,0],[-.072,.553,0],.012);
+  sphere(arm,rubber,-.072,.569,0,.038);
+  for(const x of [-.025,.176]){
     line(lift,steel,[x,.687,-.405],[x-.072,1.24,-.405],.012);
     sphere(lift,rubber,x-.072,1.256,-.405,.038);
   }
@@ -811,7 +819,7 @@ export function build(kit) {
     for(const x of [1.09,1.246])box(lift,iron,x,1.399,z,.039,2.522,.165);
     box(lift,steel,1.193,1.484,s*.39,.112,2.417,.085);
     line(lift,iron,[1.077,.281,.284*s],[1.077,1.979,.284*s],.081);
-    line(lift,silver,[1.077,1.945,.284*s],[1.077,2.536,.284*s],.039);
+    line(ram,silver,[1.077,1.709,.284*s],[1.077,2.536,.284*s],.039);
     for(const h of [.339,1.907])cyl(lift,gold,1.077,h,.284*s,.089,.069,.089,12);
     line(lift,dark,[.578,.593,.452*s],[.897,.742,.452*s],.063);
     line(lift,silver,[.875,.739,.452*s],[1.113,.857,.452*s],.031);
@@ -828,34 +836,297 @@ export function build(kit) {
         cyl(lift,gold,.925,y,s*.204,.036,.025,.036,10);
       }
       // Парные цепи огибают звёздочку и закреплены на каретке и раме.
-      box(lift,iron,1.272,.707,s*.346,.139,.118,.117);
-      rotateZ(cyl(lift,steel,1.202,2.184,s*.347,.071,.068,.071,20));
-      rotateZ(cyl(lift,iron,1.202,2.184,s*.429,.026,.188,.026,10));
+      box(carriage,iron,1.272,.707,s*.346,.139,.118,.117);
+      rotateZ(cyl(ram,steel,1.202,2.184,s*.347,.071,.068,.071,20));
+      rotateZ(cyl(ram,iron,1.202,2.184,s*.429,.026,.188,.026,10));
       box(lift,iron,1.114,1.007,s*.395,.087,.163,.136);
-      function link(x,y,angle,length){
-        const q=group(lift,x,y,s*.347);q.rotation.z=angle;
-        for(const lane of both)box(q,steel,0,0,.026*lane,.031,length+.002,.012);
-        rotateZ(cyl(q,iron,0,length/2,0,.016,.074,.016,8));
-      }
-      for(let j=0;j<18;j++)link(1.283,.737+j*.082,0,.082);
-      for(let j=0;j<6;j++){
-        const a=pi*(j+.5)/6;
-        link(1.202+.079*Math.cos(a),2.184+.079*Math.sin(a),a,.043);
-      }
-      for(let j=0;j<14;j++)link(1.121,2.146-j*.082,0,.082);
+      line(ram,iron,[1.077,2.183,s*.284],[1.2,2.184,s*.347],.045);
     }
     for(const y of [.222,.526,1.267,2.378,2.582])bolt(lift,1.171,y,s*.576,s,.023);
     box(lift,amber,1.163,1.712,s*.574,.095,.231,.011);
     for(let k=0;k<3;k++)box(lift,dark,1.163,1.67+k*.059,s*.583,.081,.019,.005).rotation.z=-.5;
-    box(lift,iron,1.368,.468,.298*s,.071,.438,.117);
-    mould(lift,iron,[[1.374,.007],[2.665,.007],[2.665,.028],[2.416,.059],[1.499,.07],
+    box(carriage,iron,1.368,.468,.298*s,.071,.438,.117);
+    mould(carriage,iron,[[1.374,.007],[2.665,.007],[2.665,.028],[2.416,.065],[1.499,.065],
       [1.445,.142],[1.445,.721],[1.374,.721]],.148,.298*s,.005);
     shadow(lift,1.963,.009,.298*s,1.83,.263,.69);
   }
-  for(const y of [.254,.67,2.591])box(lift,dark,1.193,y,0,.149,.124,1.11);
-  for(const y of [.281,.613,1.197])box(lift,iron,1.33,y,0,.085,.083,1.262);
-  for(let i=0;i<9;i++)box(lift,iron,1.33,.75,(i-4)*.151,.06,.913,.034);
+  box(ram,dark,1.193,2.591,0,.149,.124,1.11);
+  for(const y of [.254,.67])box(lift,dark,1.193,y,0,.149,.124,1.11);
+  for(const y of [.281,.613,1.197])box(carriage,iron,1.33,y,0,.085,.083,1.262);
+  for(let i=0;i<9;i++)box(carriage,iron,1.33,.75,(i-4)*.151,.06,.913,.034);
+  // В верхней обойме двукратный полиспаст. Звёздочка поднимается на половину
+  // хода каретки. Длина контура и шаг звеньев постоянны даже при перемотке.
+  let updateChain=()=>{};
+  if(!lite){
+    const R=.079,bottom=.706,fixed=1.056,crown=2.184;
+    const length=2*crown-bottom-fixed+pi*R,count=39,pitch=length/count;
+    const parts=[...both.map(s=>new T.BoxGeometry(.031,pitch*.992,.012).translate(0,0,s*.026)),
+      new T.CylinderGeometry(.015,.015,.072,8).rotateX(half).translate(0,pitch/2,0)];
+    const links=new T.InstancedMesh(T.mergeGeometries(parts),steel,count*2);
+    for(const g of parts)g.dispose();
+    links.castShadow=true;links.receiveShadow=true;links.userData.dynamic=true;links.frustumCulled=false;
+    lift.add(links);
+    const matrix=new T.Matrix4();let last=-1;
+    updateChain=h=>{
+      if(h===last)return;last=h;
+      const apex=crown+h*.5,straight=apex-bottom-h;
+      for(let j=0;j<count;j++){
+        const d=(j+.5)*pitch-straight,a=Math.min(pi,Math.max(0,d/R));
+        const x=1.202+R*Math.cos(a);
+        const y=apex+(d<0?d:d>pi*R?pi*R-d:R*Math.sin(a));
+        matrix.makeRotationZ(a);
+        links.setMatrixAt(j,matrix.setPosition(x,y,.347));
+        links.setMatrixAt(j+count,matrix.setPosition(x,y,-.347));
+      }
+      links.instanceMatrix.needsUpdate=true;
+    };
+  }
+  // Неподвижная зона осмотра и отделённая погрузочная площадка имеют разные
+  // маршруты. В показе проезд закрыт для пешеходов, разметка перехода скрыта.
+  const pad=pivot(F),cargo=pivot(F),driver=pivot(lift),head=pivot(driver,-.459,1.942,.03);
+  const dockH=.007,yaw=.851,scale=.7,cos=Math.cos(yaw),sin=Math.sin(yaw);
+  const startX=-3.56,startZ=1.72,entry=1.064,run=1.584,exit=1.066;
+  const centre=2.129,under=.19,contact=under-.07,raised=.235;
+  const at=d=>[startX+cos*d,startZ-sin*d];
+  const setPath=(o,d,y)=>{
+    o.position.set(startX+cos*d,y,startZ-sin*d);o.rotation.y=yaw;
+  };
+  const landing=d=>at(d+centre*scale);
+  const [ax,az]=landing(entry),[bx,bz]=landing(entry+run);
+  const plateWidth=5.414,plateDepth=6.268;
+  const strip=map(lite?512:1024,lite?576:1152,(c,w,h)=>{
+    c.save();c.scale(w/plateWidth,h/plateDepth);
+    const floor=c.createLinearGradient(0,.1,5,5);
+    floor.addColorStop(0,'#2d3747');floor.addColorStop(.51,'#4e5968');floor.addColorStop(1,'#384657');
+    c.fillStyle=floor;c.fillRect(0,0,plateWidth,plateDepth);
+    c.strokeStyle='#dca440';c.lineWidth=.024;
+    c.strokeRect(.24,.718,4.76,5.25);
+    for(let i=0;i<5;i++){
+      c.fillStyle='#19283765';c.fillRect(1.13*i,0,.009,plateDepth);
+      c.fillRect(0,i*1.27,plateWidth,.009);
+    }
+    for(const [x,z,id,color] of [[ax,az,'А','#e8bf66'],[bx,bz,'Б','#73eed9']]){
+      c.save();c.translate(x+4.934,z+3.134);c.rotate(-yaw);
+      c.strokeStyle=color;c.lineWidth=.031;c.fillStyle=color;
+      for(const q of both)for(const r of both){
+        c.beginPath();c.moveTo(q*.246,r*.54);c.lineTo(q*.54,r*.54);c.lineTo(q*.54,r*.246);c.stroke();
+      }
+      c.font='bold 0.29px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      c.save();c.translate(0,.796);c.scale(.001,.001);c.font='bold 286px Arial';c.fillText(id,0,0);c.restore();
+      c.restore();
+    }
+    c.translate(startX+4.934,startZ+3.134);c.rotate(-yaw);
+    for(const q of both)for(let k=0;k<8;k++){
+      c.fillStyle='#0910240a';c.fillRect(-.76,q*.432+k*.014-.045,2.77,.013);
+    }
+    c.restore();speckle(c,w,h,lite?4900:23400,.161);
+  });
+  const matting=mat(0xffffff,.14,.65,{map:strip});
+  box(pad,matting,-2.227,dockH/2,0,plateWidth,dockH,plateDepth);
+  // Низкие передние борта оставляют видимым зазор между вилами и настилом.
+  function guard(x,z,endX,endZ,n,height){
+    const dx=endX-x,dz=endZ-z;
+    for(let k=0;k<n;k++){
+      const X=x+dx*k/n,Z=z+dz*k/n;
+      box(pad,iron,X,.029,Z,.152,.058,.152);
+      box(pad,safety,X,height*.5,Z,.086,height,.086);
+      box(pad,white,X,height-.101,Z,.088,.051,.088);
+      box(pad,dark,X,height+.012,Z,.095,.033,.095);
+    }
+    for(const y of [height*.41,height-.028])line(pad,amber,[x,y,z],[endX,y,endZ],.028,9);
+  }
+  guard(-4.855,-2.423,-4.855,3.012,5,.65);
+  guard(-4.855,3.012,.393,3.012,5,.65);
+  guard(.393,3.012,.393,-2.423,5,.65);
+  guard(.393,-2.423,-4.855,-2.423,5,.65);
+  // Лоток с продольными пазами: доски расположены вдоль движения вил.
+  // Настил снизу на y=.19. Рабочие поверхности вил y=.07, люфт при входе 4,8 см.
+  const runner=.546;
+  for(const z of [-runner,0,runner]){
+    box(cargo,wood,0,.016,z,1.252,.032,.141);
+    for(const x of [-.542,0,.542])box(cargo,wood,x,.111,z,.164,.158,.138);
+  }
+  for(let k=-3;k<=3;k++){
+    box(cargo,wood,.18*k,under+.022,0,.17,.044,1.239);
+    if(!lite)for(const z of both)cyl(cargo,steel,.18*k,.235,z*.548,.012,.002,.013,7);
+  }
+  const load=group(cargo,0,.234,0);
+  // Один устойчивый блок, без выступания за края и без рыхлой верхней тары.
+  const band=surface(mat(0x1c554f,.1,.56),paint,.0002);
+  const crate=surface(mat(winter?0x96653a:0xc29864,.03,.69),timber,.001);
+  box(load,crate,0,.438,0,1.097,.876,1.097);
+  for(const s of both){
+    for(const h of [.075,.807]){
+      box(load,wood,0,h,s*.56,1.16,.104,.033);
+      box(load,wood,s*.56,h,0,.033,.104,1.097);
+    }
+    for(const u of both){
+      box(load,wood,s*.511,.438,u*.561,.094,.622,.03);
+      if(!lite)for(const y of [.074,.808])bolt(load,s*.512,y,u*.58,u,.014);
+    }
+    box(load,band,s*.352,.438,0,.047,.892,1.171);
+    box(load,band,0,.438,s*.362,1.175,.897,.043);
+    const stamp=group(load,0,.439,.551*s);if(s<0)stamp.rotation.y=pi;
+    face(stamp,sticker,0,0,0,.533,.299);
+  }
+  const relief=mat(0xffffff,.14,.54,{map:map(256,256,(c,w,h)=>{
+    c.fillStyle=winter?'#195068':'#e9ebdc';c.fillRect(0,0,w,h);
+    c.strokeStyle=winter?'#ffda82':'#263440';c.lineWidth=7;c.strokeRect(8,8,240,240);
+    c.translate(128,128);c.lineCap='round';
+    if(winter){
+      for(let i=0;i<6;i++){
+        c.rotate(pi/3);c.beginPath();c.moveTo(0,0);c.lineTo(0,91);
+        for(const z of both){c.moveTo(0,54);c.lineTo(z*26,76);}
+        c.stroke();
+      }
+    }else{
+      c.beginPath();
+      for(const x of [-34,34]){
+        c.moveTo(x,56);c.lineTo(x,-68);
+        for(const s of both){c.moveTo(x,-68);c.lineTo(x+s*24,-42);}
+      }
+      c.moveTo(-74,72);c.lineTo(74,72);c.stroke();
+    }
+    speckle(c,w,h,3300,.21);
+  })});
+  face(load,relief,.551,.438,0,.477,.477).rotation.y=half;
+  face(load,relief,0,.879,0,.43,.43).rotation.x=-half;
+  cargo.scale.setScalar(scale);
+  const shade=pivot(F);
+  shadow(shade,0,.001,0,1.39,1.39,.8);
+  const platform=group(pad,0,0,-2.914);
+  box(platform,navy,-.59,1.566,.013,1.15,.373,.046);
+  label(platform,'СЕКТОР 03',-.59,1.566,.038,.988,.214,'#f8eaca','#253449');
+  for(const x of [-1.132,-.047])for(const y of [1.435,1.697])bolt(platform,x,y,.044);
+  // В кабине один пристёгнутый водитель. За передним ограждением людей нет.
+  const jersey=surface(mat(0x244160,.03,.77),grip,.0011);
+  const vest=surface(mat(0xf6b720,.03,.66),paint,.001);
+  const complexion=mat(0xc88761,.01,.68),hair=mat(0x432d24,.01,.89);
+  const reflective=mat(0xcde3e1,.23,.47),visor=mat(0x273945,.41,.19);
+  function oval(p,m,x,y,z,rx,ry,rz){
+    const o=sphere(p,m,x,y,z,1);o.scale.set(rx,ry,rz);return o;
+  }
+  function sleeve(a,b,r,tip,suit=jersey){
+    const v=new T.Vector3(...a),d=new T.Vector3(...b).sub(v),c=v.addScaledVector(d,.5);
+    const o=cyl(driver,suit,c.x,c.y,c.z,tip,d.length(),r,14);
+    o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+  }
+  const body=pivot(driver,-.472,1.376,.03);
+  oval(body,jersey,.018,.022,0,.147,.117,.211);
+  oval(body,vest,.014,.225,0,.154,.301,.214);
+  oval(body,jersey,.024,.493,0,.107,.041,.117);
+  cyl(body,complexion,.029,.524,0,.07,.111,.075,14);
+  for(const s of both){
+    tube(body,reflective,[[.114,.214,s*.118],[.115,.33,s*.122],[.068,.45,s*.123],[-.045,.464,s*.107]],.017);
+    tube(body,reflective,[[.143,.161,0],[.12,.154,s*.119],[.006,.154,s*.204],[-.085,.154,s*.16]],.017);
+    const hip=[-.436,1.376,.03+s*.125],knee=[-.033,1.296,.035+s*.135],ankle=[.066,.821,.047+s*.123];
+    sleeve(hip,knee,.11,.084);
+    oval(driver,jersey,...knee,.092,.093,.092);
+    sleeve(knee,ankle,.084,.056);
+    oval(driver,rubber,.114,.821,.051+s*.117,.142,.065,.071).rotation.z=.22;
+    const shoulder=[-.432,1.773,.031+s*.19],elbow=s>0?[-.15,1.451,.321]:[-.257,1.466,-.296];
+    const wrist=s>0?[.191,1.353,.253]:[-.033,1.299,-.392];
+    oval(driver,jersey,...shoulder,.093,.092,.09);
+    sleeve(shoulder,elbow,.092,.066);
+    oval(driver,jersey,...elbow,.068,.07,.07);
+    sleeve(elbow,wrist,.067,.041);
+    oval(driver,rubber,...wrist,.054,.043,.046);
+  }
+  // Перчатка охватывает обод в его плоскости. Локальная ось X направлена вдоль касательной.
+  const steering=group(driver,.368,1.342,.109);steering.rotation.z=.492;
+  const gripAngle=2.33;
+  const fingers=group(steering,.181*Math.cos(gripAngle),0,.181*Math.sin(gripAngle));
+  fingers.rotation.y=half-gripAngle;
+  oval(fingers,rubber,0,.034,.007,.052,.025,.048);
+  oval(fingers,rubber,-.03,.007,.031,.024,.036,.015).rotation.x=.29;
+  if(lite){
+    oval(fingers,rubber,.004,.008,-.025,.046,.039,.019).rotation.x=-.19;
+  }else for(let i=0;i<4;i++){
+    const x=(i-1.5)*.021;
+    oval(fingers,rubber,x,.01,-.026,.0117,.031,.014).rotation.x=.25;
+    oval(fingers,rubber,x,-.016,-.016,.011,.012,.02).rotation.x=.58;
+    oval(fingers,jersey,x,.033,-.02,.009,.009,.012);
+  }
+  const glove=pivot(driver,.078,.687,-.405);
+  oval(glove,rubber,-.074,.588,0,.061,.054,.047);
+  oval(glove,rubber,-.041,.576,.035,.038,.025,.018);
+  // Поясной ремень через бёдра, замок у боковины кресла.
+  tube(driver,axleShade,[[-.492,1.268,.294],[-.334,1.446,.229],[-.282,1.452,.022],[-.328,1.444,-.155],[-.476,1.27,-.238]],.021);
+  box(driver,steel,-.43,1.336,.271,.068,.048,.045);
+  oval(head,complexion,.012,.075,0,.108,.137,.1);
+  oval(head,complexion,.041,.006,0,.086,.073,.082);
+  oval(head,hair,-.034,.096,0,.092,.119,.101);
+  oval(head,complexion,.122,.043,0,.025,.029,.022);
+  oval(head,hair,.064,-.022,0,.067,.048,.078);
+  oval(head,complexion,.124,-.006,0,.011,.009,.038);
+  for(const s of both){
+    oval(head,complexion,-.012,.041,s*.099,.026,.037,.014);
+    oval(head,visor,.101,.077,s*.048,.028,.033,.059).rotation.y=s*.364;
+    line(head,dark,[.098,.089,.079*s],[-.049,.087,.096*s],.007,7);
+    line(head,dark,[-.021,.096,.103*s],[.053,-.046,.075*s],.005,6);
+  }
+  line(head,dark,[.122,.086,.03],[.122,.086,-.03],.008,7);
+  oval(head,white,-.007,.167,0,.143,.097,.128);
+  oval(head,white,.026,.135,0,.173,.016,.138);
+  box(head,white,-.013,.248,0,.169,.031,.036,lite?0:.012);
+  // Траектория задаётся временем без интегратора, обратная перемотка не накапливает смещение.
+  function ease(t,from,to){
+    const u=Math.max(0,Math.min(1,(t-from)/(to-from)));
+    return u*u*u*(10+u*(6*u-15));
+  }
+  function position(t){
+    const pickup=ease(t,1.84,5.25),travel=ease(t,8.05,12.85),back=ease(t,16.58,20.18);
+    const align=ease(t,.59,1.57),raise=ease(t,5.68,7.68),lower=ease(t,13.18,15.23);
+    const h=.07*(align-ease(t,20.49,21.63))+(contact+raised-.07)*(raise-lower);
+    return {travel,h,drive:entry*pickup+run*travel-exit*back};
+  }
+  const duration=22.36;
+  function sample(t){
+    const scene=t>=0;
+    pad.visible=cargo.visible=shade.visible=driver.visible=scene;
+    doors.visible=backDoors.visible=rail.visible=!scene;
+    if(!scene){
+      lift.scale.setScalar(1);lift.position.set(-2.91,0,.056);lift.rotation.y=.57;
+      for(const [hub] of wheels)hub.rotation.z=0;
+      carriage.position.y=ram.position.y=arm.rotation.z=0;
+      updateChain(0);return;
+    }
+    t=Math.min(t,duration);
+    const {travel,h,drive}=position(t);
+    lift.scale.setScalar(scale);setPath(lift,drive,dockH);
+    for(const [hub,spin] of wheels)hub.rotation.z=-drive*spin/scale;
+    carriage.position.y=h;ram.position.y=h*.5;updateChain(h);
+    const d=entry+run*travel+centre*scale,dy=Math.max(0,h-contact)*scale;
+    setPath(cargo,d,dockH+dy);setPath(shade,d,dockH);
+    shade.scale.setScalar(1+dy*.68);
+    // Водитель осматривает путь до начала движения назад и возвращается к вилам после остановки.
+    const look=ease(t,15.46,16.49)-ease(t,20.2,21.34);
+    const check=ease(t,.36,1.46)-ease(t,6.53,7.68)+ease(t,12.48,13.75)-ease(t,15.22,15.78);
+    head.rotation.y=-1.98*look+.038*Math.sin(t*1.17);
+    head.rotation.z=-.194*check-.06+.012*Math.sin(2*t);
+    body.rotation.y=-.44*look;head.position.z=.03+.041*look;
+    head.position.x=-.459+.021*check;
+    const lever=(position(t+.08).h-position(t-.08).h)*1.12;
+    arm.rotation.z=glove.rotation.z=lever;
+  }
+  function viewAt(t){
+    const {drive}=position(t);
+    const close=ease(t,.53,3.54)-ease(t,5.92,8.23);
+    const place=ease(t,10.31,13.56)-ease(t,15.25,18.05);
+    const [x,z]=at(drive+.685+.718*close+.293*place+.36*ease(t,16.51,20.5));
+    return {target:[x,.912-.458*close-.181*place,z],
+      distance:7.692-3.972*close-1.566*place+.356*ease(t,18.12,21),
+      azimuth:.217+.446*ease(t,.21,4.78)-.324*ease(t,6.68,13.59)+.288*ease(t,15.27,19.87),
+      elevation:.499-.178*close-.174*place+.109*ease(t,17.41,21.17)};
+  }
+  sample(-1);
+  const cycle={duration,view:{target:[-2.147,.862,.25],distance:9.647,azimuth:.345,elevation:.509},viewAt,sample,stages:[
+    [0,'Осмотр закрытой площадки'],[.59,'Выравнивание вил'],[1.84,'Вход вил в поддон А'],
+    [5.68,'Подъём на месте'],[8.05,'Перевозка к позиции Б'],[13.18,'Постановка поддона'],
+    [15.46,'Проверка пути сзади'],[16.58,'Вывод вил'],[20.49,'Остановка и опускание вил']
+  ]};
   return {
+    cycle,
     center:[.205,.9,.34],azimuth:-.284,elevation:.43,
     detail:{target:[-2.735,1.19,.114],distance:5.49,azimuth:.123,elevation:.191,name:'Погрузчик'},
     points:[

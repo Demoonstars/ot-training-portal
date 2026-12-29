@@ -1,7 +1,7 @@
-import {T,kit,batch,studio,release} from './volume-kit.js?v=2';
-import {base} from './volume-base.js?v=2';
+import {T,kit,batch,studio,release} from './volume-kit.js?v=3';
+import {base} from './volume-base.js?v=3';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),PI=Math.PI;
-export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
+export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,onCycle=()=>{}}){
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lite});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.shadowMap.enabled=!lite;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -26,6 +26,49 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
  let pack,preset,turning=false,tickId=0,time=0,previous=0,next=0,dead=false;
  let point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:40,interactive=false;
  let activeMotion=!lite,first=true,settling=false;
+ // Механика запускается только по команде. Осмотр, пауза и повтор используют один рендерер.
+ let clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const syncCycle=()=>onCycle(clock,playing,track);
+ function sample(){
+   if(!needsSample||!preset.cycle)return;
+   preset.cycle.sample(clock);needsSample=false;
+   if(!lite)renderer.shadowMap.needsUpdate=true;
+ }
+ function watch(snap=false){
+   const c=preset.cycle,q=c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
+   const [x,y,z]=q.target;
+   const a=pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
+   const framing=id==='office'?1.24:id==='workshop'?1.17:1.37;
+   Object.assign(goal,{a,e:q.elevation,x,y,z,d:q.distance*Math.max(1,framing/camera.aspect)});
+   if(snap||!activeMotion)Object.assign(pose,goal);
+ }
+ function follow(snap=false){
+   stop();point=5;track=true;interactive=false;watch(snap);commit();syncCycle();
+ }
+ function play(){
+   if(!preset.cycle)return;
+   if(clock<0){
+     returnTo=point>=-1?point:(lessonView?4:-1);
+     clock=0;select(5);follow();
+   }else if(clock>=preset.cycle.duration){
+     clock=0;follow();
+   }
+   playing=needsSample=true;previous=next=0;syncCycle();later();
+ }
+ function pause(){
+   playing=false;previous=next=0;syncCycle();
+ }
+ function seek(t){
+   if(clock<0||!Number.isFinite(t))return;
+   playing=false;clock=clamp(t,0,preset.cycle.duration);
+   if(track)watch(true);
+   needsSample=true;previous=next=0;syncCycle();later();
+ }
+ function endCycle(){
+   if(clock<0)return;
+   playing=track=false;clock=-1;needsSample=true;previous=next=0;syncCycle();
+ }
  const xyz=new T.Vector3(),v=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
  function viewpoint(){
    const p=pose,length=p.d*Math.cos(p.e);
@@ -39,14 +82,18 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
    }
  }
  function draw(){
-   for(const fn of pack.callbacks)fn(time,0);
+   sample();for(const fn of pack.callbacks)fn(time,0);
    viewpoint();renderer.render(scene,camera);
  }
  function later(){
    if(!tickId&&!dead&&!document.hidden&&pack)tickId=requestAnimationFrame(frame);
  }
  function stop(){turning=false;moving(false);}
- function gesture(){stop();interactive=true;point=-2;later();}
+ function gesture(){
+   stop();interactive=true;point=-2;
+   if(track){track=false;syncCycle();}
+   later();
+ }
  function commit(){
    goal.x=clamp(goal.x,-5.24,5.24);goal.y=clamp(goal.y,-.15,5.3);goal.z=clamp(goal.z,-3.47,3.47);
    goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,.52,65);
@@ -59,8 +106,15 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
    if(now+.8<next&&!interactive){later();return;}
    const start=performance.now(),delta=previous?(now-previous)/1000:0,dt=Math.min(.07,delta||.016);
    previous=now;
-   const animating=activeMotion&&(fps>=20||turning);
-   const maxRate=interactive||settling?Math.max(fps,24):Math.min(24,fps);
+   if(playing){
+     clock=Math.min(preset.cycle.duration,clock+Math.min(.125,delta));
+     if(clock>=preset.cycle.duration)playing=false;
+     needsSample=true;
+     if(track)watch();
+     syncCycle();
+   }
+   const animating=activeMotion&&(fps>=20||turning)&&(clock<0||playing||turning);
+   const maxRate=playing?Math.min(lite?20:30,fps):interactive||settling?Math.max(fps,24):Math.min(24,fps);
    next=now+1000/maxRate-clamp(now-next,0,800/maxRate);
    if(turning){goal.a+=.225*dt;pose.a+=.225*dt;}
    const blend=activeMotion?1-Math.exp(-dt*(interactive?27:10)):1;
@@ -76,10 +130,10 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
    if(!pointers.size)interactive=false;
    if(animating)time+=dt;
    try{
-     if(animating)for(const fn of pack.callbacks)fn(time,dt);
+     sample();if(animating)for(const fn of pack.callbacks)fn(time,dt);
      viewpoint();renderer.render(scene,camera);
    }catch{fail();return;}
-   if(activeMotion&&delta>0&&delta<.35){
+   if((activeMotion||playing)&&delta>0&&delta<.35){
      expensive=clamp(expensive+(performance.now()-start>23||delta>.088?2:-.38),0,26);
      if(expensive>18){
        expensive=0;
@@ -88,7 +142,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
        resize(true);
      }
    }
-   if(animating||settling||turning)later();else {previous=next=0;}
+   if(playing||animating||settling||turning)later();else {previous=next=0;}
  }
  // Вычисляем запас под ближний угол основания при наклоне и под панель управления.
  function overview(q,spin){
@@ -105,7 +159,10 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
    return dist;
  }
  function focus(n,snap=false){
-   stop();point=n;select(n);interactive=false;
+   stop();point=n;interactive=false;
+   if(clock>=0&&n===-1){
+     track=false;syncCycle();
+   }else{endCycle();select(n);}
    const q=n===4?lessonView:n===3?preset.detail:n<0?preset:preset.points[n];
    const p=q.target||q.center;
    const distance=n<0?overview(q,false):q.distance*Math.max(1,1.37/camera.aspect);
@@ -122,7 +179,9 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
    // запас разрешения. Больше 0,52 мегапикселя облегчённый буфер не занимает.
    const ratio=Math.min(lite?quality:(devicePixelRatio||1),quality,Math.sqrt((lite?520000:2150000)/(w*h)));
    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false);
-   if(preset&&!force&&point!==-2)focus(point,true);
+   if(preset&&!force&&point!==-2){
+     if(track)watch(true);else focus(point,true);
+   }
    later();
  }
  function season(winter){
@@ -130,7 +189,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
    if(pack){release(pack.root);scene.remove(pack.root);pack=null;}
    pack=kit(scene,id,winter,lite);
    base(pack);
-   preset=build(pack);batch(pack.root);
+   preset=build(pack);batch(pack.root);needsSample=true;
    sun.color.set(winter?0xffdda9:0xfff1de);rim.color.set(winter?0x9acfff:0xd9edff);
    scene.environmentRotation.y=winter?.27:-.39;
    renderer.shadowMap.needsUpdate=true;
@@ -153,7 +212,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
  function zoomAt(x,y){
    const r=canvas.getBoundingClientRect();
    ray.setFromCamera({x:(x-r.left)*2/r.width-1,y:1-(y-r.top)*2/r.height},camera);
-   const result=ray.intersectObject(pack.root,true).find(hit=>hit.object.isMesh&&hit.object.material.depthWrite!==false);
+   const result=ray.intersectObject(pack.root,true).find(hit=>{if(!hit.object.isMesh||hit.object.material.depthWrite===false)return false;for(let p=hit.object;p;p=p.parent)if(!p.visible)return false;return true;});
    if(!result)return;
    gesture();interactive=false;
    goal.x=result.point.x;goal.y=result.point.y;goal.z=result.point.z;goal.d=Math.min(4.5,result.distance*.59);commit();
@@ -219,11 +278,12 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView}){
  listen(document,'visibilitychange',()=>{
    cancelAnimationFrame(tickId);tickId=previous=next=0;pointers.clear();later();
  });
- return {season,focus,scale,motion,
+ return {season,focus,scale,motion,play,pause,seek,follow,
+ cycleInfo:()=>preset.cycle,leaveCycle:()=>{endCycle();focus(returnTo);},
  detailName:()=>preset.detail.name,
  light(on){lit=on;aim.set(0,0);cursor.set(0,0);beam.intensity=on?5.3:0;later();},
  turn(){
-   if(!activeMotion)return;
+   if(!activeMotion||clock>=0)return;
    if(!turning&&point===-1){goal.d=overview(preset,true);commit();}
    turning=!turning;moving(turning);point=-2;later();
  },dispose(){
