@@ -107,7 +107,7 @@
   document.body.classList.add(current.scene);
   function script(file){return new Promise((ok,fail)=>{
     const el=document.createElement('script');
-    el.src='assets/'+file+'.js?v=20261229.3';el.onload=ok;el.onerror=fail;document.head.append(el);
+    el.src='assets/'+file+'.js?v=20261229.4';el.onload=ok;el.onerror=fail;document.head.append(el);
   });}
   async function load(){
     if(id==='aid')await script('aid/lessons');
@@ -144,6 +144,9 @@
         return `<a class="source" href="${esc(item[1])}" target="_blank" rel="noopener noreferrer">${esc(item[0])}${n?'':' · '+esc(q?.[7]||l.point)} ↗</a>`;
       }).join(' ');
     };
+    function practicalNote(){
+      return ['aid','ot-ppe'].includes(id)?'<p class="notice">Для первой помощи и СИЗ практические навыки отрабатывают очно. Онлайн-задания помогают подготовиться к занятию. <a href="https://www.consultant.ru/document/cons_doc_LAW_405174/3c3ed0b17d06634ab1ffb9e6a30a72127ecee0b2/" target="_blank" rel="noopener noreferrer">Правила № 2464, п. 66 ↗</a></p>':'';
+    }
     function home(){
       const last=get('last'),pending=lessons.map((_,i)=>i).filter(i=>!done(i));
       const next=pending.includes(last)?last:pending[0];
@@ -160,7 +163,7 @@
         </section>
         <div class="trailbar"><b>Изучено ${c} из ${count}</b><progress value="${c}" max="${count}" aria-label="Изученные уроки"></progress>
         ${anchor('#topics','Все уроки','plain','list')}${anchor('#saved','Закладки · '+lessons.filter((_,i)=>star(i)).length,'plain','bookmark')}</div>
-        <section class="road"><div><h2>Ваш маршрут</h2><p>${review.length?'Вернитесь к темам с ошибками последней попытки. Затем решите новые ситуации.':next==null?'Все уроки отмечены. Проверьте знания в тренировке.':esc(lessons[next].lead)}</p>
+        ${practicalNote()}<section class="road"><div><h2>Ваш маршрут</h2><p>${review.length?'Вернитесь к темам с ошибками последней попытки. Затем решите новые ситуации.':next==null?'Все уроки отмечены. Проверьте знания в тренировке.':esc(lessons[next].lead)}</p>
           <div class="chips">${review.length?review.map(linkLesson).join(''):next==null?arrow('#test','Проверить себя'):linkLesson(next)}</div></div>
           <div class="side"><h3>${bank.length} заданий</h3><p>В тесте ${size} вопросов. Для зачёта допускается до ${limit} ошибок.</p>
           ${anchor('#guide','Задания с разбором','plain','next')}<br>${current.original?anchor(current.original,id==='aid'?'Практикум и памятки':'Прежние материалы','minor'):''}</div></section>
@@ -303,7 +306,7 @@
       const r=test(),s=results();
       show(`${overview()}<section class="sheet">
         ${tag(current.tag)}<h1>Тренировка</h1>
-        <p>${esc(current.title)}</p>
+        <p>${esc(current.title)}</p>${practicalNote()}
         <div class="counts"><b>${size}<small>вопросов</small></b><b>${size-limit}<small>верных для зачёта</small></b><b>${limit}<small>ошибки допустимы</small></b></div>
         ${r?`<section class="notice"><b>${s?'Последний результат · '+s.points+' из '+size:'Отвечено · '+r.answers.length+' из '+size}</b>
           ${arrow('#run',s?'Результат и разбор':'Продолжить')}</section>`:''}

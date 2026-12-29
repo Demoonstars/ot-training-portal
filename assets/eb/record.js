@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-  const url='https://functions.yandexcloud.net/d4etm3nlpfcdnqcivpgf';
+  const url='https://registry.invalid/test';
   const page=document.getElementById('view');
   const policy=document.getElementById('journal-policy');
   let code='',terms=null,person=null,run=null,answers=[],pending=false,request=null;

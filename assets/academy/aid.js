@@ -336,7 +336,7 @@ globalThis.coursePack=(()=>{
     id:'aid',version:'aid-2.20261229',sources,
     lessons:aidLessons.map(l=>({
       title:l.title,lead:l.rule,steps:l.parts.map(([title,text])=>title+'. '+text),
-      example:l.scene+' '+l.task,stop:l.stop,ref:l.refs[0],links:l.refs,point:l.note,words:l.keys,
+      example:l.scene+' Учебная репетиция. '+l.task,stop:l.stop,ref:l.refs[0],links:l.refs,point:l.note,words:l.keys,
       questions:l.questions.map(([text,a,b,c,why])=>{
         const row=notes[b];
         if(!row||row[0]!==c)throw Error('Обновите страницу для согласования версий заданий и разборов первой помощи.');

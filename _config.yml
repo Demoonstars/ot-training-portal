@@ -1,0 +1,13 @@
+# GitHub Pages builds the public site from main. Keep review and server files outside _site.
+exclude:
+  - server
+  - tests
+  - notes
+  - assets/eb/record.js
+  - assets/eb/record.css
+  - assets/eb/report.js
+  - assets/СОУТ_Карты_1-10.pdf
+  - assets/СОУТ_Карты_11-19.pdf
+  - assets/СОУТ_Карты_20-28.pdf
+  - assets/СОУТ_Карты_29-39.pdf
+  - assets/СОУТ_Перечень_р.м._Сводная.pdf

@@ -111,7 +111,7 @@ document.addEventListener("DOMContentLoaded", function() {
     const searchItems = [
       { title: 'Первые действия при электротравме', tag: 'Первая помощь', words:'удар током ток электротравма 112 реанимация слр дыхание пострадавший', icon: '✚', url: 'el-group-1.html#first-aid' },
       { title: 'Провод на земле и шаговое напряжение', tag:'Урок 6 · I группа', words:'упал лежит обрыв провода линия лэп', icon:'⚡', url:'el-group-1.html#lesson-6' },
-      { title: 'Именной тест · I группа', tag:'По приглашению', words:'код есть отчет фио журнал должность', icon:'▤', url:'el-group-1-record.html' },
+      { title: 'Именной учёт · I группа', tag:'Приостановлен', words:'код есть отчет фио журнал должность', icon:'▤', url:'el-group-1-record.html' },
       { title: 'Осмотреть рабочее место', tag: 'осмотр провод 1 группа', icon: '⌕', url: 'el-group-1.html#desk' },
       { title: 'Карточки устной репетиции', tag:'I группа', words:'без подсказки восемь ситуаций', icon:'◉', url:'el-group-1.html#speak' },
       { title: 'Тренировка устного опроса', tag: 'инструктаж 1 группа', icon: '◉', url: 'el-group-1.html#oral' },

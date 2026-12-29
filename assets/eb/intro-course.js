@@ -179,7 +179,7 @@
           <div class="actions">${start===-1?link('oral','Устный опрос →',''):link('lesson-'+(start+1),count||last!==null?'Продолжить →':'Начать с нуля →','')}
           ${link(r?'training':'test',glyph('practice')+hot)}</div>
           <a class="lesson-meter" href="#topics"><span aria-hidden="true">${topics.map((_,i)=>`<i class="${done(i)?'filled':''}"></i>`).join('')}</span>Изучено ${count} из 8</a>
-          <a class="with-code" href="el-group-1-record.html">${recordIcon}Именной тест с ФИО →</a>
+          <a class="with-code" href="el-group-1-record.html">${recordIcon}Именной учёт приостановлен</a>
         </div>
         <div class="lamp-art">
           <button type="button" class="lamp-switch" data-cmd="lamp" aria-label="Свет настольной лампы" aria-pressed="${storage('lamp')!==false}">
@@ -556,9 +556,9 @@
     menu('Как пройти тест?',`<p class="test-limits"><strong>${total} вопросов</strong><span>Зачёт от ${threshold} верных ответов. Можно допустить до ${limit} ошибок.</span></p>
       <div class="test-options">
         <section class="test-option named">
-          <h2>${recordIcon}Именной тест</h2>
-          <p>По коду приглашения. Понадобятся ФИО, организация и должность. Организатор увидит любой результат.</p>
-          <a class="btn" href="el-group-1-record.html">Заполнить анкету →</a>
+          <h2>${recordIcon}Именной учёт</h2>
+          <p>Временно приостановлен. Доступна тренировка без анкеты и кода.</p>
+          <a class="btn" href="el-group-1-record.html">Подробнее об учёте →</a>
         </section>
         <section class="test-option private">
           <h2>${glyph('practice')}Самопроверка</h2>

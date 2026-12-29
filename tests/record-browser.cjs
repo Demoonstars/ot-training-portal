@@ -9,14 +9,14 @@ const {service}=require('../server/eb1/service.cjs');
 const bank=require('../server/eb1/build.cjs');
 const root=path.resolve(__dirname,'..');
 const base='https://demoonstars.github.io/ot-training-portal/';
-const endpoint='https://functions.yandexcloud.net/d4etm3nlpfcdnqcivpgf';
+const endpoint='https://registry.invalid/test';
 const code='b'.repeat(32);
 const fake={name:'Учебный Пример',job:'Оператор',company:'Учебная организация'};
 
 async function run(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true});
   try{
-    const ctx=await browser.newContext({viewport:{width:320,height:780},reducedMotion:'reduce',serviceWorkers:'block'});
+    const ctx=await browser.newContext({viewport:{width:320,height:780},reducedMotion:'reduce',serviceWorkers:'block',offline:true});
     const tab=await ctx.newPage(),errors=[],calls=[],writes=[];
     tab.setDefaultTimeout(7500);
     tab.on('pageerror',e=>errors.push(e.message));
@@ -33,6 +33,7 @@ async function run(){
       }
       if(req.method()==='GET'&&url.startsWith(base)){
         const file=path.resolve(root,decodeURIComponent(url.slice(base.length).split(/[?#]/)[0]));
+        if(file===path.join(root,'el-group-1-record.html'))return route.fulfill({path:path.join(__dirname,'fixtures/eb-record-offline.html')});
         if(file.startsWith(root+path.sep))return route.fulfill({path:file});
       }
       errors.push('Непредусмотренный запрос');
