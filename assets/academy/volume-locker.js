@@ -130,7 +130,7 @@ export function build(kit) {
   const graphite=mat(0x1b262f,.15,.4,finish(polymer,.19)),carbon=mat(0x08131b,.08,.56,two);
   const darkFoam=mat(0x1d2126,.03,.77,finish(leather,.56)),rubber=mat(0x26373e,0,.68,finish(polymer,.4));
   const chrome=mat(0xe4edef,.93,.204,finish(machine,.21)),gun=mat(0x7d8485,.84,.285,finish(machine,.32));
-  const ochre=hide(0xb56b2c),glovePalm=hide(0x965321),suede=hide(0x4b3225);
+  const ochre=hide(0xb67938,.91),glovePalm=hide(0x935021,.94),suede=hide(0x3e3029,.995);
   const edging=hide(0x583215),gold=mat(0xe9aa44,.57,.316,finish(machine,.18));
   const flax=mat(0xe5bc79,0,.65,two),canvas=hide(0xffe6bc,.85,true);
   const turquoise=mat(0x007e89,.19,.276,finish(polymer,.105)),cyan=mat(0x37b1b1,.44,.27,two);
@@ -225,7 +225,7 @@ export function build(kit) {
       return [x,y-.068*v,z];
     },true,true);
     line(h,pale,along(t=>brim(t,1),64,true),.026,86,true);
-    line(h,offwhite,along(t=>{const [x,y,z]=brim(t,1);return [x,y-.06,z];},64,true),.021,80,true);
+    line(h,steelBlue,along(t=>{const [x,y,z]=brim(t,1);return [x,y-.051,z];},64,true),.018,80,true);
     for(const s of [-1,1]){
       const rib=group(h,s*1.50,.444,-.20);
       box(rib,offwhite,.022*s,0,0,.137,.39,.69,.042);
@@ -274,7 +274,14 @@ export function build(kit) {
       const k=cos(v*PI*.5);
       return [1.435*sin(u*tau)*k,.263+1.955*sin(v*PI*.5),1.713*cos(u*tau)*k];
     },true,true);
-    tint(lining,(u,v)=>.672-.391*ease(.08,.82,v)+.048*sin(6*tau*u)*(1-v));
+    tint(lining,(u,v)=>.617-.343*ease(.08,.82,v)+.071*sin(6*tau*u)*(1-v));
+    if(!lite){
+      // Два ребра изнутри пресс-формы, со скруглёнными кромками.
+      for(const row of [.143,.48])skin(h,offwhite,66,3,(u,v)=>{
+        const a=tau*u,b=PI*(row+.022*v)/2,r=cos(b)-.014*sin(PI*v);
+        return [1.435*sin(a)*r,.263+1.955*sin(b)-.009*sin(PI*v),1.713*cos(a)*r];
+      },true,true);
+    }
     skin(h,offwhite,lite?42:96,lite?1:3,(u,v)=>{
       const [x,y,z]=brim(u,1);
       return [1.435*sin(u*tau)*(1-v)+v*x,.263*(1-v)+v*(y-.068),1.713*cos(u*tau)*(1-v)+v*z];
@@ -321,6 +328,13 @@ export function build(kit) {
         };
         line(h,flax,along(seam,16),.006,27,false,true);
       }
+      if(!lite){
+        // Закрепка внахлёст на концах ремней.
+        for(const cross of [-1,1])line(h,flax,along(t=>{
+          const [x,y,z]=strapPoint(.5+cross*(t-.5)*.566,.071+t*.077);
+          return [x-.012*st,y-.002,z-.012*ct];
+        },6),.007,5,false,true);
+      }
       const lug=group(h,1.36*st,.383,1.609*ct);lug.rotation.y=angle;
       box(lug,carbon,0,0,0,.323,.224,.19,lite?0:.027);
       box(lug,gun,0,.055,-.095,.252,.031,.023);
@@ -334,13 +348,14 @@ export function build(kit) {
     }
     cyl(h,rubber,0,1.897,0,.266,.108,.267,24);
     cyl(h,carbon,0,1.84,0,.201,.026,.173,24);
-    cyl(h,steelBlue,0,1.82,0,.116,.016,.116,18);
+    cyl(h,turquoise,0,1.816,0,.121,.024,.115,28);
+    mesh(h,new T.TorusGeometry(.181,.009,5,32),gold,0,1.824,0).rotation.x=PI/2;
     if(!lite){
       cyl(h,gun,0,1.805,0,.059,.018,.062,24);
       cyl(h,carbon,0,1.792,0,.028,.016,.028,6);
       for(let j=0;j<12;j++){
         const a=tau*j/12;
-        box(h,binding,.147*sin(a),1.826,.147*cos(a),.024,.012,.034).rotation.y=a;
+        box(h,gun,.147*sin(a),1.822,.147*cos(a),.024,.012,.034).rotation.y=a;
       }
     }
     box(h,graphite,0,.24,-1.69,.99,.38,.28,.09);
@@ -351,12 +366,24 @@ export function build(kit) {
       const a=tau*i/18;
       box(wheel,graphite,.2*sin(a),0,.2*cos(a),.018,.142,.022).rotation.y=a;
     }
-    // Номер места выдачи нанесён по кривизне купола.
-    const mark=label(h,'№ 04',0,0,0,lite?.57:1.425,lite?.181:.4525,'#203c43','#e3e5dc');
+    // Контрастные заводские вставки. Геометрия повторяет кривизну оболочки.
+    for(const s of [-1,1]){
+      const flank=(t,k,bias)=>{
+        const [x,y,z]=shellPoint(s*(.055+.285*t+.015*k),.119+.028*sin(PI*t)+k*(.057+.026*t));
+        return [x*(1+bias),y+bias*.55,z*(1+bias)];
+      };
+      skin(h,turquoise,lite?23:48,3,(u,v)=>flank(u,v,.004),false,s<0);
+      skin(h,gold,lite?18:36,1,(u,v)=>flank(.038+u*.881,.064+v*.123,.008),false,s<0);
+      for(let j=0;j<3;j++){
+        skin(h,pearls,lite?2:6,2,(u,v)=>flank(.09+.084*j+.038*u,.265+.721*v,.008),false,s<0);
+      }
+    }
+    // Инвентарный номер, без вымышленных знаков сертификации.
+    const mark=label(h,'№ 04',0,0,0,lite?.693:1.69,lite?.239:.59,'#efffff','#143846');
     h.remove(mark);mark.geometry.dispose();
     skin(h,mark.material,18,5,(u,v)=>{
-      const [x,y,z]=shellPoint((u-.5)*.064,.086+.057*v);
-      return [x,y,z+.004];
+      const [x,y,z]=shellPoint((u-.5)*.073,.117+.073*v);
+      return [x,y+.002,z+.007];
     });
   }
 
@@ -389,7 +416,7 @@ export function build(kit) {
         shell(turquoise,[[.411,.728],[.431,.717],[.446,.699]]);
       }
       shell(steelBlue,[[-.06,.852],[-.045,.874],[.017,.877],[.039,.866]]);
-      shell(cyan,[[.064,.864],[.08,.87],[.096,.863]]);
+      shell(gold,[[.064,.864],[.08,.87],[.096,.863]]);
       shell(graphite,[[-.244,.845],[-.228,.874],[-.192,.888],[-.085,.891],[-.064,.886],[-.041,.867],[-.035,.836]]);
       shell(gun,[[-.124,.891],[-.11,.895],[-.1,.891]]);
       shell(darkFoam,[[-.20,.819],[-.226,.877],[-.271,.894],[-.292,.889],[-.306,.902],[-.395,.912],[-.49,.89],[-.558,.84],[-.593,.755],[-.591,.67],[-.562,.61],[-.489,.565],[-.36,.533],[-.222,.552]],true);
@@ -407,7 +434,19 @@ export function build(kit) {
         cyl(pivot,graphite,s*.058,0,0,.131,.019,.146,32).rotation.z=PI/2;
         mesh(pivot,new T.TorusGeometry(.164,.006,5,32),chrome,s*.053,0,0).rotation.y=PI/2;
       }
-      flatPin(pivot,s*.068,0,0,.111,s);
+      // Фланец и втулка. Тяга уходит в паз за внешней крышкой.
+      cyl(pivot,gold,s*.093,0,0,.14,.012,.14,24).rotation.z=PI/2;
+      cyl(pivot,graphite,s*.127,0,0,.129,.072,.118,20).rotation.z=PI/2;
+      cyl(pivot,gun,s*.161,0,0,.092,.026,.097,20).rotation.z=PI/2;
+      cyl(pivot,carbon,s*.178,0,0,.047,.015,.057,6).rotation.z=PI/2;
+      shell(gold,[[.581,.49],[.588,.484],[.595,.462]]);
+      if(!lite){
+        for(let j=0;j<24;j++){
+          const a=tau*j/24;
+          const ridge=box(pivot,j%6===0?gold:chrome,-.028*s,.36*sin(a),.291*cos(a),.019,j%6===0?.049:.025,.014);
+          ridge.rotation.x=PI/2-a;
+        }
+      }
       // Стальные полозья идут из обивки через направляющую к оси.
       const rail=group(pair,s*1.41,2.09,.009);rail.rotation.z=s*.34;
       box(rail,chrome,0,-.062,0,.105,.74,.176,.027);
@@ -420,7 +459,7 @@ export function build(kit) {
         flatPin(rail,s*.074,-.39,0,.051,s);
         for(let j=0;j<8;j++)box(rail,gun,.054*s,-.064-.036*j,0,.011,.014,.134);
       }
-      const wire=[[1.532,1.714,0],[1.635,1.577,.05],[1.66,1.415,.129],[1.494,1.099,.14]];
+      const wire=[[1.532,1.714,0],[1.635,1.577,.05],[1.66,1.415,.129],[1.552,1.087,.14]];
       line(pair,chrome,wire.map(([x,y,z])=>[s*x,y,z]),.048,13);
       line(pair,gun,wire.map(([x,y,z])=>[s*x,y,z-.063]),.026,13);
     }
@@ -443,7 +482,7 @@ export function build(kit) {
   function glasses(){
     const g=group(visor.body,.012,-.003,1.688);
     g.rotation.y=-.235;
-    const lens=mat(0xb7e6f4,.16,.073,{...two,transparent:true,opacity:.242,depthWrite:false,envMapIntensity:1.51});
+    const lens=mat(0xb7e6f4,.16,.057,{...two,transparent:true,opacity:.22,depthWrite:false,envMapIntensity:1.59});
     lens.forceSinglePass=true;
     if(!lite){
       // Два продолговатых отражателя фотостудии и затухание по Френелю.
@@ -470,7 +509,7 @@ export function build(kit) {
         `);
       };
     }
-    const edge=mat(0xd0e9f4,.41,.137,{...two,transparent:true,opacity:.7,depthWrite:false});
+    const edge=mat(0xbde9ed,.31,.136,{...two,transparent:true,opacity:.49,depthWrite:false});
     edge.forceSinglePass=true;
     const bridge=mat(0x10727d,.077,.29,finish(polymer,.22));
     visor.contact(g,0,.008,.38,4.25,2.5,.34);visor.contact(g,0,.011,.653,3.8,1.1,.4);
@@ -533,7 +572,7 @@ export function build(kit) {
       const hinge=group(g,s*1.52,.869,.331);
       box(hinge,graphite,0,0,-.045,.159,.229,.235,.051);
       cyl(hinge,gun,0,.012,0,.091,.239,.087,lite?18:30);
-      cyl(hinge,chrome,0,.141,0,.069,.022,.079,lite?16:30);
+      cyl(hinge,gold,0,.141,0,.069,.022,.079,lite?16:30);
       cyl(hinge,graphite,0,.153,0,.031,.009,.038,6);
       flatPin(hinge,s*.094,.005,-.05,.068,s);
       if(!lite){
@@ -566,6 +605,30 @@ export function build(kit) {
     }
   }
 
+  // Один небольшой раппорт на обе манжеты: петли двух цветов, двойной рубчик, снежные розетки.
+  function winterBand(){
+    const n=lite?64:192,pixels=new Uint8ClampedArray(n*n*4),noise=seeded(916);
+    const navy=[3,17,26],teal=[9,94,105],wheat=[228,155,57],wool=[232,211,168];
+    for(let i=0;i<n*n;i++){
+      const u=i%n/n,v=Math.floor(i/n)/n;
+      const a=abs(Math.floor(u*25)-12),b=abs(Math.floor(v*19)-9);
+      let color=b>=8?teal:b===7?wheat:navy;
+      if(b<=6){
+        const star=(a===0&&b<=5)||(b===0&&a<=5)||(a===b&&a<=3)
+          ||(a===1&&b===4)||(b===1&&a===4);
+        const chain=a>5&&abs(a-12)+b===5;
+        if(star||chain)color=wool;
+        else if(a+b===6||a===12&&b===0)color=teal;
+        if(a+b<2||a>=11&&b===0)color=wheat;
+      }
+      const knit=lite?.85:.78+.154*cos(tau*(u*25+.36*abs(sin(v*19*PI))))+.089*noise();
+      for(let k=0;k<3;k++)pixels[i*4+k]=color[k]*knit;
+      pixels[i*4+3]=255;
+    }
+    const map=bitmap(new Uint8Array(pixels.buffer),n,6,1);
+    return mat(0xffffff,0,.91,{...two,map,...(lite?{}:{normalMap:weave.normalMap,normalScale:new T.Vector2(.48,.48)})});
+  }
+  const jacquard=winter?winterBand():null;
   // Швы построены по форме заготовок. Ладонь и фаланги сминаются по-разному.
   function glove(top) {
     const s=top?1:-1;
@@ -582,12 +645,12 @@ export function build(kit) {
     }
     const count=lite?18:42,rng=seeded(top?3154:1079);
     const sgnPow=(n,k)=>Math.sign(n)*pow(abs(n),k);
-    const width=z=>.934+.127*crest(z+2.10,.618)-.16*crest(z+.904,.371)-.134*ease(.576,.909,z);
+    const width=z=>.918+.136*crest(z+2.10,.618)-.16*crest(z+.904,.371)-.101*ease(.576,.909,z);
     // Свободный край верхней краги провисает за манжетой нижней.
     const sag=z=>.014*cos(z*2.7)+.018*sin(z*11)*crest(z+.716,.369)
       -(top?.248*pow(Math.max(0,(-z-1.355)/.665),2):0);
-    const thickness=z=>.239-.041*crest(z+.87,.32)+.03*crest(z,.56)-.16*ease(.601,.914,z);
-    const cuff=-2.02, end=.918;
+    const thickness=z=>.239-.041*crest(z+.87,.32)+.03*crest(z,.56)-.173*ease(.465,.887,z);
+    const cuff=-2.02, end=.887;
     const fold=(x,z)=>{
       const w=z+.883+.066*sin(x*3.31)+.053*x;
       const t=crest(w,.391);
@@ -597,10 +660,11 @@ export function build(kit) {
     const sleeve=(u,z,lin=0)=>{
       const x=sgnPow(cos(u*tau),.722),y=sgnPow(sin(u*tau),.722);
       const gathers=(y>0?1:.36)*fold(x,z);
-      const fingers=.015*ease(.09,.55,z)*cos(14*x+2*z);
+      const fingers=.026*ease(.073,.529,z)*(.6+cos(14.27*x+z*.213+PI));
       const welt=crest(z+.912,.394)*.037*sin(x*16+z*24);
       const corner=crest(z-cuff,.57)*(.035*sin(3*x)+.035*cos(7*x));
-      return [x*(width(z)-lin+welt),sag(z)+y*(thickness(z)+gathers+fingers-lin),z+corner];
+      const scallop=ease(.552,end,z)*(.059*cos(12.73*x+PI)-.064*x*x);
+      return [x*(width(z)-lin+welt),sag(z)+y*(thickness(z)+gathers+fingers-lin),z+corner+scallop];
     };
     const surface=(x,z,bias=0)=>{
       const a=Math.acos(sgnPow(T.MathUtils.clamp(x/width(z),-1,1),1/.722));
@@ -633,7 +697,7 @@ export function build(kit) {
     },true,true);
     skin(g,skinColor,count,2,(u,v)=>{
       const [x,y,z]=sleeve(u,end);
-      return [x*(1-v),y*(1-v),z-.06*v];
+      return [x*(1-v),y*(1-v),z-.211*v];
     },true);
     const rolled=(u,v)=>{
       const [x,y,z]=sleeve(u,cuff,.121*v);
@@ -648,7 +712,7 @@ export function build(kit) {
         const u=rng(),a=tau*u, h=.023+.048*rng();
         const [x,y,z]=rolled(u,.17+.75*rng()),drift=.025*rng();
         const endX=x+cos(a)*h+sin(a)*drift,endY=y+sin(a)*h-cos(a)*drift;
-        const w=.0038+.0044*rng(),l=.42+.53*rng();
+        const w=.004+.0052*rng(),l=.42+.53*rng();
         pos.push(x-w*sin(a),y+w*cos(a),z+.011, x+w*sin(a),y-w*cos(a),z+.011,
           endX,endY,z-.04*rng());
         rgb.push(l*.69,l*.51,l*.33, l*.69,l*.51,l*.33, l,l*.9,l*.71);
@@ -664,8 +728,17 @@ export function build(kit) {
       line(g,suede,path,.022,30);
     }
     line(g,binding,cuffLine(cuff),.043,42,true);
-    line(g,edging,cuffLine(cuff+.125),.012,42,true);
-    line(g,flax,cuffLine(cuff+.19),.008,65,true,true);
+    if(winter){
+      // Длина дуги выравнивает петли узора по ширине плоской манжеты.
+      const band=skin(g,jacquard,count,lite?4:9,(u,v)=>sleeve(u,cuff+.156+v*.591,-.016),true);
+      const arc=[0],rim=along(u=>sleeve(u,cuff+.391,-.016),count).map(point);
+      for(let j=1;j<=count;j++)arc[j]=arc[j-1]+rim[j].distanceTo(rim[j-1]);
+      unwrap(band,(x,y,z,u,v)=>[arc[Math.round(u*count)]/arc[count],v]);
+      line(g,binding,along(t=>sleeve(t,cuff+.147,-.014),36,true),.014,38,true);
+    }else{
+      line(g,edging,cuffLine(cuff+.125),.012,42,true);
+      line(g,flax,cuffLine(cuff+.19),.008,65,true,true);
+    }
     line(g,suede,cuffLine(-.944),.021,42,true);
     line(g,flax,cuffLine(-.866),.008,56,true,true);
     if(!lite){
@@ -692,14 +765,15 @@ export function build(kit) {
       const pad=(u,v)=>{
         const x=.757*sgnPow(cos(u*tau),.613)*v;
         const z=-.083+.574*sgnPow(sin(u*tau),.667)*v+.073*cos(3*x)+.101*x;
-        const bend=crest(z-.125-.13*x,.043)+.86*crest(z-.271-.13*x,.031);
+        const bend=crest(z-.125-.13*x,.043)+.86*crest(z-.271-.13*x,.031)+.58*crest(z+.31+.21*x,.067);
         const a=Math.acos(sgnPow(T.MathUtils.clamp(x/width(z),-1,1),1/.722));
         const p=sleeve(1-a/tau,z);
-        p[1]-=.078-.022*bend-.052*ease(.813,1,v);
+        p[1]-=.082-.027*bend-.047*ease(.813,1,v);
         return p;
       };
       const grip=skin(g,glovePalm,lite?25:47,lite?8:16,pad,true,true);
-      tint(grip,(u,v,x,y,z)=>.765+.137*sin(16*z)+.115*sin(9*x+5*z)+.296*v-.23*crest(v-.879,.042));
+      tint(grip,(u,v,x,y,z)=>.765+.137*sin(16*z)+.115*sin(9*x+5*z)+.296*v-.23*crest(v-.879,.042)
+        -.18*crest(z-.125-.13*x,.046)-.23*crest(z+.31+.21*x,.051));
       leatherPanel(grip);
       line(g,edging,along(t=>pad(t,.972),38,true),.014,54,true);
       seam(t=>pad(t,.882),53,.008,-1);
@@ -717,72 +791,97 @@ export function build(kit) {
     line(g,edging,along(t=>patch(t,.977),34,true),.014,54,true);
     seam(t=>patch(t,.885),58,.008,1);
     if(!lite)seam(t=>patch(t,.771),54,.0065,1);
+    // Плоский крой: боковые ластовицы, подогнутый кант, разная длина и изгиб пальцев.
+    // Место сгиба меняется поперёк выкройки, складки не образуют колец вокруг пальца.
     for(let n=0;n<4;n++){
-      const len=[1.54,1.711,1.518,1.163][n];
-      const px=[-.666,-.207,.235,.646][n], r=[.221,.219,.205,.18][n];
-      const bend=(u,f)=>{
-        const k=f+.022*sin(PI*n*.67+tau*u)+.014*cos(7*u);
-        return crest(k-.454,.032)+.69*crest(k-.717,.031)+.31*crest(k-.365,.028);
+      const len=[1.57,1.77,1.633,1.266][n],px=[-.649,-.211,.222,.631][n];
+      const width=[.223,.221,.208,.186][n],splay=[-.094,-.054,-.031,.076][n];
+      const tilt=[.051,-.013,-.042,-.075][n],knuckle=[.459,.461,.473,.489][n];
+      const crease=(x,f,face)=>{
+        const k=f-knuckle-.033*x*(n%2?1:-1)-.009*sin(3*x+2*n);
+        const first=crest(k,.026)-.47*crest(k+.041,.029)+.38*crest(k+.086,.019);
+        const second=crest(f-.718+.032*x,.025)-.43*crest(f-.754+.032*x,.029);
+        return (first+.68*second)*face*face*(face>0?.77:1);
       };
+      const capline=u=>.814+.022*cos(tau*u+n)-.214*ease(-.02,.87,-sin(tau*u));
       const finger=(u,f)=>{
-        const k=bend(u,f),z=.502+f*(len+.034);
-        const scale=(.39+.61*ease(0,.177,f))*sqrt(Math.max(0,1-pow(Math.max(0,(f-.837)/.163),2)));
-        const turn=.021*sin(PI*(f+.22*n))-.03*ease(.26,1,f);
-        const x=px*(1+.138*f)+(.986-.135*k-.076*f)*r*scale*sgnPow(cos(u*tau),.792)+turn;
-        const arch=top?-(.112+.039*sin(n*3))*ease(.191,1,f):-.037*ease(.61,1,f);
-        const wrinkle=(.012*sin(f*46+u*tau)+.008*cos(f*21+u*3*tau))*crest(f-.52,.4);
-        const y=-.015-.059*f+.049*sin(f*PI)+arch+((1-.205*k-.089*f)*r*scale+wrinkle)*sgnPow(sin(u*tau),.77);
-        return [s*x,y,z];
+        const x=sgnPow(cos(u*tau),.605),face=sgnPow(sin(u*tau),.569);
+        const k=crease(x,f,face),tip=ease(.779,1,f);
+        const end=sqrt(Math.max(0,1-pow(Math.max(0,(f-.883)/.117),2)));
+        const taper=(1-.154*ease(.11,.768,f)-.043*tip)*end;
+        const root=.53+.47*ease(0,.198,f),w=width*root*taper;
+        const fold=.007*sin(f*38+5*x+3*n)*crest(f-.311,.22);
+        const depth=(.151-.031*f+.015*crest(f-.22,.19)+.01*crest(f-.649,.132)
+          -.028*k+fold)*root*end;
+        const drift=splay*f+.025*sin(PI*f+n*.52)+.031*tilt*x;
+        const arch=top?(.192+.022*n)*ease(.223,1,f):.122*ease(.242,1,f);
+        const fall=.027+.031*sin(PI*f)-arch-.032*tip;
+        return [s*(px+drift+x*w),fall+face*depth+tilt*x*w,.466+f*len-.019*x*x*tip+.028*tilt*x];
       };
-      const pad=skin(g,skinColor,lite?12:22,lite?22:44,finger,true,s===-1);
-      tint(pad,(u,f)=>Math.max(.25,(.62+.41*abs(sin(u*tau))+.04*sin(44*f+14*u))
-        *(1.13-.53*bend(u,f)+.091*sin(15*u+14*f))*(top?1:.52+.48*ease(.18,.57,f))));
+      const pad=skin(g,skinColor,lite?12:20,lite?16:31,(u,f)=>finger(u,f*.863),true,s===-1);
+      tint(pad,(u,f)=>{
+        f*=.863;
+        const x=cos(u*tau),face=sin(u*tau),k=crease(x,f,face);
+        return Math.max(.19,(.57+.485*abs(face)+.063*sin(12*f+7*x+n))
+          *(1.064-.389*k-.19*crest(f-capline(u),.028))*(top?1:.49+.51*ease(.18,.59,f)));
+      });
       unwrap(pad,(x,y,z,u)=>[.31*u,z*.529]);
-      if(top&&!lite){
-        // Дополнительная накладка на стороне захвата с вдавленной строчкой.
-        const tab=(u,v)=>{
-          const a=.75+.157*sgnPow(cos(u*tau),.688)*v;
-          const f=.62+.271*sgnPow(sin(u*tau),.69)*v;
-          const p=finger(a,f);
-          p[1]-=.032-.023*ease(.683,1,v);return p;
-        };
-        leatherPanel(skin(g,suede,25,10,tab,true,true));
-        line(g,flax,along(t=>tab(t,.793),24,true),.006,19,true,true);
+      // Цельный загнутый напалок. По бокам он уходит на ладонь, обхватывая край.
+      const tab=(u,v)=>{
+        const f=capline(u)*(1-v)+v;
+        const p=finger(u,f),d=.017+.007*sin(PI*v);
+        p[0]+=s*d*cos(u*tau)*(1-ease(.844,1,f));
+        p[1]+=d*sin(u*tau)*(1-ease(.869,1,f));
+        p[2]+=.017*ease(.844,1,f);return p;
+      };
+      const veneer=skin(g,suede,lite?12:20,lite?6:11,tab,true,s===-1);
+      tint(veneer,(u,v)=>.76+.36*abs(sin(tau*u))+.24*v-.235*crest(v-.127,.083));
+      unwrap(veneer,(x,y,z,u)=>[u*.22,z*.51]);
+      line(g,flax,along(u=>tab(u,.159),22,true),.007,lite?11:18,true,true);
+      const path=along(t=>t<.5?finger(0,2*t):finger(.5,2-2*t),lite?28:52);
+      line(g,edging,path,.013,lite?28:39);
+      for(const u of [.113,.387]){
+        const edge=t=>{const p=finger(u,.102+.714*t);p[1]+=.003;return p;};
+        line(g,flax,along(edge,lite?12:28),.006,lite?12:19,false,true);
       }
-      const path=along(t=>t<.5?finger(0,2*t):finger(.5,2-2*t),lite?34:60);
-      line(g,edging,path,.017,42);
-      for(const u of [.085,.415])line(g,flax,along(t=>finger(u,.056+.921*t),lite?12:38),.007,19,false,true);
-      if(!lite){
-        // Тонкие вставки в развилках пальцев.
-        for(const shift of [0,.5]){
-          const inset=skin(g,suede,5,21,(a,b)=>{
-            const [x,y,z]=finger(shift+(a-.5)*.136,.055+.791*b);
-            return [x+(shift?-.006:.006)*s,y,z];
-          },false,s===-1);
-          tint(inset,(u,v)=>.47+.46*ease(.13,.83,v));
-        }
+      if(!lite)for(const shift of [0,.5]){
+        const inset=skin(g,suede,4,16,(a,b)=>{
+          const u=shift+(a-.5)*.177;
+          const [x,y,z]=finger(u,.081+(capline(u)-.081)*b);
+          return [x+(shift?-.006:.006)*s,y,z];
+        },false,s===-1);
+        tint(inset,(u,v)=>.51+.46*ease(.13,.83,v));
       }
     }
     const thumb=(u,v)=>{
-      const a=v*PI/2;
-      const scale=sqrt(Math.max(0,1-pow(Math.max(0,(v-.804)/.196),2)));
-      const r=.286*scale*(1-.27*v-.089*crest(v-.451,.077)), dx=r*cos(u*tau);
-      return [s*(-.613-.586*sin(a)+dx),-.032-.021*v+.835*r*sin(u*tau)-(top?.204:.05)*v*v,-.641+1.539*v+.474*dx*cos(a)];
+      const a=v*PI/2,x=sgnPow(cos(u*tau),.662),face=sgnPow(sin(u*tau),.618);
+      const tip=sqrt(Math.max(0,1-pow(Math.max(0,(v-.876)/.124),2)));
+      const r=.291*tip*(1-.33*v),dx=r*x;
+      const crease=.128*crest(v-.449+.064*x,.031)*face*face;
+      return [s*(-.566-.614*sin(a)+dx-.048*sin(PI*v)),
+        -.021-.023*v+(.717-crease)*r*face-(top?.197:.094)*v*v,-.607+1.505*v+.474*dx*cos(a)];
     };
-    const thumbPad=skin(g,skinColor,lite?14:22,lite?20:32,thumb,true,s===-1);
-    tint(thumbPad,(u,v)=>.751+.293*abs(sin(u*tau))-.198*crest(v-.45,.079));
+    const thumbPad=skin(g,skinColor,lite?14:22,lite?16:29,(u,f)=>thumb(u,f*.853),true,s===-1);
+    tint(thumbPad,(u,v)=>.621+.429*abs(sin(u*tau))-.23*crest(.853*v-.449+.064*cos(tau*u),.031));
     unwrap(thumbPad,(x,y,z,u,v)=>[.42*u,.913*v]);
-    // Переход через кончик большого пальца к внутреннему шву.
-    line(g,suede,along(t=>t<.5?thumb(.5,2*t):thumb(0,1-1.22*(t-.5)),36),.017,36);
-    line(g,flax,along(t=>thumb(.419,t*.94),16),.008,21,false,true);
-    const badge=(u,v)=>surface(1.133*(u-.5),-1.728+.39*v,.023);
+    const tip=(u,v)=>{
+      const f=.756+.051*sin(u*tau);
+      const p=thumb(u,f+v*(1-f));
+      p[0]+=.018*s*cos(u*tau)*(1-v*v);p[1]+=.018*sin(u*tau)*(1-v*v);p[2]+=.016*v;
+      return p;
+    };
+    skin(g,suede,lite?12:20,lite?5:10,tip,true,s===-1);
+    line(g,flax,along(u=>tip(u,.146),23,true),.007,19,true,true);
+    line(g,suede,along(t=>t<.5?thumb(.5,2*t):thumb(0,1-1.22*(t-.5)),36),.015,36);
+    line(g,flax,along(t=>thumb(.383,t*.739),16),.007,20,false,true);
+    const badge=(u,v)=>surface(1.133*(u-.5),-1.728+.39*v,.043);
     skin(g,binding,18,8,badge);
     if(top){
       // Вшитая этикетка повторяет изгиб манжеты.
       const id=label(g,'09 / L',0,0,0,lite?.743:1.486,lite?.202:.404,'#ffdea2','#392b24');
       const badgeMat=id.material;
       g.remove(id);id.geometry.dispose();
-      skin(g,badgeMat,12,5,(u,v)=>surface(.615*(u-.5),-1.438-.193*v,.031));
+      skin(g,badgeMat,12,5,(u,v)=>surface(.615*(u-.5),-1.438-.193*v,.057));
       for(const v of [.085,.915])line(g,flax,along(t=>badge(t,v)),.008,16,false,true);
       for(const u of [.097,.903]){
         const [x,y,z]=badge(u,.5);
@@ -900,8 +999,8 @@ export function build(kit) {
     [1.71,3.257,1.744,-.049,5.309,.14,.933],
     [2.67,3.537,2.7,-.421,2.653,.252,1.059],
     [3.77,3.541,2.42,-.337,4.832,.21,.65],
-    [4.93,3.445,2.723,-.411,2.891,.065,.997],
-    [5.66,3.337,2.701,.16,2.488,-.043,1.144],
+    [4.87,3.449,2.581,-.834,3.434,.109,.906],
+    [5.66,3.289,2.591,.639,3.364,-.026,1.175],
     [6.82,3.4,2.124,-.18,5.942,.178,.849],
     [7.95,1.911,.983,1.026,7.23,.316,.612],
     [9.07,-.238,1.429,2.313,3.67,-.377,.271],

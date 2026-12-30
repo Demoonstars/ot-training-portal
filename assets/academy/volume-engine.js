@@ -27,9 +27,9 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  let point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:40,interactive=false;
  let activeMotion=!lite,first=true,settling=false;
  // Механика запускается только по команде. Осмотр, пауза и повтор используют один рендерер.
- let closeup=false,clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
+ let closeup=false,portrait=false,clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const syncCycle=()=>onCycle(clock,playing,track,closeup);
+ const syncCycle=()=>onCycle(clock,playing,track,closeup,portrait);
  function sample(){
    if(!needsSample||!preset.cycle)return;
    preset.cycle.sample(clock);needsSample=false;
@@ -37,14 +37,17 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  }
  function watch(snap=false){
    const c=preset.cycle;
-   const q=closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
+   const q=portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
+     :closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
    const [x,y,z]=q.target;
-   const a=pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
+   // При перемотке не накапливаем округление азимута от предыдущего кадра.
+   const a=snap||closeup||portrait?q.azimuth
+     :pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
    // В портретной ориентации оставляем место по краям для пальцев и обода каски.
-   const framing=closeup?(id==='office'?.87:id==='locker'?1.35:1.05)
+   const framing=portrait?.75:closeup?(id==='office'?.87:id==='locker'?1.35:1.05)
       :id==='office'?1.24:id==='workshop'?1.17:1.37;
    Object.assign(goal,{a,e:q.elevation,x,y,z,d:q.distance*Math.max(1,framing/camera.aspect)});
-   if(snap||!activeMotion||closeup)Object.assign(pose,goal);
+   if(snap||!activeMotion||closeup||portrait)Object.assign(pose,goal);
  }
  function follow(snap=false){
    stop();point=5;track=true;interactive=false;watch(snap);commit();syncCycle();
@@ -70,7 +73,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  }
  function endCycle(){
    if(clock<0)return;
-   playing=track=closeup=false;clock=-1;needsSample=true;previous=next=0;syncCycle();
+   playing=track=closeup=portrait=false;clock=-1;needsSample=true;previous=next=0;syncCycle();
  }
  const xyz=new T.Vector3(),v=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
  function viewpoint(){
@@ -99,7 +102,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  }
  function commit(){
    goal.x=clamp(goal.x,-5.24,5.24);goal.y=clamp(goal.y,-.15,5.3);goal.z=clamp(goal.z,-3.47,3.47);
-   goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,closeup?.28:.52,65);
+   goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,portrait?.255:closeup?.28:.52,65);
    if(!activeMotion){Object.assign(pose,goal);}
    settling=true;later();
  }
@@ -164,7 +167,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  function focus(n,snap=false){
    stop();point=n;interactive=false;
    if(clock>=0&&n===-1){
-     track=closeup=false;syncCycle();
+     track=closeup=portrait=false;syncCycle();
    }else{endCycle();select(n);}
    const q=n===4?lessonView:n===3?preset.detail:n<0?preset:preset.points[n];
    const p=q.target||q.center;
@@ -284,9 +287,10 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  });
  return {season,focus,scale,motion,play,pause,seek,follow,
  cycleInfo:()=>preset.cycle,
- changeCamera(){
-   if(clock<0||!preset.cycle.driverView)return;
-   closeup=!closeup;
+ changeCamera(face=false){
+   if(clock<0||!preset.cycle.driverView||(face&&!preset.cycle.driverPortrait))return;
+   portrait=face&&!portrait;
+   closeup=!face&&!closeup;
    // Открытый и внутренний ракурсы разделены стойками. В них не летим сквозь металл.
    follow(true);
  },

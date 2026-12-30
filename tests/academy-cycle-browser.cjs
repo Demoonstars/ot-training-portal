@@ -6,7 +6,7 @@ const engine=pw[channel]||pw.chromium,root=path.resolve(__dirname,'..');
 const base='http://localhost/ot-training-portal/';
 const urls=['academy.html?course=ot-intro','academy.html?course=ot-program-a','ot-program-b.html','ot-ppe.html'];
 let stage='';
-const stats={camera:0,texture:0,started:0,paused:0,layout:0,phase:0,winter:0,follow:0,repeat:0,ended:0,lesson:0,rendered:0};
+const stats={direct:0,portrait:0,camera:0,texture:0,started:0,paused:0,layout:0,phase:0,winter:0,follow:0,repeat:0,ended:0,lesson:0,rendered:0};
 const issues=[],vol=k=>'dialog.volume [data-vol="'+k+'"]',scrub='.vol-scrub input';
 async function session(b,phone){
  const ctx=await b.newContext({locale:'ru-RU',serviceWorkers:'block',hasTouch:phone,isMobile:phone&&engine!==pw.firefox,
@@ -54,6 +54,28 @@ async function layout(p){
  });
  assert.deepEqual(overflow,[],stage+' / '+JSON.stringify(p.viewportSize())+' / '+overflow.join());stats.layout++;
 }
+// Допускаем только единичное округление цвета на субпиксельных границах WebGL.
+async function samePose(p,first,last){
+ if(first.equals(last))return;
+ const [pixels,different,peak]=await p.evaluate(async frames=>{
+   const read=async s=>{
+     const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))],{type:'image/png'}));
+     const c=document.createElement('canvas');c.width=bitmap.width;c.height=bitmap.height;
+     const ctx=c.getContext('2d');ctx.drawImage(bitmap,0,0);bitmap.close();
+     return ctx.getImageData(0,0,c.width,c.height).data;
+   };
+   const [a,b]=await Promise.all(frames.map(read));
+   let changed=0,peak=0;
+   if(a.length!==b.length)throw Error('Размер кадра изменился');
+   for(let j=0;j<a.length;j+=4){
+     const d=Math.max(Math.abs(a[j]-b[j]),Math.abs(a[j+1]-b[j+1]),Math.abs(a[j+2]-b[j+2]));
+     if(d)changed++;
+     peak=Math.max(peak,d);
+   }
+   return [a.length/4,changed,peak];
+ },[first,last].map(x=>x.toString('base64')));
+ assert.ok(peak<=1&&different<=pixels*.0005,'Различие после перемотки '+different+'/'+pixels+', максимум '+peak);
+}
 async function run(b,phone){
  const {ctx,p,portraits}=await session(b,phone);
  const hit=k=>phone?p.locator(vol(k)).tap():p.locator(vol(k)).press('Enter');
@@ -98,14 +120,28 @@ async function run(b,phone){
      await seek(pos);assert.ok(!(await frame()).equals(d),stage+' / крупный план совпал с общим');
      await hit('shot');assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'false');
      assert.equal(await value(),pos);await hit('shot');stats.camera++;
+     assert.equal(await p.isVisible(vol('portrait')),i===1);
+     if(i===1){
+       const cabin=await frame();await hit('portrait');
+       assert.equal(await value(),pos);
+       assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'false');
+       assert.equal(await p.getAttribute(vol('portrait'),'aria-pressed'),'true');
+       await seek(pos);const front=await frame();
+       assert.ok(!cabin.equals(front),'портрет совпал с кабиной');
+       await seek(17.42);const back=await frame();assert.ok(!front.equals(back),'нет поворота головы');
+       await seek(pos);await samePose(p,front,await frame());
+       await hit('shot');assert.equal(await p.getAttribute(vol('portrait'),'aria-pressed'),'false');
+       await hit('portrait');stats.portrait++;
+     }
      await hit('season');await p.waitForSelector('.volume[data-ready=yes]');
      assert.equal(await value(),pos);stats.winter++;
-     assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'true');
+     assert.equal(await p.getAttribute(vol(i===1?'portrait':'shot'),'aria-pressed'),'true');
      for(const [width,height] of phone?[[320,660],[360,740],[568,320],[844,390],[390,844]]:[[768,1024],[1024,768],[1920,1080],[1366,840]]){
        await p.setViewportSize({width,height});await p.waitForTimeout(80);await layout(p);
      }
      await hit('home');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'false');
      assert.equal(await p.getAttribute(vol('shot'),'aria-pressed'),'false');
+     assert.equal(await p.getAttribute(vol('portrait'),'aria-pressed'),'false');
      assert.equal(await value(),pos);await hit('follow');
      await hit('closer');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'false');
      await hit('follow');assert.equal(await p.getAttribute(vol('follow'),'aria-pressed'),'true');stats.follow++;
@@ -131,6 +167,17 @@ async function run(b,phone){
      await p.waitForSelector('dialog.volume',{state:'detached'});
      console.log(stage,'OK');
    }
+   stage=(phone?'compact':'desktop')+' / #portrait';
+   await p.goto(base+urls[1]+'#portrait');
+   await p.waitForSelector('dialog.volume[data-ready=yes]');
+   await layout(p);
+   assert.equal(await p.getAttribute(vol('portrait'),'aria-pressed'),'true');
+   assert.equal(await p.getAttribute(vol('play'),'data-state'),'play');
+   await p.waitForTimeout(410);assert.equal(await value(),.15);
+   await hit('play');await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.42);
+   await hit('exit');await p.waitForSelector('dialog.volume',{state:'detached'});
+   assert.ok(p.url().endsWith('#home'));stats.direct++;
+
  }finally{await ctx.close();}
 }
 (async()=>{

@@ -1,4 +1,4 @@
-import {buildHead} from './volume-driver.js?v=1';
+import {buildHead} from './volume-driver.js?v=2';
 // Склад • учебный макет. Переход на разметке упирается в непрерывное ограждение.
 // Геометрия в метрах условной сцены, без привязки к проектным расстояниям.
 export function build(kit) {
@@ -765,9 +765,23 @@ export function build(kit) {
   // Приборы, отлитые подлокотники и профилированная спинка.
   const seat=group(lift,-.423,1.173,.03);
   box(seat,rubber,0,-.023,0,.588,.063,.567,.015);
-  box(seat,tread,0,.037,0,.573,.144,.579,.071);
-  box(seat,rubber,-.317,.35,0,.133,.613,.604,.063).rotation.z=.15;
-  box(seat,tread,-.266,.361,0,.089,.487,.427,.044).rotation.z=.15;
+  const vinyl=surface(mat(0x464e5c,.035,.76),grip,.0017);
+  vinyl.roughnessMap=null;
+  box(seat,vinyl,0,.037,0,.573,.144,.579,.071);
+  box(seat,rubber,-.303,.35,0,.133,.613,.604,.063).rotation.z=.15;
+  box(seat,vinyl,-.244,.361,0,.12,.537,.433,.049).rotation.z=.15;
+  // Поясничный валик и упругие боковые валики, повторяющие спинку.
+  box(seat,vinyl,-.18,.213,0,.09,.196,.422,.044).rotation.z=.09;
+  for(const s of both){
+    box(seat,vinyl,-.201,.347,.236*s,.117,.464,.117,.056).rotation.z=.127;
+    if(!lite){
+      for(const y of [.179,.324,.472]){
+        line(seat,iron,[-.174-.13*y,y,.144*s],[-.139-.125*y,y,.239*s],.003,6);
+      }
+      wrap(seat,dark,[[-.128,.17,.274*s,.004],[-.137,.256,.269*s,.004],[-.162,.45,.27*s,.004],
+        [-.183,.544,.267*s,.004],[-.222,.574,.259*s,.004]], [0,0,1],6);
+    }
+  }
   for(const s of both){
     box(seat,iron,-.145,.144,.313*s,.058,.261,.067);
     box(seat,rubber,-.069,.279,.313*s,.305,.068,.084,.031);
@@ -781,13 +795,13 @@ export function build(kit) {
     }
   }
   const dash=group(lift,.48,.69,.109);
-  line(dash,dark,[0,0,0],[-.112,.652,0],.073);
+  line(dash,dark,[0,0,0],[-.176,.716,0],.073);
   box(dash,iron,.046,.483,-.129,.264,.316,.617,.047);
   box(dash,led,-.097,.53,-.211,.022,.058,.168);
   for(let i=0;i<5;i++)box(dash,dark,-.11,.53,-.268+.026*i,.005,.028,.012);
   line(dash,iron,[.044,.074,-.19],[.044,.399,-.19],.041);
   for(let j=0;j<4;j++)box(dash,j===0?red:amber,-.097,.427,-.272+j*.069,.028,.041,.054);
-  const wheel=group(dash,-.112,.652,0);wheel.rotation.z=.492;
+  const wheel=group(dash,-.176,.716,0);wheel.rotation.z=.492;
   const hoop=mesh(wheel,new T.TorusGeometry(.181,.019,8,32),rubber);hoop.rotation.x=half;
   cyl(wheel,dark,0,0,0,.065,.057,.055,16);
   cyl(wheel,silver,0,.032,0,.038,.007,.039,16);
@@ -1063,7 +1077,7 @@ export function build(kit) {
     const lo=rings[0][0],height=rings[rings.length-1][0]-lo;
     return loft(p,m,rings.map(r=>({r,v:v0+(v1-v0)*(r[0]-lo)/height})),n,({r},c,s,a,i)=>{
       const [y,rx,rz,x=0,z=0,gather=0,bias=0,notch=0]=r;
-      const drape=gather*(.53*Math.sin(3*a+.76*i)+.47*Math.cos(5*a-.38*i));
+      const drape=gather*(.71*Math.sin(3*a+.87*i)+.63*Math.cos(5*a-.62*i));
       return [x+c*(rx+drape),y+bias*s-notch*Math.max(0,c),z+s*(rz+drape)];
     });
   }
@@ -1093,14 +1107,31 @@ export function build(kit) {
   const shell=surface(mat(winter?0x36557a:0x364966,.02,.84),canvas,.0013);
   const cloth=surface(mat(0x293950,.02,.82),canvas,.0009);
   const hide=surface(mat(0x313236,.07,.63),canvas,.00075);
-  const skin=mat(0xffffff,.01,.83,{map:map(128,96,(c,w,h)=>{
+  // Полутень под челюстью и по краю воротника, отдельный рисунок
+  // под каской. Карту строим один раз без дополнительного запроса.
+  const skin=mat(0xffebdc,0,.81,{map:map(lite?256:512,lite?96:192,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h);
-    for(const [u,col] of [[0,'#654236'],[.23,'#8e5d47'],[.51,'#b17f60'],[.79,'#ab775e'],[1,'#755143']])g.addColorStop(u,col);
-    c.fillStyle=g;c.fillRect(0,0,w,h);speckle(c,w,h,1760,.12);
+    for(const [u,col] of [[0,'#5e3a2f'],[.2,'#765043'],[.36,'#98634e'],
+      [.53,'#ad7a62'],[.69,'#8e5c4c'],[1,'#452b23']])g.addColorStop(u,col);
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    let st=12941;
+    const rnd=()=>((st=(Math.imul(st,1664525)+1013904223)>>>0)/4294967296);
+    for(let i=0;i<w*h*.36;i++){
+      const u=rnd(),v=rnd();
+      c.fillStyle=i%2?'#ffdab51c':'#4c1c1221';c.fillRect(u*w,v*h,.96,.78);
+      if(v<.4&&rnd()>.81){
+        c.fillStyle='#28141145';c.fillRect(u*w,v*h,.67,1.3+rnd()*.6);
+      }
+    }
+    for(let j=0;j<4;j++){
+      const y=h*(.33+j*.091);
+      c.lineWidth=.6;c.strokeStyle='#46190f30';c.beginPath();
+      c.moveTo(w*.25,y);c.quadraticCurveTo(w*.51,y+13,w*.76,y-3);c.stroke();
+    }
   })});
   const jacket=surface(mat(0xffffff,.07,.77),map(lite?384:1024,lite?192:512,(c,w,h)=>{
     c.save();c.scale(w/1024,h/512);
-    c.fillStyle=winter?'#f8ab1e':'#f8c322';c.fillRect(0,0,1024,512);
+    c.fillStyle=winter?'#f79516':'#f8ba20';c.fillRect(0,0,1024,512);
     // Жилет с вертикальными лентами по обоим плечам и втачными боковинами.
     function stripe(x,y,w,h){
       const g=c.createLinearGradient(x,y,x+w,y+h);
@@ -1120,11 +1151,13 @@ export function build(kit) {
     // Тканевые карманы с клапанами и молнией.
     for(const x of [340,573]){
       c.fillStyle='#8c500b';c.fillRect(x,151,107,113);
-      c.fillStyle='#f7a628';c.fillRect(x+2,153,103,107);
+      c.fillStyle=winter?'#d66914':'#ddb132';c.fillRect(x+2,153,103,107);
       c.fillStyle='#5636144f';c.fillRect(x+3,182,104,8);
-      c.fillStyle='#e5901d';c.fillRect(x-3,148,113,36);
+      c.fillStyle=winter?'#253850':'#9b731d';c.fillRect(x-3,148,113,36);
       c.strokeStyle='#ffdc92';c.strokeRect(x,151,106,29);
-      c.fillStyle='#485061';c.fillRect(x+48,169,9,8);
+      c.fillStyle='#e5c691';c.fillRect(x+48,169,9,8);
+      c.fillStyle='#442a1980';c.fillRect(x+7,189,2,64);c.fillRect(x+96,189,2,64);
+      c.fillStyle='#ffdea7bd';c.fillRect(x+9,189,1,64);c.fillRect(x+94,189,1,64);
     }
     c.fillStyle='#203041';c.fillRect(502,0,20,512);
     c.fillStyle='#adbac3';
@@ -1138,7 +1171,7 @@ export function build(kit) {
   function workwear(sleeve=false){
     return surface(mat(0xffffff,.018,.86),map(lite?256:512,lite?256:512,(c,w,h)=>{
       c.save();c.scale(w/512,h/512);
-      c.fillStyle=winter?'#365073':'#40516d';c.fillRect(0,0,512,512);
+      c.fillStyle=winter?(sleeve==='leg'?'#273951':'#245270'):'#3c5066';c.fillRect(0,0,512,512);
       for(const x of [68,324]){
         c.fillStyle='#182a4470';c.fillRect(x-11,0,112,512);
         c.strokeStyle='#263a54';c.lineWidth=4;
@@ -1146,7 +1179,7 @@ export function build(kit) {
         c.setLineDash([4,3]);c.strokeStyle='#b9ccdc85';c.lineWidth=1.35;
         c.strokeRect(x-5,-6,101,527);c.setLineDash([]);
       }
-      const stripe=sleeve?232:358;
+      const stripe=sleeve===true?232:358;
       c.fillStyle='#1b2c47';c.fillRect(0,stripe-3,512,49);
       c.fillStyle='#c8d6d8';c.fillRect(0,stripe,512,43);
       for(const y of [stripe+4,stripe+38]){
@@ -1154,7 +1187,7 @@ export function build(kit) {
         c.beginPath();c.moveTo(0,y);c.lineTo(512,y);c.stroke();
       }
       c.setLineDash([]);
-      if(sleeve)for(const x of [128,384]){
+      if(sleeve===true)for(const x of [128,384]){
         c.save();c.translate(x,128);c.scale(x===384?-1:1,1);
         c.fillStyle='#152338';c.strokeStyle='#c38b39';c.lineWidth=3;
         c.beginPath();c.moveTo(-44,-36);c.lineTo(44,-36);c.lineTo(44,14);
@@ -1168,10 +1201,26 @@ export function build(kit) {
         c.fillStyle='#adbacb';c.fillRect(-18,20,37,2);
         c.restore();
       }
+      // Тональная простёжка поперёк внешних панелей. Шов темнее впадины,
+      // светлая нитка прерывается по контуру, на сгибе остаётся эластичная вставка.
+      if(winter&&sleeve!=='leg'){
+        for(const y of sleeve?[57,197,313,387]:[93,181,245]){
+          const edge=c.createLinearGradient(0,y-18,0,y+29);
+          for(const [u,col] of [[0,'#00000000'],[.29,'#05132435'],[.38,'#06101a79'],[.45,'#bfd6ee36'],[1,'#ffffff00']])edge.addColorStop(u,col);
+          c.fillStyle=edge;c.fillRect(0,y-18,512,47);
+          c.fillStyle='#e3f0ff88';
+          for(let x=0;x<512;x+=7)c.fillRect(x,y+1,4,1.4);
+        }
+        for(const x of [49,305]){
+          const sy=sleeve?37:80,sh=sleeve?284:177;
+          c.fillStyle='#06132aab';c.fillRect(x,sy,8,sh);
+          c.fillStyle='#e39f59';c.fillRect(x+3,sy,3,sh);
+        }
+      }
       // Складки расходятся от изнанки локтя или колена.
       for(let i=0;i<34;i++){
         c.save();
-        const length=49+random()*183,y=sleeve?320+random()*189:random()*156;
+        const length=49+random()*183,y=sleeve===true?320+random()*189:random()*156;
         c.translate(random()*546-19,y);c.rotate((random()-.5)*.81);
         const fold=c.createLinearGradient(0,-11,0,14);
         for(const [u,a] of [[0,'#00000000'],[.36,'#0e162230'],[.49,'#0d162139'],[.64,'#acb8cd30'],[1,'#ffffff00']])fold.addColorStop(u,a);
@@ -1184,9 +1233,9 @@ export function build(kit) {
       c.restore();speckle(c,w,h,lite?4200:32000,.196);
     }),.00084);
   }
-  const coat=workwear(true),trousers=workwear();
+  const coat=workwear(true),trousers=workwear('leg'),liner=winter?workwear():trousers;
   const body=pivot(driver,-.472,1.376,.03);
-  for(const fabric of [coat,trousers,jacket])fabric.roughnessMap=null;
+  for(const fabric of [coat,trousers,jacket,liner])fabric.roughnessMap=null;
   tailor(driver,cloth,[
     [1.245,.108,.152,-.444,.032],[1.271,.155,.184,-.448,.032],
     [1.308,.179,.213,-.452,.032],[1.364,.177,.218,-.451,.032],
@@ -1197,8 +1246,8 @@ export function build(kit) {
     [.061,.157,.18,.025,0,.008,.003],[.088,.141,.174,.023,0,.011,-.005],
     [.114,.152,.181,.019,0,.011,-.004],[.135,.142,.171,.02,0,.006,.003],
     [.208,.15,.184,.023,0,.007],[.262,.157,.199,.025,0,.007],
-    [.323,.164,.209,.029,0,.006],[.387,.156,.224,.029,0,.005,.004],
-    [.428,.137,.222,.026,0,.004,.004,.016],[.455,.118,.188,.027,0,.003,0,.023],
+    [.323,.169,.203,.029,0,.008],[.387,.154,.21,.029,0,.007,.004],
+    [.428,.141,.205,.026,0,.007,.004,.016],[.455,.118,.177,.027,0,.004,0,.023],
     [.481,.095,.134,.029,0,0,0,.037],[.486,.079,.087,.029,0,0,0,.039]
   ],lite?18:32);
   tailor(body,cloth,[
@@ -1206,27 +1255,58 @@ export function build(kit) {
     [.484,.111,.117,.027,0,.005,0,.039],[.494,.121,.121,.028,0,.005,0,.043],
     [.51,.112,.119,.024,0,.003,0,.046],[.516,.074,.083,.025,0,0,0,.046]
   ]);
-  if(winter)tailor(body,shell,[
-    [.485,.115,.127,.027,0,0,0,.041],[.501,.118,.126,.028,0,.008,-.004,.045],
-    [.512,.105,.116,.026,0,.004,0,.048],[.526,.107,.116,.021,0,.004,.003,.052],
-    [.534,.075,.08,.019,0,0,0,.054]
-  ]);
-  tailor(body,skin,[
-    [.456,.082,.081,.013],[.479,.071,.074,.013],
-    [.509,.064,.066,.013],[.531,.056,.061,.009],
-    [.551,.053,.058,.009],[.58,.052,.054,.013]
-  ],lite?14:22);
-  if(!lite){
-    box(body,steel,.17,.398,0,.013,.022,.012);
-    box(body,iron,.178,.378,0,.011,.036,.014).rotation.z=.13;
-    for(const s of both)line(body,shell,[.115,.433,.091*s],[.159,.385,.086*s],.004,6);
+  // Срез воротника открыт под подбородком. Зимой у него объёмная
+  // подкладка с вязаной кромкой, надетая под наружную куртку.
+  if(winter){
+    const rib=surface(mat(0xffffff,.01,.84),map(lite?256:512,96,(c,w,h)=>{
+      c.fillStyle='#19283c';c.fillRect(0,0,w,h);
+      for(let x=0;x<w;x+=6){
+        c.fillStyle='#3e516b';c.fillRect(x,0,3,h);
+        c.fillStyle='#60728a';c.fillRect(x,0,1,h);
+      }
+      // Двухцветные петли и зимняя жаккардовая тесьма на внутренней стороне.
+      for(const y of [21,50]){c.fillStyle='#d5dfddc2';c.fillRect(0,y,w,2);}
+      c.lineWidth=1.5;
+      for(let x=0;x<w;x+=4)for(let y=0;y<h;y+=4){
+        const zig=Math.abs((x%32)-16);
+        const stitch=Math.abs(y-36)<=8&&Math.abs(Math.abs(y-36)-zig)<3;
+        c.strokeStyle=stitch?'#bdcbd5da':(x%8?'#d0d5e22e':'#070f206a');
+        c.beginPath();c.moveTo(x,y);c.lineTo(x+1.6,y+2.7);c.lineTo(x+3.4,y);c.stroke();
+      }
+      speckle(c,w,h,5200,.25);
+    }),.00076);
+    rib.roughnessMap=null;
+    tailor(body,rib,[
+      [.464,.139,.149,.021,0,.005,-.004,.05],[.494,.136,.143,.021,0,.005,-.004,.046],
+      [.516,.127,.132,.02,0,.004,.002,.048],[.535,.109,.114,.019,0,.005,.003,.054],
+      [.547,.091,.098,.014,0,.003,0,.064],[.537,.064,.071,.016,0,0,0,.062]
+    ],lite?18:32);
+    tailor(body,cloth,[
+      [.434,.151,.169,.021,0,.01,.005,.046],[.456,.161,.175,.017,0,.009,-.009,.041],
+      [.478,.154,.172,.012,0,.008,-.007,.049],[.503,.139,.151,.014,0,.005,.001,.058],
+      [.509,.138,.143,.014,0,.005,.001,.056],[.501,.121,.133,.018,0,.005,0,.056]
+    ],lite?13:24);
   }
+  if(!lite){
+    const tab=group(body,.196,.394,.004);tab.rotation.z=.24;
+    box(tab,steel,0,0,0,.012,.026,.015);
+    box(tab,rubber,.006,-.021,0,.009,.037,.015);
+    box(tab,amber,.012,-.037,0,.003,.007,.015);
+  }
+  // Сечения шеи с двумя косыми мышцами и рельефом гортани.
+  const slope=x=>Math.exp(-x*x);
+  const slices=lite?8:15;
+  loft(body,skin,Array.from({length:slices+1},(_,i)=>({v:i/slices})),lite?19:36,({v},c,s,a)=>{
+    const base=1-v;
+    const muscle=.0061*slope((Math.abs(a)-(.48+1.18*v))/.265)*Math.sin(pi*v);
+    const throat=.005*slope((v-.52)/.13)*slope(a/.34);
+    return [.013+c*(.054+.027*base**3+muscle+throat),
+      .456+v*.132,s*(.056+.026*base*base+muscle)];
+  });
   // Запястья привязаны к органам управления. Изменение позы тянет за собой
   // локоть и плечо, сохраняя хват. Секции рукавов нормированы по длине.
-  const steering=group(driver,.368,1.342,.109);steering.rotation.z=.492;
-  const gripAngle=2.33;
-  const fingers=group(steering,.181*Math.cos(gripAngle),0,.181*Math.sin(gripAngle));
-  fingers.rotation.y=half-gripAngle;
+  const steering=group(driver,.304,1.406,.109);steering.rotation.z=.492;
+  const fingers=pivot(steering);
   const glove=pivot(driver,.078,.687,-.405),leverHand=group(glove,-.072,.569,0);
   const reach=new T.Vector3(),up=new T.Vector3(0,1,0),joint=new T.Vector3(),wrist=new T.Vector3();
   function align(o,from,to){
@@ -1234,6 +1314,7 @@ export function build(kit) {
     o.scale.y=reach.length();
     o.quaternion.setFromUnitVectors(up,reach.normalize());
   }
+  const gloveBack=surface(mat(winter?0xe69639:0xe6d6ad,.017,.74),canvas,.00091);
   const arms=[];
   for(const s of both){
     const upper=pivot(driver),lower=pivot(driver);
@@ -1241,33 +1322,48 @@ export function build(kit) {
       [-.145,.023,.024],[-.108,.048,.045],[-.041,.067,.067,0,0,.005],
       [.03,.069,.069,.002,0,.011,-.013],[.1,.063,.065,.005,0,.007,.018],
       [.181,.071,.072,0,0,.007,.009],[.228,.069,.071,0,0,.008,-.009],
-      [.48,.081,.081,0,0,.004],[.7,.086,.084,.002,0,.004],
-      [.86,.094,.094,.006,0,.004],[1,.092,.087,0,0,.002],
-      [1.124,.077,.074],[1.194,.047,.046],[1.226,0,0]
+      [.348,.082,.084,.003,0,.008,-.024],[.409,.08,.08,.002,0,.006,.003],
+      [.512,.085,.084,0,0,.004],[.67,.092,.092,.003,0,.005],
+      [.71,.086,.088,.004,0,.005],[.757,.099,.098,.005,0,.005,.009],
+      [.89,.104,.101,.006,0,.004],[1,.103,.098,0,0,.003],
+      [1.065,.096,.091],[1.128,.09,.076],[1.194,.063,.056],[1.242,0,0]
     ],lite?9:16);
-    tailor(lower,trousers,[
+    tailor(lower,liner,[
       [.049,.043,.043],[.137,.047,.046],[.168,.056,.053,0,0,.004,.01],
       [.24,.054,.051,0,0,.006,-.007],[.288,.057,.055,0,0,.005,.006],
-      [.57,.066,.062,0,0,.003],[.773,.07,.07,0,0,.004],
+      [.39,.069,.068,-.002,0,.006,.014],[.505,.072,.07,0,0,.004],
+      [.544,.065,.064,0,0,.004],[.611,.072,.071,.002,0,.004,-.009],
+      [.728,.074,.073,0,0,.008,-.021],[.779,.07,.067,0,0,.007,.003],
       [.84,.073,.072,.002,0,.007,.013],[.89,.067,.068,.001,0,.006,-.016],
       [.97,.073,.074,0,0,.005],[1.038,.068,.067],[1.119,.046,.048],[1.149,.004,.004]
     ],lite?9:16,.39,1);
     tailor(lower,hide,[[-.072,.036,.035],[-.018,.046,.044],[.108,.048,.047],[.141,.053,.051],[.159,.05,.05]],lite?8:14);
     if(!lite){
-      tailor(lower,amber,[[.095,.049,.048],[.113,.0495,.049]]);
+      tailor(lower,gloveBack,[[.095,.049,.048],[.128,.051,.05]]);
       tailor(lower,rubber,[[.002,.046,.045],[.011,.048,.047],[.061,.049,.048],[.073,.047,.046]]);
     }
-    const upperAnchor=new T.Vector3(.035,.395,s*.196);
-    const elbow=new T.Vector3();
-    arms.push(look=>{
-      joint.copy(upperAnchor).applyQuaternion(body.quaternion).add(body.position);
+    // Две кости разной длины. Плоскость сгиба определяется наружным отводом
+    // локтя, хват — матрицей органа управления. Не требуется решатель физики.
+    const elbow=new T.Vector3(),axis=new T.Vector3(),out=new T.Vector3();
+    const armLength=s>0?.379:.346,forearm=s>0?.338:.32;
+    arms.push((twist,lever)=>{
+      joint.set(.049+.023*twist,.377+.013*s*twist-.025*lever*(s<0),s*.192);
+      joint.applyQuaternion(body.quaternion).add(body.position);
       if(s>0){
-        wrist.set(.191,1.353,.253);
-        elbow.set(-.126-.024*look,1.476+.023*look,.334+.019*look);
+        wrist.set(-.009,.095,.026).applyQuaternion(fingers.quaternion).add(fingers.position);
+        wrist.applyQuaternion(steering.quaternion).add(steering.position);
+        out.set(-.36,-.59,.78);
       }else{
         wrist.set(-.13,.599,.011).applyQuaternion(glove.quaternion).add(glove.position);
-        elbow.set(-.229+.031*look-.16*glove.rotation.z,1.493+.016*look,-.309);
+        out.set(-.37,-.43,-.54);
       }
+      axis.subVectors(wrist,joint);
+      const d=axis.length(),l=Math.max(1,d/(armLength+forearm)*1.018);
+      axis.divideScalar(d);
+      const reachAlong=(d*d+(armLength**2-forearm**2)*l*l)/(2*d);
+      const side=Math.sqrt(Math.max(0,(l*armLength)**2-reachAlong**2));
+      out.addScaledVector(axis,-axis.dot(out)).normalize();
+      elbow.copy(joint).addScaledVector(axis,reachAlong).addScaledVector(out,side);
       align(upper,elbow,joint);align(lower,wrist,elbow);
     });
   }
@@ -1277,17 +1373,27 @@ export function build(kit) {
     [0,.038,.011,.053,.021],[0,.032,-.01,.047,.014]
   ]);
   wrap(fingers,hide,[[-.031,.057,.021,.022],[-.048,.035,.018,.019],
-    [-.048,.009,.029,.017],[-.032,-.009,.03,.014],[-.023,-.01,.026,.006],[-.018,-.012,.024,0]],[0,0,1]);
+    [-.047,.01,.03,.017],[-.033,-.006,.032,.016],[-.018,-.012,.029,.014],[-.009,-.012,.028,.009],[-.003,-.012,.027,0]],[0,0,1]);
   wrap(leverHand,hide,[[-.071,.035,.012,.032,.033],[-.044,.039,.006,.045,.028],
     [-.007,.05,0,.05,.023],[.02,.04,0,.045,.016]],[0,0,1]);
   wrap(leverHand,hide,[[-.05,.037,.021,.02],[-.027,.007,.041,.018],
     [-.008,-.013,.044,.016],[.012,-.015,.035,.009],[.019,-.016,.031,0]],[1,0,0]);
+  // Напалок — замша, ладонь с цепкой чёрной накладкой. Объёмная верхняя
+  // панель замыкается у манжеты, малый радиус ниже обода заворачивает палец.
+  wrap(fingers,gloveBack,[
+    [-.009,.095,.032,.031,.023],[-.006,.074,.032,.042,.026],
+    [0,.054,.024,.052,.025],[0,.042,.004,.052,.017],[0,.033,-.011,.047,.009]
+  ]);
+  wrap(leverHand,gloveBack,[[-.067,.039,.012,.033,.031],[-.045,.051,.003,.046,.026],
+    [-.018,.059,.001,.052,.018],[.007,.054,0,.048,.013],[.017,.041,0,.046,.007]],[0,0,1]);
   if(!lite){
-    oval(fingers,cloth,-.002,.056,.039,.037,.034,.01).rotation.x=.32;
-    oval(leverHand,cloth,-.022,.066,-.001,.031,.009,.038).rotation.z=.15;
     for(const j of [-.018,0,.018]){
-      line(fingers,tread,[j,.041,.046],[j,.068,.052],.0025,6);
+      line(fingers,tread,[j,.043,.046],[j,.068,.056],.0025,6);
       line(leverHand,tread,[-.031,.076,j],[-.004,.074,j],.0025,6);
+    }
+    for(const side of both){
+      wrap(fingers,hide,[[side*.037,.072,.044,.0028],[side*.044,.053,.04,.003],
+        [side*.044,.044,.021,.003],[side*.045,.05,.002,.003]], [1,0,0],5);
     }
   }
   for(let i=0;i<4;i++){
@@ -1298,12 +1404,16 @@ export function build(kit) {
     wrap(leverHand,hide,[[.004,r,u,.012],[r*.67,r*.77,u,.0115],
       [r,r*.28,u,.011],[r,-.006*len,u,.011],[r*.87,-.019*len,u,.009],
       [r*.79,-.025*len,u,.004],[r*.74,-.028*len,u,0]],[0,0,1]);
-    if(!lite)oval(fingers,cloth,u,.041,-.015,.009,.007,.013);
+    if(!lite){
+      oval(fingers,gloveBack,u,.041,-.015,.009,.008,.013);
+      oval(leverHand,gloveBack,.017,r*.946+.009,u,.013,.008,.01).rotation.z=-.42;
+    }
   }
   // Ремень проходит поверх бёдер к замку с кнопкой на боку кресла.
-  wrap(driver,axleShade,[[-.474,1.275,.305,.025,.006],[-.309,1.436,.24,.026,.006],
-    [-.279,1.474,.174,.026,.006],[-.268,1.49,.033,.026,.006],[-.279,1.473,-.11,.026,.006],
-    [-.317,1.424,-.183,.026,.006],[-.47,1.27,-.245,.025,.006]]);
+  wrap(driver,axleShade,[[-.474,1.275,.305,.025,.006],[-.357,1.38,.276,.025,.005],
+    [-.308,1.437,.239,.026,.005],[-.287,1.462,.168,.026,.005],[-.282,1.453,.098,.026,.005],
+    [-.28,1.442,.033,.026,.005],[-.282,1.452,-.031,.026,.005],[-.288,1.461,-.099,.026,.005],
+    [-.316,1.433,-.178,.026,.005],[-.373,1.372,-.206,.026,.005],[-.47,1.27,-.245,.025,.006]]);
   box(driver,steel,-.436,1.311,.291,.085,.043,.026).rotation.z=.69;
   box(driver,rubber,-.469,1.27,.304,.084,.093,.041,lite?0:.01);
   box(driver,red,-.476,1.301,.32,.067,.024,.022);
@@ -1376,19 +1486,34 @@ export function build(kit) {
     return {travel,h,drive:entry*pickup+run*travel-exit*back};
   }
   const duration=22.36;
+  const neckAnchor=new T.Vector3();
   function pose(t,look,check){
-    const breath=.004*Math.sin(1.59*t);
-    body.rotation.y=-.414*look+.008*Math.sin(1.37*t);
-    body.rotation.z=-.036*check;
-    body.position.y=1.376+breath;
-    body.position.z=.03+.024*look;
-    head.rotation.y=-1.98*look+.038*Math.sin(t*1.17);
-    head.rotation.z=-.194*check-.06+.012*Math.sin(2*t);
-    head.position.set(-.459+.021*check,1.942+breath,.03+.041*look);
-    const lever=(position(t+.08).h-position(t-.08).h)*1.12;
+    // Дыхание, инерция при торможении, небольшое усилие плечом у гидрорычага.
+    // Движения вычисляются от отметки времени, а не от частоты кадров.
+    const fore=position(t+.18),mid=position(t),aft=position(t-.18);
+    const speed=Math.abs(fore.drive-aft.drive),inertia=fore.drive+aft.drive-2*mid.drive;
+    const breath=.0046*Math.sin(1.59*t)+.0014*Math.cos(3.18*t+.57);
+    const lever=(position(t+.128).h-position(t-.032).h)*2.12;
+    const hand=ease(t,5.25,5.69)-ease(t,7.36,7.87)+ease(t,12.88,13.23)-ease(t,15.08,15.43);
+    const twist=ease(t,15.62,16.58)-ease(t,20.36,21.5);
+    const lean=check*.071+hand*.026-inertia*1.03+.009*Math.sin(1.61*t);
+    const vibration=speed*.004*Math.sin(29*mid.drive);
+    body.rotation.set(.031*twist-.013*hand,-.721*twist+.028*Math.sin(1.31*t)+.07*lever,
+      -.018-lean-.05*twist,'YXZ');
+    body.position.set(-.472+.014*twist,1.365+breath+vibration-.006*hand,.03+.03*twist-.013*hand);
+    // Взгляд предваряет разворот плеч. Основание головы движется вместе с шеей.
+    const scan=.149*(ease(t,.11,.61)-ease(t,.64,1.35))-.148*(ease(t,7.42,8.07)-ease(t,8.16,9.3));
+    const refocus=.052*(ease(t,3.8,4.46)-ease(t,5.06,5.57))+.049*(ease(t,13.88,14.25)-ease(t,14.83,15.23));
+    head.rotation.set(.035*twist+.016*Math.sin(1.31*t),-1.998*look+scan+.039*Math.sin(t*1.19),
+      -.169*check-.055-refocus+.036*twist+inertia*.73+.013*Math.sin(2*t),'YXZ');
+    neckAnchor.set(.019,.574,.004+.009*twist).applyQuaternion(body.quaternion).add(body.position);
+    head.position.copy(neckAnchor);
     arm.rotation.z=glove.rotation.z=lever;
-    for(const moveArm of arms)moveArm(look);
-    const speed=Math.abs(position(t+.18).drive-position(t-.18).drive);
+    // Кисть скользит вдоль неподвижного обода при осмотре сзади.
+    const gripAngle=2.24+.38*twist-.077*check+.011*Math.sin(1.37*t);
+    fingers.position.set(.181*Math.cos(gripAngle),0,.181*Math.sin(gripAngle));
+    fingers.rotation.y=half-gripAngle;
+    for(const moveArm of arms)moveArm(twist,lever);
     boot.rotation.z=pedal.rotation.z=pedalAngle-.181*speed;
     if(driver.visible&&t>=0)faceMotion(t,look,check);
   }
@@ -1420,10 +1545,22 @@ export function build(kit) {
     const {drive}=position(t),look=ease(t,15.46,16.49)-ease(t,20.2,21.34);
     // На подъёме мягко открываем обзор на кисть и гидравлическую рукоять.
     const hand=steady?0:ease(t,4.59,6.12)-ease(t,7.14,8.85);
-    const [x,z]=at(drive+scale*(-.304-.072*look+.115*hand)),side=(.055+.036*look)*scale;
+    const [x,z]=at(drive+scale*(-.304-.072*look+.146*hand)),side=(.055+.036*look)*scale;
     return {target:[x+side*sin,F.position.y+dockH+scale*(1.693+.046*look-.082*hand),z+side*cos],
-      distance:1.362-.13*look+.106*hand,azimuth:yaw+.676-.781*look+.055*Math.sin(.31*t),
-      elevation:.061+.013*Math.cos(t*.56)+.095*hand};
+      distance:1.362-.13*look+.106*hand,azimuth:yaw+.676-.781*look+.055*Math.sin(.31*t)-.179*hand,
+      elevation:.061+.013*Math.cos(t*.56)+.177*hand};
+  }
+  // Отслеживаем платформу жёстко, а движение головы оставляем внутри кадра.
+  // Оптика обходит стойку с правой стороны при проверке пути назад.
+  function driverPortrait(t,steady=false){
+    const {drive}=position(t);
+    const back=ease(t,15.25,16.79)-ease(t,20.06,21.52);
+    const lean=ease(t,.34,1.56)-ease(t,6.32,7.85)+ease(t,12.41,13.85)-ease(t,14.95,15.92);
+    const [x,z]=at(drive+scale*(-.396+.061*lean-.058*back));
+    const side=scale*(.045+.128*back);
+    const pan=steady?0:.19*(ease(t,1.54,5.09)-ease(t,7.53,11.44));
+    return {target:[x+side*sin,F.position.y+dockH+scale*(2.014-.021*lean),z+side*cos],
+      distance:.488+.023*lean,azimuth:yaw+1.018-1.144*back-pan,elevation:.044-.057*lean};
   }
   function viewAt(t){
     const {drive}=position(t);
@@ -1436,7 +1573,7 @@ export function build(kit) {
       elevation:.499-.178*close-.174*place+.109*ease(t,17.41,21.17)};
   }
   sample(-1);
-  const cycle={duration,view:{target:[-2.147,.862,.25],distance:9.647,azimuth:.345,elevation:.509},driverView,viewAt,sample,stages:[
+  const cycle={duration,view:{target:[-2.147,.862,.25],distance:9.647,azimuth:.345,elevation:.509},driverView,driverPortrait,viewAt,sample,stages:[
     [0,'Осмотр закрытой площадки'],[.59,'Выравнивание вил'],[1.84,'Вход вил в поддон А'],
     [5.68,'Подъём на месте'],[8.05,'Перевозка к позиции Б'],[13.18,'Постановка поддона'],
     [15.46,'Проверка пути сзади'],[16.58,'Вывод вил'],[20.49,'Остановка и опускание вил']

@@ -83,7 +83,11 @@ export function build(k){
  if(!lite){road.roughnessMap=road.map;road.roughness=winter?.52:.83;}
  const stripes=grain(80,240,0xf2eee3,.005,67);
  box(root,road,1.3,.005,0,2.52,.025,6.6);
- for(let i=0;i<8;i++)for(let j=0;j<10;j++)box(root,stone,-4.75+i*.635,.056,-2.98+j*.66,.628,.116,.651,.014);
+ for(let i=0;i<8;i++)for(let j=0;j<10;j++){
+   // Под корпусом и на дальнем плане фаску не видно.
+   const hidden=(i>=4&&i<=6&&j>=1&&j<=4)||(lite&&j<5);
+   box(root,stone,-4.75+i*.635,.056,-2.98+j*.66,.628,.116,.651,hidden?0:.014);
+ }
  for(const x of [.04,2.57]){
    box(root,stone,x,.074,0,.115,.15,6.59,.015);
    for(const z of [-1.57,2.97])box(root,gold,x+Math.sign(1.3-x)*.12,.021,z,.05,.009,z<0?3.29:.61);
@@ -131,7 +135,7 @@ export function build(k){
  }
  box(root,paint,x0,2.71,z0,2.57,.29,2.87,.048);
  box(root,iron,x0,2.87,z0,2.45,.055,2.74,.016);
- for(let i=0;i<16;i++)box(root,light,-2.54+.154*i,2.916,z0,.019,.052,2.67);
+ if(!winter)for(let i=0;i<16;i++)box(root,light,-2.54+.154*i,2.916,z0,.019,.052,2.67);
  if(winter)box(root,snow,x0,2.956,z0,2.52,.084,2.83,.038);
  label(root,'ПРОХОДНАЯ',x0,2.727,.203,1.73,.226,'#fff6dd','#254550');
  // Внутренние детали видны через тонированное окно и с тыльной стороны поста.
@@ -140,19 +144,72 @@ export function build(k){
  const vents=group(root,-1.79,1.678,-.405);
  vents.rotation.y=-.18;
  for(let i=0;i<8;i++)box(vents,rubber,-.084+i*.024,.091,.03,.014,.038,.007);
- box(root,paint,-.67,2.315,-.422,.074,.54,.116,.009);
- box(root,zinc,-.67,2.553,-.422,.17,.036,.198,.008);
- const clock=group(root,-.67,2.04,-.35);
- cyl(clock,iron,0,0,0,.172,.037).rotation.x=Math.PI/2;
- cyl(clock,white,0,0,.024,.154,.018).rotation.x=Math.PI/2;
- for(let i=0;i<12;i++){
-   const a=Math.PI*i/6;
-   box(clock,iron,.13*Math.sin(a),.13*Math.cos(a),.035,.007,i%3?.014:.032,.004).rotation.z=-a;
+ // Фасадные часы с эмалевым циферблатом, латунным рантом и подсветкой.
+ const clock=group(root,x0,3.482,-.105);
+ const dial=texture(lite?256:512,lite?256:512,(c,w,h)=>{
+   c.translate(w*.5,h*.5);c.scale(w/512,h/512);
+   const g=c.createRadialGradient(0,0,0,0,0,254);
+   g.addColorStop(0,'#fffae5');g.addColorStop(.79,'#fff0c3');g.addColorStop(1,'#cb9d61');
+   c.fillStyle=g;c.fillRect(-256,-256,512,512);
+   c.fillStyle='#153144';c.textAlign='center';c.textBaseline='middle';
+   c.font='bold 54px Arial';
+   for(let i=0;i<60;i++){
+     c.save();c.rotate(i*Math.PI/30);c.fillRect(i%5?-2:-5,-233,i%5?4:10,i%5?13:29);c.restore();
+     if(!(i%5))c.fillText(String(i/5||12),166*Math.sin(i*Math.PI/30),-166*Math.cos(i*Math.PI/30)+3);
+   }
+   for(const r of [112,241,247]){
+     c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle='#976434';c.lineWidth=2;c.stroke();
+   }
+ });
+ const ivory=mat(0xfffcf8,.14,.37,{map:dial,emissiveMap:dial,emissive:0xffe6be,emissiveIntensity:.71});
+ for(const [m,r,z,d] of [[panel,.509,0,.206],[orange,.514,.074,.028],[iron,.483,.111,.044],[gold,.446,.14,.022]]){
+   cyl(clock,m,0,0,z,r,d,r,lite?32:64).rotation.x=Math.PI/2;
  }
- const hand=(color,length)=>{const a=group(clock,0,0,.042);box(a,color,0,length*.375,0,.012,length,.006);a.userData.dynamic=true;return a;};
- const h=hand(iron,.091),m=hand(iron,.136),seconds=hand(red,.157);
- ball(clock,steel,0,0,.049,.015);
- animate(t=>{seconds.rotation.z=-t*Math.PI/30;m.rotation.z=-1.24-t*Math.PI/1800;h.rotation.z=1.074-t*Math.PI/21600;});
+ mesh(clock,new T.CircleGeometry(.429,lite?36:64),ivory,0,0,.152);
+ for(const side of [-1,1]){
+   for(let i=0;i<3;i++){
+     const len=.82-.156*i,y=-.389+i*.091;
+     box(clock,panel,side*(.35+len*.5-.017*i),y,0,len,.091,.149,.007);
+     box(clock,i===1?glow:orange,side*(.35+len*.5-.017*i),y,.08,len-.026,.027,.017);
+     if(winter)box(clock,snow,side*(.35+len*.5-.017*i),y+.049,0,len-.011,.021,.156);
+   }
+   box(clock,iron,side*.764,-.485,0,.124,.255,.136);
+   if(!lite)rivet(clock,side*.764,-.464,.071,.02);
+ }
+ const hand=(color,length,width,z)=>{
+   const a=group(clock,0,0,z);box(a,color,0,length*.369,0,width,length,.009);
+   a.userData.dynamic=true;return a;
+ };
+ const h=hand(panel,.252,.038,.16),m=hand(iron,.403,.019,.174),seconds=hand(red,.44,.008,.188);
+ cyl(clock,orange,0,0,.191,.043,.027,.043,18).rotation.x=Math.PI/2;
+ // Сценическое время начинается с 10:10. Все стрелки имеют общий ход.
+ animate(t=>{
+   seconds.rotation.z=-t*Math.PI/30;
+   m.rotation.z=-Math.PI/3-t*Math.PI/1800;
+   h.rotation.z=11*Math.PI/36-t*Math.PI/21600;
+ });
+ if(winter){
+   const seed=random(982);
+   // Иней и примёрзший снег на верхней дуге, отдельно от стекла и стрелок.
+   const n=lite?18:42,cap=new T.PlaneGeometry(1,1,n,4),p=cap.attributes.position;
+   for(let j=0;j<=4;j++)for(let i=0;i<=n;i++){
+     const a=(i/n-.5)*2.65,r=.498+Math.sin(j*Math.PI/4)*Math.sin(i*Math.PI/n)*(.054+.051*seed());
+     p.setXYZ(i+j*(n+1),r*Math.sin(a),r*Math.cos(a),j*.058-.109);
+   }
+   cap.computeVertexNormals();mesh(clock,cap,snow);
+   for(let i=-5;i<=5;i++){
+     const a=i*.211;
+     box(clock,orange,.475*Math.sin(a),-.475*Math.cos(a),.139,.031,.034,.021).rotation.z=a;
+     mesh(clock,new T.IcosahedronGeometry(.021,0),glow,.475*Math.sin(a),-.475*Math.cos(a),.155);
+   }
+   if(!lite)lamp(root,x0,3.512,.205,0xffd48c,.473);
+ }
+ for(const side of [-1,1]){
+   const strip=group(root,x0+side*.96,.645,.128);
+   box(strip,paint,0,0,0,.176,.914,.026);
+   for(let j=0;j<8;j++)box(strip,zinc,0,-.309+j*.088,.019,.149,.022,.021);
+   box(strip,glow,0,.391,.019,.14,.024,.017);
+ }
  box(root,iron,-1.79,1.445,-.437,.109,.32,.11);
  box(root,iron,-1.79,1.678,-.405,.685,.414,.059,.02).rotation.y=-.18;
  box(root,iron,-.778,1.441,-.298,.593,.274,.032,.01);
@@ -188,7 +245,7 @@ export function build(k){
    box(root,steel,x,.198,-.207,.224,.19,.228,.02);
  }
  box(root,paint,-3.81,2.405,-.404,2.57,.167,1.97,.047);
- for(let j=0;j<10;j++)box(root,iron,-4.917+j*.246,2.503,-.406,.049,.043,1.91);
+ if(!winter)for(let j=0;j<10;j++)box(root,iron,-4.917+j*.246,2.503,-.406,.049,.043,1.91);
  if(winter)box(root,snow,-3.81,2.548,-.406,2.55,.085,1.928,.036);
  for(let i=0;i<3;i++){
    const x=-4.834+i*1.021;
@@ -314,6 +371,40 @@ export function build(k){
    tick.rotation.z=-a;
  }
  box(plate,gold,-.098,0,.07,.014,.008,.003);
+ // Лицевая шайба с проточками. Следы работы резца меняют блеск,
+ // стрелка на вращающейся части видна на фоне неподвижных рисок.
+ const machined=texture(lite?160:384,lite?160:384,(c,w,h)=>{
+   const seed=random(51);c.translate(w/2,h/2);c.scale(w/384,h/384);
+   const g=c.createLinearGradient(-137,80,113,-110);
+   for(const [p,v] of [[0,'#82602f'],[.21,'#ffd688'],[.31,'#af8247'],[.51,'#faf3d2'],[.82,'#a37136'],[1,'#edc78d']])g.addColorStop(p,v);
+   c.fillStyle=g;c.fillRect(-192,-192,384,384);
+   for(let i=100;i<192;i++){
+     c.beginPath();c.arc(0,0,i,0,Math.PI*2);c.strokeStyle=i%2?'#33211982':'#ffe6b1aa';c.lineWidth=.21+.59*seed();c.stroke();
+   }
+   for(let j=0;j<6;j++){
+     c.rotate(Math.PI/3);c.fillStyle='#534022';c.fillRect(-2,-187,4,43);
+     for(let q=1;q<8;q++){
+       c.save();c.rotate(q*Math.PI/24);c.fillRect(-1,-183,2,q===4?15:8);c.restore();
+     }
+   }
+ });
+ const brass=mat(0xfffcf4,.58,.368,{map:machined,...(lite?{}:{roughnessMap:machined})});
+ mesh(plate,new T.CircleGeometry(.084,lite?28:48),brass,0,0,.0896);
+ // Янтарный световод утоплен ниже отражающей полосы.
+ const edgeGlow=mat(0xf39b41,.23,.365,{emissive:0xff9f41,emissiveIntensity:.05});
+ box(plate,rubber,1.27,-.054,.04,2.035,.013,.006);
+ for(let i=0;i<9;i++)box(plate,edgeGlow,.367+.226*i,-.054,.044,.176,.007,.002);
+ for(const y of [-.031,.031])box(plate,iron,.127,y,.051,.041,.002,.003);
+ const mark=texture(164,48,c=>{
+   c.fillStyle='#20353f';c.fillRect(0,0,164,48);
+   c.fillStyle='#ebede3';c.font='bold 33px Arial';c.fillText('КПП  01',9,36);
+   c.fillStyle='#e99c28';c.fillRect(145,6,9,36);
+ });
+ mesh(plate,new T.PlaneGeometry(.103,.03),mat(0xffffff,.22,.46,{map:mark}),.17,0,.052);
+ if(winter){
+   // Тонкая белая кромка уплотнителя, в стороне от шарнира.
+   box(plate,light,1.279,.055,.04,2.033,.004,.004);
+ }
  if(!lite){
    for(const [r,z,d,m] of [[.103,.065,.0024,zinc],[.088,.086,.002,iron],[.061,.099,.0025,steel],[.045,.098,.002,orange]]){
      mesh(plate,new T.TorusGeometry(r,d,5,40),m,0,0,z);
@@ -399,15 +490,17 @@ export function build(k){
  // Мягкая контактная тень под стрелой для устройств без теневой карты.
  const wash=shadow(root,1.35,.025,-.518,2.94,.39,.33);wash.userData.dynamic=true;
  const ease=v=>v<0?0:v>1?1:v*v*v*(10+v*(-15+v*6));
- const angleAt=t=>1.52*(ease((t-1)/3.2)-ease((t-6.1)/3.6));
+ // Мягкое торможение с короткой упругой доводкой перед верхним упором.
+ const rise=u=>.963*ease(u/.873)+.037*ease((u-.718)/.282);
+ const angleAt=t=>1.52*(rise((t-1)/3.2)-rise((t-6.1)/3.6));
  // Точка на стреле всегда остаётся в кадре. Отъезд на обратном ходе
  // показывает положение вала относительно неподвижного лимба и корпуса.
  function driverView(t){
    const a=angleAt(t),orbit=ease((t-.97)/4.48)-ease((t-6.22)/4.34);
    const approach=ease((t-.12)/1.92)-ease((t-3.23)/1.52);
    return {
-     target:[.19+.129*Math.cos(a),1.083+.092*Math.sin(a),-.395],
-     distance:1.482-.308*approach+.077*orbit,
+     target:[.19+.129*Math.cos(a),1.083+.016*approach+.092*Math.sin(a),-.395],
+     distance:1.482-.32*approach+.077*orbit,
      azimuth:.34-.497*orbit,elevation:.185+.069*orbit
    };
  }
@@ -418,6 +511,7 @@ export function build(k){
    sample(t){
      const power=ease((t-.34)/.52)-ease((t-9.71)/.6);
      plate.rotation.z=angleAt(t);
+     edgeGlow.emissiveIntensity=.04+power*1.52;
      beacon.emissiveIntensity=.07+power*1.62;
      aura.visible=power>.003;aura.scale.setScalar(.57*power);
      const u=Math.cos(plate.rotation.z);

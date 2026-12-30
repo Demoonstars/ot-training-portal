@@ -17,8 +17,11 @@ export function buildHead(kit,head){
      if(!kit.root.parent)return;
      const tex=new T.Texture(image);
      tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=lite?1:4;tex.needsUpdate=true;
-     skin.color.set(0xfff1e8);skin.map=tex;
-     if(!lite&&image===photo){skin.bumpMap=tex;skin.bumpScale=.00023;}
+     for(const material of [skin,complexion,scalp,cornea]){
+       material.color.set(material===scalp?0xffead5:material===cornea?0xfff6f2:0xfff1e8);
+       material.map=tex;material.needsUpdate=true;
+     }
+     if(!lite&&image===photo){skin.bumpMap=complexion.bumpMap=tex;skin.bumpScale=.00022; complexion.bumpScale=.00031;}
      skin.needsUpdate=true;kit.invalidate?.();
    }
    photo.onload=()=>apply(photo);
@@ -96,6 +99,8 @@ export function buildHead(kit,head){
    const lip=gauss(f/23);
    x+=lip*(5.6*gauss((y-860)/18)+7.1*gauss((y-894)/19)-2.4*gauss((y-878)/6)-3.5*gauss((y-936)/18));
    x-=2.8*gauss((y-884)/20)*gauss((f-29)/5);
+   x+=.69*gauss((y-587)/27)*gauss((f-39)/17);
+   x+=.74*gauss((y-623)/88)*gauss((z-42)/15)-.45*gauss((y-826)/18)*gauss((z+21)/8);
    return x+6*gauss((y-1015)/55)*gauss(f/22);
  }
  function shape(y,angle,row=section(y)){
@@ -103,8 +108,14 @@ export function buildHead(kit,head){
    const x=c>0?temple+(front-temple)*Math.pow(c,.738)+relief(y,z)*clamp(c*2.9)
       :temple+(temple-back)*c;
    let off=s*width;
-   if(c<.52)off=Math.sign(s)*width*(.854-.49*(.52-c));
-   const uvY=c<.52?y-clamp((.52-c)/.82)*Math.max(0,y-330)*.39:y;
+   if(c<.52){
+     // Выводим кончик брови за край виска без зеркального повтора у волос.
+     const k=clamp((723-y)/150),az=.52-c;
+     const flat=.854-.49*az;
+     off=Math.sign(s)*width*(flat+k*(.854+.084*Math.sin(az*5.4)-flat));
+   }
+   const around=clamp((.52-c)/.72);
+   const uvY=y+around*clamp((y-335)/90)*(y<732?46:46-(y-732)*.54);
    return [x*mm,level(y),z*mm,(630-off)/1254,1-uvY/1254];
  }
  function front(y,du){
@@ -133,99 +144,216 @@ export function buildHead(kit,head){
    return {piece,fill};
  }
  // Концентрация вершин на овале лица, в особенности между бровями и губами.
- const rows=lite?40:82,cols=lite?54:100;
+ const rows=lite?42:82,cols=lite?54:100;
  const profile=Array.from({length:rows+1},(_,i)=>{
    const y=i<rows*.2?55+390*i/(rows*.2):445+674*(i/rows-.2)/.8;return [y,section(y)];
  });
- patch(head,skin,cols,rows,(u,v)=>{
+ // Три независимые пары мышц. Ход в миллиметрах, у края маски смещение плавно
+ // сходит к нулю. Запоминаем коэффициенты один раз, на кадре меняются только веса.
+ const muscles=[];
+ function rig(o,normals){
+   const g=o.geometry,base=g.attributes.position;
+   const targets=[0,1,2].map(()=>new T.BufferAttribute(new Float32Array(base.count*3),3));
+   for(let j=0;j<base.count;j++){
+     const x=base.getX(j)*1000,y=base.getY(j)*1000,z=base.getZ(j)*1000;
+     if(x<33)continue;
+     const a=Math.abs(z),front=clamp((x-33)*.03),side=z<0?.85:1;
+     const brow=gauss((y-91)/9)*gauss((a-29)/26)*front*clamp((y-79)/8);
+     const temple=gauss((a-49)/16)*gauss((y-89)/11)*front;
+     const cheek=gauss((a-42)/17)*gauss((y-49)/13)*front*clamp((58-y)/6);
+     const corner=gauss((a-28)/12)*gauss((y+8)/9)*front;
+     const press=gauss((y+8)/7)*gauss(a/24)*front;
+     const jaw=clamp((5-y)/23)*front*gauss(a/60);
+     targets[0].setXYZ(j,.00094*brow,.0039*brow*side+.0012*temple,z*.000025*brow);
+     targets[1].setXYZ(j,.0023*cheek-.00062*corner,.0027*cheek+.00165*corner*side+.0006*temple,.00004*z*corner);
+     targets[2].setXYZ(j,-.00165*jaw+.0011*press,-.0033*jaw+.00013*(y+8)*press,-.000031*z*press);
+   }
+   if(normals){
+     const n0=g.attributes.normal.array.slice(),points=base.array.slice();
+     g.morphAttributes.normal=targets.map(delta=>{
+       for(let i=0;i<points.length;i++)base.array[i]=points[i]+delta.array[i];
+       g.computeVertexNormals();
+       const n=g.attributes.normal.array;
+       const change=new Float32Array(n.length);
+       for(let i=0;i<n.length;i++)change[i]=n[i]-n0[i];
+       return new T.BufferAttribute(change,3);
+     });
+     base.array.set(points);g.attributes.normal.array.set(n0);
+   }
+   g.morphAttributes.position=targets;g.morphTargetsRelative=true;
+   o.userData.dynamic=true;o.updateMorphTargets();
+   muscles.push(o.morphTargetInfluences);
+ }
+ const complexion=skin.clone();
+ const face=patch(head,complexion,cols,rows,(u,v)=>{
    const [y,row]=profile[Math.round(v*rows)];
    const a=2*u-1;
    return shape(y,pi*(.375*a+.625*a*a*a),row);
- });
+ },true).piece;
+ const dermis=face.geometry.attributes.position;
+ const tones=new T.BufferAttribute(new Float32Array(dermis.count*3),3);
+ for(let j=0;j<dermis.count;j++){
+   const h=dermis.getY(j)*1000,q=Math.abs(dermis.getZ(j))*1000;
+   const shade=1-.28*clamp((h-94)/33)-.13*clamp((-h-20)/42);
+   const blood=gauss((h-44)/20)*gauss((q-42)/21)+.52*gauss((h-34)/11)*gauss(q/17);
+   tones.setXYZ(j,shade*(1+.075*blood),shade*(1-.055*blood),shade*(1-.044*blood));
+ }
+ complexion.vertexColors=true;face.geometry.setAttribute('color',tones);
+ rig(face,!lite);
+ // Мелкая неоднородность поверхностного жира на скулах и лбу. Та же карта
+ // работает в зимнем и летнем свете, в малом режиме дополнительной выборки нет.
+ if(!lite){
+   const pixels=new Uint8Array(128*128*4);
+   for(let k=0;k<pixels.length;k+=4){
+     const value=203+Math.floor(random()*52);
+     pixels[k]=pixels[k+1]=pixels[k+2]=value;pixels[k+3]=255;
+   }
+   const grain=new T.DataTexture(pixels,128,128);
+   grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(10,10);
+   grain.generateMipmaps=true;grain.minFilter=T.LinearMipmapLinearFilter;grain.magFilter=T.LinearFilter;
+   grain.needsUpdate=true;
+   complexion.roughnessMap=grain;complexion.roughness=.69;
+ }
  // Наружная раковина и загнутый край хряща.
  for(const s of sides){
    const ear=patch(head,skin,lite?16:28,lite?6:11,(u,v)=>{
-     const a=tau*u,ct=Math.cos(a),st=Math.sin(a),depth=3.6*gauss((v-.81)/.14)-1.8*gauss((v-.4)/.22);
-     const z=89+5*v*ct+1.53*depth+v*st*3-5*v**10;
-     const x=-8-17*v*ct-6.1*v*st+depth;
-     const dx=376+46*v*ct+14*v*st;
-     return [x*mm,.036+.036*v*st,z*s*mm,(630-s*dx)/1254,1-(687-145*v*st)/1254];
+     const a=tau*u,ct=Math.cos(a),st=Math.sin(a),r=Math.sin(v*1.86);
+     const arch=.5+.5*ct,fold=gauss((v-.655)/.127);
+     const z=88.5+5.4*r*ct+fold*(4+arch)+st*2.7*r-14.2*v**10;
+     const x=-9-15.5*r*ct-5*r*st+fold*(1.9-2.25*arch)-2*st*st;
+     const dx=393+32*v*ct+6*v*st;
+     return [x*mm,.035+.034*r*st,z*s*mm,(630-s*dx)/1254,1-(689-126*v*st)/1254];
    });
    ear.piece.castShadow=false;
-   // Внутренний край уходит под височную область и мочку.
-   patch(head,skin,16,2,(u,v)=>{
-     const ct=Math.cos(tau*u),st=Math.sin(tau*u);
-     return [(-8-16*ct-6.1*st)*mm,.036+.035*v*st,(69+v*(14+5*ct+3*st))*s*mm,
-       (630-s*(374+46*ct+14*st))/1254,1-(687-145*st)/1254];
-   });
  }
- // Обе дуги век и роговица делят один профиль. При моргании глаз закрывается
- // по кривой века, рисунок радужки остаётся на месте до самого смыкания.
- const lashes=mat(0x51352b,0,.68,{side:T.DoubleSide});
+ // Глаз закрывается по дуге, смыкание начинается чуть раньше у наружного края.
+ // Готовые координаты и нормали ключевых поз смешиваются без пересчёта поверхности.
+ const lashes=mat(0x39211b,0,.79,{side:T.DoubleSide});
+ const cornea=lite?mat(0xcea88f,0,.61,{side:T.DoubleSide})
+   :new T.MeshPhysicalMaterial({color:0xcea88f,roughness:.31,metalness:0,
+       specularIntensity:.107,side:T.DoubleSide,envMapIntensity:.64});
  const eyelids=[];
  for(const sign of sides){
-   const n=lite?12:19;
+   const n=lite?12:23;
    let blink=0;
    function surface(u,v,part){
      const dist=67+u*163,amp=Math.sin(pi*u)**.77;
-     const mid=555-5*u,upper=mid-35*amp,lower=mid+25*amp;
-     const seam=mid+5*amp,top=upper+(seam-upper)*blink,bottom=lower+(seam-lower)*blink;
+     const mid=555-5*u+(sign<0?1:0),upper=mid-34*amp,lower=mid+24*amp;
+     const seam=mid+6*amp,top=upper+(seam-upper)*blink,bottom=lower+(seam-lower)*blink;
      let y,tex;
      if(part==='top'){y=487+(top-487)*v;tex=487+(upper-5*amp-487)*v;}
      if(part==='bottom'){y=610+(bottom-610)*v;tex=610+(lower+3*amp-610)*v;}
      if(part==='eye'){y=tex=top+v*(bottom-top);}
-     if(part==='lash'){y=tex=top-amp*3*v;}
+     if(part==='lash'){y=tex=top+1.6*amp-amp*(2.5+1.7*u)*v;}
      const p=front(y,dist*sign);
-     p[0]+=(part==='lash'?.00107:.00056)+amp*.0053*gauss((y-547)/38);
+     const dome=amp*.0057*gauss((y-547)/38);
+     p[0]+=.00066+dome+(part==='lash'?.00058+amp*v*.00068:0);
+     if(part==='eye')p[0]+=.00043*amp*Math.sin(v*pi)*(1-blink);
      p[4]=1-tex/1254;
      return p;
    }
    const parts=['top','bottom','eye','lash'].map(part=>{
      const at=(u,v)=>surface(u,v,part);
-     const panel=patch(head,part==='lash'?lashes:skin,n,part==='lash'?1:lite?4:7,at,true);
+     const material=part==='lash'?lashes:part==='eye'?cornea:skin;
+     const panel=patch(head,material,n,part==='lash'?1:lite?4:7,at,true);
      panel.piece.castShadow=false;
-     return {panel,at};
-   });
-   const eye=parts[2].panel.piece.geometry.getAttribute('uv'),base=eye.array.slice();
-   eyelids.push((b,dx,dy)=>{
-     if(blink!==b){
+     const {position,normal,uv}=panel.piece.geometry.attributes;
+     const states=[];
+     for(const b of [0,.5,1]){
        blink=b;
-       for(const {panel,at} of parts)panel.fill(at);
-       base.set(eye.array);
+       if(b)panel.fill(at);
+       states.push([position.array.slice(),normal.array.slice(),uv.array.slice()]);
      }
-     for(let i=0;i<eye.count;i++){
-       const u=i%(n+1)/n,y=(1-base[2*i+1])*1254;
-       const k=Math.sin(pi*u)**2*clamp((34-Math.abs(y-546))/14)/1254;
-       eye.setXY(i,base[2*i]+dx*k,base[2*i+1]+dy*k);
-     }
-     eye.needsUpdate=true;
+     if(part==='eye')states[2][1].set(states[1][1]);
+     blink=0;
+     const fields=[position,normal,uv];
+     for(let i=0;i<3;i++)fields[i].array.set(states[0][i]);
+     return (b,dx,dy,moved)=>{
+       const idx=b<.5?0:1,mix=b*2-idx;
+       if(!moved&&part!=='eye')return;
+       for(let i=moved?0:2;i<3;i++){
+         const a=states[idx][i],end=states[idx+1][i],attr=fields[i],out=attr.array;
+         for(let j=0;j<a.length;j++)out[j]=a[j]+mix*(end[j]-a[j]);
+         if(part==='eye'&&i===2){
+           for(let j=0;j<attr.count;j++){
+             const u=j%(n+1)/n,y=(1-out[j*2+1])*1254;
+             const w=clamp(Math.min(u,1-u)*3.2)*clamp((37-Math.abs(y-546))/13)/1254;
+             out[j*2]+=dx*w;out[j*2+1]+=dy*w;
+           }
+         }
+         attr.needsUpdate=true;
+       }
+     };
+   });
+   eyelids.push((b,dx,dy)=>{
+     b=clamp(b+(sign<0?.08:-.08)*b*(1-b));
+     for(const pose of parts)pose(b,dx,dy,blink!==b);
+     blink=b;
    });
  }
- // Короткий затылок тёмными прядями, волосяной покров и боковые бакенбарды.
+ // Масса волос повторяет голову. У виска короткая растушёвка, над ухом выстриг.
+ // Направление прядей плавно меняется от виска к затылку.
  const locks=[],rgb=[],tint=new T.Color();
+ const scalp=skin.clone();
+ scalp.roughness=.88;
  function hairPoint(u,v){
-   const angle=(u-.5)*3.94+pi,d=Math.abs(angle-pi);
-   const y=290+v*(480-134*gauss((d-1.6)/.33)-96*gauss((d-1.96)/.081)+7*Math.sin(88*u)+4*Math.cos(234*u));
+   const angle=(u-.5)*(3.972-.071*v+.027*Math.sin(5.52*v))+pi,d=Math.abs(angle-pi);
+   const hairline=758-229*gauss((d-1.496)/.283)-85*gauss((d-1.97)/.12)
+     -24*gauss((d-1.87)/.22)+4*Math.sin(85*u)+5*Math.cos(234*u);
+   const y=287+v*(hairline-287);
    const [x,h,z]=shape(y,angle);
-   return [x+.002*Math.cos(angle),h,z+.0027*Math.sin(angle),.5+.164*Math.sin(11*u),1-(78+72*v)/1254];
+   const depth=.00034+.0048*(1-v*v)+.00039*Math.sin(154*u+v*5);
+   return [x+depth*Math.cos(angle),h,z+depth*Math.sin(angle),
+     .5+.113*Math.sin(15*u+v*.63)+.017*Math.sin(80*u+2*v),1-(78+64*v)/1254];
  }
- patch(head,skin,lite?32:78,13,hairPoint);
+ patch(head,scalp,lite?36:78,lite?7:13,hairPoint);
  function fiber(p,q,w,color){
    const x=q[0]-p[0],z=q[2]-p[2],k=w/(Math.hypot(x,z)||1);
    locks.push(...p.slice(0,3),p[0]+z*k,p[1]+w*.33,p[2]-x*k,...q.slice(0,3));
    tint.set(color);
    for(const f of [.51,.77,1.22])rgb.push(tint.r*f,tint.g*f,tint.b*f);
  }
- for(let i=0;i<(lite?340:2140);i++){
-   const u=random(),v=.19+.81*random();
-   if(Math.abs(Math.abs(u-.5)-.38)<.046&&v>.66)continue;
-   const p=hairPoint(u,v),q=hairPoint(u+.012*(random()-.5),v+.017+.064*random());
-   const a=(u-.5)*3.94+pi,b=.001+.003*random();
-   q[0]+=b*Math.cos(a);q[2]+=b*Math.sin(a);
-   fiber(p,q,.0012,i%5?0x34251c:0x594130);
+ for(let i=0;i<(lite?444:2680);i++){
+   const u=random(),v=i%4?.22+.76*random():.85+.14*random();
+   const a=(u-.5)*3.94+pi,sweep=(.004+.005*random())*Math.sin(a);
+   const span=.016+.052*random(),l=.0007+.00185*random();
+   const p=hairPoint(u,v);
+   const q=hairPoint(u+sweep+.005*(random()-.5),v+span);
+   q[0]+=l*Math.cos(a);q[2]+=l*Math.sin(a);
+   fiber(p,q,.00038+random()*.00075,i%29===0?0x947f6d:i%7?0x362319:0x5e4433);
  }
+ // Короткий неровный переход от бакенбардов к виску.
+ for(const s of sides)for(let i=0;i<(lite?58:296);i++){
+   const v=.12+.878*random(),b=s>0?0:1;
+   const p=hairPoint(b,v),q=hairPoint(b,v+.07*random());
+   const reach=.0011+.0058*random();
+   p[0]-=.0011;p[2]+=s*.0019;
+   q[0]+=reach;q[1]-=.0003+.0042*random();q[2]+=s*(.00069-reach*.36);
+   fiber(p,q,.00054,i%5?0x503b2b:0x8c644b);
+ }
+ // У линии роста волос тёмная масса разбивается на отдельные сужающиеся пряди.
+ for(let i=0;i<(lite?180:860);i++){
+   const u=random(),v=.948+.04*random(),angle=(u-.5)*3.94+pi;
+   if(Math.abs(Math.abs(u-.5)-.38)<.055)continue;
+   const p=hairPoint(u,v),q=hairPoint(u+.007*(random()-.5),1);
+   const h=.0013+.0021*random();
+   p[0]+=h*Math.cos(angle);p[2]+=h*Math.sin(angle);
+   q[0]+=.002*Math.cos(angle);q[2]+=.002*Math.sin(angle);
+   q[1]-=.0009+.005*random();
+   fiber(p,q,.00083,i%6?0x372319:0x735544);
+ }
+ function flushHair(animated){
+   const fuzz=new T.BufferGeometry();
+   fuzz.setAttribute('position',new T.Float32BufferAttribute(locks,3));
+   fuzz.setAttribute('color',new T.Float32BufferAttribute(rgb,3));fuzz.computeVertexNormals();
+   const detail=mesh(head,fuzz,mat(0xffffff,.02,.89,{side:T.DoubleSide,vertexColors:true}));
+   detail.castShadow=false;
+   if(animated)rig(detail,false);
+   locks.length=rgb.length=0;
+ }
+ flushHair(false);
  // Короткая щетина вдоль линии челюсти и отдельные волоски бровей.
- if(!lite)for(let i=0;i<1050;i++){
+ if(!lite)for(let i=0;i<1390;i++){
    const s=i%2?1:-1,y=754+346*random(),w=section(y)[4],d=w*random();
    if(y<945&&(d<145||d<270&&y<844))continue;
    const p=front(y,d*s),q=p.slice();
@@ -237,9 +365,7 @@ export function buildHead(kit,head){
    const p=front(y,a*s),q=front(y-11+16*u,(a+17)*s);q[0]+=.0017;
    fiber(p,q,.00059,i%4?0x492c1f:0x6a4832);
  }
- const fuzz=new T.BufferGeometry();
- fuzz.setAttribute('position',new T.Float32BufferAttribute(locks,3));fuzz.setAttribute('color',new T.Float32BufferAttribute(rgb,3));fuzz.computeVertexNormals();
- mesh(head,fuzz,mat(0xffffff,.02,.89,{side:T.DoubleSide,vertexColors:true})).castShadow=false;
+ flushHair(true);
  // Оболочка каски с формованным козырьком и тремя продольными рёбрами.
  const plastic=mat(0xf1f0e5,.06,.37,{side:T.DoubleSide}),edge=mat(0xd0d5d6,.18,.31);
  const band=mat(0x202838,.1,.79),clip=mat(0x42546a,.36,.33),metal=mat(0xb1b5b4,.79,.38);
@@ -250,6 +376,16 @@ export function buildHead(kit,head){
    return [.129*h*Math.cos(a)-.009,.111*Math.cos(b)+.01*h+.011*h*Math.cos(a),.111*h*Math.sin(a)];
  };
  patch(hat,plastic,lite?38:68,lite?9:19,dome);
+ // Две утопленные по цвету светоотражающие полосы повторяют кривизну оболочки.
+ const inlay=mat(0x456482,.33,.41,{side:T.DoubleSide});
+ const copper=mat(0xf6a934,.31,.38,{side:T.DoubleSide});
+ for(const s of sides)for(let k=0;k<2;k++){
+   patch(hat,k?copper:inlay,6,2,(u,v)=>{
+     const a=s*(.488+u*.739+.082*v+.013*k);
+     const [x,y,z]=dome(a/tau,.827+v*(k?.015:.048)+k*.057);
+     return [x+.00094*Math.cos(a),y+.00023,z+.00094*Math.sin(a)];
+   });
+ }
  const lip=(u,v)=>{
    const [x,y,z]=dome(u,1),c=Math.cos(tau*u),s=Math.sin(tau*u),k=Math.pow(Math.max(0,c),4);
    const r=.009+.052*k;
@@ -285,22 +421,39 @@ export function buildHead(kit,head){
  if(!lite)for(let i=0;i<16;i++){
    const a=i*tau/16;box(hat,clip,-.129,.02*Math.cos(a)-.007,.02*Math.sin(a),.014,.003,.002).rotation.x=a;
  }
- let lastBlink=0,gazeX=0,gazeY=0;
+ const blinks=[1.731,5.475,8.48,12.21,15.292,19.29,21.773];
+ const step=(t,at,d)=>{const u=clamp((t-at)/d);return u*u*(3-2*u);};
+ const hold=(t,a,b,d)=>step(t,a,d)-step(t,b,d);
+ let lastBlink=-1,gazeX=0,gazeY=0;
  return function expression(t,look,check){
    portrait();
+   // Сначала глаза переводятся на цель, затем голова догоняет взгляд.
+   // Поза получается из времени кадра, включая перемотку, без случайного дрейфа.
+   const turn=hold(t,15.34,15.83,.16)-hold(t,20.06,20.57,.18);
+   const forks=hold(t,.22,1.04,.18)+hold(t,12.34,13.2,.18);
+   const lift=hold(t,6.35,7.15,.22),verify=hold(t,3.8,5.77,.57)+hold(t,13.09,14.61,.39);
+   const rigour=.72*check+.24*verify;
+   const brow=.79*hold(t,15.12,16.78,.41)+.56*lift-.6*rigour+.09*Math.sin(2.16*t);
+   const cheek=.56*rigour+.35*look+.21*hold(t,7.62,8.42,.34);
+   const jaw=.24+.17*Math.sin(1.59*t-.7)+.39*turn-.56*verify-.17*check;
+   for(const weights of muscles){weights[0]=brow;weights[1]=cheek;weights[2]=jaw;}
    let blink=0;
-   for(const at of [1.731,5.475,8.48,12.21,15.292,19.29,21.773]){
+   for(const at of blinks){
      const dt=t-at;
-     if(dt>-.08&&dt<.133)blink=Math.max(blink,Math.pow(Math.cos((dt<0?dt/.08:dt/.133)*pi/2),1.35));
+     if(dt>-.079&&dt<.162){
+       const lid=dt<0?step(dt,-.079,.077):1-step(dt,.014,.148);
+       blink=at===12.21?.76*lid:lid;
+     }
    }
-   // Переход взгляда немного опережает поворот головы. Поза зависит только от времени.
-   const scan=.25*(Math.tanh((t-15.53)*7)-Math.tanh((t-16.33)*6));
-   const dx=Math.round(15*scan+7*look+1.6*Math.tanh(5*Math.sin(t*1.72)));
-   const dy=Math.round(5*check+1.1*Math.sin(t*.94));
-   if(Math.abs(blink-lastBlink)<.015&&blink>0&&blink<1)blink=lastBlink;
+   const squint=.108*rigour+.081*look;
+   blink=Math.round((blink+(1-blink)*squint)*64)/64;
+   const fix=2.2*hold(t,2.77,3.47,.089)-3.4*hold(t,4.95,5.64,.1)
+      +3.8*hold(t,8.02,9.33,.115)-4.5*hold(t,11.02,11.78,.14)
+      +3.3*hold(t,17.92,19.21,.17);
+   const dx=Math.round(16*turn+5*look+fix+.84*Math.sin(t*2.85));
+   const dy=Math.round(6*forks+3.9*check-5.3*lift-1.6*look+.73*Math.sin(1.26*t));
    if(blink===lastBlink&&dx===gazeX&&dy===gazeY)return;
-   lastBlink=blink;
-   for(const move of eyelids)move(lastBlink,dx,dy);
-   gazeX=dx;gazeY=dy;
+   for(const move of eyelids)move(blink,dx,dy);
+   lastBlink=blink;gazeX=dx;gazeY=dy;
  };
 }

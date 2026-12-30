@@ -431,7 +431,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=4');
+            const {display}=await import('./volume.js?v=5');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -446,7 +446,7 @@
           }finally{busy=false;source.removeAttribute('aria-busy');}
         }
         root.querySelectorAll('[data-do=volume]').forEach(key=>key.onclick=launch);
-        if(location.hash==='#3d')$('.display .volume-key').click();
+        if(location.hash==='#3d'||(current.scene==='office'&&location.hash==='#portrait'))$('.display .volume-key').click();
       }
       if(step!=null&&illustrated>=0)toggle.click();
       scene.onpointercancel=scene.onlostpointercapture=()=>{origin=null;};
@@ -663,7 +663,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=4');
+            const {display}=await import('./volume.js?v=5');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,

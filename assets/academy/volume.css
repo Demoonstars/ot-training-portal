@@ -146,14 +146,21 @@ dialog.volume[open]{display:grid;grid-template-rows:auto minmax(240px,1fr) auto}
  .volume .vol-bottom{flex-wrap:wrap}
 }
 /* Режим камеры виден и поверх белого снега, и в тёмной кабине. */
-.volume .vol-start [data-vol=shot]{
+.volume .vol-start :is([data-vol=shot],[data-vol=portrait]){
   background:linear-gradient(115deg,#27415b,#0d1e34);color:#fff;border-color:#accce8ad;
   box-shadow:inset 0 1px 0 #fff2,0 3px 12px #020d203d;font-weight:720;
 }
-.volume .vol-start [data-vol=shot] svg{color:var(--light);flex-shrink:0}
-.volume .vol-start [data-vol=shot][aria-pressed=true]{
+.volume .vol-start :is([data-vol=shot],[data-vol=portrait]) svg{color:var(--light);flex-shrink:0}
+.volume .vol-start :is([data-vol=shot],[data-vol=portrait])[aria-pressed=true]{
   background:linear-gradient(#fff5,transparent 58%),var(--light);color:#0a1a2e;
   border-color:#fff9;box-shadow:inset 0 -3px 0 #0d253026,0 3px 12px #020d203d;
 }
-.volume .vol-start [data-vol=shot][aria-pressed=true] svg{color:inherit}
+.volume .vol-start :is([data-vol=shot],[data-vol=portrait])[aria-pressed=true] svg{color:inherit}
 @media(max-width:350px){.volume .vol-start [data-vol=show] svg{display:none}}
+@media(max-width:450px),(orientation:landscape) and (max-height:430px){
+ .volume.showing .vol-start:has([data-vol=portrait]:not([hidden])) button{padding-inline:9px}
+ .volume.showing .vol-start:has([data-vol=portrait]:not([hidden])) button svg{display:none}
+}
+@media(max-width:349px){
+ .volume.showing .vol-start:has([data-vol=portrait]:not([hidden])) button{padding-inline:6px;min-height:42px}
+}
