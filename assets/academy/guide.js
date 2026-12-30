@@ -50,7 +50,7 @@
     return;
   }
   const {glyphs:extra,picture,scenes,mount}=globalThis.academyStudio;
-  const glyphs={...extra,cube:'M12 2 2.8 7.2v9.6L12 22l9.2-5.2V7.2L12 2ZM3 7.3l9 5.2 9-5.2M12 12.5V22M7.4 4.6l9.2 5.2',
+  const glyphs={...extra,stack:'M7 6.5 18 3l4 15-11 3zM6 17l-3-1.2L7 3l3 1M11 10l6-1.6M12 14l4-1.1',cube:'M12 2 2.8 7.2v9.6L12 22l9.2-5.2V7.2L12 2ZM3 7.3l9 5.2 9-5.2M12 12.5V22M7.4 4.6l9.2 5.2',
     panorama:'M3 4h6M3 4v6M15 4h6v6M3 14v6h6M15 20h6v-6M6 16l4-5 3 3 2-2 3 4M15 8h.1',
     next:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4m6-6-6 6 6 6',bookmark:'M6 4h12v17l-6-4-6 4Z',
     snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M5 8v-4m0 4-4 1m18-1V4m0 4 4 1M5 16v4m0-4-4-1m18 1v4m0-4 4-1',
@@ -220,7 +220,7 @@
   document.body.classList.add(current.scene);
   function script(file){return new Promise((ok,fail)=>{
     const el=document.createElement('script');
-    el.src='assets/'+file+'.js?v=20261230.1';el.onload=ok;el.onerror=fail;document.head.append(el);
+    el.src='assets/'+file+'.js?v=20261230.2';el.onload=ok;el.onerror=fail;document.head.append(el);
   });}
   let inspection;
   function prepareInspection(){
@@ -262,7 +262,21 @@
     const overview=()=>nav('К курсу','#home');
     const done=i=>check('read:',i),star=i=>check('star:',i);
     const readCount=()=>lessons.filter((_,i)=>done(i)).length;
-    const test=()=>{const r=get('attempt');return valid(r)?r:null;};
+    // Новая редакция не должна пересчитывать старую попытку по исправленным ключам.
+    const revision=pack.previousVersion||pack.id.startsWith('ot-')?':'+pack.version:'';
+    const attemptKey='attempt'+revision;
+    const test=()=>{const r=get(attemptKey);return valid(r)?r:null;};
+    function oldAttempt(){
+      if(!pack.previousVersion)return '';
+      const row=[get('attempt:'+pack.previousVersion),get('attempt')].find(r=>
+        r?.rev===pack.previousVersion&&valid({...r,rev:pack.version}));
+      if(!row)return '';
+      const total=row.answers.length;
+      const note=total===size?'Прежний результат · '+row.answers.filter(v=>v===0).length+' из '+size:
+        'В незавершённой попытке было ответов · '+total+' из '+size;
+      return `<details class="faq previous"><summary>Предыдущая редакция · ${esc(row.rev)}</summary>
+        <p>${note}. Мы уточнили вопросы и разборы. Прежняя попытка хранится отдельно, продолжить её с новыми формулировками нельзя. Отметки об уроках и закладки сохранены.</p></details>`;
+    }
     const results=()=>{const r=test();return r&&score(r);};
     const missed=()=>results()?.missed||[];
     const priority=()=>{
@@ -276,13 +290,90 @@
     const before=()=>courseNav()+`<p class="topnote">${esc(current.title)}</p>`;
     const source=(l,q)=>{
       const ref=q?.[8]||l.ref;
-      const refs=[...new Set([ref,...(l.links||[])])];
+      const refs=[...new Set([ref,...(q&&l.stepInfo?[]:l.links||[])])];
       return refs.map((r,n)=>{
         const item=sources[r];
         if(!item||!/^https:\/\//.test(item[1]))return `<span class="source">${esc(item?.[0]||r)} ${esc(q?.[7]||l.point)}</span>`;
-        return `<a class="source" href="${esc(item[1])}" target="_blank" rel="noopener noreferrer">${esc(item[0])}${n?'':' · '+esc(q?.[7]||l.point)} ↗</a>`;
+        const name=!n&&/^ст\.\s*\d/.test(q?.[7]||l.point)&&/^ТК РФ[, .·]+статья /i.test(item[0])?'ТК РФ':item[0];
+        return `<a class="source" href="${esc(item[1])}" target="_blank" rel="noopener noreferrer">${esc(name)}${n?'':' · '+esc(q?.[7]||l.point)} ↗</a>`;
       }).join(' ');
     };
+    // Ответ вспоминают до показа решения. Самооценки хранятся отдельно
+    // от попытки теста, по одному ключу на вариант рабочей ситуации.
+    const recall=has&&globalThis.academyRecall?.(items,get,save,mix);
+    const interval=d=>d===1?'завтра':'через '+d+' '+forms(d,'день','дня','дней');
+    function recallLink(){
+      if(!recall)return '';
+      const {due,total,fresh,next}=recall.plan();
+      const meter=fresh<total?`<progress value="${total-fresh}" max="${total}" aria-label="Просмотрено карточек"></progress>`:'';
+      const label=due?'На повторение · '+due:fresh?'Вспомните без подсказки':'Все ситуации открыты';
+      return `<a class="recall-link" href="#cards">${icon('stack')}
+        <span><b>${label}</b><small>${due?'Начните с отложенных ситуаций':fresh?'Объясните своё решение своими словами':next?'Ближайшее повторение '+interval(next):'Повторите в удобном темпе'} · ${fresh<total?'Просмотрено '+(total-fresh)+' из '+total:total+' '+forms(total,'карточка','карточки','карточек')+' в курсе'}</small>${meter}</span>
+        <span class="recall-action">Карточки ${icon('next')}</span></a>`;
+    }
+    function recallView(unit){
+      const review=unit==='errors',one=Number.isInteger(unit);
+      const focus=priority();
+      if(!recall||review&&!focus.length||one&&!items[unit])return home();
+      const ids=review?focus:one?[unit]:null;
+      const back=one?anchor(lessonUrl(unit),'В урок','plain','back'):review?anchor('#review','К разбору','plain','back'):anchor('#home','К курсу','plain','back');
+      const top=`<nav class="crumb" aria-label="Повторение">${back}${anchor('#topics','Все уроки','plain','list')}</nav>`;
+      const {hand,early}=recall.plan(ids,focus,one?items[unit].choices.length:3);
+      const mode=review?'По темам с ошибками':early?'Досрочный повтор':'Карточки';
+      let index=0;
+      const again=[];
+      function render(){
+        const entry=hand[index];
+        if(!entry){
+          const {due,next,fresh}=recall.plan(ids);
+          const title=again.length?'Вернитесь к трудным ситуациям':'Серия завершена';
+          const note=due?'Осталось на повторение сегодня · '+due:next?'Ближайшее повторение '+interval(next)+'.':'Можно продолжить практику.';
+          show(`${top}<section class="sheet recall-finish">${heading(title,'Самопроверка · '+hand.length+' из '+hand.length,'stack')}
+            <h2>${note}</h2>${fresh?'<p>Новые ситуации · '+fresh+'. Можно перейти к следующей серии.</p>':''}<p>${temporary?'Отметки доступны до перезагрузки.':'Отметки о повторении сохранены в этом браузере.'} Оценка в тесте не меняется.</p>
+            <div class="chips">${[...new Set(again.map(c=>c.i))].map(linkLesson).join('')}</div>
+            <div class="actions">${again.length?btn('replay','Ещё раз · '+again.length,'primary'):''}${btn('another',one?'Повторить серию':due||fresh?'Ещё одна серия':'Повторить досрочно',again.length?'':'primary')}${anchor('#home','К курсу')}</div></section>`,title);
+          if(again.length)$('[data-do=replay]').onclick=()=>{hand.splice(0,hand.length,...mix(again));again.length=0;index=0;render();};
+          $('[data-do=another]').onclick=()=>recallView(unit);
+          return;
+        }
+        const {i,k}=entry,item=items[i],l=lessons[i];
+        const [label,change,action,why,point,ref]=item.choices[k];
+        show(`${top}<article class="sheet recall">
+          <div class="case-header">${picture(current,true)}
+            <div class="recall-meta">${icon('stack')} ${mode} · ${index+1} из ${hand.length}</div>
+            <h1 aria-label="${esc(item.title)}. Карточка ${index+1} из ${hand.length}">${esc(item.title)}</h1>
+            <progress aria-label="Просмотрено в серии" value="${index}" max="${hand.length}"></progress>
+          </div>
+          <div class="recall-body">
+            <p class="recall-base">${esc(item.base)}</p>
+            <div class="recall-clue">${badge(item.icon)}<div><b>${esc(label)}</b><p>${esc(change)}</p></div></div>
+            <h2>Как поступите и почему?</h2>
+            <p class="muted">Сформулируйте решение своими словами. Сверьте его с разбором.</p>
+            ${btn('reveal',icon('eye')+' Показать решение','primary','aria-expanded="false" aria-controls="solution"')}
+            <section id="solution" hidden></section>
+          </div>
+        </article>`,'Карточки');
+        const reveal=$('[data-do=reveal]'),panel=$('#solution');
+        reveal.onclick=()=>{
+          reveal.hidden=true;
+          panel.innerHTML=`<h2 tabindex="-1">${icon('shield')} Решение</h2><p>${esc(action)}</p><h3>Почему</h3><p>${esc(why)}</p>
+            <div class="refs">${source(l,{7:point,8:ref})}</div>
+            <p class="recall-note">«Повторить» вернёт ситуацию в конце серии. ${entry.row?.[0]?'При ответе «Вспомнил» назначим повтор через неделю. Если повторяете досрочно, дата останется прежней.':'Если вспомнили сами, предложим повтор через день, затем через неделю.'}</p>
+            <div class="actions">${btn('forgot','Повторить') }${btn('remember',icon('tick')+' Вспомнил','primary')}</div>`;
+          panel.hidden=false;
+          const h=panel.querySelector('h2');h.focus({preventScroll:true});h.scrollIntoView({block:'start'});
+          const rate=known=>{
+            if(!panel.isConnected)return;
+            entry.row=recall.grade(entry,known);
+            if(!known)again.push(entry);
+            index++;render();
+          };
+          $('[data-do=forgot]').onclick=()=>rate(false);
+          $('[data-do=remember]').onclick=()=>rate(true);
+        };
+      }
+      render();
+    }
     function practicalNote(){
       return ['aid','ot-ppe'].includes(id)?'<p class="notice">Для первой помощи и СИЗ практические навыки отрабатывают очно. Онлайн-задания помогают подготовиться к занятию. <a href="https://www.consultant.ru/document/cons_doc_LAW_405174/3c3ed0b17d06634ab1ffb9e6a30a72127ecee0b2/" target="_blank" rel="noopener noreferrer">Правила № 2464, п. 66 ↗</a></p>':'';
     }
@@ -385,6 +476,7 @@
         <div class="trailbar"><b>Изучено ${c} из ${count}</b><progress value="${c}" max="${count}" aria-label="Изученные уроки"></progress>
         ${anchor('#topics','Все уроки','plain','list')}${anchor('#saved','Закладки · '+starred,'plain','bookmark')}</div>
         ${missing}<div class="line pathhead"><h2>Ваш маршрут</h2>${anchor('#five',icon('bolt')+'Разминка · 5','btn')}</div>${groupsView()}
+        ${recallLink()}
         ${illustrated>=0?`<a class="example-link" href="#lesson-${illustrated+1}-example">${badge(items[illustrated].icon)}<span><small>ПРАКТИКУМ · СРАВНИТЕ УСЛОВИЯ</small><b>${esc(items[illustrated].title)}</b></span>${icon('next')}</a>`:''}
         ${practicalNote()}<section class="road"><div><h2>${review.length?'Требуют внимания':next==null?'Курс изучен':'Следующий шаг'}</h2><p>${review.length?'Вернитесь к темам с ошибками последней попытки. Затем решите новые ситуации.':next==null?'Все уроки отмечены. Проверьте себя в тренировочном тесте.':esc(lessons[next].lead)}</p>
           <div class="chips">${review.length?review.map(linkLesson).join('')+anchor('#five-errors','Повторить · 5 вопросов','btn primary'):next==null?arrow('#test','Проверить себя'):linkLesson(next)}</div></div>
@@ -511,7 +603,7 @@
     function explain(n,pick){
       const {q,i}=bank[n],l=lessons[i];
       return `<div class="explain"><h3>${pick==null?'Разбор решения':pick?'Разберём выбор':'Верно'}</h3>
-      ${[0,1,2].map(v=>`<div class="reason ${v?'':'right'}"><b>${v===0?'Верно':v===pick?'Ваш выбор':'Неверно'} · ${esc(q[v+1])}</b><p>${esc(q[v+4])}</p></div>`).join('')}
+      ${[0,1,2].map(v=>`<div class="reason ${v?(v===pick?'chosen-trap':''):'right'}"><b>${v===0?'Верно':v===pick?'Ваш выбор · ошибка':'Неверно'} · ${esc(q[v+1])}</b><p>${esc(q[v+4])}</p></div>`).join('')}
       <div class="refs">${source(l,q)}</div></div>`;
     }
     function task(n,pos,length){
@@ -561,7 +653,7 @@
       }
       return `<figure class="technical"><svg viewBox="0 0 344 96" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg><figcaption>${esc(legend)}</figcaption></figure>`;
     }
-    function experiment(l,item){
+    function experiment(l,item,i){
       if(!item)return missing;
       return `<section id="decision" class="decision">
         <div class="overline">Практикум &nbsp; / &nbsp; Измените условия</div><h2>${esc(item.title)}</h2>
@@ -569,7 +661,8 @@
         <div class="chips" role="group" aria-label="Выберите условие">${item.choices.map(([label],k)=>btn('vary',esc(label),'','data-k="'+k+'"')).join('')}</div>
         <div id="outcome" aria-live="polite"></div></section>
         <section id="checklist"><h2>Проверка перед действием</h2>${item.check.map(t=>`<label class="verify"><input type="checkbox">${esc(t)}</label>`).join('')}
-        <p class="muted" role="status" id="checks">Отметьте то, что можете объяснить без подсказки.</p></section>`;
+        <p class="muted" role="status" id="checks">Отметьте то, что можете объяснить без подсказки.</p>
+        ${recall?anchor('#cards-'+(i+1),icon('stack')+' Вспомнить без подсказки','btn self-check','next'):''}</section>`;
     }
     // У каждого урока свой короткий разбор и ракурс. На чтении нужен только один снимок.
     function observation(data,i){
@@ -600,7 +693,13 @@
       if(!origin)save('history',[i,...(Array.isArray(history)?history:[]).filter(n=>n!==i&&range(n,count)).slice(0,4)]);
       const item=items[i];
       const back=origin?.startsWith('spot-')?anchor('#'+origin,'К осмотру','plain','back'):origin==='review'?anchor('#review','К разбору','plain','back'):origin==='guide'?anchor('#guide','К заданиям','plain','back'):fromList&&groups[fromUnit]?anchor('#unit-'+(fromUnit+1),'К разделу','plain','back'):fromList?anchor(filter==='saved'?'#saved':'#topics',filter==='saved'?'К закладкам':query||filter!=='all'?'К выборке':'Все уроки','plain','back'):anchor('#topics','Все уроки','plain','back');
-      const points=l.steps.map((text,k)=>`<li><b>${num(k+1)}</b><span>${esc(text)}</span></li>`).join('');
+      const points=l.steps.map((text,k)=>{
+        const [title,ref,clause]=l.stepInfo?.[k]||[];
+        const src=sources[ref];
+        const shortName=src?.[0].match(/№\s*\d+(?:-ФЗ|[а-я])?/i)?.[0]||(src?.[0].startsWith('ТК РФ')?'ТК РФ':src?.[0].split('.')[0]);
+        const link=src&&/^https:\/\//.test(src[1])?`<a class="step-source" target="_blank" rel="noopener noreferrer" href="${esc(src[1])}" title="${esc(src[0])}">${esc(clause?shortName+' · '+clause:src[0])} ↗</a>`:'';
+        return `<li><b>${num(k+1)}</b><span>${title?'<strong class="step-title">'+esc(title)+'</strong>':''}${esc(text)}${link?'<span class="step-foot">'+link+'</span>':''}</span></li>`;
+      }).join('');
       const next=i+1<count?lessonUrl(i+1):'#test';
       const observationData=has?globalThis.studyCases.observations?.[i]:null;
       const sections=[['essence','Главное'],...(observationData?[['observe','Осмотр']]:[]),['points','Как действовать'],['case','Ситуация'],...(item?[['decision','Практикум'],['checklist','Проверка']]:[]),['task','Вопросы']];
@@ -611,12 +710,12 @@
           <div role="navigation" class="rungs" id="lesson-index" aria-label="Уроки курса">${lessons.map((row,k)=>`<a href="${lessonUrl(k)}" ${k<windowStart||k>=windowStart+5?'class="distant"':''} ${k===i?'aria-current="step"':''} aria-label="${num(k+1)}. ${esc(row.title)}${done(k)?', изучено':''}" title="${esc(row.title)}">${done(k)?icon('tick'):num(k+1)}</a>`).join('')}${count>5?btn('numbers','Все','more-lessons','aria-label="Все номера уроков" aria-controls="lesson-index" aria-expanded="false"'):''}</div>
           <div class="columns"><aside class="outline"><h2>В этом уроке</h2>${btn('contents',icon('list')+'В этом уроке <span>'+sections.length+' '+forms(sections.length,'раздел','раздела','разделов')+'</span>','drawer','aria-controls="chapter-links" aria-expanded="false"')}${map}<progress value="${readCount()}" max="${count}" aria-label="Изученные уроки"></progress>Изучено ${readCount()} из ${count}</aside>
           <div class="sheet copybook">
-          <section id="essence" class="lead"><h2>${icon('book')}Главное</h2>${esc(l.lead)}<div class="refs">${source(l)}</div>${item?anchor("#decision",icon("route")+"Практикум · "+esc(item.title),"plain jump","next"):""}</section>
+          <section id="essence" class="lead"><h2>${icon('book')}Главное</h2>${esc(l.lead)}<div class="refs">${source(l,l.stepInfo?{}:null)}</div>${item?anchor("#decision",icon("route")+"Практикум · "+esc(item.title),"plain jump","next"):""}</section>
           ${observation(observationData,i)}
           <h2 id="points">Как действовать</h2><ol class="steps">${points}</ol>
           <section class="situation" id="case"><h2>Рабочая ситуация</h2><p>${esc(l.example)}</p></section>
           <aside class="caution"><b>${icon('alert')} Что важно не упустить</b><p>${esc(l.stop)}</p></aside>
-          ${experiment(l,item)}
+          ${experiment(l,item,i)}
           ${task(n,pos,cases.length)}
           <details class="faq"><summary>Задания по теме · ${l.questions.length}</summary>${l.questions.map((q,k)=>questionCard(n+k)).join('')}</details>
           <div class="actions">${btn('done',done(i)?'Изучено ✓ · дальше':'Отметить изученным','primary')}${anchor(next,i+1<count?'Следующий урок':'К тесту','btn','next')}</div>
@@ -795,7 +894,7 @@
         <div class="counts"><b>${size}<small>вопросов</small></b><b>${size-limit}<small>верных для зачёта</small></b><b>${limit}<small>ошибки допустимы</small></b></div>
         ${r?`<section class="notice"><b>${s?'Последний результат · '+s.points+' из '+size:'Отвечено · '+r.answers.length+' из '+size}</b>
           ${arrow('#run',s?'Результат и разбор':'Продолжить')}</section>`:''}
-        <h2>Тренировка без анкеты</h2><p>Вопросы из всех уроков и варианты ответов перемешиваются. Время не ограничено. В конце вы увидите разбор. Результат останется в этом браузере.</p>
+        ${oldAttempt()}<h2>Тренировка без анкеты</h2><p>Вопросы из всех уроков и варианты ответов перемешиваются. Время не ограничено. В конце вы увидите разбор. ${temporary?'При перезагрузке ответы пропадут.':'Если хранение разрешено, ответы сохранятся только в этом браузере.'}</p>
         ${btn('start',r?'Новая попытка':'Начать тест',r?'':'primary')}
         <div id="replace" class="notice" hidden><p>Новая попытка заменит предыдущие ответы и разбор. Закладки и изученные темы сохранятся.</p>
         <div class="actions">${btn('keep','Отмена')}${btn('replace','Начать заново','primary')}</div></div>
@@ -809,7 +908,7 @@
       $('[data-do=replace]').onclick=()=>update(r,create());
     }
     let cache=null;
-    const draftKey=prefix+key('draft');
+    const draftKey=prefix+key('draft'+revision);
     function draft(value){
       if(value!==undefined)cache=value;
       try{
@@ -827,10 +926,10 @@
       if(!next)return;
       const commit=()=>{
         if(JSON.stringify(test())!==JSON.stringify(expected))return conflict();
-        save('attempt',next);save('place','quiz');draft(null);write('recent',id);
+        save(attemptKey,next);save('place','quiz');draft(null);write('recent',id);
         if(location.hash==='#run')question();else location.hash='#run';
       };
-      if(navigator.locks?.request)return navigator.locks.request(prefix+key('attempt'),commit);
+      if(navigator.locks?.request)return navigator.locks.request(prefix+key(attemptKey),commit);
       commit();
     }
     function question(){
@@ -844,7 +943,7 @@
         <h1 id="prompt">${esc(item.q[0])}</h1>
         <form autocomplete="off"><div role="radiogroup" aria-labelledby="prompt">${options(n,r.choices[p],'answer')}</div>
         <p id="choice" role="status">Выберите один вариант.</p>
-        <div class="actions">${btn('flag','Отметить','','aria-pressed="false"')}<button type="submit" class="primary" disabled>${p===size-1?'Завершить тест':'Ответить'}${icon('next')}</button></div></form></section>`,'Вопрос '+(p+1));
+        <div class="actions">${btn('flag',icon('bookmark')+'Отметить','','aria-pressed="false" title="Сохранить вопрос для разбора после теста"')}<button type="submit" class="primary" disabled>${p===size-1?'Завершить тест':'Ответить'}${icon('next')}</button></div></form></section>`,'Вопрос '+(p+1));
       const form=$('form'),flag=$('[data-do=flag]'),submit=$('[type=submit]'),memo=draft();
       let pinned=false;
       const stamp=r.start+'-'+p+'-'+n;
@@ -852,7 +951,7 @@
         const selected=form.querySelector('input:checked');
         submit.disabled=!selected;
         flag.setAttribute('aria-pressed',String(pinned));
-        flag.textContent=pinned?'Снять отметку':'Отметить';
+        flag.innerHTML=icon('bookmark')+(pinned?'Снять отметку':'Отметить');
         $('#choice').textContent=(restored?'Черновик восстановлен. ':'')+(selected?'Выбран вариант '+selected.nextElementSibling.textContent+'. ':'Выберите один вариант. ')+(pinned?'Отмечено для разбора.':'');
         draft({stamp,pinned,value:selected?.value});
       }
@@ -871,7 +970,7 @@
         if(!dialog.showModal){if(confirm('Завершить тренировку и открыть разбор?'))finish();return;}
         const ask=document.createElement('dialog');
         ask.setAttribute('aria-labelledby','confirm-title');
-        ask.innerHTML=`<h2 id="confirm-title">Завершить тест?</h2><p>Вы ответили на все ${size} вопросов. После подтверждения изменить ответы нельзя. Итог и разбор останутся в этом браузере, если хранилище доступно.</p>
+        ask.innerHTML=`<h2 id="confirm-title">Завершить тест?</h2><p>Вы ответили на все ${size} вопросов. Для разбора отмечено · ${r.flags.length+(pinned?1:0)}. После подтверждения изменить ответы нельзя. Итог и разбор останутся в этом браузере, если хранилище доступно.</p>
           ${btn('cancel-test','Вернуться')}${btn('finish-test','Завершить и посмотреть итог','primary')}`;
         root.append(ask);ask.onclose=()=>ask.remove();ask.showModal();
         $('[data-do=cancel-test]').onclick=()=>ask.close();
@@ -880,6 +979,15 @@
     }
     function result(r){
       const s=score(r),wrong=s.missed.length;
+      const errorsByLesson=priority().map(i=>{
+        const positions=[];
+        r.order.forEach((n,j)=>{if(bank[n].i===i&&r.answers[j])positions.push([j,n]);});
+        return `<div class="mistake-row">
+          <div class="mistake-head"><span>Урок ${num(i+1)} · ${positions.length} ${forms(positions.length,'ошибка','ошибки','ошибок')}</span>
+            ${anchor(lessonUrl(i)+'-review',esc(lessons[i].title),'mistake-topic','next')}</div>
+          <div class="mistake-keys">${positions.map(([j,n])=>btn('jump-error','№ '+(j+1),'','data-n="'+n+'" aria-label="Разобрать вопрос '+(j+1)+'"')).join('')}</div>
+        </div>`;
+      }).join('');
       const draw=(n,i)=>questionCard(n,r.answers[i],i,'review');
       const group=ok=>r.order.map((n,i)=>Boolean(!r.answers[i])===ok?draw(n,i):'').join('');
       show(`${overview()}<section class="sheet"><div class="result ${s.passed?'passed':'revisit'}">${picture(current)}${badge(s.passed?'medal':'book')}
@@ -887,7 +995,12 @@
         <strong>${s.points} из ${size}</strong><p>${s.passed?(wrong?"Зачёт получен. Закрепите сложные темы.":"Без единой ошибки. Отличная работа!"):"До зачёта не хватает "+(wrong-limit)+" "+((wrong-limit)%10===1&&(wrong-limit)!==11?"верного ответа":"верных ответов")+"."}</p><p>${wrong} ${forms(wrong,'ошибка','ошибки','ошибок')} · Допустимо до ${limit}</p>
         <div class="actions">${wrong?btn('errors','Разобрать '+wrong+' '+forms(wrong,'ошибку','ошибки','ошибок'),'primary'):anchor('#topics','Повторить темы','btn primary')}${anchor('#test','Новая попытка')}</div></div>
         <p class="muted">Учебный результат. Не подтверждает квалификацию или допуск к работе.</p>
-        ${wrong?`<h2>Что повторить</h2>${anchor('#five-errors','Разминка по ошибкам · 5','plain','bolt')}<div class="priority"><b>Сначала повторите · ${esc(lessons[priority()[0]].title)}</b><p>${esc(lessons[priority()[0]].stop)}</p></div><div class="chips">${priority().map(linkLesson).join('')}</div>`:'<p>Все ответы верны. Попробуйте объяснить порядок действий коллеге без подсказки.</p>'}
+        ${wrong?`<section class="follow-up"><h2>Что повторить</h2>
+          <p>Откройте урок или нажмите на номер вопроса, чтобы разобрать свой ответ.</p>
+          <div class="mistake-list">${errorsByLesson}</div>
+          <div class="actions">${anchor('#five-errors',icon('bolt')+' Разминка по ошибкам · 5','btn')}
+          ${recall?anchor('#cards-errors',icon('stack')+' Карточки по этим темам','btn'):''}</div></section>`
+          :`<p>Все ответы верны. Попробуйте объяснить порядок действий коллеге без подсказки.</p>${recallLink()}`}
         ${r.flags.length?`<h2>Отмеченные вопросы</h2><div class="chips">${r.flags.map(i=>btn('marked','№ '+(i+1),'','data-n="'+r.order[i]+'"')).join('')}</div>`:''}
         ${wrong?'<h2 id="errors" tabindex="-1">Разбор ошибок</h2>'+group(false):''}
         ${s.points?`<details class="faq correct" ${wrong?'':'open'}><summary>Верные ответы · ${s.points}</summary>${group(true)}</details>`:''}
@@ -908,13 +1021,18 @@
       if(h==='#continue'){
         const last=get('last'),pending=lessons.findIndex((_,i)=>!done(i));
         const lessonIndex=range(last,count)&&!done(last)?last:pending;
-        h=get('place')==='quiz'&&test()?'#run':lessonIndex>=0?lessonUrl(lessonIndex):'#home';
+        h=get('place')==='quiz'&&(test()||oldAttempt())?(test()?'#run':'#test'):lessonIndex>=0?lessonUrl(lessonIndex):'#home';
         history.replaceState(null,'',h);
       }
       const unit=/^#unit-(\d+)$/.exec(h),short=/^#five(?:-(errors|\d+))?$/.exec(h);
       if(unit&&groups[+unit[1]-1]){
         if(fromUnit!==+unit[1]-1){query='';filter='all';}
         return topics(false,+unit[1]-1);
+      }
+      const cards=/^#cards(?:-(errors|[1-9]\d*))?$/.exec(h);
+      if(cards){
+        const unit=cards[1]==='errors'?'errors':cards[1]?Number(cards[1])-1:null;
+        return unit===null||unit==='errors'||range(unit,count)?recallView(unit):home();
       }
       if(short)return five(short[1]==='errors'?'errors':+short[1]-1);
       if(h==='#topics'||h==='#saved')return topics(h==='#saved');
@@ -943,14 +1061,14 @@
       if(b?.dataset.do==='errors'){
         $('#errors').nextElementSibling.open=true;fillCard($('#errors').nextElementSibling);$('#errors').focus();$('#errors').scrollIntoView();
       }
-      if(b?.dataset.do==='marked'){
+      if(b?.dataset.do==='marked'||b?.dataset.do==='jump-error'){
         const target=$('#card-'+b.dataset.n);
         if(target.closest('.correct'))$('.correct').open=true;
         returnTo=target.id;restore();
       }
     });
     window.addEventListener('storage',e=>{
-      if(e.key!==prefix+key('attempt')&&e.key!==null)return;
+      if(e.key!==prefix+key(attemptKey)&&e.key!==null)return;
       if($('.quiz'))conflict();
       else if(['#test','#run','#review'].includes(location.hash))route();
     });

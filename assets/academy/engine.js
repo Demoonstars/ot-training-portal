@@ -36,7 +36,7 @@ globalThis.academyEngine=(pack,extras=[])=>{
       const n=Number(query.split(' ').pop())-1;
       if(lessons[n])return [n];
     }
-    index??=lessons.map((l,i)=>[clean([l.title,l.words,extras[i]?.title,extras[i]?.tags].join(" ")),clean([l.point,l.lead,l.steps,l.example,l.stop,extras[i]?.base,extras[i]?.check,...(extras[i]?.choices||[]).flatMap(option=>option.slice(0,4)),...l.questions.map(q=>q[0])].join(' '))]);
+    index??=lessons.map((l,i)=>[clean([l.title,l.words,extras[i]?.title,extras[i]?.tags].join(" ")),clean([l.point,l.lead,l.steps,...(l.stepInfo||[]).map(r=>r[0]),l.example,l.stop,extras[i]?.base,extras[i]?.check,...(extras[i]?.choices||[]).flatMap(option=>option.slice(0,4)),...l.questions.map(q=>q[0])].join(' '))]);
     const alt=expansions.filter(([re])=>re.test(query)).map(x=>x[1]);
     const parts=query.split(' ').filter(w=>!['как','что','если','мне','когда','меня','у','из','на','и','при','делать','по','с','в'].includes(w));
     return index.map(([head,body],i)=>{
@@ -71,4 +71,49 @@ globalThis.academyEngine=(pack,extras=[])=>{
     return {points:size-missed.length,passed:missed.length<=limit,missed};
   }
   return {bank,size,limit,mix,search,create,valid,mark,score,range};
+};
+
+// Самооценка в карточках не участвует в зачёте. Дни считаем по местному
+// календарю, чтобы при переводе часов «завтра» не сдвигалось ещё на сутки.
+globalThis.academyRecall=(items,get,save,mix,now=()=>new Date())=>{
+  const today=()=>{const t=now();return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/86400000;};
+  const cards=items.flatMap((item,i)=>item.choices.map((_,k)=>({i,k,key:'recall:1:'+i+':'+k})));
+  function read(card){
+    const row=get(card.key);
+    if(!Array.isArray(row)||row.length!==2||![0,1,2].includes(row[0])||
+       !Number.isSafeInteger(row[1])||row[1]<0||row[1]>today()+7)return null;
+    return row;
+  }
+  function grade(card,known){
+    const d=today(),row=read(card);
+    // Повтор в тот же день не считается отложенной проверкой.
+    if(known&&row&&row[1]>d)return row;
+    const next=known?(row?.[0]?[2,d+7]:[1,d+1]):[0,d];
+    save(card.key,next);
+    return next;
+  }
+  function plan(ids,focus=[],limit=3){
+    const d=today();
+    const pool=cards.filter(c=>!ids||ids.includes(c.i)).map(c=>({...c,row:read(c)}));
+    const due=pool.filter(c=>c.row&&c.row[1]<=d);
+    const fresh=pool.filter(c=>!c.row);
+    // Повторяем прежде всего забытое. Равный приоритет — случайный порядок.
+    const rank=c=>c.row?(c.row[1]>d?3:0):focus.includes(c.i)?1:2;
+    const ready=mix(pool).sort((a,b)=>rank(a)-rank(b)||(a.row?.[1]||0)-(b.row?.[1]||0));
+    const selected=[],seen=new Set();
+    for(let n=0;n<4;n++){
+      const rows=ready.filter(c=>rank(c)===n);
+      for(const row of rows)if(!seen.has(row.i)){seen.add(row.i);selected.push(row);}
+      selected.push(...rows.filter(c=>!selected.includes(c)));
+    }
+    const upcoming=pool.filter(c=>c.row&&c.row[1]>d).map(c=>c.row[1]-d);
+    // Серию из конкретного урока можно пройти целиком в любое время.
+    // В общем плане не подмешиваем будущие повторы к сегодняшним.
+    const manual=ids?.length===1;
+    const early=!manual&&!due.length&&!fresh.length;
+    const available=manual||early?selected:selected.filter(c=>rank(c)!==3);
+    return {hand:available.slice(0,limit),early,due:due.length,fresh:fresh.length,total:pool.length,
+      next:upcoming.length?Math.min(...upcoming):null};
+  }
+  return {plan,grade};
 };

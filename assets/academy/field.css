@@ -543,3 +543,86 @@ html:has(dialog.volume[open]){overflow:hidden}
 @media(forced-colors:active){
  .seal,.model-shortcut,.rungs a[aria-current],.map a[aria-current=location],.answer:has(:checked){outline:2px solid currentColor;outline-offset:-3px}
 }
+
+/* Самопроверка. Маршрут и короткая серия не зависят от загрузки сцены или WebGL. */
+.step-title{display:block;font-weight:720;letter-spacing:-.018em;line-height:1.32;margin:1px 0 6px}
+.steps li>span{min-width:0}
+.step-foot{display:block;margin-top:8px}
+.step-source{display:inline-flex;align-items:center;font-size:.81rem;min-height:32px;color:var(--accent);line-height:1.36;font-weight:635;background:var(--tint);padding:5px 10px;border-radius:8px;text-decoration:none}
+.step-source:hover,.mistake-topic:hover,.recall-link:hover b{text-decoration:underline}
+.recall-link{display:flex;align-items:center;gap:15px;position:relative;text-decoration:none;padding:17px 19px;margin:-8px 0 24px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:var(--shadow)}
+.recall-link>svg{width:46px;height:46px;flex-shrink:0;padding:9px;color:var(--accent);border-radius:14px;background:var(--tint);stroke-width:1.68}
+.recall-link b,.recall-link small{display:block}
+.recall-link progress{height:5px;margin:9px 0 0;width:100%;display:block}
+.recall-link b{line-height:1.3;letter-spacing:-.019em;font-size:1.12rem}
+.recall-link small{color:var(--sub);margin-top:4px;font-size:.92rem;line-height:1.46}
+.recall-action,.mistake-topic{display:flex;gap:12px;align-items:center;line-height:1.38;color:var(--accent);text-decoration:none;font-weight:700}
+.recall-action{margin-left:auto;font-size:.96rem}
+.recall-action svg,.mistake-topic svg,.self-check svg{flex:none}
+[data-paper=night] :is(.recall-action,.mistake-topic){color:var(--light)}
+.sheet.recall{max-width:855px;padding:0;overflow:hidden}
+.case-header{isolation:isolate;position:relative;overflow:hidden;padding:clamp(23px,3vw,38px);background:var(--deep);color:#fff}
+.case-header>.artwork{z-index:-3;object-position:70% 50%;width:68%;left:auto}
+.case-header::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--deep) 34%,transparent 100%),linear-gradient(0deg,#020a1e99,transparent)}
+.recall-meta{display:flex;align-items:center;gap:10px;font-size:.86rem;font-weight:700;letter-spacing:.065em;text-transform:uppercase;color:var(--light)}
+.recall .case-header h1{font-size:clamp(1.7rem,3vw,2.52rem);max-width:21ch;line-height:1.11;letter-spacing:-.034em;margin-bottom:0;text-wrap:balance;text-shadow:0 2px 6px #0006}
+.case-header progress{position:absolute;bottom:0;left:0;--accent:var(--light);--line:#ffffff2e;height:5px;border-radius:0;margin:0}
+.recall-body{padding:clamp(21px,3vw,38px);font-size:var(--copy);line-height:var(--leading)}
+.recall-body p,.recall-base{color:var(--ink);margin:0;text-wrap:pretty}
+.recall-body .muted{color:var(--sub);margin-bottom:18px}
+.recall-clue{display:flex;align-items:start;gap:16px;margin-block:21px;padding:20px;border-radius:17px;background:color-mix(in srgb,var(--accent) 10%,var(--paper));border:1px solid var(--line)}
+.recall-clue b{display:block;line-height:1.3;margin:1px 0 6px}
+.recall-clue .seal{width:43px}
+.recall-body h2{font-size:1.35em;margin:19px 0 7px;line-height:1.24}
+.recall-body h3{font-size:1.06em;letter-spacing:-.015em;margin-bottom:5px}
+.recall-body button{min-height:48px}
+#solution{border-top:1px solid var(--line);padding-top:2px}
+#solution h2{display:flex;align-items:center;gap:9px;scroll-margin-top:20px}
+#solution .refs{margin-top:12px}
+#solution .recall-note{margin-top:16px;padding:14px 0;border-top:1px solid var(--line);font-size:.92rem;color:var(--sub)}
+#solution .actions{margin-top:0}
+#solution .actions button,.recall-finish .actions button{flex:1}
+.sheet.recall-finish{max-width:855px}
+.reason.chosen-trap{border-color:#d99443;box-shadow:inset 4px 0 #d99443}
+.chosen-trap b{display:inline}
+.quiz [data-do=flag][aria-pressed=true] svg{fill:currentColor}
+.mistake-list{border-block:1px solid var(--line);margin:16px 0 12px}
+.mistake-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:16px}
+.mistake-head>span{font-size:.84rem;color:var(--sub);font-variant-numeric:tabular-nums}
+.mistake-topic{font-size:1.05rem;padding-block:4px;justify-content:space-between}
+.mistake-row+.mistake-row{border-top:1px solid var(--line)}
+.mistake-keys{display:flex;gap:7px;flex-wrap:wrap;justify-content:end;max-width:50%;flex:none}
+.mistake-keys button{min-width:50px;padding-inline:12px;font-variant-numeric:tabular-nums}
+.follow-up h2{margin-bottom:6px}
+.follow-up p{margin:0;color:var(--sub)}
+.follow-up{margin:24px 0 30px}
+#checks{font-size:.97rem}
+@media (max-width:680px){
+ .recall-link{padding:13px 15px;gap:11px;margin-top:0;align-items:start}
+ .recall-link>svg{height:36px;width:36px;border-radius:12px;padding:6px}
+ .recall-link b{font-size:.99rem}
+ .recall-link small{font-size:.83rem}
+ .recall-action{font-size:0;gap:0;align-self:center}
+ .recall-body{padding:19px 16px}
+ .recall-meta{font-size:.73rem}
+ .recall-clue{padding:15px;gap:10px;display:block}
+ .recall-clue .seal{width:35px;float:right;margin-left:10px;margin-bottom:8px}
+ .case-header{padding:21px 16px 24px}
+ .case-header::before{background:linear-gradient(90deg,var(--deep) 24%,#04142561),linear-gradient(0deg,#040c22a8,transparent)}
+ .recall-body h2{font-size:1.23em}
+ .recall-body [data-do=reveal],.follow-up .actions a{width:100%}
+ .mistake-row{display:grid;gap:9px}
+ .mistake-keys{max-width:none;justify-content:start}
+ .mistake-keys button{padding-inline:9px}
+ .self-check{width:100%;padding-inline:10px}
+ .step-source{font-size:.8rem}
+ .steps li{gap:12px}
+ .quiz [data-do=flag]{gap:5px}
+}
+@media(max-width:390px){.quiz [data-do=flag] svg{display:none}.recall-body .actions button{padding-inline:8px}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.lite,[data-still=yes]) #solution:not([hidden]){animation:unfold .21s ease-out}
+ html:not(.lite,[data-still=yes]) .recall-action svg{transition:transform .19s ease-out}
+ html:not(.lite,[data-still=yes]) .recall-link:hover .recall-action svg{transform:translateX(3px)}
+}
+@keyframes unfold{from{opacity:.5;transform:translateY(-4px)}to{opacity:1;transform:none}}
