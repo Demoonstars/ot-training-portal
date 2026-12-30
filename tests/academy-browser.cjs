@@ -88,7 +88,14 @@ async function main(){
      if(i)await page.evaluate(i=>location.hash='#lesson-'+(i+1),i);
      await page.waitForFunction(i=>document.querySelector('.lesson h1')?.textContent===coursePack.lessons[i].title,i);
      await screen(id+'-lesson-'+(i+1),i===0&&index===0);
-     if(!i){await page.focus('.map a[href="#task"]');await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'task');}
+     if(!i){
+       const drawer=page.locator('.drawer');
+       if(await drawer.isVisible()){
+         assert.equal(await drawer.getAttribute('aria-expanded'),'false');
+         await drawer.focus();await page.keyboard.press('Enter');
+         assert.equal(await drawer.getAttribute('aria-expanded'),'true');
+       }
+       await page.focus('.map a[href="#task"]');await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'task');}
      const checks=await page.evaluate(i=>{
        const l=coursePack.lessons[i];
        if(document.querySelectorAll('.steps li').length!==l.steps.length||document.querySelector('.situation p').textContent!==l.example)throw Error('Ход урока '+i);

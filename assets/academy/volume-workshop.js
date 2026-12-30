@@ -90,7 +90,7 @@ export function build(kit){
  // Один профиль для всех стальных винтов с фаской, внутренним шестигранником и гнездом.
  const turned=(profile,sides)=>new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),sides);
  // Открытое снизу кольцо и диск в глубине гнезда. Скрытых торцов под винтом нет.
- const washerShape=turned([[1.42,0],[1.36,.25],[.94,.25]],lite?6:10);
+ const washerShape=turned(lite?[[1.42,0],[.94,.25]]:[[1.42,0],[1.36,.25],[.94,.25]],lite?6:10);
  const insetShape=new T.CircleGeometry(.465,6);
  let headShape;
  function bolt(p,x,y,z,r=.035,ax='z'){
@@ -508,9 +508,34 @@ export function build(kit){
    bolt(rack,.475*Math.sin(a),.093,.475*Math.cos(a),.042,'y');
    box(rack,metal,.216*Math.sin(a),.82,.216*Math.cos(a),.059,1.015,.025).rotation.y=a;
  }
- for(const platform of [bench,rack]){
+ // Приёмный шпиндель. Крутится только оправка со ступицей, стойка
+ // и наружная обойма остаются неподвижными. Буртик входит в расточку.
+ const spindle=moving(rack);
+ cyl(rack,iron,0,1.566,0,.389,.038,.373,lite?20:36);
+ cyl(rack,gold,0,1.612,0,.4,.059,.391,lite?20:36);
+ cyl(spindle,metal,0,seat+.022,0,.096,.044,.096,lite?16:32);
+ cyl(spindle,bright,0,seat+.049,0,.089,.01,.096,lite?16:32);
+ cyl(spindle,iron,0,seat+.055,0,.064,.004,.064,lite?16:32);
+ for(let i=0;i<12;i++){
+   const face=group(spindle);face.rotation.y=i*tau/12;
+   box(face,i===0?red:metal,0,seat-.097,.419,i===0?.054:.014,.04,.005);
+ }
+ // Неподвижная головка за оправкой. Рассеянный свет включается
+ // на время контрольного оборота, когда манипулятор уже отвёл губки.
+ const reader=group(rack);reader.rotation.y=2.41;
+ box(reader,iron,0,1.529,.479,.106,.091,.391,.008);
+ box(reader,anodized,0,1.737,.637,.071,.416,.059);
+ box(reader,iron,0,1.955,.617,.21,.157,.166,.012);
+ box(reader,lip,0,1.955,.614,.214,.161,.032);
+ disk(reader,bright,0,1.955,.526,.072,.036,lite?12:24);
+ disk(reader,carbon,0,1.955,.492,.054,.037,lite?12:24);
+ disk(reader,cyan,0,1.955,.472,.042,.005,lite?12:24);
+ const scan=mat(0xc9f0ff,.15,.334,{emissive:0x9fe5ff,emissiveIntensity:.05});
+ for(const x of [-.08,.08])box(reader,scan,x,1.955,.529,.018,.118,.023);
+ if(!lite)for(const d of [-1,1])bolt(reader,d*.07,1.975,.701,.018);
+ for(const platform of [bench,spindle]){
    cyl(platform,iron,0,seat-.096,0,.42,.072,.414,lite?20:36);
-   cyl(platform,platform===rack?nickel:metal,0,seat-.051,0,.412,.021,.412,lite?20:36);
+   cyl(platform,platform===spindle?nickel:metal,0,seat-.051,0,.412,.021,.412,lite?20:36);
    cyl(platform,carbon,0,seat-.02,0,.314,.04,.314,lite?20:36);
    if(!lite)for(let i=0;i<6;i++){
      const a=tau*i/6;
@@ -526,12 +551,15 @@ export function build(kit){
      const stud=box(rack,iron,.218*Math.sin(theta),1.277,.218*Math.cos(theta),.024,.071,.011);
      stud.rotation.y=theta;
    }
-   for(const platform of [bench,rack]){
+   for(const platform of [bench,spindle]){
      const ridge=mesh(platform,new T.TorusGeometry(.41,.005,4,36),bright,0,seat-.061,0);
      ridge.rotation.x=pi*.5;
    }
  }
  const blank=moving(root,C[0],seat,z0);
+ // Контрольная метка на фаске помогает проследить ровно один оборот.
+ const witness=group(blank);witness.rotation.y=.398;
+ for(let i=-1;i<=1;i++)box(witness,i?gold:iron,i*.013,.308,.215,.012,.008,.01).rotation.x=.84;
  // Ступица. Полированная фаска, матовая посадочная шейка, цилиндрическая
  // расточка и глухие сверления с настоящей глубиной сохраняются и в lite.
  const latheSteps=lite?28:56;
@@ -819,6 +847,7 @@ export function build(kit){
  }
  // Дальний план виден через остекление. Одна панорама на всю длину
  // цеха, без источников света и геометрии для каждого отдельного окна.
+ const stacks=[];
  const ridge=surface(lite?768:1536,lite?96:192,(c,w,h)=>{
    let seed=3814;
    const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -843,7 +872,10 @@ export function build(kit){
      for(let j=y+8;j<192;j+=11)for(let i=x+3;i<x+span-6;i+=10){
        c.fillStyle=next()>.52?'#ffdab0':'#38617e';c.fillRect(i,j,6,5);
      }
-     if(next()<.38){c.fillStyle='#203349';c.fillRect(x+7,y-42,6,42);c.fillStyle='#ffc879';c.fillRect(x+7,y-42,6,3);}
+     if(next()<.38){
+       c.fillStyle='#203349';c.fillRect(x+7,y-42,6,42);c.fillStyle='#ffc879';c.fillRect(x+7,y-42,6,3);
+       if(x>40&&x<1370)stacks.push([L+(R-L)*(x+10)/1536,3.8655-.995*(y-42)/192]);
+     }
      x+=span+next()*6;
    }
    // Хвоя двух планов. Кисти и снег входят в готовую карту и не рисуются на кадре.
@@ -869,6 +901,23 @@ export function build(kit){
  });
  const pane=mat(0xbbd8e6,.16,.51,{map:ridge,emissiveMap:ridge,emissive:0xfff0da,emissiveIntensity:.72,side:T.DoubleSide});
  mesh(root,new T.PlaneGeometry(R-L,.995),pane,(R+L)/2,3.368,-3.194).castShadow=false;
+ if(winter&&stacks.length){
+   // Зимой пар относится ветром от оголовков. Один буфер на все трубы.
+   const count=lite?5:12,g=new T.BufferGeometry(),a=new Float32Array(stacks.length*count*3);
+   g.setAttribute('position',new T.BufferAttribute(a,3).setUsage(T.DynamicDrawUsage));
+   const steam=new T.Points(g,new T.PointsMaterial({color:0xe9f3ff,size:.172,map:kit.dot,transparent:true,opacity:lite?.48:.29,depthWrite:false}));
+   steam.userData.dynamic=true;steam.frustumCulled=false;root.add(steam);
+   const wind=t=>{
+     for(let i=0;i<stacks.length;i++)for(let j=0;j<count;j++){
+       const k=(i*count+j)*3,u=(t*.227+i*.168+j/count)%1,phase=i*2.7+t*.74+u*2.4;
+       a[k]=stacks[i][0]+u*u*(.424+.19*Math.cos(phase));
+       a[k+1]=stacks[i][1]+u*(.387+.072*Math.sin(phase));
+       a[k+2]=-3.16;
+     }
+     g.attributes.position.needsUpdate=true;
+   };
+   wind(0);if(!lite)animate(wind);
+ }
  for(const x of xs){
    box(root,iron,x,4.088,-3.079,.089,.484,.133);
    if(!winter)box(root,iron,x,1.938,-3.079,.068,3.876,.069);
@@ -1048,7 +1097,7 @@ export function build(kit){
    const t=Math.max(0,half-Math.abs(half-seconds));
    const approach=ease(t/1.1),closed=ease((t-1.12)/.45)-ease((t-5.86)/.45);
    const lift=ease((t-1.65)/1.23)-ease((t-4.55)/1.26),turn=ease((t-2.67)/2.08);
-   const leave=ease((t-6.35)/.85),angle=turn*turnAngle;
+   const leave=ease((t-6.35)/.64),angle=turn*turnAngle;
    const r=homeR+(farR-homeR)*turn-.212*Math.sin(turn*pi);
    const h=pickH+(C[1]-pickH)*(1-approach+leave)+(4.19-pickH)*lift;
    return {closed,angle,turn,r,h,lift};
@@ -1091,7 +1140,13 @@ export function build(kit){
    const sway=.017*Math.sin(turn*tau)*Math.sin(turn*pi)+.007*Math.sin(lift*tau)*Math.sin(lift*pi);
    bendHoses(ca,sa,Math.cos(b),Math.sin(b),sway);
    blank.position.set(A[0]+r*Math.cos(angle),seat+(4.19-pickH)*lift,z0-r*Math.sin(angle));
-   blank.rotation.y=angle;
+   // Оборот начинается только после выхода губок выше верхнего торца
+   // и завершается до обратного подхода. Вычисляется и при перемотке.
+   const u=Math.min(1,Math.max(0,(seconds-6.674)/1.052));
+   const turnIndex=u<.2?u*u/.32:u>.8?1-(1-u)*(1-u)/.32:(u-.1)/.8;
+   scan.emissiveIntensity=.05+1.57*(ease((seconds-6.49)/.27)-ease((seconds-7.64)/.27));
+   spindle.rotation.y=turnIndex===1?0:turnIndex*tau;
+   blank.rotation.y=angle+spindle.rotation.y;
  }
  sample(-1);
  // Мягкое сопровождение захвата. На обратном пути отъезжаем к общему виду,
@@ -1127,7 +1182,7 @@ export function build(kit){
    view:viewAt(0),viewAt,driverView,
    stages:[[0,'Подход к детали'],[1.12,'Захват'],[1.65,'Подъём'],[2.67,'Перенос'],
      [4.55,'Укладка на стойку'],[5.86,'Освобождение детали'],[6.35,'Отвод захвата'],
-     [7.2,'Обратный ход'],[8.09,'Захват со стойки'],[8.59,'Подъём'],
+     [6.674,'Контрольный оборот'],[7.726,'Обратный ход'],[8.09,'Захват со стойки'],[8.59,'Подъём'],
      [9.65,'Возврат к столу'],[11.52,'Укладка в гнездо'],[12.83,'Освобождение детали'],[13.3,'Отвод захвата']],
    sample
  };

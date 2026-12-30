@@ -59,6 +59,9 @@
     list:'M4 6h1m0 6H4m1 6H4M9 6h11M9 12h11M9 18h11'
   };
   const icon=n=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[n]}"/></svg>`;
+  const sos=$('.sos');
+  if(sos)sos.innerHTML=icon('call')+'112';
+  const forms=(n,one,two,many)=>n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?two:many;
   const anchor=(url,text,cl='btn',sym='')=>`<a class="${cl}" href="${esc(url)}">${sym==='back'?icon(sym):''}${text}${sym&&sym!=='back'?icon(sym):''}</a>`;
   const btn=(cmd,text,cl='',attrs='')=>`<button type="button" class="${cl}" data-do="${cmd}" ${attrs}>${text}</button>`;
   const arrow=(url,t)=>anchor(url,t,'btn primary','next');
@@ -69,6 +72,7 @@
   winter.title='Зимнее оформление';winter.setAttribute('aria-label','Зима — зимнее оформление');
   readKey.setAttribute('aria-label','Аа — настроить чтение');
   winter.hidden=false;
+  readKey.title='Размер текста, интервалы, фон и анимация';
   const calendar=document.createElement('button');
   calendar.type='button';calendar.id='auto-winter';
   calendar.textContent='Зима по календарю';
@@ -187,7 +191,8 @@
   }
   function directory(){
     const list=catalog.slice(0,4).map(t=>`<article class="subject ${t.scene}">
-      <div class="visual">${cover(t,true)}${tag(t.tag)}${badge(scenes[t.scene][0])}</div>
+      <div class="visual">${cover(t,true)}${tag(t.tag)}${badge(scenes[t.scene][0])}
+        <a class="model-shortcut" href="${href(t)}#3d" aria-label="3D-макет · ${esc(t.title)}">${icon('cube')}3D</a></div>
       <div class="subject-text"><h2>${t.title}</h2><p>${t.description}</p>
       <div class="actions">${arrow(href(t),'Учиться')}${anchor(href(t)+'#test','Тест')}</div>
       ${archive(t)}</div></article>`).join('');
@@ -195,17 +200,19 @@
     const seen=catalog.find(t=>t.id===read('recent'));
     show(`${nav('Каталог программ','programs.html').replace('</nav>',cinema(true)+'</nav>')}
       <section class="directory">
-        <div><div class="overline">Самоподготовка &nbsp; / &nbsp; 4 программы</div><h1>Охрана труда</h1><p>Выберите тему для самоподготовки. Какие виды обучения нужны для вашей работы, уточните у работодателя.</p></div>
+        <div><div class="overline">Самоподготовка &nbsp; / &nbsp; 4 программы</div><h1>Охрана труда</h1><p>Выберите программу или найдите урок по рабочей ситуации. Уточните у работодателя, какое обучение нужно именно вам.</p></div>
         ${seen?anchor(href(seen)+'#continue','Продолжить · '+seen.title,'btn primary','next'):anchor('#all','Другие направления','btn','list')}
       </section>
+      <div class="lesson-finder"></div>
       <div class="subjects">${list}</div>
       <details class="faq"><summary>Чем отличаются инструктаж и обучение?</summary>
         <p>Вводный инструктаж знакомит с организацией и действиями при опасности. Обучение по программам А и Б зависит от обязанностей работника. Для СИЗ, применение которых требует практических навыков, важно отработать действия с реальным комплектом.</p>
         <p>Для работ повышенной опасности может потребоваться отдельное обучение по программе В. Эти четыре раздела не исчерпывают требований для каждого рабочего места.</p>
         <a href="https://www.consultant.ru/document/cons_doc_LAW_405174/" target="_blank" rel="noopener noreferrer">Правила № 2464, пп. 10–11, 38–41, 46, 53–55 ↗</a>
       </details>
-      <section id="all" tabindex="-1"><h2>Другие направления</h2><p>Самостоятельные темы. У каждой свои цели, правила и условия применения.</p><div class="other">${others}
+      <section id="all" tabindex="-1"><h2>Другие направления</h2><p>Откройте программу, чтобы посмотреть уроки, разобрать ситуации и потренироваться.</p><div class="other">${others}
       <a class="small-sub" href="course-electrical-safety.html"><span>Группы I, II и III</span><b>Электробезопасность</b>${icon('next')}</a></div></section>`,'Охрана труда');
+    globalThis.mountAtlas?.($('.lesson-finder'),catalog,href);
     if(location.hash==='#all')$('#all').scrollIntoView();
   }
   if(id==='directory'){directory();window.addEventListener('pageshow',e=>{if(e.persisted)directory();});return;}
@@ -213,7 +220,7 @@
   document.body.classList.add(current.scene);
   function script(file){return new Promise((ok,fail)=>{
     const el=document.createElement('script');
-    el.src='assets/'+file+'.js?v=20261229.12';el.onload=ok;el.onerror=fail;document.head.append(el);
+    el.src='assets/'+file+'.js?v=20261230.1';el.onload=ok;el.onerror=fail;document.head.append(el);
   });}
   let inspection;
   function prepareInspection(){
@@ -283,7 +290,7 @@
       return `<nav class="route-cards" aria-label="Подборки уроков">${groups.map(([name,ids],j)=>{
         const tally=ids.filter(done).length;
         return `<a href="#unit-${j+1}">${badge(items[ids[0]]?.icon||mainIcon)}<span>${num(j+1)} &nbsp; / &nbsp; ${tally===ids.length?'Изучено ✓':tally+' из '+ids.length}</span>
-          <b>${esc(name)}</b>${icon('next')}</a>`;
+          <b>${esc(name)}</b>${icon('next')}<progress value="${tally}" max="${ids.length}" aria-label="Изучено в разделе «${esc(name)}»"></progress></a>`;
       }).join('')}</nav>`;
     }
   // Три учебных среза по сюжету. Схемы условны, подписи дублирует текст.
@@ -363,7 +370,7 @@
       show(`${courseNav()}
         <section class="hero">
           ${picture(current)}<canvas class="weather" aria-hidden="true"></canvas>
-          <div class="copy"><div class="eyebrow">${icon(mainIcon)}${esc(current.tag)}<span>·</span> ${count} уроков</div>
+          <div class="copy"><div class="eyebrow">${icon(mainIcon)}${esc(current.tag)}<span>·</span> ${count} ${forms(count,'урок','урока','уроков')}</div>
           <h1>${esc(current.title)}</h1><p>${esc(current.description)}</p>
           <div class="actions">${arrow(next==null?'#topics':lessonUrl(next),next==null?'Повторить темы':c||range(last,count)?'Продолжить':'Начать с нуля')}
           ${anchor(saved?'#run':'#test',saved?(score(saved)?'Итоги':'К тесту · '+saved.answers.length+'/'+size):'Тест · '+size,'btn glass')}</div></div>
@@ -379,9 +386,9 @@
         ${anchor('#topics','Все уроки','plain','list')}${anchor('#saved','Закладки · '+starred,'plain','bookmark')}</div>
         ${missing}<div class="line pathhead"><h2>Ваш маршрут</h2>${anchor('#five',icon('bolt')+'Разминка · 5','btn')}</div>${groupsView()}
         ${illustrated>=0?`<a class="example-link" href="#lesson-${illustrated+1}-example">${badge(items[illustrated].icon)}<span><small>ПРАКТИКУМ · СРАВНИТЕ УСЛОВИЯ</small><b>${esc(items[illustrated].title)}</b></span>${icon('next')}</a>`:''}
-        ${practicalNote()}<section class="road"><div><h2>${review.length?'Требуют внимания':next==null?'Курс изучен':'Следующий шаг'}</h2><p>${review.length?'Вернитесь к темам с ошибками последней попытки. Затем решите новые ситуации.':next==null?'Все уроки отмечены. Проверьте знания в тренировке.':esc(lessons[next].lead)}</p>
+        ${practicalNote()}<section class="road"><div><h2>${review.length?'Требуют внимания':next==null?'Курс изучен':'Следующий шаг'}</h2><p>${review.length?'Вернитесь к темам с ошибками последней попытки. Затем решите новые ситуации.':next==null?'Все уроки отмечены. Проверьте себя в тренировочном тесте.':esc(lessons[next].lead)}</p>
           <div class="chips">${review.length?review.map(linkLesson).join('')+anchor('#five-errors','Повторить · 5 вопросов','btn primary'):next==null?arrow('#test','Проверить себя'):linkLesson(next)}</div></div>
-          <div class="side"><h3>${bank.length} заданий</h3><p>В тесте ${size} вопросов. Учебный порог зачёта — до ${limit} ошибок.</p>
+          <div class="side"><h3>${bank.length} ${forms(bank.length,'задание','задания','заданий')}</h3><p>В тесте ${size} вопросов. Для зачёта можно допустить до ${limit} ошибок.</p>
           ${anchor('#guide','Задания с разбором','plain','next')}</div></section>
         ${badges.length?`<div class="wins">${badges.map(b=>tag(b)).join('')}${icon('medal')}</div>`:''}
         ${Array.isArray(history)&&history.length?`<details class="faq"><summary>Недавние уроки</summary><div class="chips">${history.slice(0,5).filter(i=>range(i,count)).map(linkLesson).join('')}</div></details>`:''}
@@ -431,7 +438,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=5');
+            const {display}=await import('./volume.js?v=6');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -584,6 +591,7 @@
       const direct=origin==='example';
       if(direct)origin=null;
       const l=lessons[i],n=bank.findIndex(item=>item.i===i);
+      const windowStart=Math.max(0,Math.min(i-2,count-5));
       const cases=[n,...mix(l.questions.slice(1).map((_,k)=>n+k+1))];
       let pos=0;
       if(!origin){save('last',i);save('place','read');write('recent',id);}
@@ -600,10 +608,10 @@
       show(`<nav class="crumb">${back}${anchor('#home','К курсу','plain')}${btn('star',icon('bookmark')+(star(i)?'В закладках':'В закладки'),'','aria-pressed="'+star(i)+'"')}</nav>
         <article class="lesson reading">
           ${heading(l.title,'Урок '+(i+1)+' из '+count+' · '+current.tag,item?.icon)}
-          <div role="navigation" class="rungs" aria-label="Уроки курса">${lessons.map((row,k)=>`<a href="${lessonUrl(k)}" ${k===i?'aria-current="step"':''} aria-label="${num(k+1)}. ${esc(row.title)}${done(k)?', изучено':''}" title="${esc(row.title)}">${done(k)?icon('tick'):num(k+1)}</a>`).join('')}</div>
-          <div class="columns"><aside class="outline"><h2>В этом уроке</h2>${btn('contents',icon('list')+'В этом уроке','drawer','aria-controls="chapter-links" aria-expanded="true"')}${map}<progress value="${readCount()}" max="${count}" aria-label="Изученные уроки"></progress>Изучено ${readCount()} из ${count}</aside>
+          <div role="navigation" class="rungs" id="lesson-index" aria-label="Уроки курса">${lessons.map((row,k)=>`<a href="${lessonUrl(k)}" ${k<windowStart||k>=windowStart+5?'class="distant"':''} ${k===i?'aria-current="step"':''} aria-label="${num(k+1)}. ${esc(row.title)}${done(k)?', изучено':''}" title="${esc(row.title)}">${done(k)?icon('tick'):num(k+1)}</a>`).join('')}${count>5?btn('numbers','Все','more-lessons','aria-label="Все номера уроков" aria-controls="lesson-index" aria-expanded="false"'):''}</div>
+          <div class="columns"><aside class="outline"><h2>В этом уроке</h2>${btn('contents',icon('list')+'В этом уроке <span>'+sections.length+' '+forms(sections.length,'раздел','раздела','разделов')+'</span>','drawer','aria-controls="chapter-links" aria-expanded="false"')}${map}<progress value="${readCount()}" max="${count}" aria-label="Изученные уроки"></progress>Изучено ${readCount()} из ${count}</aside>
           <div class="sheet copybook">
-          <section id="essence" class="lead"><h2>Главное</h2>${esc(l.lead)}<div class="refs">${source(l)}</div>${item?anchor("#decision",icon("route")+"Практикум · "+esc(item.title),"plain jump","next"):""}</section>
+          <section id="essence" class="lead"><h2>${icon('book')}Главное</h2>${esc(l.lead)}<div class="refs">${source(l)}</div>${item?anchor("#decision",icon("route")+"Практикум · "+esc(item.title),"plain jump","next"):""}</section>
           ${observation(observationData,i)}
           <h2 id="points">Как действовать</h2><ol class="steps">${points}</ol>
           <section class="situation" id="case"><h2>Рабочая ситуация</h2><p>${esc(l.example)}</p></section>
@@ -636,6 +644,13 @@
         };
       }
       const drawer=$('[data-do=contents]');
+      const numbers=$('[data-do=numbers]');
+      if(numbers)numbers.onclick=()=>{
+        const open=$('.rungs').classList.toggle('all-numbers');
+        numbers.setAttribute('aria-expanded',String(open));
+        numbers.textContent=open?'Скрыть':'Все';
+        numbers.setAttribute('aria-label',open?'Скрыть дальние номера уроков':'Все номера уроков');
+      };
       drawer.onclick=()=>drawer.setAttribute('aria-expanded',String(drawer.getAttribute('aria-expanded')!=='true'));
       const nodes=sections.map(([key])=>$('#'+key));
       let request;
@@ -663,7 +678,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=5');
+            const {display}=await import('./volume.js?v=6');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,
@@ -703,7 +718,9 @@
       }
       practice();
       root.querySelectorAll('.map a,.jump').forEach(a=>a.onclick=e=>{
-        e.preventDefault();const node=$(a.hash);node.tabIndex=-1;node.focus({preventScroll:true});node.scrollIntoView();
+        e.preventDefault();
+        if(a.closest('.map')&&drawer.offsetWidth)drawer.setAttribute('aria-expanded','false');
+        const node=$(a.hash);node.tabIndex=-1;node.focus({preventScroll:true});node.scrollIntoView();
       });
     }
     function questionCard(n,pick,position,from='guide'){
@@ -756,7 +773,7 @@
         const n=order[i];
         show(`${overview()}<section class="sheet quick"><h1>Разминка · ${i+1} из 5</h1>
           <p>Ответ покажем сразу. Результат основного теста сохранится.</p>
-          ${unit==='errors'?retry.length?'<p>Сначала повторим ошибки. Если их меньше пяти, добавим другие вопросы.</p>':'<p>Сохранённых ошибок нет. Подобраны вопросы из всего курса.</p>':''}${task(n,i,5)}</section>`,'Разминка');
+          ${unit==='errors'?retry.length?'<p>Сначала разберём задания, в которых вы ошиблись. Если их меньше пяти, добавим новые.</p>':'<p>Сохранённых ошибок нет. Подобраны вопросы из всего курса.</p>':''}${task(n,i,5)}</section>`,'Разминка');
         $('#task').onchange=e=>{
           const pick=Number(e.target.value);
           if(pick)wrong.push(bank[n].i);
@@ -778,7 +795,7 @@
         <div class="counts"><b>${size}<small>вопросов</small></b><b>${size-limit}<small>верных для зачёта</small></b><b>${limit}<small>ошибки допустимы</small></b></div>
         ${r?`<section class="notice"><b>${s?'Последний результат · '+s.points+' из '+size:'Отвечено · '+r.answers.length+' из '+size}</b>
           ${arrow('#run',s?'Результат и разбор':'Продолжить')}</section>`:''}
-        <h2>Без анкеты и отправки</h2><p>В каждой попытке есть вопросы из всех уроков. Вопросы и варианты перемешиваются. Время не ограничено. Разбор доступен в конце.</p>
+        <h2>Тренировка без анкеты</h2><p>Вопросы из всех уроков и варианты ответов перемешиваются. Время не ограничено. В конце вы увидите разбор. Результат останется в этом браузере.</p>
         ${btn('start',r?'Новая попытка':'Начать тест',r?'':'primary')}
         <div id="replace" class="notice" hidden><p>Новая попытка заменит предыдущие ответы и разбор. Закладки и изученные темы сохранятся.</p>
         <div class="actions">${btn('keep','Отмена')}${btn('replace','Начать заново','primary')}</div></div>
@@ -867,8 +884,8 @@
       const group=ok=>r.order.map((n,i)=>Boolean(!r.answers[i])===ok?draw(n,i):'').join('');
       show(`${overview()}<section class="sheet"><div class="result ${s.passed?'passed':'revisit'}">${picture(current)}${badge(s.passed?'medal':'book')}
         ${tag('Учебный результат')}<h1>${s.passed?'Зачёт':'Пока без зачёта'}</h1>
-        <strong>${s.points} из ${size}</strong><p>${s.passed?(wrong?"Зачёт получен. Закрепите сложные темы.":"Без единой ошибки. Отличная работа!"):"До зачёта не хватает "+(wrong-limit)+" "+((wrong-limit)%10===1&&(wrong-limit)!==11?"верного ответа":"верных ответов")+"."}</p><p>Ошибок · ${wrong} &nbsp; Допускается · ${limit}</p>
-        <div class="actions">${wrong?btn('errors','Разбор ошибок · '+wrong,'primary'):anchor('#topics','Повторить темы','btn primary')}${anchor('#test','Новая попытка')}</div></div>
+        <strong>${s.points} из ${size}</strong><p>${s.passed?(wrong?"Зачёт получен. Закрепите сложные темы.":"Без единой ошибки. Отличная работа!"):"До зачёта не хватает "+(wrong-limit)+" "+((wrong-limit)%10===1&&(wrong-limit)!==11?"верного ответа":"верных ответов")+"."}</p><p>${wrong} ${forms(wrong,'ошибка','ошибки','ошибок')} · Допустимо до ${limit}</p>
+        <div class="actions">${wrong?btn('errors','Разобрать '+wrong+' '+forms(wrong,'ошибку','ошибки','ошибок'),'primary'):anchor('#topics','Повторить темы','btn primary')}${anchor('#test','Новая попытка')}</div></div>
         <p class="muted">Учебный результат. Не подтверждает квалификацию или допуск к работе.</p>
         ${wrong?`<h2>Что повторить</h2>${anchor('#five-errors','Разминка по ошибкам · 5','plain','bolt')}<div class="priority"><b>Сначала повторите · ${esc(lessons[priority()[0]].title)}</b><p>${esc(lessons[priority()[0]].stop)}</p></div><div class="chips">${priority().map(linkLesson).join('')}</div>`:'<p>Все ответы верны. Попробуйте объяснить порядок действий коллеге без подсказки.</p>'}
         ${r.flags.length?`<h2>Отмеченные вопросы</h2><div class="chips">${r.flags.map(i=>btn('marked','№ '+(i+1),'','data-n="'+r.order[i]+'"')).join('')}</div>`:''}

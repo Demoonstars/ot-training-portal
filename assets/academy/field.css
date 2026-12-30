@@ -438,3 +438,108 @@ html:has(dialog.volume[open]){overflow:hidden}
  .observation-side,.observation-result{padding:16px 14px}
 }
 @media print{.observation button{display:none}.observation{break-inside:avoid}}
+
+/* Атлас программ. Одинаковая геометрия навигации, собственные цвета и знаки курсов. */
+@media screen{
+ .sos{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none}
+ .sos svg{width:18px;height:18px}
+ :is(.directory,.subject-text,.copy,.lead,.road,.priority,.reason,.situation,.branch,.result) p,.steps li,.answer b{text-wrap:pretty}
+ :is(.subject-text,.small-sub,.route-cards,.rows,.quiz) :is(h2,h3,b){text-wrap:balance}
+ .subject-text h2,.subject-text p,.route-cards b,.small-sub b{hyphens:auto}
+ .directory h1{letter-spacing:-.043em}
+ .directory p{max-width:62ch;line-height:1.55}
+ .model-shortcut{position:absolute;z-index:2;right:13px;bottom:12px;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;color:#fff;text-decoration:none;font-size:.88rem;font-weight:720;letter-spacing:.03em;background:#08192cea;border:1px solid #ffffff96;border-radius:14px;box-shadow:0 3px 8px #0004}
+ .model-shortcut svg{color:var(--light)}
+ .subject .visual .tag,.quiz-brand,.eyebrow,.chapter .tag,.result .tag{font-weight:710;line-height:1.4;letter-spacing:.06em}
+ .subject .visual .tag{max-width:calc(100% - 30px)}
+ .seal,.chapter>.seal,.route-cards .seal,.branch .seal,.example-link .seal{
+   background:linear-gradient(135deg,#fff1,transparent 58%),linear-gradient(160deg,var(--accent),var(--deep) 120%);
+   border-radius:50%;box-shadow:0 0 0 1px #fff3 inset,0 0 0 4px var(--deep) inset,0 0 0 5px #ffffff42 inset,0 4px 10px -5px #04192470}
+ .chapter>.seal,.result>.seal{border:1px solid #fff9;box-shadow:0 0 0 5px #11192f88,0 0 0 6px #fff3,0 0 0 4px var(--deep) inset,0 0 0 5px #fffa inset,0 10px 24px -8px #0008;color:var(--light)}
+ .seal svg{width:52%;height:52%;stroke-width:1.72}
+ .visual .seal{width:58px}
+ .route-cards a{overflow:hidden;padding-bottom:24px}
+ .route-cards a>progress{position:absolute;bottom:0;left:0;right:0;height:5px;margin:0;--line:color-mix(in srgb,var(--accent) 15%,var(--paper))}
+ .route-cards a>svg{color:var(--accent);bottom:23px}
+ [data-paper=night] .route-cards a>svg{color:var(--light)}
+ .hero .display .volume-key svg{display:block}
+ .hero .display button,.hero .display .volume-key{border-radius:14px}
+ .rungs a,.ordinal,.counts b,.quiz-cap,.trailbar,.result strong{font-variant-numeric:tabular-nums}
+ .rungs a{font-weight:700}
+ .rungs a:not([aria-current]):has(svg){background:var(--tint);color:var(--accent)}
+ .rungs .more-lessons{display:none}
+ .map a{min-height:42px}
+ .map a[aria-current=location]{box-shadow:inset 3px 0 var(--accent)}
+ .lesson .lead h2{display:flex;align-items:center;gap:9px}
+ .lead h2 svg{width:1.15em;height:1.15em}
+ .lesson .lead{color:var(--ink);border-left-color:var(--accent);background:linear-gradient(108deg,color-mix(in srgb,var(--accent) 10%,var(--paper)),var(--paper));line-height:var(--leading);font-weight:510}
+ .lesson .lead h2{color:var(--accent)}
+ [data-paper=night] .lesson .lead :is(h2,a){color:var(--light)}
+ [data-paper=night] .lesson .lead .refs{color:var(--sub)}
+ .lesson .lead .jump{margin-top:9px}
+ .answer{align-items:center}
+ .answer>span{border-radius:50%;background:var(--tint);color:var(--accent)}
+ .answer input{align-self:center;accent-color:var(--accent)}
+ .quiz-cap .btn{font-weight:690}
+ .quiz-cap .line+progress{height:8px}
+ .quiz .answer b{text-wrap:pretty}
+ .result strong{letter-spacing:-.035em}
+ :is(a,button):focus-visible{outline-offset:3px}
+ :is(.hero,.chapter,.result,.quiz-cap,.visual) :is(a,button):focus-visible{outline:3px solid white;box-shadow:0 0 0 7px var(--deep)}
+}
+@media screen and (max-width:880px){
+ .drawer{gap:9px;padding:6px 9px;min-height:40px;margin-bottom:0;color:var(--ink);box-shadow:none}
+ .drawer span{font-size:.77rem;font-weight:550;color:var(--sub);margin-left:auto}
+ .drawer::after{margin-left:0;font-size:1.1rem;line-height:1}
+ .drawer[aria-expanded=true]{margin-bottom:5px}
+ .map a{min-height:44px}
+}
+@media screen and (max-width:760px){
+ .hero .display,.hero .display:has(.volume-key){left:10px;right:10px;top:10px;max-width:none;gap:5px;flex-wrap:nowrap;align-items:stretch}
+ .hero .display .inspect{flex:0 1 auto;min-width:0;min-height:42px;text-wrap:balance;padding:6px 10px}
+ .hero .display .volume-key,.hero .display :is(.cinema-key,.still){min-height:42px;padding:5px 8px}
+ .hero .display :is(.cinema-key,.still){min-width:42px}
+ .hero .display .volume-key{margin-left:auto;gap:4px}
+ .hero .display .volume-key svg{width:17px}
+ .hero .actions .btn{min-height:48px}
+ .hero .eyebrow{font-size:clamp(.65rem,2.95vw,.78rem)}
+ .hero p{line-height:1.5}
+ .hero h1{line-height:1.1;letter-spacing:-.035em}
+ .chapter>.seal{margin:4px}
+ .route-cards a{padding-bottom:18px}
+ .rungs{gap:5px;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(53px,1.4fr)}
+ .rungs:not(.all-numbers) .distant{display:none}
+ .rungs a,.rungs .more-lessons{min-height:42px;min-width:0;font-size:.8rem;border-radius:11px}
+ .rungs .more-lessons{display:inline-flex;padding:4px;color:var(--ink);background:var(--paper)}
+ .rungs.all-numbers .more-lessons{grid-column:span 2}
+ .answer{padding:13px 11px;gap:10px}
+ .quiz-cap .line{gap:10px;margin:0}
+ .quiz-cap .btn{min-height:42px}
+}
+@media screen and (max-width:390px){
+ .hero .display .volume-key svg{display:none}
+ .hero .display .inspect{padding:5px 7px}
+ .sos{gap:4px;padding-inline:8px}
+ .sos svg{width:15px}
+ .drawer{gap:6px}
+}
+@media screen and (max-width:355px){
+ .sos svg{display:none}
+ .drawer span{display:none}
+ .drawer::after{margin-left:auto}
+ .hero .display:has(.volume-key) .inspect{font-size:.75rem}
+ .hero .display .volume-key{padding:4px 6px}
+}
+@media(hover:hover){
+ .model-shortcut:hover{background:#102844;border-color:var(--light);color:var(--light)}
+ .model-shortcut:active{color:#fff}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ html:not(.lite,[data-still=yes]) :is(.btn,.plain,.model-shortcut,.route-cards a,.crumb button,.rows a)>svg{transition:transform .19s ease-out}
+ html:not(.lite,[data-still=yes]) :is(.btn.primary,.rows a,.route-cards a):hover>svg:last-child{transform:translateX(3px)}
+ html:not(.lite,[data-still=yes]) .crumb a:first-child:hover>svg{transform:translateX(-2px)}
+ html:not(.lite,[data-still=yes]) .model-shortcut:hover>svg{transform:rotate(-12deg)}
+}
+@media(forced-colors:active){
+ .seal,.model-shortcut,.rungs a[aria-current],.map a[aria-current=location],.answer:has(:checked){outline:2px solid currentColor;outline-offset:-3px}
+}

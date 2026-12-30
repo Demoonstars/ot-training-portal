@@ -6,8 +6,8 @@ const names={
  locker:['Перчатки','Очки и наушники','Каска']
 };
 const imports={
- entry:()=>import('./volume-entry.js?v=5'),office:()=>import('./volume-office.js?v=5'),
- workshop:()=>import('./volume-workshop.js?v=5'),locker:()=>import('./volume-locker.js?v=5')
+ entry:()=>import('./volume-entry.js?v=6'),office:()=>import('./volume-office.js?v=6'),
+ workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 const detailCameras={office:'Водитель',workshop:'Камера захвата',entry:'Привод',locker:'Макросъёмка'};
 const shows={entry:'Шлагбаум',office:'Погрузка',workshop:'Цикл робота',locker:'Показ СИЗ'};

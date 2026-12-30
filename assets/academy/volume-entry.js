@@ -69,10 +69,12 @@ export function build(k){
  }
  const snow=grain(160,160,0xf3faff,.006,24);
  const stone=grain(96,96,0xa9a59e,.006,43),turf=grain(200,350,0x457a39,.025,67);
+ const flatWasher=lite?new T.CircleGeometry(1,10):null;
  function rivet(host,x,y,z,r=.026){
    const b=group(host,x,y,z);
    const disk=(m,r,d,h,n)=>{cyl(b,m,0,0,d,r,h,r,n).rotation.x=Math.PI/2;};
-   disk(iron,r*1.29,.001,.006,12);
+   if(lite)mesh(b,flatWasher,iron,0,0,.004).scale.setScalar(r*1.29);
+   else disk(iron,r*1.29,.001,.006,12);
    disk(steel,r,.007,.012,6);
    if(!lite){disk(rubber,r*.39,.014,.003,6);disk(zinc,r*.27,.015,.001,6);}
    return b;
@@ -85,7 +87,7 @@ export function build(k){
  box(root,road,1.3,.005,0,2.52,.025,6.6);
  for(let i=0;i<8;i++)for(let j=0;j<10;j++){
    // Под корпусом и на дальнем плане фаску не видно.
-   const hidden=(i>=4&&i<=6&&j>=1&&j<=4)||(lite&&j<5);
+   const hidden=(i>=4&&i<=6&&j>=1&&j<=4)||(lite&&(j<5||i===0||i===7));
    box(root,stone,-4.75+i*.635,.056,-2.98+j*.66,.628,.116,.651,hidden?0:.014);
  }
  for(const x of [.04,2.57]){
@@ -247,6 +249,7 @@ export function build(k){
  box(root,paint,-3.81,2.405,-.404,2.57,.167,1.97,.047);
  if(!winter)for(let j=0;j<10;j++)box(root,iron,-4.917+j*.246,2.503,-.406,.049,.043,1.91);
  if(winter)box(root,snow,-3.81,2.548,-.406,2.55,.085,1.928,.036);
+ const tripods=[];
  for(let i=0;i<3;i++){
    const x=-4.834+i*1.021;
    box(root,iron,x,.18,.074,.29,.12,.898,.037);
@@ -271,10 +274,19 @@ export function build(k){
    if(i===2)break;
    box(root,glow,x+.5,2.296,.101,.55,.038,.133);
    lamp(root,x+.5,2.197,.18,0xffba57,.69);
-   cyl(root,iron,x+.169,.871,.029,.113,.1).rotation.z=Math.PI/2;
+   cyl(root,iron,x+.151,.871,.029,.124,.065).rotation.z=Math.PI/2;
+   const drum=group(root,x+.203,.871,.029);
+   drum.userData.dynamic=true;tripods.push(drum);
+   cyl(drum,light,0,0,0,.112,.049,.112,lite?12:24).rotation.z=Math.PI/2;
+   cyl(drum,iron,.031,0,0,.093,.027,.093,lite?12:24).rotation.z=Math.PI/2;
    for(let j=0;j<3;j++){
-     const a=j*Math.PI*2/3-.16;
-     tube(root,steel,[[x+.2,.87,.03],[x+.318,.87+.185*Math.sin(a),.03+.185*Math.cos(a)],[x+.778,.87+.202*Math.sin(a),.03+.202*Math.cos(a)]],.026);
+     const blade=group(drum);blade.rotation.x=j*Math.PI*2/3+.16;
+     const bend=new T.CatmullRomCurve3([new T.Vector3(.012,0,.063),new T.Vector3(.108,0,.188),new T.Vector3(.579,0,.202)]);
+     mesh(blade,new T.TubeGeometry(bend,lite?8:12,.026,lite?6:8),steel);
+     for(const [u,z,r,d,m] of [[.348,.195,.027,.055,iron],[.398,.197,.028,.044,gold],[.58,.202,.03,.021,iron]]){
+       cyl(blade,m,u,0,z,r,d,r,lite?6:12).rotation.z=Math.PI/2;
+     }
+     if(!lite)rivet(blade,.044,0,.056,.014).rotation.y=Math.PI/2;
    }
  }
  shadow(root,-3.85,.126,-.08,3.4,2.39,.66);
@@ -438,6 +450,47 @@ export function build(k){
  cyl(root,zinc,.19,1.324,-.71,.088,.007,.089,24);
  cyl(root,rubber,.19,1.283,-.71,.095,.01,.101,24);
  const aura=lamp(root,.19,1.398,-.559,0xffa232,.57);
+ // Отражатель маяка вращается под неподвижной призмой. Одна
+ // текстура с мягким сектором, без переключений яркости и мерцания.
+ const sector=texture(128,8,(c,w,h)=>{
+   const band=c.createLinearGradient(0,0,w,0);
+   for(const [p,v] of [[0,'#ffb835'],[.33,'#fdb648'],[.51,'#fff7cf'],[.69,'#ffb543'],[1,'#ffb835']])band.addColorStop(p,v);
+   c.fillStyle=band;c.fillRect(0,0,w,h);
+ });
+ sector.wrapS=T.RepeatWrapping;beacon.emissiveMap=sector;
+ // Приёмный башмак на неподвижной стойке у бордюра. При касании
+ // резиновая пята утапливает шток, пружина остаётся на направляющей.
+ const socket=group(root,2.447,0,-.385),heel=group(socket);
+ heel.userData.dynamic=true;
+ box(socket,iron,.124,.171,0,.108,.044,.219);
+ box(socket,enamel,.124,.495,0,.089,.641,.115,.008);
+ box(socket,iron,.124,.644,0,.091,.139,.118);
+ box(socket,reflector,.124,.644,0,.092,.057,.12);
+ box(socket,iron,.055,.815,0,.229,.056,.152,.008);
+ cyl(socket,zinc,0,.84,0,.049,.034,.049,14);
+ for(const side of [-1,1]){
+   box(socket,rubber,.094,.888,side*.071,.081,.128,.021);
+   box(socket,iron,-.042,.887,side*.071,.013,.124,.014);
+   box(socket,iron,.015,.944,side*.071,.115,.013,.014);
+   box(socket,reflector,.094,.893,side*.082,.056,.031,.003);
+   if(!lite)rivet(socket,.116,.829,side*.082,.011).rotation.y=side<0?Math.PI:0;
+ }
+ box(heel,rubber,0,-.009,0,.092,.018,.104,.004);
+ cyl(heel,steel,0,-.083,0,.016,.136,.016,12);
+ const springPoints=[];
+ for(let i=0;i<=36;i++){
+   const a=i*Math.PI/4.5;
+   springPoints.push(new T.Vector3(.034*Math.cos(a),i*.066/36,.034*Math.sin(a)));
+ }
+ const spring=mesh(socket,new T.TubeGeometry(new T.CatmullRomCurve3(springPoints),lite?28:56,.004,lite?4:6,false),light,0,.857,0);
+ spring.userData.dynamic=true;
+ // Сегментная шкала фактического положения, без таймера и миганий.
+ const level=group(root,.19,.852,-.452);
+ box(level,rubber,0,0,0,.197,.038,.014,.006);
+ box(level,zinc,0,0,.008,.182,.026,.004);
+ box(level,lens,0,0,.011,.172,.02,.004);
+ const scale=box(level,glow,0,0,.014,.161,.014,.002);scale.userData.dynamic=true;
+ for(let i=1;i<11;i++)box(level,iron,.161*(i/11-.5),0,.016,.003,.017,.002);
  if(winter){
    // Снег лежит на неподвижном козырьке, вне плоскости движения стрелы.
    // Высота плавно убывает у основания фонаря, по краям виден наст.
@@ -493,6 +546,17 @@ export function build(k){
  // Мягкое торможение с короткой упругой доводкой перед верхним упором.
  const rise=u=>.963*ease(u/.873)+.037*ease((u-.718)/.282);
  const angleAt=t=>1.52*(rise((t-1)/3.2)-rise((t-6.1)/3.6));
+ // Тренировочный ход турникетов без людей. Три фиксированных
+ // положения на оборот, два прохода с разнесёнными по времени шагами.
+ let demo=false;
+ function accessAt(t){
+   for(let i=0;i<tripods.length;i++){
+     const u=t-1.42*i-.52;
+     const step=ease(u/1.49)+ease((u-3.23)/1.49)+ease((u-6.46)/1.49);
+     tripods[i].rotation.x=step===3?0:step*Math.PI*2/3;
+   }
+ }
+ animate(t=>{if(!demo)accessAt(t%11);});
  // Точка на стреле всегда остаётся в кадре. Отъезд на обратном ходе
  // показывает положение вала относительно неподвижного лимба и корпуса.
  function driverView(t){
@@ -509,10 +573,19 @@ export function build(k){
    driverView,
    stages:[[0,'Привод в покое'],[1,'Стрела поднимается'],[4.2,'Верхнее положение'],[6.1,'Плавное опускание'],[9.7,'Привод остановлен']],
    sample(t){
+     demo=t>=0;
+     accessAt(t);
      const power=ease((t-.34)/.52)-ease((t-9.71)/.6);
      plate.rotation.z=angleAt(t);
+     const angle=plate.rotation.z;
+     const ratio=.043+.957*angle/1.52;
+     scale.scale.x=.161*ratio;scale.position.x=.0805*(ratio-1);
+     const reach=Math.min(.047,2.211*Math.tan(angle)-.0815*(1/Math.cos(angle)-1));
+     heel.position.y=.9455+reach;
+     spring.scale.y=(.0705+reach)/.066;
+     sector.offset.x=power>0?-.41*t:0;
      edgeGlow.emissiveIntensity=.04+power*1.52;
-     beacon.emissiveIntensity=.07+power*1.62;
+     beacon.emissiveIntensity=.07+power*1.18;
      aura.visible=power>.003;aura.scale.setScalar(.57*power);
      const u=Math.cos(plate.rotation.z);
      wash.position.x=.19+1.16*u;wash.scale.x=.22+2.72*u;
@@ -557,7 +630,7 @@ export function build(k){
  box(stand,steel,0,1.57,0,1.17,1.17,.085,.035);
  mesh(stand,new T.PlaneGeometry(1.118,1.118),mat(0xffffff,.07,.63,{map:sign}),0,1.57,.044);
  if(winter)box(stand,snow,0,2.162,0,1.163,.044,.108,.019);
- for(const [x,z,h] of [[3.93,-1.84,3.54],[3.18,-.34,2.039],[4.548,-.48,2.289]]){
+ for(const [x,z,h] of [[3.93,-1.84,3.54],[3.406,-.27,2.039],[4.548,-.48,2.289]]){
    shadow(root,x,.164,z,1.87,1.571,.72);pine(k,root,x,.152,z,h,h>3);
  }
  for(const s of [-1,1])for(let i=0;i<10;i++){
@@ -582,10 +655,37 @@ export function build(k){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(branches,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
    mesh(root,g,mat(0xffffff,.01,.81,{vertexColors:true,side:T.DoubleSide}));
  }
- // Флюгер с тремя полусферическими чашками на крыше.
+ // Вытяжка тёплого помещения. Один буфер отвечает за весь шлейф
+ // конденсата на морозе, направление совпадает с флюгером.
+ const chimney=group(root,-2.163,2.884,-1.865);
+ cyl(chimney,iron,0,.075,0,.139,.154,.161,16);
+ cyl(chimney,zinc,0,.237,0,.102,.273,.102,16);
+ for(const y of [.158,.322])cyl(chimney,iron,0,y,0,.116,.024,.116,16);
+ cyl(chimney,rubber,0,.375,0,.091,.005,.091,16);
+ if(winter&&!lite){
+   const vapor=new T.BufferGeometry(),pts=new Float32Array(69);
+   vapor.setAttribute('position',new T.BufferAttribute(pts,3).setUsage(T.DynamicDrawUsage));
+   const puff=new T.Points(vapor,new T.PointsMaterial({map:k.dot,size:.367,color:0xfffaff,transparent:true,opacity:.216,depthWrite:false}));
+   puff.userData.dynamic=true;puff.frustumCulled=false;chimney.add(puff);
+   animate(t=>{
+     for(let i=0;i<23;i++){
+       const q=(t*.357+i/23)%1;
+       pts[3*i]=-q*q*(.814+.193*Math.sin(1.48*t+q));
+       pts[3*i+1]=.423+.721*q+.09*q*Math.sin(2.64*t-5*q);
+       pts[3*i+2]=.161*q*Math.sin(t*.92+q*7);
+     }
+     vapor.attributes.position.needsUpdate=true;
+   });
+ }
+ // Чашечный анемометр и указатель направления на крыше.
  const post=group(root,-.681,winter?2.996:2.907,-1.951);
  cyl(post,iron,0,.21,0,.034,.51);cyl(post,steel,0,.023,0,.119,.071);
  const rotor=group(post,0,.51,0);rotor.userData.dynamic=true;
+ const vane=group(post,0,.277,0);vane.userData.dynamic=true;
+ box(vane,iron,-.03,0,0,.583,.015,.015);
+ box(vane,gold,-.25,0,0,.145,.116,.012);
+ for(const side of [-1,1])box(vane,orange,.21,side*.031,0,.114,.019,.016).rotation.z=-side*.57;
+ animate(t=>{vane.rotation.y=.118*Math.sin(t*.92)-.043*Math.sin(t*2.83);});
  cyl(rotor,iron,0,0,0,.063,.133);
  for(let i=0;i<3;i++){
    const arm=group(rotor);arm.rotation.y=i*Math.PI*2/3;

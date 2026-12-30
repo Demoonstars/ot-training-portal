@@ -1,6 +1,6 @@
 // Локальная система головы. X направлен вперёд, Y вверх, Z к правому виску.
 // Исходная текстура вымышленного лица. Сечения заданы в миллиметрах, ориентиры в текселях.
-export function buildHead(kit,head){
+export function buildHead(kit,head,neckMat){
  const {T,group,mesh,mat,box,ball,cyl,tube,lite}=kit;
  const pi=Math.PI,tau=2*pi,sides=[1,-1],mm=.001;
  const clamp=x=>Math.max(0,Math.min(1,x)),gauss=x=>Math.exp(-x*x);
@@ -17,11 +17,15 @@ export function buildHead(kit,head){
      if(!kit.root.parent)return;
      const tex=new T.Texture(image);
      tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=lite?1:4;tex.needsUpdate=true;
-     for(const material of [skin,complexion,scalp,cornea]){
-       material.color.set(material===scalp?0xffead5:material===cornea?0xfff6f2:0xfff1e8);
+     if(neckMat&&image===photo){
+       neckMat.map?.dispose();
+       neckMat.map=tex;neckMat.color.set(0xfff1e8);neckMat.needsUpdate=true;
+     }
+     for(const material of [skin,complexion,cornea,lidSkin]){
+       material.color.set(material===cornea?0xfff6f2:0xfff1e8);
        material.map=tex;material.needsUpdate=true;
      }
-     if(!lite&&image===photo){skin.bumpMap=complexion.bumpMap=tex;skin.bumpScale=.00022; complexion.bumpScale=.00031;}
+     if(!lite&&image===photo){skin.bumpMap=complexion.bumpMap=lidSkin.bumpMap=tex;lidSkin.bumpScale=.00021;skin.bumpScale=.00022; complexion.bumpScale=.00031;}
      skin.needsUpdate=true;kit.invalidate?.();
    }
    photo.onload=()=>apply(photo);
@@ -115,7 +119,11 @@ export function buildHead(kit,head){
      off=Math.sign(s)*width*(flat+k*(.854+.084*Math.sin(az*5.4)-flat));
    }
    const around=clamp((.52-c)/.72);
-   const uvY=y+around*clamp((y-335)/90)*(y<732?46:46-(y-732)*.54);
+   let uvY=y+around*clamp((y-335)/90)*(y<732?46:46-(y-732)*.54);
+   // На затылке выбираем участок без бороды и не переходим на серый фон у мочки.
+   const nape=clamp((.14-c)/.52)*clamp((y-532)/114);
+   off=off*(1-nape)+nape*Math.sign(s)*(231+53*Math.sin(angle*2.35));
+   uvY=uvY*(1-nape)+nape*(631+142*clamp((y-695)/295));
    return [x*mm,level(y),z*mm,(630-off)/1254,1-uvY/1254];
  }
  function front(y,du){
@@ -153,7 +161,7 @@ export function buildHead(kit,head){
  const muscles=[];
  function rig(o,normals){
    const g=o.geometry,base=g.attributes.position;
-   const targets=[0,1,2].map(()=>new T.BufferAttribute(new Float32Array(base.count*3),3));
+   const targets=(lite?[0,1,2]:[0,1,2,3,4]).map(()=>new T.BufferAttribute(new Float32Array(base.count*3),3));
    for(let j=0;j<base.count;j++){
      const x=base.getX(j)*1000,y=base.getY(j)*1000,z=base.getZ(j)*1000;
      if(x<33)continue;
@@ -164,6 +172,16 @@ export function buildHead(kit,head){
      const corner=gauss((a-28)/12)*gauss((y+8)/9)*front;
      const press=gauss((y+8)/7)*gauss(a/24)*front;
      const jaw=clamp((5-y)/23)*front*gauss(a/60);
+     if(!lite){
+       // Независимое напряжение губ и односторонний подъём брови при развороте.
+       const seal=front*gauss((y+8)/9)*gauss(a/27);
+       const fold=front*gauss((a-21)/5.5)*gauss((y-5)/16);
+       const wing=front*gauss((a-14)/6)*gauss((y-28)/6);
+       const glabella=front*gauss(a/12)*gauss((y-94)/15);
+       targets[3].setXYZ(j,.0013*seal-.0012*fold+.0009*wing,-.00028*(y+8)*seal+.0009*corner,z*.000038*(wing+corner));
+       targets[4].setXYZ(j,.00086*glabella+.0006*side*brow,
+        (z<0?-.00048:.00266)*brow+.0014*temple*side-.0009*corner*side,-.000045*z*brow);
+     }
      targets[0].setXYZ(j,.00094*brow,.0039*brow*side+.0012*temple,z*.000025*brow);
      targets[1].setXYZ(j,.0023*cheek-.00062*corner,.0027*cheek+.00165*corner*side+.0006*temple,.00004*z*corner);
      targets[2].setXYZ(j,-.00165*jaw+.0011*press,-.0033*jaw+.00013*(y+8)*press,-.000031*z*press);
@@ -185,11 +203,34 @@ export function buildHead(kit,head){
    muscles.push(o.morphTargetInfluences);
  }
  const complexion=skin.clone();
+ // На висках и шее плоская проекция фасного снимка растягивает поры.
+ // Разворачиваем кожу вдоль дуги головы на второй UV-сетке. Используем
+ // тот же участок щеки с плавным переходом, без загрузки второй карты.
+ const sideUV=new T.BufferAttribute(new Float32Array((cols+1)*(rows+1)*3),3);
  const face=patch(head,complexion,cols,rows,(u,v)=>{
    const [y,row]=profile[Math.round(v*rows)];
-   const a=2*u-1;
-   return shape(y,pi*(.375*a+.625*a*a*a),row);
+   const a=2*u-1,theta=pi*(.375*a+.625*a*a*a);
+   const p=shape(y,theta,row),dist=Math.abs(theta);
+   const band=x=>1-Math.abs(1-((x%2)+2)%2);
+   const weight=clamp((dist-.89)/.55)*clamp((y-525)/112);
+   const U=142+164*band((dist-.92)*2.12+(y-735)/821);
+   const V=614+138*band((y-589)/194+.08*Math.sin(6.3*theta));
+   sideUV.setXYZ(Math.round(v*rows)*(cols+1)+Math.round(u*cols),
+     (630-Math.sign(a)*U)/1254,1-V/1254,weight*weight*(3-2*weight));
+   return p;
  },true).piece;
+ face.geometry.setAttribute('ridge',sideUV);
+ complexion.onBeforeCompile=shader=>{
+   shader.vertexShader='attribute vec3 ridge; varying vec3 vRidge;\n'+shader.vertexShader.replace(
+     '#include <begin_vertex>','#include <begin_vertex>\nvRidge=ridge;');
+   shader.fragmentShader='varying vec3 vRidge;\n'+shader.fragmentShader.replace(
+     '#include <map_fragment>',`
+       #ifdef USE_MAP
+         vec4 skinFront=texture2D(map,vMapUv);
+         vec4 skinSide=texture2D(map,vRidge.xy);
+         diffuseColor*=mix(skinFront,skinSide,vRidge.z);
+       #endif`);
+ };
  const dermis=face.geometry.attributes.position;
  const tones=new T.BufferAttribute(new Float32Array(dermis.count*3),3);
  for(let j=0;j<dermis.count;j++){
@@ -221,8 +262,8 @@ export function buildHead(kit,head){
      const arch=.5+.5*ct,fold=gauss((v-.655)/.127);
      const z=88.5+5.4*r*ct+fold*(4+arch)+st*2.7*r-14.2*v**10;
      const x=-9-15.5*r*ct-5*r*st+fold*(1.9-2.25*arch)-2*st*st;
-     const dx=393+32*v*ct+6*v*st;
-     return [x*mm,.035+.034*r*st,z*s*mm,(630-s*dx)/1254,1-(689-126*v*st)/1254];
+     const dx=387+21*v*ct+6*v*st-6*gauss((st+.62)/.33);
+     return [x*mm,.035+.034*r*st,z*s*mm,(630-s*dx)/1254,1-(684-102*v*st)/1254];
    });
    ear.piece.castShadow=false;
  }
@@ -232,6 +273,10 @@ export function buildHead(kit,head){
  const cornea=lite?mat(0xcea88f,0,.61,{side:T.DoubleSide})
    :new T.MeshPhysicalMaterial({color:0xcea88f,roughness:.31,metalness:0,
        specularIntensity:.107,side:T.DoubleSide,envMapIntensity:.64});
+ // На периферии подвижного века цвет и тень плавно переходят в скулу.
+ const lidSkin=skin.clone();
+ lidSkin.transparent=true;lidSkin.depthWrite=false;lidSkin.vertexColors=true;
+ lidSkin.forceSinglePass=true;
  const eyelids=[];
  for(const sign of sides){
    const n=lite?12:23;
@@ -254,10 +299,19 @@ export function buildHead(kit,head){
    }
    const parts=['top','bottom','eye','lash'].map(part=>{
      const at=(u,v)=>surface(u,v,part);
-     const material=part==='lash'?lashes:part==='eye'?cornea:skin;
+     const material=part==='lash'?lashes:part==='eye'?cornea:lidSkin;
      const panel=patch(head,material,n,part==='lash'?1:lite?4:7,at,true);
      panel.piece.castShadow=false;
      const {position,normal,uv}=panel.piece.geometry.attributes;
+     if(material===lidSkin){
+       const color=new T.BufferAttribute(new Float32Array(position.count*4),4);
+       for(let j=0;j<position.count;j++){
+         const u=j%(n+1)/n,v=Math.floor(j/(n+1))/(lite?4:7);
+         const edge=clamp(Math.min(u,1-u)*7)*clamp((part==='top'?v:1-v)*1.95);
+         color.setXYZW(j,1,.985,.99,edge*edge*(3-2*edge));
+       }
+       panel.piece.geometry.setAttribute('color',color);
+     }
      const states=[];
      for(const b of [0,.5,1]){
        blink=b;
@@ -294,17 +348,54 @@ export function buildHead(kit,head){
  // Масса волос повторяет голову. У виска короткая растушёвка, над ухом выстриг.
  // Направление прядей плавно меняется от виска к затылку.
  const locks=[],rgb=[],tint=new T.Color();
- const scalp=skin.clone();
- scalp.roughness=.88;
+ // Направление прядей меняется от виска к затылку. Слой коротких волос
+ // с просветами по краям запекается один раз, отдельно от текстуры лица.
+ function comb(){
+   const c=document.createElement('canvas'),w=c.width=lite?512:1024,h=c.height=w/3|0;
+   const pen=c.getContext('2d');
+   if(!pen)return null;
+   const layers=['#221912','#38291f','#564030','#463123','#2b1f18','#634d3a','#8e7c68'];
+   const g=pen.createLinearGradient(0,0,0,h);
+   g.addColorStop(0,'#1c130e');g.addColorStop(.56,'#33251e');g.addColorStop(.92,'#574033');
+   g.addColorStop(1,'#8a6150');pen.fillStyle=g;pen.fillRect(0,0,w,h);
+   const count=lite?3800:12500;
+   pen.lineCap='round';
+   for(let j=0;j<count;j++){
+     const x=random()*w,y=random()*h,u=x/w,v=y/h;
+     const length=h*(.022+.152*random())*(1-.55*v);
+     const turn=(.3*Math.sin(u*6.28)+.18*Math.cos(51*u+v*5)+.32*(random()-.5))*length;
+     pen.strokeStyle=layers[j%29===0?6:(random()*6)|0];
+     pen.globalAlpha=.31+random()*.62;pen.lineWidth=(.32+.94*random())*(lite?.74:1);
+     pen.beginPath();pen.moveTo(x,y-length);
+     pen.quadraticCurveTo(x+turn*.75+1.4*Math.sin(x),y-length*.54,x+turn,y);pen.stroke();
+   }
+   pen.globalAlpha=1;
+   const pixels=pen.getImageData(0,0,w,h);
+   for(let k=0;k<w;k++){
+     const limit=h*(.95+.013*Math.sin(k*.22)+.028*random());
+     for(let j=0;j<h;j++){
+       const edge=Math.min(k,w-1-k)-(.003+.004*Math.sin(j*.067))*w;
+       if(j>limit||edge<0||((h-j)<h*.11||edge<.016*w)&&random()>Math.min((limit-j)/(.082*h),edge/(.012*w)))
+         pixels.data[4*(j*w+k)+3]=0;
+     }
+   }
+   pen.putImageData(pixels,0,0);
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=lite?1:4;
+   return map;
+ }
+ const fibreMap=comb();
+ const scalp=mat(fibreMap?0xf9eee1:0x432d24,0,.68,{side:T.DoubleSide,map:fibreMap,alphaTest:.39});
+ if(!lite&&fibreMap){scalp.bumpMap=fibreMap;scalp.bumpScale=.00037;}
+
  function hairPoint(u,v){
    const angle=(u-.5)*(3.972-.071*v+.027*Math.sin(5.52*v))+pi,d=Math.abs(angle-pi);
-   const hairline=758-229*gauss((d-1.496)/.283)-85*gauss((d-1.97)/.12)
+   const hairline=806-244*gauss((d-1.496)/.283)-116*gauss((d-1.97)/.12)
      -24*gauss((d-1.87)/.22)+4*Math.sin(85*u)+5*Math.cos(234*u);
    const y=287+v*(hairline-287);
    const [x,h,z]=shape(y,angle);
    const depth=.00034+.0048*(1-v*v)+.00039*Math.sin(154*u+v*5);
    return [x+depth*Math.cos(angle),h,z+depth*Math.sin(angle),
-     .5+.113*Math.sin(15*u+v*.63)+.017*Math.sin(80*u+2*v),1-(78+64*v)/1254];
+     u,1-v];
  }
  patch(head,scalp,lite?36:78,lite?7:13,hairPoint);
  function fiber(p,q,w,color){
@@ -313,9 +404,9 @@ export function buildHead(kit,head){
    tint.set(color);
    for(const f of [.51,.77,1.22])rgb.push(tint.r*f,tint.g*f,tint.b*f);
  }
- for(let i=0;i<(lite?444:2680);i++){
+ for(let i=0;i<(lite?405:2430);i++){
    const u=random(),v=i%4?.22+.76*random():.85+.14*random();
-   const a=(u-.5)*3.94+pi,sweep=(.004+.005*random())*Math.sin(a);
+   const a=(u-.5)*3.94+pi,sweep=(.002+.0032*random())*Math.sin(a);
    const span=.016+.052*random(),l=.0007+.00185*random();
    const p=hairPoint(u,v);
    const q=hairPoint(u+sweep+.005*(random()-.5),v+span);
@@ -332,10 +423,10 @@ export function buildHead(kit,head){
    fiber(p,q,.00054,i%5?0x503b2b:0x8c644b);
  }
  // У линии роста волос тёмная масса разбивается на отдельные сужающиеся пряди.
- for(let i=0;i<(lite?180:860);i++){
-   const u=random(),v=.948+.04*random(),angle=(u-.5)*3.94+pi;
+ for(let i=0;i<(lite?142:760);i++){
+   const u=random(),v=.886+.077*random(),angle=(u-.5)*3.94+pi;
    if(Math.abs(Math.abs(u-.5)-.38)<.055)continue;
-   const p=hairPoint(u,v),q=hairPoint(u+.007*(random()-.5),1);
+   const p=hairPoint(u,v),q=hairPoint(u+.007*(random()-.5),.94+.062*random());
    const h=.0013+.0021*random();
    p[0]+=h*Math.cos(angle);p[2]+=h*Math.sin(angle);
    q[0]+=.002*Math.cos(angle);q[2]+=.002*Math.sin(angle);
@@ -436,7 +527,7 @@ export function buildHead(kit,head){
    const brow=.79*hold(t,15.12,16.78,.41)+.56*lift-.6*rigour+.09*Math.sin(2.16*t);
    const cheek=.56*rigour+.35*look+.21*hold(t,7.62,8.42,.34);
    const jaw=.24+.17*Math.sin(1.59*t-.7)+.39*turn-.56*verify-.17*check;
-   for(const weights of muscles){weights[0]=brow;weights[1]=cheek;weights[2]=jaw;}
+
    let blink=0;
    for(const at of blinks){
      const dt=t-at;
@@ -445,12 +536,23 @@ export function buildHead(kit,head){
        blink=at===12.21?.76*lid:lid;
      }
    }
-   const squint=.108*rigour+.081*look;
+   const focus=hold(t,1.34,2.38,.46)+hold(t,4.52,6.17,.54)+hold(t,13.28,15.10,.6);
+   const shift=hold(t,15.21,17.41,.7)-.45*hold(t,7.63,9.12,.51);
+   for(const weights of muscles){
+     weights[0]=brow-.18*blink+.09*Math.sin(4.05*t)*verify;
+     weights[1]=cheek+.23*blink-.07*Math.sin(1.59*t);
+     weights[2]=jaw-.16*focus+.08*Math.sin(3.21*t);
+     if(!lite){
+       weights[3]=.79*focus+.12*Math.sin(1.59*t)+.18*look;
+       weights[4]=shift-.32*focus+.15*lift;
+     }
+   }
+   const squint=.125*rigour+.095*look+.022*focus;
    blink=Math.round((blink+(1-blink)*squint)*64)/64;
    const fix=2.2*hold(t,2.77,3.47,.089)-3.4*hold(t,4.95,5.64,.1)
       +3.8*hold(t,8.02,9.33,.115)-4.5*hold(t,11.02,11.78,.14)
       +3.3*hold(t,17.92,19.21,.17);
-   const dx=Math.round(16*turn+5*look+fix+.84*Math.sin(t*2.85));
+   const dx=Math.round(15.6*turn+6*look+fix+1.6*hold(t,15.91,16.3,.15)+.84*Math.sin(t*2.85));
    const dy=Math.round(6*forks+3.9*check-5.3*lift-1.6*look+.73*Math.sin(1.26*t));
    if(blink===lastBlink&&dx===gazeX&&dy===gazeY)return;
    for(const move of eyelids)move(blink,dx,dy);

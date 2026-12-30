@@ -1,4 +1,4 @@
-import {buildHead} from './volume-driver.js?v=2';
+import {buildHead} from './volume-driver.js?v=3';
 // Склад • учебный макет. Переход на разметке упирается в непрерывное ограждение.
 // Геометрия в метрах условной сцены, без привязки к проектным расстояниям.
 export function build(kit) {
@@ -1107,28 +1107,7 @@ export function build(kit) {
   const shell=surface(mat(winter?0x36557a:0x364966,.02,.84),canvas,.0013);
   const cloth=surface(mat(0x293950,.02,.82),canvas,.0009);
   const hide=surface(mat(0x313236,.07,.63),canvas,.00075);
-  // Полутень под челюстью и по краю воротника, отдельный рисунок
-  // под каской. Карту строим один раз без дополнительного запроса.
-  const skin=mat(0xffebdc,0,.81,{map:map(lite?256:512,lite?96:192,(c,w,h)=>{
-    const g=c.createLinearGradient(0,0,0,h);
-    for(const [u,col] of [[0,'#5e3a2f'],[.2,'#765043'],[.36,'#98634e'],
-      [.53,'#ad7a62'],[.69,'#8e5c4c'],[1,'#452b23']])g.addColorStop(u,col);
-    c.fillStyle=g;c.fillRect(0,0,w,h);
-    let st=12941;
-    const rnd=()=>((st=(Math.imul(st,1664525)+1013904223)>>>0)/4294967296);
-    for(let i=0;i<w*h*.36;i++){
-      const u=rnd(),v=rnd();
-      c.fillStyle=i%2?'#ffdab51c':'#4c1c1221';c.fillRect(u*w,v*h,.96,.78);
-      if(v<.4&&rnd()>.81){
-        c.fillStyle='#28141145';c.fillRect(u*w,v*h,.67,1.3+rnd()*.6);
-      }
-    }
-    for(let j=0;j<4;j++){
-      const y=h*(.33+j*.091);
-      c.lineWidth=.6;c.strokeStyle='#46190f30';c.beginPath();
-      c.moveTo(w*.25,y);c.quadraticCurveTo(w*.51,y+13,w*.76,y-3);c.stroke();
-    }
-  })});
+  const neckMat=mat(0xc98966,0,.86,{vertexColors:true,envMapIntensity:.68});
   const jacket=surface(mat(0xffffff,.07,.77),map(lite?384:1024,lite?192:512,(c,w,h)=>{
     c.save();c.scale(w/1024,h/512);
     c.fillStyle=winter?'#f79516':'#f8ba20';c.fillRect(0,0,1024,512);
@@ -1235,7 +1214,7 @@ export function build(kit) {
   }
   const coat=workwear(true),trousers=workwear('leg'),liner=winter?workwear():trousers;
   const body=pivot(driver,-.472,1.376,.03);
-  for(const fabric of [coat,trousers,jacket,liner])fabric.roughnessMap=null;
+  for(const fabric of [coat,trousers,jacket,liner,cloth])fabric.roughnessMap=null;
   tailor(driver,cloth,[
     [1.245,.108,.152,-.444,.032],[1.271,.155,.184,-.448,.032],
     [1.308,.179,.213,-.452,.032],[1.364,.177,.218,-.451,.032],
@@ -1250,59 +1229,184 @@ export function build(kit) {
     [.428,.141,.205,.026,0,.007,.004,.016],[.455,.118,.177,.027,0,.004,0,.023],
     [.481,.095,.134,.029,0,0,0,.037],[.486,.079,.087,.029,0,0,0,.039]
   ],lite?18:32);
-  tailor(body,cloth,[
-    [.447,.115,.136,.028,0,0,0,.025],[.465,.122,.134,.028,0,.006,0,.032],
-    [.484,.111,.117,.027,0,.005,0,.039],[.494,.121,.121,.028,0,.005,0,.043],
-    [.51,.112,.119,.024,0,.003,0,.046],[.516,.074,.083,.025,0,0,0,.046]
-  ]);
-  // Срез воротника открыт под подбородком. Зимой у него объёмная
-  // подкладка с вязаной кромкой, надетая под наружную куртку.
-  if(winter){
-    const rib=surface(mat(0xffffff,.01,.84),map(lite?256:512,96,(c,w,h)=>{
-      c.fillStyle='#19283c';c.fillRect(0,0,w,h);
-      for(let x=0;x<w;x+=6){
-        c.fillStyle='#3e516b';c.fillRect(x,0,3,h);
-        c.fillStyle='#60728a';c.fillRect(x,0,1,h);
+  // Закрученную кромку разворачиваем по длине ткани, иначе жаккард
+  // растягивается на верхней стороне сгиба. Профиль замкнут на изнанке.
+  function edgeFabric(wool){
+    const w=lite?384:768,h=lite?104:208;
+    const tex=map(w,h,(c,w,h)=>{
+      c.save();c.scale(w/768,h/208);
+      const grad=c.createLinearGradient(0,0,0,208);
+      for(const [u,col] of [[0,'#0c1220'],[.2,'#192e42'],[.45,'#345272'],
+        [.58,'#283f59'],[.77,'#203c55'],[1,'#0f2030']])grad.addColorStop(u,col);
+      c.fillStyle=grad;c.fillRect(0,0,768,208);
+      if(wool){
+        // Жаккард: снежинки и дорожка из светлых петель.
+        for(let x=0;x<768;x+=6){
+          c.fillStyle='#06132058';c.fillRect(x-1,0,2,208);
+          for(let y=0;y<208;y+=6){
+            const dx=Math.abs((x/6)%16-8),dy=Math.round(Math.abs(y-108)/6);
+            const snow=(dx===dy&&dx<=3)||(dx===0&&dy<=4)||(dy===0&&dx<=4)||(dx+dy===1);
+            const stitch=snow||y===72||y===144||dx===8&&dy<=1;
+            c.strokeStyle=stitch?'#c5d4dded':'#e5e9f83d';
+            c.lineWidth=stitch?2.45:1.55;
+            c.beginPath();c.moveTo(x+.7,y);c.quadraticCurveTo(x+.6,y+3,x+3,y+5);
+            c.quadraticCurveTo(x+5,y+4,x+5.4,y);c.stroke();
+          }
+        }
+      }else{
+        for(let x=0;x<768;x+=4){
+          c.fillStyle='#a1bed12d';c.fillRect(x,0,2,208);
+          c.fillStyle='#07111d40';c.fillRect(x+2,0,1,208);
+        }
+        for(const y of [83,147]){
+          c.fillStyle='#152337';c.fillRect(0,y-1,768,6);
+          c.fillStyle='#91a5bad9';
+          for(let x=0;x<768;x+=10)c.fillRect(x,y,7,2.4);
+        }
       }
-      // Двухцветные петли и зимняя жаккардовая тесьма на внутренней стороне.
-      for(const y of [21,50]){c.fillStyle='#d5dfddc2';c.fillRect(0,y,w,2);}
-      c.lineWidth=1.5;
-      for(let x=0;x<w;x+=4)for(let y=0;y<h;y+=4){
-        const zig=Math.abs((x%32)-16);
-        const stitch=Math.abs(y-36)<=8&&Math.abs(Math.abs(y-36)-zig)<3;
-        c.strokeStyle=stitch?'#bdcbd5da':(x%8?'#d0d5e22e':'#070f206a');
-        c.beginPath();c.moveTo(x,y);c.lineTo(x+1.6,y+2.7);c.lineTo(x+3.4,y);c.stroke();
-      }
-      speckle(c,w,h,5200,.25);
-    }),.00076);
-    rib.roughnessMap=null;
-    tailor(body,rib,[
-      [.464,.139,.149,.021,0,.005,-.004,.05],[.494,.136,.143,.021,0,.005,-.004,.046],
-      [.516,.127,.132,.02,0,.004,.002,.048],[.535,.109,.114,.019,0,.005,.003,.054],
-      [.547,.091,.098,.014,0,.003,0,.064],[.537,.064,.071,.016,0,0,0,.062]
-    ],lite?18:32);
-    tailor(body,cloth,[
-      [.434,.151,.169,.021,0,.01,.005,.046],[.456,.161,.175,.017,0,.009,-.009,.041],
-      [.478,.154,.172,.012,0,.008,-.007,.049],[.503,.139,.151,.014,0,.005,.001,.058],
-      [.509,.138,.143,.014,0,.005,.001,.056],[.501,.121,.133,.018,0,.005,0,.056]
-    ],lite?13:24);
+      c.restore();speckle(c,w,h,lite?5100:19400,.165);
+    });
+    const m=surface(mat(0xffffff,.013,.88),tex,wool?.00062:.00038);
+    m.roughnessMap=null;
+    return m;
   }
+  function rolledHem(fabric,rings){
+    const rows=rings.map((row,i)=>({row,v:i/(rings.length-1)}));
+    loft(body,fabric,rows,lite?24:48,({row,v},c,s,a)=>{
+      const [rx,rz,y,drop,x]=row;
+      const front=(c+Math.sqrt(c*c+.015))*.5;
+      const pleat=.0016*Math.sin(6*a+2*v)+.0023*Math.cos(3*a+v);
+      return [x+c*(rx+pleat),y-front*drop+.6*pleat+.0024*s, s*(rz+pleat)];
+    });
+  }
+  const lining=mat(0x161e2d,.01,.95);
+  if(winter){
+    rolledHem(edgeFabric(true),[
+      [.135,.154,.461,.052,.022],[.139,.145,.49,.048,.024],
+      [.134,.139,.504,.047,.022],[.13,.132,.516,.046,.021],
+      [.124,.126,.528,.047,.018],[.117,.12,.537,.052,.016],
+      [.108,.111,.544,.056,.014],[.098,.101,.549,.06,.012],
+      [.084,.088,.549,.064,.013],[.073,.078,.544,.063,.014],
+      [.068,.073,.532,.061,.014],[.063,.068,.51,.051,.014]
+    ]);
+    rolledHem(cloth,[
+      [.147,.165,.434,.046,.021],[.157,.171,.448,.04,.019],
+      [.162,.176,.463,.042,.016],[.16,.175,.479,.047,.012],
+      [.151,.163,.499,.055,.013],[.143,.151,.507,.056,.014],
+      [.135,.142,.508,.055,.016],[.124,.133,.499,.055,.02]
+    ]);
+  }else{
+    rolledHem(edgeFabric(false),[
+      [.115,.136,.447,.025,.028],[.122,.134,.465,.032,.028],
+      [.113,.119,.483,.04,.027],[.12,.122,.494,.043,.028],
+      [.117,.124,.504,.045,.026],[.112,.119,.512,.046,.024],
+      [.101,.109,.519,.047,.023],[.089,.095,.522,.047,.022],
+      [.079,.085,.52,.046,.021],[.071,.079,.511,.044,.02],
+      [.069,.074,.496,.04,.019]
+    ]);
+  }
+  // Непрерывная подкладка закрывает просвет за шеей при наклоне и повороте.
+  tailor(body,lining,[
+    [.502,.092,.098,.025,0,0,0,.043],[.499,.065,.074,.021,0,0,0,.042],
+    [.483,.055,.061,.018,0,0,0,.041],[.467,.033,.036,.015,0,0,0,.036],
+    [.455,.004,.004,.014,0,0,0,.024]
+  ],lite?14:28);
   if(!lite){
     const tab=group(body,.196,.394,.004);tab.rotation.z=.24;
     box(tab,steel,0,0,0,.012,.026,.015);
     box(tab,rubber,.006,-.021,0,.009,.037,.015);
     box(tab,amber,.012,-.037,0,.003,.007,.015);
   }
-  // Сечения шеи с двумя косыми мышцами и рельефом гортани.
-  const slope=x=>Math.exp(-x*x);
-  const slices=lite?8:15;
-  loft(body,skin,Array.from({length:slices+1},(_,i)=>({v:i/slices})),lite?19:36,({v},c,s,a)=>{
-    const base=1-v;
-    const muscle=.0061*slope((Math.abs(a)-(.48+1.18*v))/.265)*Math.sin(pi*v);
-    const throat=.005*slope((v-.52)/.13)*slope(a/.34);
-    return [.013+c*(.054+.027*base**3+muscle+throat),
-      .456+v*.132,s*(.056+.026*base*base+muscle)];
-  });
+  // Шея деформируется между двумя опорами. Нижние кольца зафиксированы у
+  // ключиц, верхние входят под кость черепа и повторяют поворот головы.
+  // Вершины не привязаны к экрану, совпадение сохраняется при осмотре сзади.
+  function makeNeck(){
+    const aCount=lite?24:44,yCount=lite?10:21,stride=aCount+1;
+    const rows=Array.from({length:yCount+1},(_,i)=>({v:i/yCount}));
+    const form=loft(body,neckMat,rows,aCount,({v},c,s)=>[.013+c*.06,.426+.196*v,.064*s]);
+    form.userData.dynamic=true;
+    const g=form.geometry,{position,normal,uv}=g.attributes;
+    const tone=new T.BufferAttribute(new Float32Array(position.count*3),3);
+    g.setAttribute('color',tone);
+    const rest=new Float32Array(position.count*5);
+    const bell=x=>Math.exp(-x*x);
+    for(let i=0;i<=yCount;i++){
+      const v=i/yCount,h=.426+.196*v;
+      for(let j=0;j<=aCount;j++){
+        const k=i*stride+j,a=pi*(2*j/aCount-1),c=Math.cos(a),s=Math.sin(a);
+        const front=Math.max(0,c),back=Math.max(0,-c),side=Math.abs(s);
+        const base=bell((h-.429)/.051),nape=bell((h-.569)/.048);
+        // Плавные тяжи от грудины к сосцевидным отросткам и впадины над ключицами.
+        const track=.34+1.54*ease(h,.43,.603);
+        const ridge=bell((Math.abs(a)-track)/.298)*bell((h-.519)/.081);
+        const hollow=bell((Math.abs(a)-track-.41)/.285)*bell((h-.51)/.058);
+        const throat=bell((h-.498)/.016)*bell(a/.294);
+        const tension=.0064*ridge-.0035*hollow+.0047*throat;
+        const shoulder=.022*base+.002*nape;
+        const radiusX=.0525+shoulder+.004*back+.004*front*bell((h-.538)/.032);
+        const radiusZ=.056+shoulder+.002*side;
+        const fold=bell((h-.485-.009*side)/.004)+.58*bell((h-.501-.007*side)/.004);
+        const inset=.00115*fold*front;
+        const lift=.0065*bell((h-.488)/.025)*bell(a/.246);
+        const offset=.012-.005*nape+.005*ease(h,.578,.622);
+        rest[5*k]=offset+c*(radiusX+tension-inset);
+        rest[5*k+1]=h;
+        rest[5*k+2]=s*(radiusZ+tension-inset);
+        rest[5*k+3]=lift;
+        rest[5*k+4]=ridge;
+        // Свет отсекается подбородком и отворотом куртки. У скул
+        // оставляем полутон, у кромки ворота — мягкую контактную тень.
+        const jaw=.565-.048*front+.024*back;
+        const rim=(winter?.538:.504)-.047*front;
+        const ao=1-.48*bell((h-jaw)/.029)-.45*bell((h-rim+.007)/.02);
+        const light=ao*(.691-.109*hollow-.054*fold*front+.057*ridge+.06*back);
+        tone.setXYZ(k,light,light*.969,light*.952);
+        // Участок кожи под подбородком на том же снимке, что и лицо.
+        // Кромка развёртки остаётся под волосами на затылке.
+        const x=630-232*Math.asin(s)/half;
+        const dy=1245-(103+8*side-33*back)*ease(h,.456,.601);
+        uv.setXY(k,x/1254,1-dy/1254);
+      }
+    }
+    const turn=new T.Quaternion(),rowQ=new T.Quaternion(),axis=new T.Vector3();
+    const localHead=new T.Vector3(),point=new T.Vector3(),dy=new T.Vector3(),da=new T.Vector3();
+    const weights=rows.map(({v})=>ease(v,.104,.887));
+    // Один буфер на все положения. Угол и прогиб зависят лишь от времени,
+    // поэтому покадровая перемотка не вносит накопленной ошибки.
+    return (t,look)=>{
+      turn.copy(body.quaternion).invert();
+      localHead.subVectors(head.position,body.position).applyQuaternion(turn);
+      turn.multiply(head.quaternion);
+      const swallow=bell((t-7.81)/.155)-.26*bell((t-8.08)/.19);
+      const strain=.0011*look;
+      const p=position.array;
+      for(let i=0;i<=yCount;i++){
+        rowQ.identity().slerp(turn,weights[i]);
+        for(let j=0;j<=aCount;j++){
+          const k=i*stride+j,b=5*k;
+          const bump=swallow*rest[b+3];
+          point.set(rest[b]+bump*.19,rest[b+1]+bump,rest[b+2]-strain*rest[b+4]);
+          point.sub(localHead).applyQuaternion(rowQ).add(localHead);
+          position.setXYZ(k,point.x,point.y,point.z);
+        }
+      }
+      // Нормали по двум касательным. Крайние вершины имеют одну нормаль
+      // с противоположными краями шва, без световой полосы на затылке.
+      for(let i=0;i<=yCount;i++){
+        for(let j=0;j<=aCount;j++){
+          const k=i*stride+j;
+          const l=3*(j?k-1:k+aCount-1),r=3*(j<aCount?k+1:k-aCount+1);
+          const lo=3*(i?k-stride:k),hi=3*(i<yCount?k+stride:k);
+          da.set(p[r]-p[l],p[r+1]-p[l+1],p[r+2]-p[l+2]);
+          dy.set(p[hi]-p[lo],p[hi+1]-p[lo+1],p[hi+2]-p[lo+2]);
+          axis.crossVectors(dy,da).normalize();
+          normal.setXYZ(k,axis.x,axis.y,axis.z);
+        }
+      }
+      position.needsUpdate=normal.needsUpdate=true;
+    };
+  }
+  const flexNeck=makeNeck();
   // Запястья привязаны к органам управления. Изменение позы тянет за собой
   // локоть и плечо, сохраняя хват. Секции рукавов нормированы по длине.
   const steering=group(driver,.304,1.406,.109);steering.rotation.z=.492;
@@ -1473,7 +1577,7 @@ export function build(kit) {
       }
     }
   }
-  const faceMotion=buildHead(kit,head);
+  const faceMotion=buildHead(kit,head,neckMat);
   // Траектория задаётся временем без интегратора, обратная перемотка не накапливает смещение.
   function ease(t,from,to){
     const u=Math.max(0,Math.min(1,(t-from)/(to-from)));
@@ -1508,6 +1612,7 @@ export function build(kit) {
       -.169*check-.055-refocus+.036*twist+inertia*.73+.013*Math.sin(2*t),'YXZ');
     neckAnchor.set(.019,.574,.004+.009*twist).applyQuaternion(body.quaternion).add(body.position);
     head.position.copy(neckAnchor);
+    if(driver.visible)flexNeck(t,look);
     arm.rotation.z=glove.rotation.z=lever;
     // Кисть скользит вдоль неподвижного обода при осмотре сзади.
     const gripAngle=2.24+.38*twist-.077*check+.011*Math.sin(1.37*t);
