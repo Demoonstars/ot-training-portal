@@ -626,3 +626,14 @@ html:has(dialog.volume[open]){overflow:hidden}
  html:not(.lite,[data-still=yes]) .recall-link:hover .recall-action svg{transform:translateX(3px)}
 }
 @keyframes unfold{from{opacity:.5;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* Вход в учебное расследование. Отдельная сцена загружается только по ссылке. */
+.incident-link{display:flex;align-items:center;gap:15px;position:relative;isolation:isolate;overflow:hidden;padding:18px 22px;margin:14px 0 24px;text-decoration:none;background:radial-gradient(ellipse at 90% 90%,#fff2,transparent 58%),linear-gradient(112deg,#0b192c,#193751 67%,#20475d);border-radius:19px;color:white;box-shadow:0 10px 24px -16px #0e203bb3,inset 0 1px #fff3}
+.incident-link:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 80% 147%,transparent 0 29px,#b6dbff28 30px,transparent 31px),linear-gradient(22deg,transparent 66%,#ffffff10 66.3%,transparent 66.6%);mask-image:linear-gradient(90deg,transparent 35%,#000)}
+.ic-emblem,.ic-entry{display:flex;align-items:center;justify-content:center;flex:none;color:var(--light,#ffd483)}
+.ic-emblem{width:48px;height:48px;background:#223d57;border:1px solid #fff4;border-radius:16px;box-shadow:inset 1px 2px 6px #ffffff18,0 4px 8px #0003}
+.ic-emblem svg{width:26px;height:26px}
+.ic-entry{margin-left:auto;font-weight:700;gap:8px}
+.incident-link b{display:block;font-size:1.16rem;line-height:1.23}
+.incident-link small{display:block;color:#cedff1;margin-bottom:4px;font-weight:575}
+.incident-link:hover .ic-entry{text-decoration:underline}
+@media(max-width:670px){.incident-link{display:grid;grid-template-columns:auto 1fr;gap:8px 11px;padding:15px}.incident-link b{font-size:1.02rem}.ic-entry{grid-column:2;margin:0 auto 0 0;font-size:.92rem}.ic-emblem{width:36px;height:36px;border-radius:12px}.ic-emblem svg{width:20px;height:20px}}

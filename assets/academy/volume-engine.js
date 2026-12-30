@@ -1,7 +1,7 @@
 import {T,kit,batch,studio,release} from './volume-kit.js?v=3';
 import {base} from './volume-base.js?v=3';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),PI=Math.PI;
-export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,onCycle=()=>{}}){
+export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,incident,onCycle=()=>{}}){
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lite});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.shadowMap.enabled=!lite;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -23,6 +23,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
  const controls=new AbortController(),listen=(o,t,fn,opts)=>o.addEventListener(t,fn,{...opts,signal:controls.signal});
  const goal={x:0,y:1,z:0,a:0,e:.6,d:16},pose={...goal};
  const pointers=new Map(),ray=new T.Raycaster();
+ let exhibit,changed=false;
  let pack,preset,turning=false,tickId=0,time=0,previous=0,next=0,dead=false;
  let point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:40,interactive=false;
  let activeMotion=!lite,first=true,settling=false;
@@ -80,6 +81,13 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
    const p=pose,length=p.d*Math.cos(p.e);
    camera.position.set(p.x+length*Math.sin(p.a),p.y+p.d*Math.sin(p.e),p.z+length*Math.cos(p.a));
    camera.lookAt(xyz.set(p.x,p.y,p.z));camera.updateMatrixWorld();
+   if(exhibit){
+     // Экранная привязка следует за камерой, в том числе при повороте телефона.
+     exhibit.targets.forEach((point,i)=>{
+       v.set(...point).project(camera);
+       incident.project(i,(v.x+1)/2,(1-v.y)/2,v.z,w,h);
+     });
+   }
    if(lit){
      beam.position.copy(camera.position);
      beam.target.position.set(aim.x,aim.y,.5).unproject(camera);
@@ -119,7 +127,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
      if(track)watch();
      syncCycle();
    }
-   const animating=activeMotion&&(fps>=20||turning)&&(clock<0||playing||turning);
+   const animating=activeMotion&&(!incident||turning)&&(fps>=20||turning)&&(clock<0||playing||turning);
    const maxRate=playing?Math.min(lite?20:30,fps):interactive||settling?Math.max(fps,24):Math.min(24,fps);
    next=now+1000/maxRate-clamp(now-next,0,800/maxRate);
    if(turning){goal.a+=.225*dt;pose.a+=.225*dt;}
@@ -171,7 +179,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
    }else{endCycle();select(n);}
    const q=n===4?lessonView:n===3?preset.detail:n<0?preset:preset.points[n];
    const p=q.target||q.center;
-   const distance=n<0?overview(q,false):q.distance*Math.max(1,1.37/camera.aspect);
+   const distance=n<0?overview(q,false):q.distance*Math.max(1,(incident?1.12:1.37)/camera.aspect);
    const a=pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
    Object.assign(goal,{a,e:q.elevation,x:p[0],y:p[1],z:p[2],d:distance});
    if(snap)Object.assign(pose,goal);
@@ -196,7 +204,13 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
    pack=kit(scene,id,winter,lite);
    pack.invalidate=later;
    base(pack);
-   preset=build(pack);batch(pack.root);needsSample=true;
+   preset=build(pack);
+   if(incident){
+     exhibit=incident.build(pack,id,preset);
+     preset={...preset,...exhibit.overview,points:exhibit.views,cycle:null};
+     exhibit.resolve(changed);
+   }
+   batch(pack.root);needsSample=true;
    sun.color.set(winter?0xffdda9:0xfff1de);rim.color.set(winter?0x9acfff:0xd9edff);
    scene.environmentRotation.y=winter?.27:-.39;
    renderer.shadowMap.needsUpdate=true;
@@ -286,6 +300,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,on
    cancelAnimationFrame(tickId);tickId=previous=next=0;pointers.clear();later();
  });
  return {season,focus,scale,motion,play,pause,seek,follow,
+ resolve(value){
+   if(!exhibit||dead)return;
+   changed=!!value;exhibit.resolve(changed);
+   renderer.shadowMap.needsUpdate=true;later();
+ },
  cycleInfo:()=>preset.cycle,
  changeCamera(face=false){
    if(clock<0||!preset.cycle.driverView||(face&&!preset.cycle.driverPortrait))return;

@@ -29,7 +29,7 @@ let styles;
 function style(){
  if(!styles)styles=new Promise((ok,fail)=>{
    const link=document.createElement('link');
-   link.rel='stylesheet';link.href=new URL('./volume.css?v=5',import.meta.url);
+   link.rel='stylesheet';link.href=new URL('./volume.css?v=6',import.meta.url);
    link.onload=ok;link.onerror=()=>{link.remove();styles=null;fail();};document.head.append(link);
  });
  return styles;
@@ -58,7 +58,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  </div>
  <div class="vol-bottom">
    <div class="vol-points" role="group" aria-label="Ракурсы макета">${names[id].map((s,i)=>`<button type="button" data-point="${i}" aria-pressed="false"><span>${i+1}</span>${s}</button>`).join('')}</div>
-   <button type="button" data-vol="exercise">${lessonView?'К уроку':'К заданию'}${icon('next')}</button>
+   <div class="vol-links">${lessonView?'':'<a data-vol="incident" href="#incident">'+icon("find")+'Расследование</a>'}<button type="button" data-vol="exercise">${lessonView?'К уроку':'К заданию'}${icon('next')}</button></div>
  </div>
  <div class="vol-sequence" role="group" aria-label="Демонстрация движения" hidden>
    <div class="vol-chapter" aria-live="polite" aria-atomic="true"></div>
@@ -180,7 +180,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=5'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=6'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;

@@ -452,6 +452,32 @@
     const scenePicks=[];
     const hasVolume=['entry','office','workshop','locker'].includes(current.scene)&&typeof dialog.showModal==='function';
     const volumeKey=long=>hasVolume?btn('volume',icon('cube')+(long?' 3D-макет':' 3D'),'volume-key','aria-label="Открыть 3D-макет" title="Открыть 3D-макет" aria-haspopup="dialog"'):'';
+    const incidentTitle={
+      entry:'Короткий путь у шлагбаума',office:'Слепая зона у упаковки',
+      workshop:'Калитка закрыта. Можно запускать?',locker:'Щель под чашкой наушников'
+    }[current.scene];
+    function incidentLink(){
+      if(!incidentTitle)return '';
+      const state=get('incident:1');
+      const action=state?.step==='finish'?'К выводам':state?.step?'Продолжить':'Расследовать';
+      return `<a class="incident-link" href="#incident">
+        <span class="ic-emblem">${icon('find')}</span>
+        <span><small>Учебное расследование · 3 факта</small><b>${esc(incidentTitle)}</b></span>
+        <span class="ic-entry">${action} ${icon('next')}</span>
+      </a>`;
+    }
+    function investigate(){
+      show(`${overview()}<div id="incident-lab"><p class="notice" role="status">Открываем материалы расследования…</p></div>`,'Расследование');
+      const lab=$('#incident-lab');
+      import('./incident.js?v=1').then(({start})=>{
+        if(lab.isConnected&&location.hash==='#incident'){
+          cleanup=start({lab,id:current.scene,prefs,lite,get,save,mix,esc,icon,sources,lessons});
+        }
+      }).catch(()=>{
+        if(!lab.isConnected)return;
+        lab.innerHTML=`<p class="notice" role="alert">Материалы не загрузились. Проверьте соединение и обновите страницу.</p>${anchor('#topics','К урокам','btn')}`;
+      });
+    }
     function home(step){
       const last=get('last'),pending=lessons.map((_,i)=>i).filter(i=>!done(i));
       const next=pending.includes(last)?last:pending[0];
@@ -475,7 +501,7 @@
         </section>
         <div class="trailbar"><b>Изучено ${c} из ${count}</b><progress value="${c}" max="${count}" aria-label="Изученные уроки"></progress>
         ${anchor('#topics','Все уроки','plain','list')}${anchor('#saved','Закладки · '+starred,'plain','bookmark')}</div>
-        ${missing}<div class="line pathhead"><h2>Ваш маршрут</h2>${anchor('#five',icon('bolt')+'Разминка · 5','btn')}</div>${groupsView()}
+        ${incidentLink()}${missing}<div class="line pathhead"><h2>Ваш маршрут</h2>${anchor('#five',icon('bolt')+'Разминка · 5','btn')}</div>${groupsView()}
         ${recallLink()}
         ${illustrated>=0?`<a class="example-link" href="#lesson-${illustrated+1}-example">${badge(items[illustrated].icon)}<span><small>ПРАКТИКУМ · СРАВНИТЕ УСЛОВИЯ</small><b>${esc(items[illustrated].title)}</b></span>${icon('next')}</a>`:''}
         ${practicalNote()}<section class="road"><div><h2>${review.length?'Требуют внимания':next==null?'Курс изучен':'Следующий шаг'}</h2><p>${review.length?'Вернитесь к темам с ошибками последней попытки. Затем решите новые ситуации.':next==null?'Все уроки отмечены. Проверьте себя в тренировочном тесте.':esc(lessons[next].lead)}</p>
@@ -530,7 +556,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=6');
+            const {display}=await import('./volume.js?v=7');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -692,7 +718,7 @@
       const history=get('history');
       if(!origin)save('history',[i,...(Array.isArray(history)?history:[]).filter(n=>n!==i&&range(n,count)).slice(0,4)]);
       const item=items[i];
-      const back=origin?.startsWith('spot-')?anchor('#'+origin,'К осмотру','plain','back'):origin==='review'?anchor('#review','К разбору','plain','back'):origin==='guide'?anchor('#guide','К заданиям','plain','back'):fromList&&groups[fromUnit]?anchor('#unit-'+(fromUnit+1),'К разделу','plain','back'):fromList?anchor(filter==='saved'?'#saved':'#topics',filter==='saved'?'К закладкам':query||filter!=='all'?'К выборке':'Все уроки','plain','back'):anchor('#topics','Все уроки','plain','back');
+      const back=origin==='incident'&&incidentTitle?anchor('#incident','К расследованию','plain','back'):origin?.startsWith('spot-')?anchor('#'+origin,'К осмотру','plain','back'):origin==='review'?anchor('#review','К разбору','plain','back'):origin==='guide'?anchor('#guide','К заданиям','plain','back'):fromList&&groups[fromUnit]?anchor('#unit-'+(fromUnit+1),'К разделу','plain','back'):fromList?anchor(filter==='saved'?'#saved':'#topics',filter==='saved'?'К закладкам':query||filter!=='all'?'К выборке':'Все уроки','plain','back'):anchor('#topics','Все уроки','plain','back');
       const points=l.steps.map((text,k)=>{
         const [title,ref,clause]=l.stepInfo?.[k]||[];
         const src=sources[ref];
@@ -777,7 +803,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=6');
+            const {display}=await import('./volume.js?v=7');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,
@@ -1035,12 +1061,13 @@
         return unit===null||unit==='errors'||range(unit,count)?recallView(unit):home();
       }
       if(short)return five(short[1]==='errors'?'errors':+short[1]-1);
+      if(h==='#incident'&&incidentTitle)return investigate();
       if(h==='#topics'||h==='#saved')return topics(h==='#saved');
       if(h==='#guide')return guide();
       if(/^#spot-[123]$/.test(h)&&illustrated>=0)return home(Number(h.slice(-1))-1);
       if(h==='#test'||(!h&&location.pathname.endsWith('/fire-workplace-test.html')))return intro();
       if(h==='#review'||h==='#run')return question();
-      const lessonMatch=/^#lesson-(\d+)(?:-(guide|review|example|spot-[123]))?$/.exec(h);
+      const lessonMatch=/^#lesson-(\d+)(?:-(guide|review|example|incident|spot-[123]))?$/.exec(h);
       if(lessonMatch&&range(+lessonMatch[1]-1,count))return lesson(+lessonMatch[1]-1,lessonMatch[2]);
       home();
     }
