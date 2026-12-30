@@ -1,7 +1,7 @@
 import {stories} from './incident-stories.js?v=1';
-// В этой реконструкции движение техники заблокировано. Оборудование не запускается ни при одном ответе.
+// Просмотр записи отделён от осмотра. Ответами нельзя привести механизмы в движение.
 const models={
- entry:()=>import('./volume-entry.js?v=6'),office:()=>import('./volume-office.js?v=6'),
+ entry:()=>import('./volume-entry.js?v=6'),office:()=>import('./volume-office.js?v=7'),
  workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 const key='incident:1',steps=[0,'inspect',1,2,'finish'];
@@ -9,7 +9,7 @@ const labels=['Срочное решение','Осмотр','Причина','�
 let css;
 const style=()=>css??=new Promise((resolve,reject)=>{
  const el=document.createElement('link');
- el.rel='stylesheet';el.href=new URL('./incident.css?v=1',import.meta.url);
+ el.rel='stylesheet';el.href=new URL('./incident.css?v=2',import.meta.url);
  el.onload=resolve;el.onerror=()=>{css=null;el.remove();reject();};
  document.head.append(el);
 });
@@ -24,7 +24,7 @@ const count=n=>Number(!!(n&1))+Number(!!(n&2))+Number(!!(n&4));
 export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons}){
  const story=stories[id];
  let state=restore(get(key)),player=null,dead=false,mode='loading',seq=0,selected=-1,changed=state.step==='finish';
- let comparing=false;
+ let comparing=false,replay=null,opening=false,launch=0;
  let photo='',chosen=null, winter=prefs.winter==='yes',visible=true;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  const ctrl=new AbortController(),listen=(o,k,fn)=>o.addEventListener(k,fn,{signal:ctrl.signal});
@@ -38,7 +38,7 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
    return `<a class="ic-law" href="${esc(row[1])}" target="_blank" rel="noopener noreferrer">${esc(title)} · ${esc(clause)} ↗</a>`;
  };
  const topic=n=>lessons[n-1]?`<a href="#lesson-${n}-incident">${esc(lessons[n-1].title)} ${icon('next')}</a>`:'';
- let observer,visibility;
+ let observer,visibility,initialView;
  function focus(el,scroll=true){
    if(!el)return;
    el.focus({preventScroll:true});
@@ -61,8 +61,10 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
        <section class="ic-visual" aria-label="Реконструкция места">
          <div class="ic-toolbar">
            <span>${icon('cube')}<span data-ic-status aria-live="polite"></span></span>
+           ${button('show','<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3L21 12 6 21Z"/></svg>Как всё произошло','class="rp-enter"')}
            ${button('mode','Фото')}
          </div>
+         <div class="rp-head"></div>
          <div class="ic-scene">
            <img class="ic-photo" alt="" hidden>
            <span class="ic-noimage" hidden>Ракурс не загрузился. Все наблюдения доступны в описаниях.</span>
@@ -79,6 +81,7 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
              ${tool('light','Фонарь','M5 3h14v4l-4 5v9H9v-9L5 7zM5 7h14M9 12h6')}
            </div>
          </div>
+         <div class="rp-panel"></div>
          <div class="ic-caption">${button('overview',icon('wide')+' Общий вид')}<span class="ic-action"></span></div>
          <div class="ic-evidence"></div>
        </section>
@@ -102,13 +105,22 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
    }));
    renderStep(false);
    const idle=!!lite||(navigator.deviceMemory<=4&&navigator.hardwareConcurrency<=4)||/^(2g|slow-2g|3g)$/.test(navigator.connection?.effectiveType);
+   const direct=location.hash==='#replay';
    if(idle)usePhoto();else open3d();
+   if(direct){
+     const token=launch;
+     const begin=()=>{if(dead||token!==launch)return;if(mode==='loading')return;showEvent(false);};
+     if(mode==='loading')initialView=begin;else begin();
+   }
    observer=new MutationObserver(()=>{
      if(winter!==(prefs.winter==='yes')){
+       const resume=replay?.time()??(opening?0:-1);
+       closeEvent(false);
        winter=!winter;
        if(player){try{player.season(winter);}catch{usePhoto(true);}}
        else updatePhoto();
        if(comparing)compare(true);
+       if(resume>=0)showEvent(false,resume);
      }
      motion();
    });
@@ -119,7 +131,42 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
      visibility.observe($('.ic-scene'));
    }
  }
- function motion(){player?.motion(visible&&!lite&&!reduce.matches&&prefs.still!=='yes');}
+ function motion(){
+   const on=visible&&!reduce.matches&&prefs.still!=='yes';
+   if(!on)replay?.suspend();
+   player?.motion(on&&!lite);
+ }
+ function closeEvent(restoreFocus=true){
+   ++launch;opening=false;
+   const enter=$('[data-ic=show]');enter?.removeAttribute('aria-busy');
+   if(!replay)return;
+   const old=replay;replay=null;
+   old.close();
+   if(!dead){
+     setView(selected,true);
+     if(restoreFocus)focus(enter);
+   }
+ }
+ async function showEvent(auto,from=0){
+   if(opening||replay||dead)return;
+   const token=++launch,enter=$('[data-ic=show]');
+   opening=true;enter.setAttribute('aria-busy','true');
+   try{
+     const {showReplay}=await import('./replay.js?v=1');
+     if(dead||token!==launch||!lab.isConnected)return;
+     opening=false;enter.removeAttribute('aria-busy');
+     const lamp=$('[data-ic=light]');
+     if(lamp.getAttribute('aria-pressed')==='true'){
+       lamp.setAttribute('aria-pressed','false');player?.light(false);
+     }
+     replay=showReplay({lab,id,player:mode==='3d'?player:null,winter,from,
+       auto:auto&&!reduce.matches&&prefs.still!=='yes',leave:closeEvent,canPlay:()=>!dead&&visible&&!document.hidden});
+   }catch{
+     if(dead||token!==launch)return;
+     opening=false;enter.removeAttribute('aria-busy');delete lab.dataset.replay;
+     $('.ic-action').textContent='Показ не загрузился. Повторите при восстановлении связи.';
+   }
+ }
  // Подписи разводим в экранных координатах, при вращении привязка остаётся на детали.
  const placed=[];
  let lines=[],dots=[];
@@ -178,12 +225,17 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
    $('.ic-noimage').hidden=true;
    $('.ic-canvas').hidden=!ready&&!loading;
    updatePhoto();caption();
+   $('[data-ic=show]').disabled=loading;
+   if(!loading&&initialView){const begin=initialView;initialView=null;begin();}
  }
  function usePhoto(error=false){
+   const resume=replay?.time();
+   if(replay)closeEvent(false);
    seq++;
    player?.dispose();player=null;
    $('.ic-canvas').replaceChildren();updatePins();
    switchMode('photo',error);
+   if(resume!==undefined)showEvent(false,resume);
    const img=$('.ic-photo');
    if(img.complete){img.hidden=!img.naturalWidth;$('.ic-noimage').hidden=!!img.hidden;}
  }
@@ -195,7 +247,7 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
    try{
      gl=canvas.getContext('webgl2',{alpha:true,antialias:!lite,powerPreference:'low-power',preserveDrawingBuffer:false});
      if(!gl)return usePhoto(true);
-     const [engine,model,props]=await Promise.all([import('./volume-engine.js?v=6'),models[id](),import('./incident-props.js?v=1')]);
+     const [engine,model,props]=await Promise.all([import('./volume-engine.js?v=7'),models[id](),import('./incident-props.js?v=2')]);
      if(old()){gl.getExtension('WEBGL_lose_context')?.loseContext();return;}
      canvas.tabIndex=0;
      canvas.setAttribute('aria-label','Осмотр. Стрелки вращают макет, Shift со стрелками перемещает. Плюс и минус меняют масштаб. Home возвращает общий вид.');
@@ -313,6 +365,8 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
    const b=e.target.closest('button[data-ic]');
    if(!b||b.disabled)return;
    const cmd=b.dataset.ic;
+   if(cmd==='show')return showEvent(true);
+   if(opening||replay)closeEvent(false);
    if(cmd==='choice')answer(b);
    if(cmd==='retry'){
      chosen=null;$('.ic-response').replaceChildren();
@@ -358,5 +412,5 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
  style().then(render,()=>{
    if(!dead)lab.innerHTML='<p class="notice" role="alert">Не удалось загрузить оформление. Обновите страницу после восстановления связи.</p>';
  });
- return ()=>{dead=true;seq++;ctrl.abort();observer?.disconnect();visibility?.disconnect();player?.dispose();player=null;};
+ return ()=>{dead=true;seq++;closeEvent(false);ctrl.abort();observer?.disconnect();visibility?.disconnect();player?.dispose();player=null;};
 }

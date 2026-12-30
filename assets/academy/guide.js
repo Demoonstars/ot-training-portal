@@ -462,15 +462,15 @@
       const action=state?.step==='finish'?'К выводам':state?.step?'Продолжить':'Расследовать';
       return `<a class="incident-link" href="#incident">
         <span class="ic-emblem">${icon('find')}</span>
-        <span><small>Учебное расследование · 3 факта</small><b>${esc(incidentTitle)}</b></span>
+        <span><small>Расследование · Показ события и 3 факта</small><b>${esc(incidentTitle)}</b></span>
         <span class="ic-entry">${action} ${icon('next')}</span>
       </a>`;
     }
     function investigate(){
       show(`${overview()}<div id="incident-lab"><p class="notice" role="status">Открываем материалы расследования…</p></div>`,'Расследование');
       const lab=$('#incident-lab');
-      import('./incident.js?v=1').then(({start})=>{
-        if(lab.isConnected&&location.hash==='#incident'){
+      import('./incident.js?v=2').then(({start})=>{
+        if(lab.isConnected&&['#incident','#replay'].includes(location.hash)){
           cleanup=start({lab,id:current.scene,prefs,lite,get,save,mix,esc,icon,sources,lessons});
         }
       }).catch(()=>{
@@ -556,7 +556,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=7');
+            const {display}=await import('./volume.js?v=8');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -803,7 +803,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=7');
+            const {display}=await import('./volume.js?v=8');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,
@@ -1061,7 +1061,7 @@
         return unit===null||unit==='errors'||range(unit,count)?recallView(unit):home();
       }
       if(short)return five(short[1]==='errors'?'errors':+short[1]-1);
-      if(h==='#incident'&&incidentTitle)return investigate();
+      if((h==='#incident'||h==='#replay')&&incidentTitle)return investigate();
       if(h==='#topics'||h==='#saved')return topics(h==='#saved');
       if(h==='#guide')return guide();
       if(/^#spot-[123]$/.test(h)&&illustrated>=0)return home(Number(h.slice(-1))-1);

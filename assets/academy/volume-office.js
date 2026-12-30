@@ -1591,22 +1591,23 @@ export function build(kit) {
   }
   const duration=22.36;
   const neckAnchor=new T.Vector3();
-  function pose(t,look,check){
+  function pose(t,look,check,incident){
     // Дыхание, инерция при торможении, небольшое усилие плечом у гидрорычага.
     // Движения вычисляются от отметки времени, а не от частоты кадров.
     const fore=position(t+.18),mid=position(t),aft=position(t-.18);
-    const speed=Math.abs(fore.drive-aft.drive),inertia=fore.drive+aft.drive-2*mid.drive;
+    const speed=incident?incident.brake:Math.abs(fore.drive-aft.drive);
+    const inertia=incident?incident.inertia:fore.drive+aft.drive-2*mid.drive;
     const breath=.0046*Math.sin(1.59*t)+.0014*Math.cos(3.18*t+.57);
-    const lever=(position(t+.128).h-position(t-.032).h)*2.12;
-    const hand=ease(t,5.25,5.69)-ease(t,7.36,7.87)+ease(t,12.88,13.23)-ease(t,15.08,15.43);
-    const twist=ease(t,15.62,16.58)-ease(t,20.36,21.5);
+    const lever=incident?0:(position(t+.128).h-position(t-.032).h)*2.12;
+    const hand=incident?0:ease(t,5.25,5.69)-ease(t,7.36,7.87)+ease(t,12.88,13.23)-ease(t,15.08,15.43);
+    const twist=incident?0:ease(t,15.62,16.58)-ease(t,20.36,21.5);
     const lean=check*.071+hand*.026-inertia*1.03+.009*Math.sin(1.61*t);
-    const vibration=speed*.004*Math.sin(29*mid.drive);
+    const vibration=incident?incident.vibration:speed*.004*Math.sin(29*mid.drive);
     body.rotation.set(.031*twist-.013*hand,-.721*twist+.028*Math.sin(1.31*t)+.07*lever,
       -.018-lean-.05*twist,'YXZ');
     body.position.set(-.472+.014*twist,1.365+breath+vibration-.006*hand,.03+.03*twist-.013*hand);
     // Взгляд предваряет разворот плеч. Основание головы движется вместе с шеей.
-    const scan=.149*(ease(t,.11,.61)-ease(t,.64,1.35))-.148*(ease(t,7.42,8.07)-ease(t,8.16,9.3));
+    const scan=incident?0:.149*(ease(t,.11,.61)-ease(t,.64,1.35))-.148*(ease(t,7.42,8.07)-ease(t,8.16,9.3));
     const refocus=.052*(ease(t,3.8,4.46)-ease(t,5.06,5.57))+.049*(ease(t,13.88,14.25)-ease(t,14.83,15.23));
     head.rotation.set(.035*twist+.016*Math.sin(1.31*t),-1.998*look+scan+.039*Math.sin(t*1.19),
       -.169*check-.055-refocus+.036*twist+inertia*.73+.013*Math.sin(2*t),'YXZ');
@@ -1685,6 +1686,15 @@ export function build(kit) {
   ]};
   return {
     cycle,
+    // У реконструкции свой путь и торможение. Штатный цикл с погрузкой
+    // здесь не запускается, ворота и ограждения остаются на месте.
+    replayRig(t,x,z,yaw,scale,drive,look,check,incident){
+      lift.position.set(x,0,z);lift.rotation.y=yaw;lift.scale.setScalar(scale);
+      driver.visible=true;
+      for(const [hub,spin] of wheels)hub.rotation.z=-drive*spin/scale;
+      carriage.position.y=.125;ram.position.y=.0625;updateChain(.125);
+      pose(t,look,check,incident);
+    },
     center:[.205,.9,.34],azimuth:-.284,elevation:.43,
     detail:{target:[-2.735,1.19,.114],distance:5.49,azimuth:.123,elevation:.191,name:'Погрузчик'},
     points:[

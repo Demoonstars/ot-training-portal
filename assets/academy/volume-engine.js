@@ -23,7 +23,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  const controls=new AbortController(),listen=(o,t,fn,opts)=>o.addEventListener(t,fn,{...opts,signal:controls.signal});
  const goal={x:0,y:1,z:0,a:0,e:.6,d:16},pose={...goal};
  const pointers=new Map(),ray=new T.Raycaster();
- let exhibit,changed=false;
+ let exhibit,changed=false,reconstruction,replayAt=-1,replayFactory=incident?.replay;
  let pack,preset,turning=false,tickId=0,time=0,previous=0,next=0,dead=false;
  let point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:40,interactive=false;
  let activeMotion=!lite,first=true,settling=false;
@@ -81,7 +81,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    const p=pose,length=p.d*Math.cos(p.e);
    camera.position.set(p.x+length*Math.sin(p.a),p.y+p.d*Math.sin(p.e),p.z+length*Math.cos(p.a));
    camera.lookAt(xyz.set(p.x,p.y,p.z));camera.updateMatrixWorld();
-   if(exhibit){
+   if(exhibit&&replayAt<0){
      // Экранная привязка следует за камерой, в том числе при повороте телефона.
      exhibit.targets.forEach((point,i)=>{
        v.set(...point).project(camera);
@@ -204,9 +204,14 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    pack=kit(scene,id,winter,lite);
    pack.invalidate=later;
    base(pack);
+   const start=pack.root.children.length;
    preset=build(pack);
    if(incident){
+     const parts=replayFactory?pack.root.children.slice(start):null;
      exhibit=incident.build(pack,id,preset);
+     reconstruction=replayFactory?.(pack,preset,exhibit,parts);
+     reconstruction?.hide();
+     replayAt=-1;
      preset={...preset,...exhibit.overview,points:exhibit.views,cycle:null};
      exhibit.resolve(changed);
    }
@@ -217,6 +222,27 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    resize(true);
    if(first){first=false;focus(lessonView?4:-1,true);}
    draw();previous=next=0;later();
+ }
+ // Единая временная шкала для свободного осмотра, перемотки и видеоверсии.
+ // Состояние восстанавливается из времени, без интеграции пропущенных кадров.
+ function reconstruct(t){
+   if(!reconstruction||dead||!Number.isFinite(t))return false;
+   cancelAnimationFrame(tickId);tickId=previous=next=0;
+   settling=interactive=turning=false;
+   if(t<0){
+     replayAt=-1;reconstruction.hide();exhibit.resolve(changed);
+     renderer.shadowMap.needsUpdate=true;focus(-1,true);return true;
+   }
+   if(replayAt<0)exhibit.resolve(false);
+   replayAt=clamp(t,0,16);point=-2;
+   for(const fn of pack.callbacks)fn(replayAt,0);
+   reconstruction.sample(replayAt);
+   const q=reconstruction.view(replayAt),[x,y,z]=q.target;
+   Object.assign(goal,{x,y,z,a:q.azimuth,e:q.elevation,d:q.distance*Math.max(1,1.35/camera.aspect)});
+   Object.assign(pose,goal);
+   if(!lite)renderer.shadowMap.needsUpdate=true;
+   viewpoint();renderer.render(scene,camera);
+   return true;
  }
  function motion(on){
    activeMotion=on;
@@ -288,7 +314,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    const k=e.key;
    if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','+','=','-','_'].includes(k))return;
    e.preventDefault();
-   if(k==='Home')return focus(-1);
+   if(k==='Home')return replayAt>=0?reconstruct(replayAt):focus(-1);
    if(k.length===1)return scale('=+'.includes(k)?.82:1.22);
    const x=(k==='ArrowRight')-(k==='ArrowLeft'),y=(k==='ArrowUp')-(k==='ArrowDown');
    gesture();
@@ -299,7 +325,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  listen(document,'visibilitychange',()=>{
    cancelAnimationFrame(tickId);tickId=previous=next=0;pointers.clear();later();
  });
- return {season,focus,scale,motion,play,pause,seek,follow,
+ return {season,focus,scale,motion,play,pause,seek,follow,reconstruct,
+ prepareReplay(factory){
+   if(!incident||dead||!pack)return;
+   if(!reconstruction){replayFactory=factory;season(pack.winter);}
+ },
  resolve(value){
    if(!exhibit||dead)return;
    changed=!!value;exhibit.resolve(changed);

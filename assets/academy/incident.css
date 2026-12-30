@@ -151,3 +151,67 @@ html[data-paper=night] #incident-lab .ic-feedback .ic-law{color:inherit}
 .ic-record h3{line-height:1.28;font-size:1.07rem;letter-spacing:-.02em;padding:6px 0}
 .ic-record a{overflow-wrap:anywhere}
 #incident-lab :is(.ic-feedback,.ic-verify) :is(p,h3,a){color:inherit}
+
+/* Режиссёрская дорожка. Подписи и кнопки за пределами кадра. */
+.ic-visual .ic-toolbar .rp-enter{
+ display:flex;align-items:center;justify-content:center;gap:7px;margin-left:auto;
+ min-height:44px;background:linear-gradient(148deg,#ffe6a9,#ffc34c);border-color:#ffda8a;
+ color:#15243a;box-shadow:inset 0 1px #fff9,inset 0 -2px #8e53042e,0 3px 8px #0002;font-weight:770
+}
+.ic-visual .rp-enter[aria-busy]{cursor:progress;opacity:.76}
+#incident-lab:not([data-replay]) :is(.rp-head,.rp-panel),
+#incident-lab[data-replay] :is(.ic-toolbar,.ic-caption,.ic-wipe,.ic-pins,.ic-tools,.ic-revisit,.ic-evidence,.ic-noimage),
+#incident-lab[data-replay=video] :is(.ic-photo,.ic-canvas),
+#incident-lab[data-replay=video] .ic-scene:before{display:none}
+#incident-lab[data-replay] .ic-visual{position:relative;top:auto}
+#incident-lab[data-replay] .ic-scene{background-color:#0b1828}
+#incident-lab[data-replay] .ic-scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.rp-head,.rp-panel{background:linear-gradient(114deg,#182f46,#0b192c);color:#fff;padding-inline:clamp(10px,1.3vw,20px)}
+.rp-head,.rp-base,.rp-controls,.rp-head button,.rp-panel button{display:flex;align-items:center;gap:8px}
+.rp-head,.rp-base{justify-content:space-between}
+.rp-head{min-height:56px;font-size:.95rem;font-weight:670;padding-block:6px;line-height:1.26}
+.rp-head span{border-inline-start:3px solid var(--gold);padding-left:10px}
+.rp-panel{padding-block:6px 12px}
+.rp-head button,.rp-panel button{justify-content:center;flex:none;border-radius:12px;border:1px solid #9db8d665;background:#223b54;color:#fff;min-height:44px;min-width:44px;font-size:.89rem;font-weight:660;padding:7px 12px;line-height:1.26}
+#incident-lab :is(.rp-head,.rp-panel) :focus-visible,#incident-lab .rp-enter:focus-visible{outline:3px solid white;outline-offset:2px}
+.rp-controls{padding:5px 0 10px;gap:clamp(6px,1vw,12px)}
+.rp-controls input{min-width:0;width:0;flex:1;margin:0;padding:0;cursor:pointer;height:44px;accent-color:var(--gold);background:transparent;touch-action:pan-y}
+.rp-controls button{padding:6px}
+.rp-controls [data-rp=play]{border-radius:50%;background:var(--gold);color:#102239}
+.rp-controls [data-rp=rate]{font-variant-numeric:tabular-nums;width:54px}
+.rp-time{font-variant-numeric:tabular-nums;color:#e3effd;white-space:nowrap;font-size:.84rem;font-weight:670}
+.rp-chapters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.rp-chapters button{border-radius:9px;min-width:0;flex-direction:column;align-items:flex-start;gap:2px;word-break:normal;padding:6px 8px;text-align:left;background:#11243a;font-size:.8rem}
+.rp-chapters span{font-size:.73rem;letter-spacing:.075em;color:#adcde7}
+.rp-chapters button[aria-current]{background:#354256;border-color:var(--gold);box-shadow:inset 0 3px var(--gold)}
+.rp-chapters [aria-current] span{color:var(--gold)}
+#incident-lab .rp-caption{color:#f3f8ff;font-size:clamp(.94rem,1.15vw,1.03rem);line-height:1.5;padding-top:12px;min-height:5.4em}
+.rp-base{font-size:.83rem;color:#c1d6e8;min-height:48px;line-height:1.35}
+.rp-base button{padding-inline:9px}
+@media(hover:hover){
+ .rp-head button:hover,.rp-panel button:hover{border-color:white;filter:brightness(1.13)}
+ .ic-visual .ic-toolbar .rp-enter:hover{background:#ffdf91;color:#112037}
+}
+@media(min-width:901px) and (max-width:1180px),(max-width:570px){
+ .ic-toolbar{flex-wrap:wrap}
+ .ic-visual .ic-toolbar .rp-enter{margin-left:0;flex:1}
+ .ic-toolbar>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .rp-chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rp-chapters button{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;padding:6px}
+ .rp-chapters button[aria-current]{box-shadow:inset 2px 0 var(--gold)}
+}
+@media(max-width:550px){
+ .rp-base{font-size:.78rem}
+ .rp-time{font-size:.75rem}
+ .rp-head{font-size:.84rem}
+ .rp-head button,.rp-base button{font-size:.8rem;padding:6px 8px;gap:4px}
+ .rp-controls [data-rp=rate]{width:45px;padding:3px;font-size:.8rem}
+}
+@media(max-width:355px){
+ .ic-visual .ic-toolbar .rp-enter{padding-inline:4px;gap:2px}
+ .rp-chapters button{font-size:.73rem}
+ .rp-chapters span{font-size:.67rem}
+}
+@media(orientation:landscape) and (max-height:490px){
+ #incident-lab[data-replay] .ic-scene{max-height:52svh}
+}

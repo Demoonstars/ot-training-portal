@@ -85,6 +85,7 @@ export function buildIncident(k,id,preset){
    if(id==='entry')preset.cycle.sample(done?0:5);
    if(id==='workshop')preset.cycle.sample(0);
  }
+ let alarm;
  const views=[],targets=[];
  function angle(target,distance,azimuth,elevation,mark=target){
    targets.push(mark);views.push({target,distance,azimuth,elevation});
@@ -233,13 +234,22 @@ export function buildIncident(k,id,preset){
    box(interlock,rubber,-.109,0,.064,.148,.085,.011,.005);
    box(interlock,signal,-.109,0,.073,.103,.039,.013,.004);
    tube(interlock,rubber,[[-.202,0,0],[-.316,.012,.036],[-.424,.062,.032],[-.54,.103,.026],[-.791,.133,-.022]],.016);
-   sign(interlock,.162,.213,.072,.647,.217,alert,'БЛОКИРОВКА','ОШИБКА');
-   box(interlock,steel,.078,.147,.05,.052,.125,.032);
+   const fault=group(interlock);
+   fault.userData.dynamic=true;
+   sign(fault,.162,.213,.072,.647,.217,alert,'БЛОКИРОВКА','ОШИБКА');
+   box(fault,steel,.078,.147,.05,.052,.125,.032);
    // Окантовка дисплея со световым окном, отдельная бирка на стойке.
    const desk=group(root,4.355,0,1.676);desk.rotation.y=.076;
    box(desk,dark,0,2.24,-.361,.07,.666,.061);
    box(desk,steel,0,2.529,-.303,.195,.114,.104,.014);
-   sign(desk,0,2.53,-.214,1.051,.419,ink,'СОБЫТИЕ','ОТКАЗ ДАТЧИКА','card');
+   const warning=group(desk);
+   warning.userData.dynamic=true;
+   alarm=(level)=>{
+     signal.color.setHex(0x342f2b).lerp(new T.Color(0xff431d),level);
+     signal.emissiveIntensity=level*1.04;
+     fault.visible=warning.visible=level>.65;
+   };
+   sign(warning,0,2.53,-.214,1.051,.419,ink,'СОБЫТИЕ','ОТКАЗ ДАТЧИКА','card');
    const block=rail(after,x,.003,3.051,0,1.91,true);
    sign(block,0,.615,.058,1.064,.365,alert,'ВХОД ЗАКРЫТ','ИДЁТ ПРОВЕРКА');
    // На стойке видна бирка. В учебной сцене она не означает
@@ -321,5 +331,5 @@ export function buildIncident(k,id,preset){
    Object.assign(overview,{azimuth:.188,elevation:.768});
  }
  resolve(false);
- return {views,targets,overview,resolve};
+ return {views,targets,overview,resolve,alarm};
 }
