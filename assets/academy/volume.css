@@ -191,3 +191,29 @@ dialog.volume[open]{display:grid;grid-template-rows:auto minmax(240px,1fr) auto}
  .volume .vol-links :is(button,a){padding:5px 4px;font-size:clamp(.7rem,3vw,.84rem);white-space:normal;text-align:center;line-height:1.22}
  .volume .vol-links button svg{display:none}
 }
+/* В режиме осмотра КПП стрелки листают фиксированные ракурсы того же макета. */
+.volume .vol-start :is([data-vol=prevDetail],[data-vol=nextDetail]){
+ display:none;min-width:42px;width:42px;height:42px;padding:0;justify-content:center;color:white;
+ background:#081829ea;border:1px solid #d6ecff7a;border-radius:12px;
+}
+.volume.viewing-detail:not(.showing) .vol-start :is([data-vol=prevDetail],[data-vol=nextDetail]){display:inline-flex}
+.volume.viewing-detail .vol-macro::after{content:attr(data-pos);white-space:nowrap;font-size:.78em;opacity:.82;font-variant-numeric:tabular-nums}
+.volume.viewing-detail .vol-start .vol-macro{justify-content:center;min-width:174px}
+@media(max-width:600px){
+ .volume.viewing-detail .vol-start .vol-macro{flex-direction:column;min-width:107px;min-height:44px;gap:2px;white-space:nowrap}
+ .volume.viewing-detail .vol-start button[data-vol=show] svg,.volume.viewing-detail .vol-start .vol-macro svg{display:none}
+ .volume.viewing-detail .vol-start .vol-macro span{font-size:.77rem}
+}
+@media(max-width:355px){
+ .volume.viewing-detail .vol-start{gap:3px}
+ .volume.viewing-detail .vol-start .vol-macro{min-width:94px;padding-inline:4px}
+ .volume.viewing-detail .vol-start button[data-vol=show]{font-size:.72rem;padding-inline:6px}
+}
+@media(hover:hover){
+ .volume.viewing-detail .vol-start :is([data-vol=prevDetail],[data-vol=nextDetail]):hover{background:#1d5166}
+}
+.volume:not(.viewing-detail) .vol-start .vol-macro[data-pos]::after{
+ content:attr(data-pos);border:1px solid #74d8c398;background:#17413e;color:#b1fee1;
+ border-radius:6px;min-width:1.55em;line-height:1.5;font-size:.86em;font-weight:700
+}
+@media(max-width:600px){.volume.viewing-detail #vol-tip{display:none}}

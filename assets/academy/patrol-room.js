@@ -1,10 +1,10 @@
 // Только явно запрошенная модель. Загрузка и контекст привязаны к текущей инспекции.
 const models={
- entry:()=>import('./volume-entry.js?v=6'),office:()=>import('./volume-office.js?v=7'),
+ entry:()=>import('./volume-entry.js?v=7'),office:()=>import('./volume-office.js?v=7'),
  workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 export async function room({canvas,id,light,views,lost,signal}){
- const [engine,model,props]=await Promise.all([import('./volume-engine.js?v=7'),models[id](),import('./incident-props.js?v=2')]);
+ const [engine,model,props]=await Promise.all([import('./volume-engine.js?v=8'),models[id](),import('./incident-props.js?v=2')]);
  if(signal.aborted)return;
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:!light,powerPreference:'low-power'});
  if(!gl)throw Error('WebGL');

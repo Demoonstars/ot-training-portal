@@ -6,12 +6,13 @@ const names={
  locker:['Перчатки','Очки и наушники','Каска']
 };
 const imports={
- entry:()=>import('./volume-entry.js?v=6'),office:()=>import('./volume-office.js?v=7'),
+ entry:()=>import('./volume-entry.js?v=7'),office:()=>import('./volume-office.js?v=7'),
  workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 const detailCameras={office:'Водитель',workshop:'Камера захвата',entry:'Привод',locker:'Макросъёмка'};
 const shows={entry:'Шлагбаум',office:'Погрузка',workshop:'Цикл робота',locker:'Показ СИЗ'};
 const symbols={
+ prevDetail:'M15 5l-7 7 7 7',nextDetail:'M9 5l7 7-7 7',
  portrait:'M4 8V4h4m8 0h4v4M4 16v4h4m8 0h4v-4M9 10a3 3 0 1 1 6 0 3 3 0 1 1-6 0ZM7 17c1-4 9-4 10 0',
  shot:'M3 6h4l2-3h6l2 3h4v14H3ZM8 13a4 4 0 1 1 8 0 4 4 0 1 1-8 0',
  back:'M20 12H4M11 5l-7 7 7 7',play:'M7 4v16l13-8Z',pause:'M8 5v14m8-14v14',
@@ -29,7 +30,7 @@ let styles;
 function style(){
  if(!styles)styles=new Promise((ok,fail)=>{
    const link=document.createElement('link');
-   link.rel='stylesheet';link.href=new URL('./volume.css?v=7',import.meta.url);
+   link.rel='stylesheet';link.href=new URL('./volume.css?v=8',import.meta.url);
    link.onload=ok;link.onerror=()=>{link.remove();styles=null;fail();};document.head.append(link);
  });
  return styles;
@@ -50,7 +51,8 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    <div class="vol-start"><button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
    <button type="button" data-vol="shot" aria-pressed="false" hidden>${svg('shot')}${detailCameras[id]}</button>
    <button type="button" data-vol="portrait" aria-pressed="false" hidden>${svg('portrait')}Портрет</button>
-   <button type="button" class="vol-macro" data-vol="macro" aria-pressed="false">${svg('macro')}<span>Детали</span></button></div>
+   ${id==='entry'?b('prevDetail','Предыдущая деталь'):''}
+   <button type="button" class="vol-macro" data-vol="macro" aria-pressed="false">${svg('macro')}<span>Детали</span></button>${id==='entry'?b('nextDetail','Следующая деталь'):''}</div>
    <canvas tabindex="0" aria-label="Интерактивная модель. Стрелки вращают, с Shift сдвигают, плюс и минус меняют масштаб. Home возвращает общий вид." aria-describedby="vol-tip"></canvas>
    <div class="vol-center" role="status"><b>Собираем макет…</b><span>Готовим освещение и материалы</span></div>
    <div class="vol-tools">${b('closer','Приблизить')}${b('farther','Отдалить')}${b('home','Общий вид')}${b('light','Фонарь')}${b('rotate','Вращать автоматически')}</div>
@@ -73,6 +75,17 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  const canvas=$('canvas'),status=$('.vol-center'),points=[...d.querySelectorAll('[data-point]')];
  if(navigator.maxTouchPoints>0)$('#vol-tip').textContent='Одним пальцем вращайте, двумя меняйте масштаб и положение';
  let closed=false,player,selected=-1,shown=false;
+ let detail=0;
+ function refreshDetails(){
+   if(id!=='entry'||!player)return;
+   const control=key('macro'),open=selected===3;
+   d.classList.toggle('viewing-detail',open);
+   control.querySelector('span').textContent=open?player.detailName():'Камера КПП';
+   control.dataset.pos=open?(detail+1)+' / '+player.macroCount():String(player.macroCount());
+   control.title=open?'Вернуться к общему виду':'Открыть девять крупных планов КПП';
+   control.setAttribute('aria-label',open?player.detailName()+', '+(detail+1)+' из '+player.macroCount()+'. Вернуться к общему виду':'Открыть крупные планы КПП, начиная с камеры');
+   control.querySelector('span').setAttribute('aria-live','polite');
+ }
  const show=key('show'),sequence=$('.vol-sequence'),range=sequence.querySelector('input');
  const chapter=$('.vol-chapter'),timecode=$('.vol-time'),toggle=key('play'),lock=key('follow');
  let demo=false,running=false,stage=-1,tenth=-1;
@@ -141,7 +154,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    activePref=media.matches;
    player?.motion(!paused&&!lite);
  };
- function select(n){selected=n;key('macro').setAttribute('aria-pressed',String(n===3));key('lesson-view')?.setAttribute('aria-pressed',String(n===4));points.forEach((p,i)=>p.setAttribute('aria-pressed',String(i===n)));}
+ function select(n){selected=n;refreshDetails();key('macro').setAttribute('aria-pressed',String(n===3));key('lesson-view')?.setAttribute('aria-pressed',String(n===4));points.forEach((p,i)=>p.setAttribute('aria-pressed',String(i===n)));}
  function moving(on){key('rotate').setAttribute('aria-pressed',String(on));key('rotate').setAttribute('aria-label',key('rotate').title=on?'Остановить вращение':'Вращать автоматически');}
  function close(task=false,silent=false){
    if(closed)return;
@@ -180,7 +193,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=7'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=8'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;
@@ -188,7 +201,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(closed||d.dataset.ready==='error'){gl.getExtension('WEBGL_lose_context')?.loseContext();return;}
    player=engine.create({id,canvas,gl,lite,build:subject.build,select,moving,lessonView,onCycle,fail:()=>unavailable('Не удалось показать макет')});
    player.season(prefs.winter==='yes');
-   key('macro').querySelector('span').textContent=player.detailName();
+   key('macro').querySelector('span').textContent=player.detailName();refreshDetails();
    const c=player.cycleInfo();
    if(c){range.max=String(c.duration);show.hidden=false;}
    update();moving(false);
@@ -208,7 +221,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(cmd==='exercise')return close(true);
    if(cmd==='season'){
      prefs.winter=prefs.winter==='yes'?'no':'yes';settings();update();
-     try{player?.season(prefs.winter==='yes');}catch{unavailable('Не удалось сменить сезон');}
+     try{player?.season(prefs.winter==='yes');refreshDetails();}catch{unavailable('Не удалось сменить сезон');}
    }
    if(cmd==='motion'){prefs.still=prefs.still==='yes'?'no':'yes';settings();update();}
    if(!player)return;
@@ -226,7 +239,13 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
      const on=key('light').getAttribute('aria-pressed')!=='true';
      key('light').setAttribute('aria-pressed',String(on));player.light(on);
      tip.textContent=on?(navigator.maxTouchPoints?'Поверните нужную деталь к центру луча':'Наведите луч на деталь. Для перемещения макета удерживайте Shift'):hint;
-   }else if(cmd==='macro')player.focus(3);
+   }else if(cmd==='prevDetail'||cmd==='nextDetail'){
+     detail=player.macroStep(cmd==='prevDetail'?-1:1);refreshDetails();
+   }else if(cmd==='macro'){
+     if(id!=='entry')player.focus(3);
+     else if(selected===3)player.focus(-1);
+     else {detail=player.macroStep(-detail);refreshDetails();}
+   }
    else if(cmd==='lesson-view')player.focus(4);
    else if(button.hasAttribute('data-point')){
      select(+button.dataset.point);player.focus(selected);

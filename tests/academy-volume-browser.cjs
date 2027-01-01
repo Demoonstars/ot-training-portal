@@ -14,7 +14,7 @@ const scenes=['entry','office','workshop','locker'];
 const details=['Камера КПП','Погрузчик','Редуктор локтя','Крепление дужки'];
 const stats={desktop:0,phone:0,poorGpu:0,openedByHash:0,views:0,drag:0,touchDrag:0,pinch:0,
   zoom:0,winter:0,layout:0,keyboard:0,rotation:0,paused:0,exercise:0,focus:0,changes:0,
-  macro:0,light:0,beamMove:0};
+  macro:0,light:0,beamMove:0,entryViews:0};
 let stage='каталог';
 const dialog='dialog.volume',open='.display .volume-key',canvas=dialog+' canvas';
 const vol=cmd=>dialog+' [data-vol="'+cmd+'"]';
@@ -168,6 +168,24 @@ async function detail(env,index,prev){
  diff(lit,unlit,'выключение фонаря');
  assert.ok(close.filter((n,i)=>Math.abs(n-unlit[i])>15).length<500,stage+' / освещение после выключения');
  stats.light++;
+ if(index===0){
+   const labels=['Камера КПП','Часы','Окно выдачи','Считыватель','Привод','Опора','Датчик ветра','Вентилятор',
+     await pressed('season')==='true'?'Украшения':'Хвоя'];
+   let prior=unlit;
+   for(let j=1;j<=labels.length;j++){
+     await hit(vol('nextDetail'));
+     const i=j%labels.length;
+     assert.equal(await page.textContent(vol('macro')+' span'),labels[i]);
+     assert.equal(await page.getAttribute(vol('macro'),'data-pos'),(i+1)+' / 9');
+     const frame=await shot(page);
+     diff(prior,frame,labels[i]);prior=frame;
+     const bounds=await page.locator(dialog+' .vol-start').boundingBox();
+     assert.ok(bounds.x>=0&&bounds.x+bounds.width<=page.viewportSize().width+1);
+     stats.entryViews++;
+   }
+   await hit(vol('prevDetail'));assert.equal(await page.textContent(vol('macro')+' span'),labels[8]);
+   await hit(vol('nextDetail'));assert.equal(await page.textContent(vol('macro')+' span'),labels[0]);
+ }else assert.equal(await page.locator(vol('nextDetail')).count(),0);
  return unlit;
 }
 async function finish(env,point){

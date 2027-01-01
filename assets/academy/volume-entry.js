@@ -1,4 +1,8 @@
-import {pine} from './volume-base.js?v=3';
+import {horizon} from './entry-sky.js?v=1';
+import {grove} from './entry-grove.js?v=1';
+import {paving,landscape} from './entry-yard.js?v=1';
+import {post as postHouse} from './entry-post.js?v=1';
+import {instruments} from './entry-instruments.js?v=1';
 import {texture,random} from './volume-kit.js?v=3';
 export function build(k){
  const {root,box,ball,mat,mesh,cyl,group,tube,lamp,shadow,label,T,winter,lite,animate}=k;
@@ -54,21 +58,19 @@ export function build(k){
  const glass=new T.MeshPhysicalMaterial({color:0xc9f0ff,map:mist,roughness:.125,metalness:.24,clearcoat:lite?0:1,clearcoatRoughness:.071,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
  const lens=mat(0x0b2541,.68,.069,{emissive:0x001530});
  const orange=mat(0xd18623,.55,.3);
- function grain(w,h,color,bump,spread,tracks=false){
+ function grain(w,h,color,bump,spread){
    const map=texture(w,h,(c,w,h)=>{
      const img=c.createImageData(w,h);
      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-       const t=4*(j*w+i),u=i/w;
-       const tread=tracks?Math.max(0,1-Math.abs(Math.abs(u-.5)-.248)*10):0;
-       const l=230-(rng()-.14)*spread-tread*(21+6*Math.cos(.3*j+Math.abs(i-w*.5)*.8));
+       const t=4*(j*w+i),l=230-(rng()-.14)*spread;
        img.data[t]=img.data[t+1]=img.data[t+2]=l;img.data[t+3]=255;
      }
      c.putImageData(img,0,0);
    });
-   return mat(color,.04,tracks?.69:.83,{map,bumpMap:map,bumpScale:bump});
+   return mat(color,.04,.83,{map,bumpMap:map,bumpScale:bump});
  }
  const snow=grain(160,160,0xf3faff,.006,24);
- const stone=grain(96,96,0xa9a59e,.006,43),turf=grain(200,350,0x457a39,.025,67);
+
  const flatWasher=lite?new T.CircleGeometry(1,10):null;
  function rivet(host,x,y,z,r=.026){
    const b=group(host,x,y,z);
@@ -80,25 +82,8 @@ export function build(k){
    return b;
  }
  function bolt(x,y,z){rivet(root,x,y,z);}
- // Проезд, трап и площадка из отдельных плит. Разметка со стороны клумбы заканчивается у бордюра.
- const road=grain(344,780,0x434b54,.011,66,true);
- if(!lite){road.roughnessMap=road.map;road.roughness=winter?.52:.83;}
- const stripes=grain(80,240,0xf2eee3,.005,67);
- box(root,road,1.3,.005,0,2.52,.025,6.6);
- for(let i=0;i<8;i++)for(let j=0;j<10;j++){
-   // Под корпусом и на дальнем плане фаску не видно.
-   const hidden=(i>=4&&i<=6&&j>=1&&j<=4)||(lite&&(j<5||i===0||i===7));
-   box(root,stone,-4.75+i*.635,.056,-2.98+j*.66,.628,.116,.651,hidden?0:.014);
- }
- for(const x of [.04,2.57]){
-   box(root,stone,x,.074,0,.115,.15,6.59,.015);
-   for(const z of [-1.57,2.97])box(root,gold,x+Math.sign(1.3-x)*.12,.021,z,.05,.009,z<0?3.29:.61);
- }
- for(let i=0;i<6;i++)box(root,stripes,.37+i*.37,.021,1.87,.197,.008,1.14);
- box(root,iron,1.31,.026,-2.65,2.24,.018,.22);
- for(let j=0;j<39;j++)box(root,light,.24+.056*j,.037,-2.65,.029,.008,.214);
- box(root,winter?snow:turf,3.88,.08,0,2.44,.14,6.49,.045);
-
+ const finishes={steel,iron,light,zinc,gold,white,red,paint,panel,glow,rubber,snow,glass,lens,orange,rivet,brushed};
+ paving(k,finishes);
  // Тени под подошвами и ореолы от тёплых фонарей на брусчатке.
  shadow(root,-1.37,.117,-1.12,3.8,4.35,.86);
  for(const x of [-4.834,-3.813,-2.792])shadow(root,x,.117,.066,.74,1.43,.95);
@@ -241,6 +226,7 @@ export function build(k){
    }
    tube(root,iron,path,.006);
  }
+ postHouse(k,{...finishes,clock,x0,z0});
  // Козырёк, считыватели, поворотные штанги и камеры.
  for(const x of [-4.94,-2.676]){
    box(root,paint,x,1.231,-.207,.099,2.25,.134);
@@ -249,6 +235,21 @@ export function build(k){
  box(root,paint,-3.81,2.405,-.404,2.57,.167,1.97,.047);
  if(!winter)for(let j=0;j<10;j++)box(root,iron,-4.917+j*.246,2.503,-.406,.049,.043,1.91);
  if(winter)box(root,snow,-3.81,2.548,-.406,2.55,.085,1.928,.036);
+ // Защитное стекло считывателя, пиктограмма бесконтактной карты и утопленные винты.
+ const artwork=texture(lite?96:192,lite?144:288,(c,w,h)=>{
+   c.scale(w/192,h/288);
+   const backdrop=c.createLinearGradient(0,0,180,288);
+   for(const [v,col] of [[0,'#1d3343'],[.47,'#122434'],[.48,'#182c3a'],[1,'#0a161c']])backdrop.addColorStop(v,col);
+   c.fillStyle=backdrop;c.fillRect(0,0,192,288);
+   c.lineWidth=2;c.strokeStyle='#4b6774';c.strokeRect(7,7,178,274);
+   c.fillStyle='#78ebce';c.fillRect(52,26,88,7);
+   c.lineCap='round';c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#cef7f1';
+   c.save();c.translate(83,137);c.rotate(-.16);
+   c.strokeRect(-47,-39,76,80);c.fillStyle='#84c5c6';c.fillRect(-34,-35,12,70);c.restore();
+   for(let i=0;i<3;i++){c.beginPath();c.arc(104,129,24+16*i,-.716,.716);c.stroke();}
+   c.font='600 19px Arial';c.fillStyle='#a1c1c9';c.textAlign='center';c.fillText('ПРОПУСК',96,236);
+ });
+ const tag=mat(0xe4f6ff,.21,.286,{map:artwork,emissiveMap:artwork,emissive:0x9abcca,emissiveIntensity:.31});
  const tripods=[];
  for(let i=0;i<3;i++){
    const x=-4.834+i*1.021;
@@ -268,7 +269,11 @@ export function build(k){
      box(root,lens,x,1.096,.512,.127,.014,.01);
    }
    if(!lite)for(const side of [-1,1])for(const y of [.235,1.141])rivet(root,x+side*.078,y,.502,.012);
-   for(let j=0;j<3;j++)box(root,0x46c9b9,x,1.304,.193+j*.049,.056+j*.025,.006,.014);
+   mesh(root,new T.PlaneGeometry(.156,.241),tag,x,1.302,.242).rotation.x=-Math.PI*.5;
+   if(!lite)for(const d of [-1,1])for(const v of [-1,1]){
+     cyl(root,zinc,x+d*.067,1.303,.242+v*.108,.0046,.002,.0046,8);
+     box(root,rubber,x+d*.067,1.3045,.242+v*.108,.006,.001,.001).rotation.y=d*.39;
+   }
    label(root,'↑',x,.968,.503,.163,.225,'#71ffbb','#172c2a');
    bolt(x,.553,.501);
    if(i===2)break;
@@ -281,9 +286,12 @@ export function build(k){
    cyl(drum,iron,.031,0,0,.093,.027,.093,lite?12:24).rotation.z=Math.PI/2;
    for(let j=0;j<3;j++){
      const blade=group(drum);blade.rotation.x=j*Math.PI*2/3+.16;
-     const bend=new T.CatmullRomCurve3([new T.Vector3(.012,0,.063),new T.Vector3(.108,0,.188),new T.Vector3(.579,0,.202)]);
-     mesh(blade,new T.TubeGeometry(bend,lite?8:12,.026,lite?6:8),steel);
-     for(const [u,z,r,d,m] of [[.348,.195,.027,.055,iron],[.398,.197,.028,.044,gold],[.58,.202,.03,.021,iron]]){
+     const bend=new T.CurvePath();
+     const start=new T.Vector3(.012,0,.063),elbow=new T.Vector3(.175,0,.202);
+     bend.add(new T.CubicBezierCurve3(start,new T.Vector3(.068,0,.157),new T.Vector3(.091,0,.202),elbow));
+     bend.add(new T.LineCurve3(elbow,new T.Vector3(.579,0,.202)));
+     mesh(blade,new T.TubeGeometry(bend,lite?12:24,.026,lite?8:12),steel);
+     for(const [u,z,r,d,m] of [[.348,.202,.027,.055,iron],[.398,.202,.028,.044,gold],[.58,.202,.03,.021,iron]]){
        cyl(blade,m,u,0,z,r,d,r,lite?6:12).rotation.z=Math.PI/2;
      }
      if(!lite)rivet(blade,.044,0,.056,.014).rotation.y=Math.PI/2;
@@ -292,11 +300,13 @@ export function build(k){
  shadow(root,-3.85,.126,-.08,3.4,2.39,.66);
  const mount=group(root,-2.39,2.593,.23);
  box(mount,iron,0,0,0,.193,.18,.093,.027);
- box(mount,steel,0,0,.136,.075,.075,.253);
+ box(mount,steel,0,0,.092,.075,.075,.145);
  for(const side of [-1,1])rivet(mount,side*.063,.046,.048,.018);
  const cam=group(mount,0,-.077,.249);cam.rotation.y=-.42;cam.rotation.x=.355;
  cam.userData.dynamic=true;
- animate(t=>{cam.rotation.y=-.398+.364*Math.sin(t*.357);cam.rotation.x=.308+.059*Math.cos(t*.714);});
+ animate(t=>{const u=(t+3.8)%17;
+   const pan=ease(u/6.5)-ease((u-8.5)/6.5),tilt=ease((u-.24)/6)-ease((u-8.7)/6);
+   cam.rotation.y=-.779+.748*pan;cam.rotation.x=.337-.317*tilt*(1-tilt);});
  box(cam,steel,0,0,0,.198,.155,.44,.038);
  cyl(cam,iron,0,0,.226,.069,.086).rotation.x=Math.PI/2;
  cyl(cam,lens,0,0,.274,.048,.015).rotation.x=Math.PI/2;
@@ -311,7 +321,7 @@ export function build(k){
    for(const z of [-.176,.199])rivet(cam,side*.098,.029,z,.008).rotation.y=side*Math.PI/2;
  }
  if(winter)box(cam,snow,0,.093,.017,.201,.015,.436,.007);
- const link=tube(root,rubber,[[-2.53,2.648,.175],[-2.55,2.56,.337],[-2.472,2.555,.408],[-2.398,2.556,.424]],.014);
+ const link=tube(root,rubber,[[-2.53,2.648,.175],[-2.55,2.56,.337],[-2.472,2.555,.408],[-2.396,2.563,.373]],.014);
  link.castShadow=false;
  // Подъёмная стрела с опорным подшипником, стальным фланцем и нижним амортизатором.
  const powder=texture(128,128,(c,w,h)=>{
@@ -571,6 +581,13 @@ export function build(k){
  const cycle={
    duration:11,view:{target:[1.15,1.55,-.56],distance:6.34,azimuth:-.12,elevation:.21},
    driverView,
+   viewAt(t){
+     // Следящий ракурс вдоль проезда. Горизонт остаётся ровным, движение затихает у упоров.
+     const sweep=ease((t-.36)/4.99)-ease((t-5.73)/5.02);
+     const lift=angleAt(t)/1.52;
+     return {target:[1.18-.48*lift,1.42+.169*lift,-.492],
+       distance:6.11+.54*lift,azimuth:-.27+.54*sweep,elevation:.216+.083*sweep};
+   },
    stages:[[0,'Привод в покое'],[1,'Стрела поднимается'],[4.2,'Верхнее положение'],[6.1,'Плавное опускание'],[9.7,'Привод остановлен']],
    sample(t){
      demo=t>=0;
@@ -591,6 +608,7 @@ export function build(k){
      wash.position.x=.19+1.16*u;wash.scale.x=.22+2.72*u;
    }
  };
+ instruments(k,{...finishes,cam,mount,tripods,plate,axle,enamel,reflector,coat,heel,socket,edgeGlow,scale,lock,beacon});
  cycle.sample(-1);
  for(const x of [-.336,2.939])for(const z of [.68,2.927]){
    cyl(root,iron,x,.48,z,.071,.73,.079);
@@ -630,14 +648,9 @@ export function build(k){
  box(stand,steel,0,1.57,0,1.17,1.17,.085,.035);
  mesh(stand,new T.PlaneGeometry(1.118,1.118),mat(0xffffff,.07,.63,{map:sign}),0,1.57,.044);
  if(winter)box(stand,snow,0,2.162,0,1.163,.044,.108,.019);
- for(const [x,z,h] of [[3.93,-1.84,3.54],[3.406,-.27,2.039],[4.548,-.48,2.289]]){
-   shadow(root,x,.164,z,1.87,1.571,.72);pine(k,root,x,.152,z,h,h>3);
- }
- for(const s of [-1,1])for(let i=0;i<10;i++){
-   const x=(s<0?-4.707:3.294)+.135*i,z=2.932+.12*Math.sin(i*1.325);
-   ball(root,0x294a2e,x,.226,z,.149,.12+rng()*.1,.18);
-   if(winter)ball(root,snow,x,.47,z,.146,.069,.151);
- }
+ horizon(k);
+ grove(k,finishes);
+ landscape(k,finishes,stand);
  // Хвоя и ледяная корка ложатся по контуру клумб.
  for(const x0 of [-4,3.935]){
    shadow(root,x0,.158,2.94,2.34,.73,.68);
@@ -663,16 +676,16 @@ export function build(k){
  for(const y of [.158,.322])cyl(chimney,iron,0,y,0,.116,.024,.116,16);
  cyl(chimney,rubber,0,.375,0,.091,.005,.091,16);
  if(winter&&!lite){
-   const vapor=new T.BufferGeometry(),pts=new Float32Array(69);
+   const vapor=new T.BufferGeometry(),pts=new Float32Array(288);
    vapor.setAttribute('position',new T.BufferAttribute(pts,3).setUsage(T.DynamicDrawUsage));
-   const puff=new T.Points(vapor,new T.PointsMaterial({map:k.dot,size:.367,color:0xfffaff,transparent:true,opacity:.216,depthWrite:false}));
+   const puff=new T.Points(vapor,new T.PointsMaterial({map:k.dot,size:.54,color:0xfffaff,transparent:true,opacity:.071,depthWrite:false}));
    puff.userData.dynamic=true;puff.frustumCulled=false;chimney.add(puff);
    animate(t=>{
-     for(let i=0;i<23;i++){
-       const q=(t*.357+i/23)%1;
-       pts[3*i]=-q*q*(.814+.193*Math.sin(1.48*t+q));
-       pts[3*i+1]=.423+.721*q+.09*q*Math.sin(2.64*t-5*q);
-       pts[3*i+2]=.161*q*Math.sin(t*.92+q*7);
+     for(let i=0;i<96;i++){
+       const q=(t*.28+i/96)%1,spread=.024+q*q*.224;
+       pts[3*i]=-q*q*(1.027+.193*Math.sin(1.48*t+q))+spread*Math.cos(i*32.1+q*7);
+       pts[3*i+1]=.423+.721*q+.09*q*Math.sin(2.64*t-5*q)+spread*Math.sin(i*2.319+q*6.2);
+       pts[3*i+2]=.161*q*Math.sin(t*.92+q*7)+spread*Math.cos(i*7.145+q*6.8);
      }
      vapor.attributes.position.needsUpdate=true;
    });
@@ -692,9 +705,20 @@ export function build(k){
    box(arm,steel,.184,0,0,.369,.028,.028);
    mesh(arm,new T.SphereGeometry(.083,12,8,0,Math.PI),mat(0x243b51,.65,.32,{side:T.DoubleSide}),.374,0,0);
  }
- animate((t,dt)=>{rotor.rotation.y+=dt*(2.166+.587*Math.sin(t*.92));});
+ animate(t=>{rotor.rotation.y=2.166*t+.638*(1-Math.cos(t*.92));});
+ const detail={name:'Камера КПП',target:[-2.45,2.50,.79],distance:1.04,azimuth:-.25,elevation:-.058};
+ const album=[detail,
+   {name:'Часы',target:[-1.38,3.456,.01],distance:2.41,azimuth:.29,elevation:.142},
+   {name:'Окно выдачи',target:[-1.033,1.449,.179],distance:1.956,azimuth:.195,elevation:.245},
+   {name:'Считыватель',target:[-3.813,1.161,.331],distance:1.036,azimuth:.43,elevation:.494},
+   {name:'Привод',target:[.215,1.012,-.342],distance:1.265,azimuth:.344,elevation:.266},
+   {name:'Опора',target:[2.448,.874,-.381],distance:.982,azimuth:-.66,elevation:.201},
+   {name:'Датчик ветра',target:[-.681,3.348,-1.951],distance:1.749,azimuth:1.28,elevation:.259},
+   {name:'Вентилятор',target:[-1.929,.76,-2.935],distance:1.827,azimuth:2.88,elevation:.214},
+   {name:winter?'Украшения':'Хвоя',target:[3.91,2.968,-1.623],distance:4.063,azimuth:-.693,elevation:.151}
+ ];
  return {cycle,center:[0,1.14,0],azimuth:.172,elevation:.471,
-   detail:{name:'Камера КПП',target:[-2.37,2.534,.46],distance:1.518,azimuth:-.269,elevation:.065},points:[
+   detail,album,points:[
    {target:[-3.772,1.09,.169],distance:4.584,azimuth:.178,elevation:.223},
    {target:[1.49,.19,1.448],distance:6.115,azimuth:-.388,elevation:1.021},
    {target:[4.04,1.564,1.63],distance:3.464,azimuth:-.218,elevation:.166}

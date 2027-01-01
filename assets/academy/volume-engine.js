@@ -1,5 +1,5 @@
 import {T,kit,batch,studio,release} from './volume-kit.js?v=3';
-import {base} from './volume-base.js?v=3';
+import {base} from './volume-base.js?v=4';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),PI=Math.PI;
 export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,incident,onCycle=()=>{}}){
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lite});
@@ -25,7 +25,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  const pointers=new Map(),ray=new T.Raycaster();
  let exhibit,changed=false,reconstruction,replayAt=-1,replayFactory=incident?.replay;
  let pack,preset,turning=false,tickId=0,time=0,previous=0,next=0,dead=false;
- let point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:40,interactive=false;
+ let macroIndex=0,point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:id==='entry'?60:40,interactive=false;
  let activeMotion=!lite,first=true,settling=false;
  // Механика запускается только по команде. Осмотр, пауза и повтор используют один рендерер.
  let closeup=false,portrait=false,clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
@@ -128,7 +128,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
      syncCycle();
    }
    const animating=activeMotion&&(!incident||turning)&&(fps>=20||turning)&&(clock<0||playing||turning);
-   const maxRate=playing?Math.min(lite?20:30,fps):interactive||settling?Math.max(fps,24):Math.min(24,fps);
+   const maxRate=playing?Math.min(lite?20:id==='entry'?60:30,fps):interactive||settling?Math.max(fps,24):Math.min(id==='entry'&&!lite?30:24,fps);
    next=now+1000/maxRate-clamp(now-next,0,800/maxRate);
    if(turning){goal.a+=.225*dt;pose.a+=.225*dt;}
    const blend=activeMotion?1-Math.exp(-dt*(interactive?27:10)):1;
@@ -148,10 +148,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
      viewpoint();renderer.render(scene,camera);
    }catch{fail();return;}
    if((activeMotion||playing)&&delta>0&&delta<.35){
-     expensive=clamp(expensive+(performance.now()-start>23||delta>.088?2:-.38),0,26);
+     expensive=clamp(expensive+(performance.now()-start>(id==='entry'&&fps===60?16:23)||delta>(id==='entry'&&fps===60&&playing?.035:.088)?2:-.38),0,26);
      if(expensive>18){
        expensive=0;
-       if(fps>=36){quality=Math.min(quality,1);fps=24;}
+       if(fps===60){quality=Math.min(quality,1.15);fps=30;}
+       else if(fps>=36||fps===30){quality=Math.min(quality,1);fps=24;}
        else if(fps>18){quality=.78;fps=16;}
        resize(true);
      }
@@ -203,9 +204,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(pack){release(pack.root);scene.remove(pack.root);pack=null;}
    pack=kit(scene,id,winter,lite);
    pack.invalidate=later;
+   if(id==='entry')pack.backdrop=!incident;
    base(pack);
    const start=pack.root.children.length;
    preset=build(pack);
+   if(preset.album)preset.detail=preset.album[macroIndex];
    if(incident){
      const parts=replayFactory?pack.root.children.slice(start):null;
      exhibit=incident.build(pack,id,preset);
@@ -216,6 +219,12 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
      exhibit.resolve(changed);
    }
    batch(pack.root);needsSample=true;
+   if(id==='entry'){
+     sun.intensity=winter?2.16:2.81;rim.intensity=winter?1.69:1.92;
+     sun.position.set(-5.3,winter?6.7:8.1,4.7);
+     ambient.intensity=(lite?1.89:.96)*(winter?.87:1);
+     if(!lite)scene.environmentIntensity=winter?.95:1.02;
+   }
    sun.color.set(winter?0xffdda9:0xfff1de);rim.color.set(winter?0x9acfff:0xd9edff);
    scene.environmentRotation.y=winter?.27:-.39;
    renderer.shadowMap.needsUpdate=true;
@@ -345,6 +354,14 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  },
  leaveCycle:()=>{endCycle();focus(returnTo);},
  detailName:()=>preset.detail.name,
+ macroCount:()=>preset.album?.length||1,
+ macroStep(step){
+   if(!preset.album)return;
+   macroIndex=(macroIndex+step+preset.album.length)%preset.album.length;
+   preset.detail=preset.album[macroIndex];
+   // Соседние детали бывают по разные стороны павильона. Переносим камеру без пролёта сквозь стены.
+   focus(3,true);return macroIndex;
+ },
  light(on){lit=on;aim.set(0,0);cursor.set(0,0);beam.intensity=on?5.3:0;later();},
  turn(){
    if(!activeMotion||clock>=0)return;

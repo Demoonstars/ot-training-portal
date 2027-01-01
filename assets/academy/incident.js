@@ -1,7 +1,7 @@
 import {stories} from './incident-stories.js?v=1';
 // Просмотр записи отделён от осмотра. Ответами нельзя привести механизмы в движение.
 const models={
- entry:()=>import('./volume-entry.js?v=6'),office:()=>import('./volume-office.js?v=7'),
+ entry:()=>import('./volume-entry.js?v=7'),office:()=>import('./volume-office.js?v=7'),
  workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 const key='incident:1',steps=[0,'inspect',1,2,'finish'];
@@ -247,7 +247,7 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
    try{
      gl=canvas.getContext('webgl2',{alpha:true,antialias:!lite,powerPreference:'low-power',preserveDrawingBuffer:false});
      if(!gl)return usePhoto(true);
-     const [engine,model,props]=await Promise.all([import('./volume-engine.js?v=7'),models[id](),import('./incident-props.js?v=2')]);
+     const [engine,model,props]=await Promise.all([import('./volume-engine.js?v=8'),models[id](),import('./incident-props.js?v=2')]);
      if(old()){gl.getExtension('WEBGL_lose_context')?.loseContext();return;}
      canvas.tabIndex=0;
      canvas.setAttribute('aria-label','Осмотр. Стрелки вращают макет, Shift со стрелками перемещает. Плюс и минус меняют масштаб. Home возвращает общий вид.');

@@ -159,7 +159,7 @@ export function display({board,id,views,spots,prefs,lite,icon,esc,signal,locate,
    canvas.tabIndex=0;canvas.setAttribute('aria-label','Осмотр в 3D. Стрелки вращают, плюс и минус меняют масштаб. Для отметок вернитесь к плану.');
    area.append(canvas);
    try{
-     const {room}=await import('./patrol-room.js?v=1');
+     const {room}=await import('./patrol-room.js?v=2');
      if(request!==token)return;
      const data=await room({id,canvas,views,light,lost:()=>{if(token===request)noModel();},signal:machine.signal});
      if(!data||token!==request)return;

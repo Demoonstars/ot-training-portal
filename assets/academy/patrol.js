@@ -4,7 +4,7 @@ import {viewpoints} from './patrol-views.js?v=1';
 import {createRound,readRound,findSpot,checkMarks,choose,advance,coaching} from './patrol-state.js?v=1';
 import {stories} from './incident-stories.js?v=1';
 import {film} from './patrol-film.js?v=1';
-import {display} from './patrol-display.js?v=2';
+import {display} from './patrol-display.js?v=3';
 
 const places={
  entry:['Проходная','Как попасть в цех?','У проходной идёт ремонт. Найдите три объекта, по которым стоит проверить путь от турникетов до цеха.'],

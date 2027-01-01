@@ -93,6 +93,13 @@ export function base(k){
  if(!winter)return;
  // Сезонная отделка на цоколе, вне путей движения людей и оборудования.
  const cord=mat(0x0c3227,.12,.8),shell=mat(0x186140,.2,.6),wire=mat(0xefd798,.41,.32,{emissive:0xff9f22,emissiveIntensity:1.55});
+ // Тонкие лапы у основания КПП занимают всего несколько пикселей.
+ // У них общий низкополигональный сердечник, отдельные иглы поверх него.
+ const bead=outside?new T.SphereGeometry(1,lite?6:9,lite?4:6):null;
+ function trim(p,m,x,y,z,w,h,d){
+   if(!bead)return ball(p,m,x,y,z,w,h,d);
+   const o=mesh(p,bead,m,x,y,z);o.scale.set(w,h,d);o.castShadow=false;return o;
+ }
  const lamps=[],needles=[],tints=[],color=new T.Color();
  const bauble=mat(0xac2231,.56,.18);
  function sprig(x,y,z,axis,s){
@@ -113,17 +120,20 @@ export function base(k){
      const x=axis?d:a,z=axis?a:d;
      points.push([x,b,z]);
      sprig(x,b,z,axis,s);
-     const p=ball(root,cord,x,b,z,axis?.035:.14,.039,axis?.14:.035);
+     const p=trim(root,cord,x,b,z,axis?.035:.14,.039,axis?.14:.035);
      p.rotation.y=(rng()-.5)*.24;
      if(i%4===0){
        const cap=k.cyl(root,gold,x+(axis?s*.061:0),b+.047,z+(axis?0:s*.061),.021,.034,.02,8);
        cap.rotation.z=.18*Math.sin(i);
      }
-     ball(root,shell,x,b+.029,z,axis?.038:.082,.028,axis?.082:.038);
-     ball(root,wire,x+(axis?s*.074:0),b,z+(axis?0:s*.074),.023,.032,.023);
+     trim(root,shell,x,b+.029,z,axis?.038:.082,.028,axis?.082:.038);
+     trim(root,wire,x+(axis?s*.074:0),b,z+(axis?0:s*.074),.023,.032,.023);
      if(!lite&&i%5===1)lamps.push(lamp(root,x+(axis?s*.094:0),b,z+(axis?0:s*.094),0xffad48,.31));
    }
-   k.tube(root,cord,points,.018);
+   if(outside){
+     const wirePath=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+     mesh(root,new T.TubeGeometry(wirePath,N*2,.018,lite?4:6,false),cord).castShadow=false;
+   }else k.tube(root,cord,points,.018);
    // На металлических серьгах по кромке витрины закреплены гранёные подвесы.
    if(!lite){
      for(let i=3;i<N-1;i+=7){

@@ -472,7 +472,7 @@
     function patrol(){
       show(`${overview()}<div id="patrol"><p class="notice" role="status">Готовим участок…</p></div>`,'Виртуальная инспекция');
       const lab=$('#patrol');
-      import('./patrol.js?v=2').then(({start})=>{
+      import('./patrol.js?v=3').then(({start})=>{
         if(lab.isConnected&&location.hash==='#patrol'){
           const stops=catalog.slice(0,4).map(t=>({url:href(t)+'#patrol',id:t.scene,label:t.tag,
             done:read(t.id+':'+patrolKey)?.phase==='summary'}));
@@ -496,7 +496,7 @@
     function investigate(){
       show(`${overview()}<div id="incident-lab"><p class="notice" role="status">Открываем материалы расследования…</p></div>`,'Расследование');
       const lab=$('#incident-lab');
-      import('./incident.js?v=3').then(({start})=>{
+      import('./incident.js?v=4').then(({start})=>{
         if(lab.isConnected&&['#incident','#replay'].includes(location.hash)){
           cleanup=start({lab,id:current.scene,prefs,lite,get,save,mix,esc,icon,sources,lessons});
         }
@@ -583,7 +583,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=9');
+            const {display}=await import('./volume.js?v=10');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -830,7 +830,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=9');
+            const {display}=await import('./volume.js?v=10');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,
