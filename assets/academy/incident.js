@@ -329,6 +329,7 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons})
            <h3>${esc(decision.options[0][0])}</h3><p>${esc(decision.options[0][1])}</p>${law(decision)}</div>`).join('')}
        </details>
        <div class="ic-lessons"><b>Повторить по урокам</b>${[...new Set([story.lesson,...story.evidence.map(f=>f.lesson)])].map(topic).join('')}</div>
+       <a class="pt-access" href="#patrol">${icon('panorama')}Пройти инспекцию ${icon('next')}</a>
        <div class="ic-exit">${button('restart','Пройти заново')}<a class="btn primary" href="#home">К курсу ${icon('next')}</a></div>`;
    }else{
      const options=mix([0,1,2]).map((idx,i)=>button('choice',`<span>${'АБВ'[i]}</span>${esc(q.options[idx][0])}`,`data-choice="${idx}"`)).join('');

@@ -195,6 +195,7 @@
         <a class="model-shortcut" href="${href(t)}#3d" aria-label="3D-макет · ${esc(t.title)}">${icon('cube')}3D</a></div>
       <div class="subject-text"><h2>${t.title}</h2><p>${t.description}</p>
       <div class="actions">${arrow(href(t),'Учиться')}${anchor(href(t)+'#test','Тест')}</div>
+      <a class="pt-access" href="${href(t)}#patrol">${icon('find')}Виртуальная инспекция ${icon('next')}</a>
       ${archive(t)}</div></article>`).join('');
     const others=catalog.slice(4).map(t=>`<a class="small-sub ${t.scene}" href="${href(t)}">${picture(t,true)}<span>${t.tag}</span><b>${t.title}</b>${icon('next')}</a>`).join('');
     const seen=catalog.find(t=>t.id===read('recent'));
@@ -456,20 +457,46 @@
       entry:'Короткий путь у шлагбаума',office:'Слепая зона у упаковки',
       workshop:'Калитка закрыта. Можно запускать?',locker:'Щель под чашкой наушников'
     }[current.scene];
+    const patrolKey='patrol:1';
+    function patrolLink(){
+      const row=get(patrolKey);
+      const n=Array.isArray(row?.answers)?Math.min(5,row.answers.filter(a=>Array.isArray(a)&&a.at(-1)===0).length):0;
+      const series=Array.isArray(row?.order)&&row.order.length>0&&row.order.length<=5?row.order.length:5;
+      const label=row?.phase==='summary'?'К разбору':row?.phase?'Продолжить':'На осмотр';
+      return `<a class="pt-link" href="#patrol">
+        <span class="ic-emblem">${icon('panorama')}</span>
+        <span><small>${n?'Решено · '+n+' из '+series:'Найдите 3 объекта · Примите 5 решений'}</small><b>Виртуальная инспекция</b></span>
+        <span class="ic-entry">${label} ${icon('next')}</span>
+      </a>`;
+    }
+    function patrol(){
+      show(`${overview()}<div id="patrol"><p class="notice" role="status">Готовим участок…</p></div>`,'Виртуальная инспекция');
+      const lab=$('#patrol');
+      import('./patrol.js?v=1').then(({start})=>{
+        if(lab.isConnected&&location.hash==='#patrol'){
+          const stops=catalog.slice(0,4).map(t=>({url:href(t)+'#patrol',id:t.scene,label:t.tag,
+            done:read(t.id+':'+patrolKey)?.phase==='summary'}));
+          cleanup=start({lab,id:current.scene,prefs,lite,get,save,mix,esc,icon,sources,lessons,stops,
+            priority:priority(),key:patrolKey,storageKey:prefix+key(patrolKey)});
+        }
+      }).catch(()=>{
+        if(lab.isConnected)lab.innerHTML='<p class="notice" role="alert">Инспекция не загрузилась. Проверьте соединение и обновите страницу.</p><a class="btn" href="#home">К курсу</a>';
+      });
+    }
     function incidentLink(){
       if(!incidentTitle)return '';
       const state=get('incident:1');
       const action=state?.step==='finish'?'К выводам':state?.step?'Продолжить':'Расследовать';
-      return `<a class="incident-link" href="#incident">
+      return `<div class="pt-gates">${patrolLink()}<a class="incident-link" href="#incident">
         <span class="ic-emblem">${icon('find')}</span>
         <span><small>Расследование · Показ события и 3 факта</small><b>${esc(incidentTitle)}</b></span>
         <span class="ic-entry">${action} ${icon('next')}</span>
-      </a>`;
+      </a></div>`;
     }
     function investigate(){
       show(`${overview()}<div id="incident-lab"><p class="notice" role="status">Открываем материалы расследования…</p></div>`,'Расследование');
       const lab=$('#incident-lab');
-      import('./incident.js?v=2').then(({start})=>{
+      import('./incident.js?v=3').then(({start})=>{
         if(lab.isConnected&&['#incident','#replay'].includes(location.hash)){
           cleanup=start({lab,id:current.scene,prefs,lite,get,save,mix,esc,icon,sources,lessons});
         }
@@ -556,7 +583,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=8');
+            const {display}=await import('./volume.js?v=9');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -718,7 +745,7 @@
       const history=get('history');
       if(!origin)save('history',[i,...(Array.isArray(history)?history:[]).filter(n=>n!==i&&range(n,count)).slice(0,4)]);
       const item=items[i];
-      const back=origin==='incident'&&incidentTitle?anchor('#incident','К расследованию','plain','back'):origin?.startsWith('spot-')?anchor('#'+origin,'К осмотру','plain','back'):origin==='review'?anchor('#review','К разбору','plain','back'):origin==='guide'?anchor('#guide','К заданиям','plain','back'):fromList&&groups[fromUnit]?anchor('#unit-'+(fromUnit+1),'К разделу','plain','back'):fromList?anchor(filter==='saved'?'#saved':'#topics',filter==='saved'?'К закладкам':query||filter!=='all'?'К выборке':'Все уроки','plain','back'):anchor('#topics','Все уроки','plain','back');
+      const back=origin==='patrol'&&incidentTitle?anchor('#patrol','К инспекции','plain','back'):origin==='incident'&&incidentTitle?anchor('#incident','К расследованию','plain','back'):origin?.startsWith('spot-')?anchor('#'+origin,'К осмотру','plain','back'):origin==='review'?anchor('#review','К разбору','plain','back'):origin==='guide'?anchor('#guide','К заданиям','plain','back'):fromList&&groups[fromUnit]?anchor('#unit-'+(fromUnit+1),'К разделу','plain','back'):fromList?anchor(filter==='saved'?'#saved':'#topics',filter==='saved'?'К закладкам':query||filter!=='all'?'К выборке':'Все уроки','plain','back'):anchor('#topics','Все уроки','plain','back');
       const points=l.steps.map((text,k)=>{
         const [title,ref,clause]=l.stepInfo?.[k]||[];
         const src=sources[ref];
@@ -803,7 +830,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=8');
+            const {display}=await import('./volume.js?v=9');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,
@@ -1061,13 +1088,14 @@
         return unit===null||unit==='errors'||range(unit,count)?recallView(unit):home();
       }
       if(short)return five(short[1]==='errors'?'errors':+short[1]-1);
+      if(h==='#patrol'&&incidentTitle)return patrol();
       if((h==='#incident'||h==='#replay')&&incidentTitle)return investigate();
       if(h==='#topics'||h==='#saved')return topics(h==='#saved');
       if(h==='#guide')return guide();
       if(/^#spot-[123]$/.test(h)&&illustrated>=0)return home(Number(h.slice(-1))-1);
       if(h==='#test'||(!h&&location.pathname.endsWith('/fire-workplace-test.html')))return intro();
       if(h==='#review'||h==='#run')return question();
-      const lessonMatch=/^#lesson-(\d+)(?:-(guide|review|example|incident|spot-[123]))?$/.exec(h);
+      const lessonMatch=/^#lesson-(\d+)(?:-(guide|review|example|incident|patrol|spot-[123]))?$/.exec(h);
       if(lessonMatch&&range(+lessonMatch[1]-1,count))return lesson(+lessonMatch[1]-1,lessonMatch[2]);
       home();
     }
