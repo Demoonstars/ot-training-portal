@@ -6,7 +6,7 @@ const names={
  locker:['Перчатки','Очки и наушники','Каска']
 };
 const imports={
- entry:()=>import('./volume-entry.js?v=8'),office:()=>import('./volume-office.js?v=7'),
+ entry:()=>import('./volume-entry.js?v=9'),office:()=>import('./volume-office.js?v=7'),
  workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 const detailCameras={office:'Водитель',workshop:'Камера захвата',entry:'Привод',locker:'Макросъёмка'};
@@ -58,6 +58,11 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
        <optgroup label="Крупные планы">
          <option value="arrival">У проходной</option><option value="officer">За стеклом</option>
          <option value="driver">Водитель</option><option value="cab">В салоне</option>
+       </optgroup>
+       <optgroup label="Детали · с паузой">
+         <option value="badge" data-time="4.85">Карта в руке</option>
+         <option value="switch" data-time="10.32">Кнопка</option>
+         <option value="grip" data-time="9.7">Хват руля</option>
        </optgroup>
      </select></label>`:''}
    <button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
@@ -190,7 +195,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    screen.innerHTML='<video controls muted playsinline aria-label="Смена на КПП, 18 секунд, без звука" aria-describedby="vol-script"></video><p id="vol-script" role="status">Работник прикладывает пропуск и проходит через створку. Водитель ждёт, пока охранник поднимет шлагбаум, проезжает и останавливается перед переходом.</p><button type="button" data-vol="endfilm">Вернуться</button>';
    $('.vol-space').append(screen);d.classList.add('in-cinema');
    const clip=film=screen.querySelector('video');
-   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=2',import.meta.url);
+   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=3',import.meta.url);
    clip.addEventListener('error',()=>{
      if(film===clip)screen.querySelector('p').textContent='Видео не загрузилось. Проверьте соединение и откройте его снова.';
    });
@@ -212,14 +217,18 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  }
  function leave(){close();}
  let loadingShift=false,retryShift=false;
- if(id==='entry')$('.vol-lens select').onchange=e=>player?.chooseView(e.target.value);
+ if(id==='entry')$('.vol-lens select').onchange=e=>{
+   const lens=e.currentTarget,at=lens.selectedOptions[0]?.dataset.time;
+   if(at!=null)player?.seek(Number(at));
+   player?.chooseView(lens.value);
+ };
  async function launchShift(link=false){
    if(!player||loadingShift||demo||id!=='entry')return;
    loadingShift=true;
    const control=key('shift'),label=control.innerHTML;
    control.setAttribute('aria-busy','true');control.textContent='Загрузка…';
    try{
-     const mod=await (retryShift?import('./entry-shift.js?v=2&retry'):import('./entry-shift.js?v=2'));
+     const mod=await (retryShift?import('./entry-shift.js?v=3&retry'):import('./entry-shift.js?v=3'));
      if(closed||!player||demo||film)return;
      // Не показываем временную текстуру первым кадром. Медленная сеть не блокирует сцену.
      let delay;

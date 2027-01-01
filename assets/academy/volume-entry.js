@@ -1,7 +1,7 @@
 import {horizon} from './entry-sky.js?v=1';
 import {grove} from './entry-grove.js?v=1';
 import {paving,landscape} from './entry-yard.js?v=2';
-import {post as postHouse} from './entry-post.js?v=1';
+import {post as postHouse} from './entry-post.js?v=2';
 import {instruments} from './entry-instruments.js?v=1';
 import {texture,random} from './volume-kit.js?v=3';
 export function build(k){
@@ -126,7 +126,16 @@ export function build(k){
  if(winter)box(root,snow,x0,2.956,z0,2.52,.084,2.83,.038);
  label(root,'ПРОХОДНАЯ',x0,2.727,.203,1.73,.226,'#fff6dd','#254550');
  // Внутренние детали видны через тонированное окно и с тыльной стороны поста.
- box(root,0x985e33,-1.34,1.255,-.42,1.95,.067,.49,.023);
+ const wood=lite?null:texture(384,96,(ctx,w,h)=>{
+   const gen=random(6587);
+   ctx.fillStyle='#95603d';ctx.fillRect(0,0,w,h);
+   for(let j=0;j<244;j++){
+     const y=gen()*h;ctx.strokeStyle=gen()<.6?'#4b230f26':'#eec18f26';
+     ctx.beginPath();ctx.moveTo(0,y);
+     ctx.bezierCurveTo(w*.37,y-7*gen(),w*.59,y+4*gen(),w,y+gen());ctx.stroke();
+   }
+ });
+ box(root,wood?mat(0xffffff,.013,.59,{map:wood,bumpMap:wood,bumpScale:.00013}):0x985e33,-1.34,1.255,-.42,1.95,.067,.49,.023);
  box(root,iron,-1.79,1.306,-.44,.37,.026,.29);
  const vents=group(root,-1.79,1.678,-.405);
  vents.rotation.y=-.18;
@@ -202,7 +211,7 @@ export function build(k){
  box(root,iron,-.778,1.441,-.298,.593,.274,.032,.01);
  box(root,zinc,-.778,1.301,-.298,.61,.026,.13,.01);
  label(root,'КПП   01',-.778,1.441,-.28,.586,.264,'#d7f0eb','#203035');
- for(let i=0;i<4;i++)box(root,i%2?white:0x19967c,-.948,1.316+i*.032,-.531,.33,.032,.24).rotation.y=.11*i;
+ for(let i=0;i<4;i++)box(root,i%2?white:0x19967c,-1.07,1.3045+i*.032,-.531,.33,.032,.24).rotation.y=.11*i;
  const seat=group(root);seat.userData.dynamic=true;
  cyl(seat,iron,-1.39,1.203,-1.65,.277,.079);
  cyl(seat,steel,-1.39,1.356,-1.65,.057,.257);

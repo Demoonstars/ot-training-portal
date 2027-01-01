@@ -73,8 +73,15 @@ async function session(b,width){
  const atlas='assets/academy/art/shift-faces'+(phone?'-lite':'')+'.webp';
  assert.deepEqual(loaded.filter(f=>f.includes('shift-faces')),[atlas]);
  stage=width+' ракурсы';
- for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16],['arrival',.25],['officer',8.02],['driver',9.7],['cab',11.63]]){
-   await p.selectOption(lens,name);await seek(t);await layout();assert.equal(await p.inputValue(lens),name);stats.views++;
+ for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16],['arrival',.25],['officer',8.02],['driver',9.7],['cab',11.63],['badge',4.85],['switch',10.32],['grip',9.7]]){
+   const detail=['badge','switch','grip'].includes(name);
+   if(detail)await press('play');
+   await p.selectOption(lens,name);
+   if(detail){
+     assert.equal(await p.getAttribute(v('play'),'data-state'),'play');
+     await p.waitForTimeout(140);assert.equal(Number(await p.inputValue(scrub)),t);
+   }else await seek(t);
+   await layout();assert.equal(await p.inputValue(lens),name);stats.views++;
  }
  await press('closer');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'false');
  await press('follow');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'true');

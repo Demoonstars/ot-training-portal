@@ -258,9 +258,23 @@ export function post(k,p){
  for(let j=0;j<3;j++)for(let i=0;i<12;i++)
    box(root,light,-2+j*.009+i*.038,1.329,-.609+j*.032,.031,.009,.023);
  const mug=group(root,-.541,1.288,-.523);
- cyl(mug,white,0,.064,0,.054,.129,.046,16);
- cyl(mug,iron,0,.129,0,.048,.005,.048,16);
- mesh(mug,new T.TorusGeometry(.034,.009,6,12),white,.058,.07,0);
+ const glaze=mat(winter?0x064951:0xe9ebdd,.075,.246);
+ const nMug=lite?16:42;
+ cyl(mug,glaze,0,.063,0,.054,.126,.046,nMug);
+ cyl(mug,mat(0x371c12,0,.245),0,.126,0,.048,.0006,.048,nMug);
+ mesh(mug,new T.TorusGeometry(.051,.0035,lite?4:8,nMug),white,0,.126,0).rotation.x=pi*.5;
+ mesh(mug,new T.TorusGeometry(.034,.009,6,lite?12:26),glaze,.058,.07,0);
+ if(!lite){
+   for(const y of [.023,.028,.105])cyl(mug,brass,0,y,0,.0465+.064*y,.0025,.0465+.064*y,nMug);
+   if(winter){
+     const motif=group(mug,-.032,.065,.038);motif.rotation.y=-.693;
+     for(let i=0;i<3;i++)box(motif,white,0,0,.001,.046,.002,.001).rotation.z=i*pi/3;
+     for(let i=0;i<6;i++)for(const d of [-1,1]){
+       const a=i*pi/3+d*.23;
+       box(motif,white,.016*Math.cos(a),.016*Math.sin(a),.0014,.01,.0016,.001).rotation.z=a+d*.68;
+     }
+   }
+ }
  box(root,paint,-1.359,2.504,-1.569,1.447,.101,.281);
  box(root,glow,-1.359,2.447,-1.569,1.377,.021,.231);
  for(const x of [-2.204,-.472]){

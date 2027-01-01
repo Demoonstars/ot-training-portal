@@ -62,6 +62,10 @@ export function camera(t,key,reduced,aspect){
    return view([-1.07+shift*narrow,1.927,-1.035],.748,-.192+.523*drift+.204*narrow*(1-turn)*(1-drift),.043,Math.min(.785,aspect*1.35));
  }
  if(key==='arrival')return view([-3.309,1.666,door-.046],.817,-2.841,.015,.792);
+ // Руки видны в точке контакта. При продолжении показа следим за человеком.
+ if(key==='badge')return t<3.25||t>5.85?employee:view([-3.785,1.365,.29],.568,-2.61,.835,.818);
+ if(key==='switch')return t<9.31||t>11.32?post:view([-.787,1.508,-.657],.561,-.53,.506,Math.min(.805,aspect*1.24));
+ if(key==='grip')return view([1.544,.995,z+.341],.597,-2.085,.33,Math.min(.808,aspect*1.456));
  if(key==='guard')return post;
  if(key==='person')return employee;
  if(key==='pass')return check;

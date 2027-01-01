@@ -92,13 +92,83 @@ function surface(row,d,x,y){
  const w=Math.sqrt(Math.max(0,1-(x/row[1])**2));
  return row[2]+(row[3]-row[2])*.5*(1-w)+w*relief(d,x,y);
 }
-function cranium(k,frame,d,skin){
+// Поры и мелкие заломы в координатах поверхности. Одна плитка рельефа
+// на троих, без зависимости от разрешения фотокарты или от положения глаз.
+const reliefMaps=new WeakMap();
+function dermis(k){
+ if(reliefMaps.has(k.root))return reliefMaps.get(k.root);
+ const rng=random(27393);
+ const bump=texture(256,256,(c,w,h)=>{
+   const tex=c.createImageData(w,h),a=tex.data;
+   const field=new Float32Array(w*h);
+   const id=(x,y)=>(x&255)+((y&255)<<8);
+   for(let i=0;i<field.length;i++)field[i]=rng()-.5;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const n=field[id(x,y)],f=field[id(x+1,y)]+field[id(x-1,y)]+field[id(x,y+1)]+field[id(x,y-1)];
+     const j=4*id(x,y);
+     a[j]=152+30*n+7*f;a[j+1]=204+29*n+6*f;a[j+2]=128+24*field[id(x>>1,y>>1)]+34*n;a[j+3]=255;
+   }
+   for(let i=0;i<2670;i++){
+     const x=rng()*w,y=rng()*h,s=.42+rng()*.91;
+     for(let v=Math.floor(y)-2;v<=y+2;v++)for(let u=Math.floor(x)-2;u<=x+2;u++){
+       const q=((u-x)**2+.79*(v-y)**2)/(s*s);
+       if(q>4)continue;
+       const j=4*id(u,v),core=Math.exp(-q*1.72);
+       a[j]+=14*Math.exp(-((q-1.42)**2))-83*core;a[j+1]-=42*core;a[j+2]-=67*core;
+     }
+   }
+   c.putImageData(tex,0,0);
+ });
+ bump.wrapT=bump.wrapS=k.T.RepeatWrapping;bump.channel=1;
+ bump.colorSpace=k.T.NoColorSpace;bump.anisotropy=2;
+ reliefMaps.set(k.root,bump);return bump;
+}
+function complexion(k,d,map){
+ const {lite,T}=k;
+ const detail=lite?null:dermis(k);
+ const iris=new T.Vector4([267,771,1293][d],[380,386,384][d],[104,106,111][d],1);
+ const skin=k.mat(0xffffff,0,lite?.67:.74,{map,vertexColors:true,
+   emissiveMap:map,emissive:0xffdac2,emissiveIntensity:lite?.094:.127,
+   ...(lite?{}:{bumpMap:detail,bumpScale:.000097,roughnessMap:detail})});
+ skin.onBeforeCompile=shader=>{
+   shader.uniforms.portraitEye={value:iris};
+   shader.vertexShader='attribute vec4 anatomy; varying vec4 vAnatomy;\n'+shader.vertexShader.replace(
+     '#include <begin_vertex>','#include <begin_vertex>\n vAnatomy=anatomy;');
+   shader.fragmentShader='varying vec4 vAnatomy; uniform vec4 portraitEye;\n'+shader.fragmentShader
+   .replace('#include <map_fragment>',`
+     vec4 faceColor=texture2D(map,vMapUv);
+     vec4 templeColor=texture2D(map,vAnatomy.xy);
+     vec4 albedo=mix(faceColor,templeColor,vAnatomy.z);
+     float cornea=vAnatomy.w*portraitEye.w;
+     #ifdef USE_BUMPMAP
+       vec3 grain=texture2D(bumpMap,vBumpMapUv).rgb;
+       float textureVariation=(grain.b-.488)*.49+(grain.r-.57)*.22;
+       albedo.rgb*=1.+textureVariation*(1.-cornea);
+     #endif
+     diffuseColor*=albedo;
+   `)
+   .replace('#include <emissivemap_fragment>',`
+     vec2 eyePx=vec2(1536.,1024.)*vec2(vMapUv.x,1.-vMapUv.y)-portraitEye.xy;
+     eyePx.x-=sign(eyePx.x)*portraitEye.z;
+     vec2 reflection=eyePx+vec2(4.2,3.8)-normalize(vViewPosition).xy*6.;
+     float halo=1./(1.+dot(reflection,reflection)*.18);
+     totalEmissiveRadiance*=albedo.rgb;
+     totalEmissiveRadiance+=vec3(.69,.78,.85)*cornea*halo*halo;
+   `)
+   .replace('#include <roughnessmap_fragment>',`
+     #include <roughnessmap_fragment>
+     roughnessFactor=mix(roughnessFactor,.226,cornea);
+   `);
+ };
+ return {skin,iris};
+}
+function cranium(k,frame,d,skin,iris){
  const {T,lite}=k;
  const ys=lite?[178,162,140,110,93,84,78,73,70,67,64,61,56,47,38,33,28,24,20,16,10,3,-3,-7,-12,-18,-28,-39,-48,-56,-62]:
  [178,174,168,158,148,136,124,111,101,94,90,86,83,80,77,75,73,71.5,70,68.5,67,65.5,64,62,60,57,54,50,46,42,38,35,32,30,28,26,24,22,20,18,16,13,10,7,4,1,-1,-3,-5,-6.5,-8,-10,-12,-14,-16,-19,-22,-26,-30,-35,-40,-44,-47,-51,-55,-58,-60,-62];
- const cols=lite?48:100;
+ const cols=lite?52:112;
  const face=new T.PlaneGeometry(1,1,cols,ys.length-1);
- const {position,uv}=face.attributes,colors=[],morph=[[],[],[]],irises=[];
+ const {position,uv}=face.attributes,colors=[],morph=[[],[],[],[]],irises=[],zones=[],detailUV=[];
  const cx=[267,771,1293][d],eyeY=[380,386,384][d],mouthY=[624,628,625][d];
  const eyeScale=[3.13,3.176,3.35][d];
  for(const [j,y] of ys.entries()){
@@ -120,6 +190,16 @@ function cranium(k,frame,d,skin){
      const tail=smooth((-w-.062)/.7);
      const bu=(cx+side*h*(1-tail*.69))/1536,bv=1-(imageY+1.4*side+(882-imageY)*tail)/1024;
      uv.setXY(idx,bu,bv);
+     // Плавно подмешиваем собственную боковую проекцию от скулы до уха.
+     // В отличие от фронтальной, она не сжимается до линии в профиль.
+     const along=clamp((Math.abs(theta)-.74)/1.07);
+     const width=clamp((y+64)/67,.39,1);
+     const slide=(218-89*along+8*Math.sin(7.7*along+.044*y))*width;
+     const sampleY=imageY+smooth(along*4.1)*(72*gauss((y-64)/23)+39*gauss((y+1)/21));
+     const masked=smooth((.824-w)/.53)*smooth((w+.43)/.28)*smooth((y+55)/23)*smooth((92-y)/22);
+     const highlight=smooth(w*3)*gauss(((r-33)/13)**2)*gauss(((y-67+.04*(r-33))/4.95)**2);
+     zones.push((cx+side*slide)/1536,1-sampleY/1024,masked*.576,highlight);
+     if(!lite)detailUV.push(theta*(1.9+.16*gauss((y-40)/54)),y/36+.029*Math.sin(6*theta));
      const light=(.93+.07*smooth(w*3))*(1-.23*smooth((-36-y)/25))*(1-.34*smooth((y-84)/33));
      colors.push(light,light,light);
      const envelope=smooth(w*3);
@@ -128,7 +208,10 @@ function cranium(k,frame,d,skin){
      const shut=clamp(diff/6.78,-1,1)*6.57*lid*smooth((14-Math.abs(diff))/7);
      morph[0].push(0,-shut-1.3*gauss(diff/8)*lid,1.19*gauss(diff/8)*lid);
      const smile=envelope*gauss((r-24)/13)*gauss((y+6)/13);
-     morph[1].push(side*2.7*smile,5.75*smile+1.45*envelope*gauss((y-33)/22)*gauss((r-39)/17),-2.8*smile);
+     const lift=smile*(1+.093*side*(d===1?-1:1));
+     morph[1].push(side*2.74*lift,5.29*lift+1.92*envelope*gauss((y-33)/22)*gauss((r-39)/17),-2.8*lift);
+     const lip=envelope*gauss(r/22)*gauss((y+8)/10);
+     morph[3].push(-side*lip,lip*(y+8)*.21-.54*smile,1.31*lip);
      morph[2].push(0,envelope*(3.52+.39*side)*gauss((y-82)/7.6)*gauss((r-27)/24),0);
      if(w>0&&Math.abs(diff)<8&&Math.abs(r-33)<18){
        const f=smooth((17.6-Math.abs(r-33))/10)*smooth((8-Math.abs(diff))/4.3);
@@ -136,17 +219,33 @@ function cranium(k,frame,d,skin){
      }
    }
  }
+ face.setAttribute('anatomy',new T.Float32BufferAttribute(zones,4));
+ if(!lite)face.setAttribute('uv1',new T.Float32BufferAttribute(detailUV,2));
  face.setAttribute('color',new T.Float32BufferAttribute(colors,3));face.computeVertexNormals();
  face.morphTargetsRelative=true;
  face.morphAttributes.position=morph.map(m=>new T.Float32BufferAttribute(m,3));
  const obj=k.mesh(frame,face,skin);obj.userData.dynamic=true;
  const weights=obj.morphTargetInfluences;
+ // Микродвижения привязаны к времени. При перемотке не скапливается погрешность.
+ const cues=[[.56,2.7,4.14,6.51,8.48,10.03,12.77,15.51,16.98],
+   [.78,2.18,3.68,5.14,7.37,8.06,9.79,11.31,13.43,17.42],
+   [1.32,2.83,5.43,7.43,9.55,11.08,12.45,14.87,17.38]][d];
  return (t,p)=>{
    const blink=clamp(p.blink||0);
    weights[0]=blink;weights[1]=clamp(p.smile||0);
    weights[2]=clamp(p.brow||0,-1,1);
    const shift=1-blink;
-   const dx=clamp((p.lookX||0)*(d===1?-1:1),-1,1)*.0065*shift,dy=clamp(p.lookY||0,-1,1)*.0046*shift;
+   iris.w=shift*shift;
+   let dart=0,tension=0;
+   for(let j=0;j<cues.length;j++){
+     const dt=t-cues[j];
+     if(dt<-.22||dt>1.3)continue;
+     dart+=(j%2?1:-1)*smooth((dt+.09)/.085)*(1-smooth((dt-.075)/.39));
+     if(j%2===0)tension+=gauss((dt-.27)/.32);
+   }
+   weights[3]=tension*.49;
+   weights[2]+=.08*dart;
+   const dx=clamp(.134*dart+(p.lookX||0)*(d===1?-1:1),-1,1)*.0065*shift,dy=clamp((p.lookY||0)+.051*dart,-1,1)*.0046*shift;
    for(const [idx,u,v,f] of irises)uv.setXY(idx,u-f*dx,v-f*dy);
    uv.needsUpdate=true;
  };
@@ -154,30 +253,42 @@ function cranium(k,frame,d,skin){
 
 // Ушная раковина с завитком, углублением и козелком.
 function ears(k,frame,d){
- const {T,lite}=k,positions=[],colors=[],indices=[],color=new T.Color();
- const ns=lite?10:21,nr=lite?5:10;
+ const {T,lite}=k,positions=[],colors=[],indices=[],uv=[],skinUV=[],color=new T.Color();
+ const ns=lite?15:32,nr=lite?7:13;
  for(const side of [-1,1]){
-   const off=positions.length/3;
-   for(let j=0;j<=nr;j++)for(let i=0;i<=ns;i++){
+   const off=positions.length/3,scale=[1.07,.967,1][d];
+   for(let j=0;j<=nr;j++)for(let i=0;i<ns;i++){
      const a=2*Math.PI*i/ns,f=j/nr,h=Math.cos(a)*f,q=Math.sin(a)*f;
-     const rim=gauss((f-.84)/.13),curl=.8*gauss((f-.53)/.12);
-     const width=1+.206*h;
-     const pit=gauss((q+.086)/.24)*gauss((h+.045)/.32);
-     const x=83+q*11.3*width+2.6*h+4.1*rim+3*curl-4.1*pit;
-     positions.push(side*x,44+h*30,1-q*16*width-7*h+5*rim+3*curl-3*pit);
-     color.set([0xba7a5e,0xd39069,0xb77957][d]).multiplyScalar(.59+.19*f+.22*rim+.09*curl-.365*pit+.084*h);
-     colors.push(color.r,color.g,color.b);
-     if(i&&j){
-       const end=off+j*(ns+1)+i,b=end-ns-1;
-       if(side===1)indices.push(b-1,b,end,end,end-1,b-1);
-       else indices.push(b-1,end,b,end,b-1,end-1);
+     const upper=1-smooth((-h-.33)/.44);
+     const rim=gauss((f-.855)/.108)*(.56+.44*upper);
+     const curl=gauss((f-.47-.08*h)/.122)*(.8+.2*q)*upper;
+     const lobe=gauss((h+.71)/.31)*gauss((q-.065)/.63);
+     const fork=gauss((q+.112-.24*h)/.12)*gauss((h-.424)/.28);
+     const pit=gauss((q+.136)/.31)*gauss((h+.143)/.28);
+     const tragus=gauss((q+.36)/.15)*gauss((h+.18)/.21);
+     const width=1+.249*h+.091*lobe;
+     const x=84.6+q*7.45*width+2.2*h+3.3*rim+3.08*curl-.71*pit+3.8*tragus+3.36*lobe+2.5*fork-4.9*smooth((f-.89)/.11);
+     const y=44+h*30*scale;
+     const z=1.5-q*17.6*width-6.46*h+2.8*rim+2.6*curl-.71*pit+.27*lobe;
+     positions.push(side*x,y,z);
+     const shade=.68+.16*f+.21*rim+.16*curl-.356*pit+.076*h-.179*gauss((f-.667)/.104)+.14*tragus+.14*fork+.067*lobe;
+     color.set([0xbe876d,0xc88c70,0xb87e62][d]).multiplyScalar(shade);
+     colors.push(color.r*1.044,color.g*(1-.18*pit),color.b);
+     uv.push((q+1)/2,(h+1)/2);skinUV.push(z/36,y/36);
+     if(j){
+       const end=off+j*ns+i,b=end-ns,step=i===ns-1?1-ns:1;
+       if(side===1)indices.push(b,end,end+step,end+step,b+step,b);
+       else indices.push(b,end+step,end,end+step,b,b+step);
      }
    }
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ if(!lite)g.setAttribute('uv1',new T.Float32BufferAttribute(skinUV,2));
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();
- k.mesh(frame,g,k.mat(0xffffff,.01,.77,{side:T.DoubleSide,vertexColors:true}));
+ k.mesh(frame,g,k.mat(0xffffff,0,.79,{side:T.DoubleSide,vertexColors:true,emissive:0x502413,emissiveIntensity:.23,
+   ...(lite?{}:{bumpMap:dermis(k),bumpScale:.00012,roughnessMap:dermis(k)})}));
 }
 function cut(k,frame,d){
  const {T,lite,winter}=k;
@@ -196,62 +307,85 @@ function cut(k,frame,d){
    return 136-9*gauss(a/.24)-15*gauss((a-.834)/.224)
       -87*smooth((a-.875)/.47)+32*gauss((a-1.6)/.227)-38*smooth((a-1.65)/.81);
  };
- // Цветовые пряди в общей сетке. Основание повторяет обхват черепа.
- const cols=lite?32:88,rings=lite?6:15;
+ // Поверхность постепенно уходит под кожу у висков. Плотность контурных
+ // прядей выше по линии роста. На затылке направление следует за вихром.
+ const cols=lite?46:116,rings=lite?7:17;
  const base=new T.PlaneGeometry(1,1,cols,rings);
  const bc=[];
+ function loft(a,v){
+   return cap?0:gauss((a+.15)/.92)*gauss((v-.41)/.36)*(8.8+1.6*Math.cos(21*a+v*5));
+ }
+ function lineAt(a){
+   return boundary(a)+Math.sin(a*18.3)*1.25+.75*Math.sin(a*39.13)+1.2*Math.sin(13*a+.2);
+ }
  for(let i=0;i<=cols;i++){
-   const a=2*Math.PI*(i/cols-.5),bottom=boundary(a)+rng()*1.7;
+   const a=2*Math.PI*(i/cols-.5),bottom=lineAt(a)+rng()*.7;
    for(let j=0;j<=rings;j++){
-     const v=j/rings,y=bottom+v*(177-bottom);
-     const loft=cap?0:gauss((a+.15)/.92)*gauss((v-.41)/.36)*(7.8+1.6*Math.cos(21*a+v*5));
-     const [x,h,z]=hairPoint(a,y,3.8-.87*v+loft+1.04*rng());
+     const v=(j/rings)**1.37,y=bottom+v*(177-bottom);
+     const spread=smooth((y-bottom)/10);
+     const depth=-.43+spread*(4.1-.87*v+loft(a,v)+.84*rng());
+     const [x,h,z]=hairPoint(a,y,depth);
      const idx=(rings-j)*(cols+1)+i;
      base.attributes.position.setXYZ(idx,x,h,z);
-     // Локоны из той же фотокарты ложатся по наклону прядей от макушки к вискам.
-     const u=[262,769,1288][d]+127*Math.sin(a*2.83+.24*v+.14*Math.sin(a*4));
-     const ty=116-82*v+8*Math.cos(a*6.45+.791*v);
+     const u=[262,769,1288][d]+126*Math.sin(a*3.47+.794*v+.174*Math.sin(a*4));
+     const ty=117-82*v+8*Math.cos(a*6.45+.791*v);
      base.attributes.uv.setXY(idx,u/1536,1-ty/1024);
-     const light=(.93-.29*smooth((h-91)/35))*(.965+.07*rng());
+     const light=(.93-.29*smooth((h-91)/35))*(.928+.14*rng())*(.85+.15*spread);
      bc[3*idx]=light;bc[3*idx+1]=light;bc[3*idx+2]=light;
    }
  }
  base.setAttribute('color',new T.Float32BufferAttribute(bc,3));base.computeVertexNormals();
- k.mesh(frame,base,k.mat(0xffffff,0,.81,{map:atlas(k),vertexColors:true}));
- function tuft(a,b,e,w){
-   const a1=[a[0]+w,a[1]+.14*w,a[2]+w*.68],b1=[b[0]+w*.68,b[1]+w*.14,b[2]+w*.55];
-   put(a,.48);put(a1,.52);put(b,1);put(b,1);put(a1,.52);put(b1,.91);
-   put(b,1);put(b1,.91);put(e,1.32);
+ k.mesh(frame,base,k.mat(0xffffff,0,.79,{map:atlas(k),vertexColors:true}));
+ function tuft(a,b,e,w,dir){
+   const dx=Math.cos(dir)*w,dz=-Math.sin(dir)*w;
+   const a1=[a[0]+dx,a[1]+.14*w,a[2]+dz],b1=[b[0]+dx*.64,b[1]+w*.14,b[2]+dz*.64];
+   put(a,.57);put(a1,.52);put(b,1);put(b,1);put(a1,.52);put(b1,.91);
+   put(b,1);put(b1,.91);put(e,1.22);
  }
- const n=lite?105:cap?630:1010;
+ const n=lite?132:cap?736:1340;
  for(let j=0;j<n;j++){
    const a=(rng()-.5)*Math.PI*2;
    if(cap&&Math.abs(a)<.89)continue;
-   const line=boundary(a),y=line+(167-line)*rng()**2;
-   const u=clamp(y-line,0,18),l=8+8*rng(),swirl=.07*Math.sin(a)*rng();
+   const line=lineAt(a),y=line+(167-line)*rng()**2;
+   const l=7+10*rng(),swirl=.046*Math.sin(a)+.045*(rng()-.5);
+   const v=clamp((y-line)/(177-line));
    c.set(shade());
-   tuft(hairPoint(a,Math.min(177,y+l),3.7),hairPoint(a+swirl,Math.min(175,y+l*.4),5.4+rng()*2.9),
-     hairPoint(a+swirl*1.6,y-4*rng()+u*.052,3.8+rng()*2.2),.19+rng()*.39);
+   const depth=loft(a,v);
+   tuft(hairPoint(a,Math.min(177,y+l),3.1+depth),hairPoint(a+swirl,Math.min(175,y+l*.4),5.14+rng()*1.74+depth),
+     hairPoint(a+swirl*1.6,y-4*rng(),1.42+3.5*smooth(v*7)+depth),.149+rng()*.27,a);
+ }
+ const groups=lite?72:cap?270:380;
+ for(let i=0;i<groups;i++){
+   const side=rng()<.5?-1:1;
+   const a=side*(cap?1.03+1.18*rng():2.31*rng());
+   const length=4+rng()*8,comb=side*(.018+rng()*.045);
+   for(let j=0;j<(lite?1:4);j++){
+     const phi=a+(rng()-.5)*.045;
+     const y=lineAt(phi)+rng()*3.24;
+     c.set(shade()).lerp(stubble,.068*rng());
+     tuft(hairPoint(phi+comb,y+length,3.8+rng()),hairPoint(phi+comb*.34,y+length*.22,2.1+2.1*rng()),
+       hairPoint(phi,y-4.94*rng(),.66+1.52*rng()),.16+rng()*.36,phi);
+   }
  }
  if(!cap){
-   for(let i=0;i<(lite?70:320);i++){
-     const a=(rng()-.5)*2.53,y=boundary(a)+rng()*18;
+   for(let i=0;i<(lite?76:548);i++){
+     const a=(rng()-.5)*2.53,y=lineAt(a)+rng()*18;
      const curl=.108+.124*rng(),depth=gauss((a+.15)/.98);
      const rise=6.9+6.2*rng(),end=Math.min(175,y+rise+8.5*rng());
-     c.set(shade());tuft(hairPoint(a,y-2.7*rng(),3),hairPoint(a-curl*.38,y+rise*.74,5+depth*8.7+rng()*2.75),
-       hairPoint(a-curl,end,4+depth*6.9+rng()),.13+rng()*.44);
+     c.set(shade());tuft(hairPoint(a,y-2.7*rng(),2.1),hairPoint(a-curl*.38,y+rise*.74,5+depth*8.7+rng()*2.75),
+       hairPoint(a-curl,end,4+depth*6.9+rng()),.13+rng()*.39,a);
    }
  }
  // Неровный контур висков, бакенбард и щетины. Середину губ оставляем свободной.
  if(d!==1){
-   for(let i=0;i<(lite?94:924);i++){
+   for(let i=0;i<(lite?106:1932);i++){
      const y=-55+rng()*110,row=slice(y,d),side=rng()>.5?1:-1;
      const f=rng()**.59,x=side*f*row[1];
      const beardLine=12-20*gauss((x-40*side)/19)+43*smooth((f-.71)/.26);
      if(y>beardLine||Math.abs(x)<34&&y>-27)continue;
      const z=surface(row,d,x,y),l=.51+(d===2?2:1.75)*rng();
-     const offset=side*f*.67;
-     c.set(shade()).lerp(stubble,.31);put([x,y,z+.08],.6);put([x+.3,y+.22,z+.45],.95);
+     const offset=side*f*(.53+rng()*.91);
+     c.set(shade()).lerp(stubble,.31);put([x,y,z+.11],.6);put([x+.31,y+.16,z+.43],.95);
      put([x+offset,y-l,z+1.23],1.13);
    }
  }
@@ -264,9 +398,8 @@ export function portrait(k,head,role){
  if(d!==0)frame.scale.setScalar(.001);
  if(d===1)frame.rotation.y=Math.PI;
  const map=atlas(k);
- const skin=k.mat(0xffffff,0,.69,{map,vertexColors:true,emissiveMap:map,emissive:0xffdac2,
-   emissiveIntensity:k.lite?.09:.123,...(k.lite?{}:{bumpMap:map,bumpScale:.000056})});
- const express=cranium(k,frame,d,skin);
+ const {skin,iris}=complexion(k,d,map);
+ const express=cranium(k,frame,d,skin,iris);
  ears(k,frame,d);cut(k,frame,d);
  return express;
 }

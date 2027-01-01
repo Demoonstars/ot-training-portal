@@ -39,7 +39,7 @@ test('КПП · все камеры и перемотка повторяемы �
  const frames=Array.from({length:1081},(_,i)=>movement(i/60));
  for(let i=1080;i>=0;i--)assert.deepEqual(movement(i/60),frames[i]);
  for(const ar of [.54,1,1.9,3.8]){
-   for(const name of ['story','guard','pass','person','car','axle','wide','officer','arrival','driver','cab']){
+   for(const name of ['story','guard','pass','person','car','axle','wide','officer','arrival','driver','cab','badge','switch','grip']){
      for(let i=0;i<=duration*10;i++){
        const q=camera(i/10,name,false,ar);
        assert.ok([...q.target,q.width,q.distance,q.azimuth,q.elevation].every(Number.isFinite));
@@ -90,6 +90,26 @@ test('КПП · камера у охранника не пересекает п�
        const distance=q.distance*Math.max(1,q.width/ar);
        const z=q.target[2]+distance*Math.cos(q.azimuth)*Math.cos(q.elevation);
        assert.ok(z<front-.015);
+     }
+   }
+ }
+});
+test('КПП · камеры деталей приходят к рабочему моменту во всех профилях',async()=>{
+ const {camera,movement}=await timing;
+ const options=[...read('volume.js').matchAll(/<option value="(\w+)" data-time="([\d.]+)"/g)];
+ assert.deepEqual(options.map(([,id,t])=>[id,+t]),[['badge',4.85],['switch',10.32],['grip',9.7]]);
+ for(const [,id,at] of options){
+   const t=Number(at);
+   for(const ar of [.4,.54,1.53,2.1])for(const reduced of [true,false]){
+     const q=camera(t,id,reduced,ar);
+     assert.ok(q.distance>=.52&&q.distance<.65);
+     assert.ok(q.target[1]>.95&&q.target[1]<1.59);
+     if(id==='badge')assert.equal(movement(t).gate,0);
+     if(id==='switch')assert.ok(q.target[2]+q.distance*Math.max(1,q.width/ar)*Math.cos(q.azimuth)*Math.cos(q.elevation)<-.08);
+     if(id==='grip'){
+       assert.equal(movement(t).speed,0);
+       const delta=camera(17,id,reduced,ar).target[2]-q.target[2];
+       assert.ok(Math.abs(delta-(movement(17).z-movement(t).z))<1e-12);
      }
    }
  }
