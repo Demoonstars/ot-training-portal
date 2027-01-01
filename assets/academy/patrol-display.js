@@ -30,7 +30,7 @@ export function display({board,id,views,spots,prefs,lite,icon,esc,signal,locate,
       <input type="range" min="0" max="100" step="1" value="44" aria-label="Доля исходной обстановки слева, в процентах">
     </div>
     <div class="pt-webgl" hidden></div>
-    <span class="pt-missing" hidden>Снимок не загрузился. Перейдите к списку объектов или откройте 3D.</span>
+    <span class="pt-missing" role="status" hidden></span>
     <i class="pt-frost" aria-hidden="true"></i>
     <span class="pt-aim" aria-hidden="true"></span>
     <div class="pt-chip"></div>
@@ -87,9 +87,33 @@ export function display({board,id,views,spots,prefs,lite,icon,esc,signal,locate,
    compare.style.setProperty('--cut',bar.value+'%');
    bar.setAttribute('aria-valuetext','До изменений слева '+bar.value+' процентов');
  }
+ // Снимки приходят независимо. Пока нет обоих, сравнивать обстановку нельзя.
+ const pair=all('.pt-compare img'),notice=$('.pt-missing');
+ const retries=new Map();
+ function loadShot(img,src){
+   const current=img.getAttribute('src')||'';
+   // Браузер может запомнить битый WebP даже при ответе 200.
+   if(current.split('?')[0]===src&&img.complete&&!img.naturalWidth){
+     retries.set(src,(retries.get(src)||0)+1);
+   }
+   const url=retries.has(src)?src+'?retry='+retries.get(src):src;
+   if(current!==url)img.src=url;
+ }
+ function syncShots(){
+   const comparing=view===6,shots=comparing?pair:[image];
+   const failed=!model&&shots.some(img=>img.complete&&!img.naturalWidth);
+   const waiting=!model&&!failed&&shots.some(img=>!img.complete);
+   const ready=!model&&!failed&&!waiting;
+   image.hidden=comparing||!ready;
+   compare.hidden=!comparing||!ready;
+   bar.disabled=compare.hidden;
+   notice.hidden=!(failed||waiting);
+   const msg=failed?'Снимок не загрузился. Выберите ракурс ещё раз или продолжайте по тексту.':
+     waiting?(comparing?'Загружаем оба снимка для сравнения…':'Загружаем снимок…'):'';
+   if(notice.textContent!==msg)notice.textContent=msg;
+ }
  function select(n){
    view=n;board.dataset.view=n;
-   $('.pt-missing').hidden=true;
    const before=n===0,personal=n===1||n===2,detail=n>=3&&n<6,after=n===6;
    const heading=personal?views[n-1].name:detail?spots[n-3].name:after?(model?'После изменений':'До и после'):'Общий план';
    $('.pt-top strong span').textContent=heading;
@@ -100,18 +124,16 @@ export function display({board,id,views,spots,prefs,lite,icon,esc,signal,locate,
    $('[data-map=back]').hidden=phase!=='scan'||(before&&!model);
    $('[data-map=names]').hidden=phase!=='scan'||!before||!!model;
    $('[data-map=task]').hidden=phase==='scan';
-   viewport.hidden=!!model||after;compare.hidden=!after||!!model;area.hidden=!model;
+   viewport.hidden=!!model||after;area.hidden=!model;
    if(model){
      try{model.frame(n,winter);}catch{noModel();return;}
    }else if(after){
      bar.value=44;divide();
-     $('.pt-c-before').src=path(0);$('.pt-c-after').src=path(6);
+     loadShot(pair[0],path(0));loadShot(pair[1],path(6));
    }else{
-     if(image.getAttribute('src')!==path(n)){
-       image.hidden=true;image.alt=heading;image.src=path(n);
-     }
+     image.alt=heading;loadShot(image,path(n));
    }
-   markers(marks);zoom(0);
+   syncShots();markers(marks);zoom(0);
    const aim=phase==='scan'?'Нажмите на плане, чтобы поставить отметку.':'Выберите ракурс для сравнения.';
    note(after?(model?'Открыт пример мер для всего участка. «План» вернёт исходный вид.':'Сдвиньте границу. Справа показан пример мер для всего участка.'):
      personal?views[n-1].detail:detail?spots[n-3].name+' · Сопоставьте деталь с условием.':model?'Вращайте макет. Для отметок вернитесь к плану.':aim);
@@ -170,15 +192,7 @@ export function display({board,id,views,spots,prefs,lite,icon,esc,signal,locate,
  }
  listen(document,'visibilitychange',motion);listen(media,'change',motion);
  listen(bar,'input',divide);
- listen(image,'load',()=>{image.hidden=false;$('.pt-missing').hidden=true;});
- for(const img of [image,...all('.pt-compare img')]){
-   listen(img,'error',()=>{
-     if(model||img===image&&view===6||img!==image&&view!==6)return;
-     $('.pt-missing').hidden=false;
-     if(view===6)compare.hidden=true;
-     note('Снимок недоступен. Все наблюдения описаны текстом.');
-   });
- }
+ for(const img of [image,...pair])for(const event of ['load','error'])listen(img,event,syncShots);
  listen(stage,'pointerdown',e=>{
    skipClick=false;lens.hidden=true;
    if(scale&&e.pointerType==='mouse'&&e.button===0){

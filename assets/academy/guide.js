@@ -472,7 +472,7 @@
     function patrol(){
       show(`${overview()}<div id="patrol"><p class="notice" role="status">Готовим участок…</p></div>`,'Виртуальная инспекция');
       const lab=$('#patrol');
-      import('./patrol.js?v=1').then(({start})=>{
+      import('./patrol.js?v=2').then(({start})=>{
         if(lab.isConnected&&location.hash==='#patrol'){
           const stops=catalog.slice(0,4).map(t=>({url:href(t)+'#patrol',id:t.scene,label:t.tag,
             done:read(t.id+':'+patrolKey)?.phase==='summary'}));

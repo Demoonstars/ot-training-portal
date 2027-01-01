@@ -224,6 +224,45 @@ async function matrix(browser,width,winter,data){
     }
   }finally{await ctx.close();}
 }
+async function slowShots(browser){
+  stage='Медленное соединение';
+  const env=await setup(browser,390,true),{p,ctx,wait,hit,phase}=env;
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  let attempts=0;
+  try{
+    await p.route(base+'assets/academy/art/ic-entry-w1-0.webp*',async r=>{
+      attempts++;
+      if(attempts===1){
+        await gate;
+        return r.fulfill({status:200,contentType:'image/webp',body:Buffer.from('broken image')});
+      }
+      return r.fallback();
+    });
+    await begin(env,courses.entry,true);
+    await hit('.pt-list summary');
+    for(let i=0;i<3;i++)await hit(act('object',i));
+    await hit(act('check'));await phase('brief');await hit(act('next'));await phase('decide');
+    await hit(act('choose',0));await wait('.pt-missing');
+    await p.waitForFunction(()=>document.querySelector('.pt-c-before').naturalWidth===960);
+    assert.match(await p.textContent('.pt-missing'),/оба снимка/);
+    assert.equal(await p.isVisible('.pt-compare'),false);
+    assert.ok(await p.isDisabled('.pt-compare input'));
+    await layout(p);
+    release();
+    await p.waitForFunction(()=>document.querySelector('.pt-missing').textContent.includes('ещё раз'));
+    assert.equal(await p.isVisible('.pt-compare'),false);
+    assert.ok(await p.isEnabled(act('next')));
+    await hit('button[data-view="6"]');await wait('.pt-compare input');
+    assert.equal(attempts,2);
+    assert.equal(await p.isVisible('.pt-missing'),false);
+    assert.ok(await p.isEnabled('.pt-compare input'));
+    assert.deepEqual(await p.locator('.pt-compare img').evaluateAll(imgs=>imgs.map(e=>e.naturalWidth)),[960,960]);
+    await hit('button[data-view="0"]');await wait('.pt-image');
+    assert.equal(await p.isVisible('.pt-compare'),false);
+    assert.deepEqual(issues,[]);stats.slowShots=1;
+  }finally{release();await ctx.close();}
+}
 async function fallback(browser,data){
   stage='Без хранилища';
   const env=await setup(browser,360,true,true),{p,ctx,wait,hit,phase,reload,assets}=env;
@@ -247,6 +286,7 @@ async function fallback(browser,data){
   const data={cases,spots,stories};
   const browser=await engine.launch({headless:true,...(pw[channel]?{}:{channel})});
   try{
+    await slowShots(browser);
     await fallback(browser,data);
     for(const width of [1366,360])for(const winter of [true,false])await matrix(browser,width,winter,data);
     assert.equal(stats.rounds,16);assert.equal(stats.review,8);assert.equal(stats.firstTry,8);

@@ -4,7 +4,7 @@ import {viewpoints} from './patrol-views.js?v=1';
 import {createRound,readRound,findSpot,checkMarks,choose,advance,coaching} from './patrol-state.js?v=1';
 import {stories} from './incident-stories.js?v=1';
 import {film} from './patrol-film.js?v=1';
-import {display} from './patrol-display.js?v=1';
+import {display} from './patrol-display.js?v=2';
 
 const places={
  entry:['Проходная','Как попасть в цех?','У проходной идёт ремонт. Найдите три объекта, по которым стоит проверить путь от турникетов до цеха.'],
@@ -33,7 +33,7 @@ export function start({lab,id,prefs,lite,get,save,mix,esc,icon,sources,lessons,s
    const row=sources[m.ref];
    if(!row||!/^https:\/\//.test(row[1]))return '';
    const name=row[0].startsWith('ТК РФ')?'ТК РФ':row[0].split(' · ')[0];
-   return `<a class="pt-law" target="_blank" rel="noopener noreferrer" href="${esc(row[1])}">${esc(name)} · ${esc(m.clause)} ↗</a>`;
+   return `<a class="pt-law" target="_blank" rel="noopener noreferrer" href="${esc(row[1])}">${esc(name)} · ${esc(m.clause)}&nbsp;↗</a>`;
  };
  const randomList=mix(names.map((_,i)=>i));
  let snapshot=JSON.stringify(get(key));
