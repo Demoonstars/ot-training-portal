@@ -39,7 +39,7 @@ test('КПП · все камеры и перемотка повторяемы �
  const frames=Array.from({length:1081},(_,i)=>movement(i/60));
  for(let i=1080;i>=0;i--)assert.deepEqual(movement(i/60),frames[i]);
  for(const ar of [.54,1,1.9,3.8]){
-   for(const name of ['story','guard','pass','person','car','axle','wide']){
+   for(const name of ['story','guard','pass','person','car','axle','wide','officer','arrival','driver','cab']){
      for(let i=0;i<=duration*10;i++){
        const q=camera(i/10,name,false,ar);
        assert.ok([...q.target,q.width,q.distance,q.azimuth,q.elevation].every(Number.isFinite));
@@ -51,10 +51,10 @@ test('КПП · все камеры и перемотка повторяемы �
 });
 test('КПП · смена подключается отдельно от инспекции и расследования',()=>{
  for(const file of ['guide.js','volume-entry.js','incident.js','patrol.js','patrol-room.js']){
-   assert.doesNotMatch(read(file),/entry-(?:guard|walker|car|shift|timing)\.js|shift-entry\S*\.mp4/);
+   assert.doesNotMatch(read(file),/entry-(?:guard|walker|car|shift|timing|portrait)\.js|shift-entry\S*\.mp4/);
  }
  assert.match(read('volume.js'),/import\('\.\/entry-shift\.js/);
- for(const id of ['car','guard','walker','shift','timing']){
+ for(const id of ['car','guard','walker','shift','timing','portrait']){
    assert.doesNotMatch(read('entry-'+id+'.js'),/https?:|requestAnimationFrame|setTimeout|localStorage|fetch\(|setInterval/);
  }
 });
@@ -66,5 +66,31 @@ test('КПП · видео обоих сезонов в H.264 без звуко�
    assert.ok(b.indexOf('moov')>0&&b.indexOf('moov')<b.indexOf('mdat'));
    assert.ok(b.subarray(0,b.indexOf('mdat')).includes('avc1'));
    assert.ok(!b.subarray(0,b.indexOf('mdat')).includes('soun'));
+ }
+});
+test('КПП · лица трёх персонажей имеют общую локальную карту и отдельный бюджет для телефона',()=>{
+ for(const role of ['guard','walker','car']){
+   assert.match(read('entry-'+role+'.js'),/from '\.\/entry-portrait\.js/);
+ }
+ for(const [suffix,limit] of [['',390000],['-lite',60000]]){
+   const image=fs.readFileSync(path.join(src,'art','shift-faces'+suffix+'.webp'));
+   assert.equal(image.toString('ascii',0,4),'RIFF');
+   assert.equal(image.toString('ascii',8,12),'WEBP');
+   assert.ok(image.length<limit&&image.length>20000);
+   assert.ok(!image.includes('EXIF')&&!image.includes('XMP '));
+ }
+});
+test('КПП · камера у охранника не пересекает переднее стекло даже на вытянутом экране',async()=>{
+ const {camera,duration}=await timing;
+ const front=-1.24+1.238; // положение передней плоскости в volume-entry.js
+ for(const ar of [.36,.49,.58,.67,1,1.9,3.8]){
+   for(const still of [true,false]){
+     for(let i=0;i<=duration*30;i++){
+       const q=camera(i/30,'officer',still,ar);
+       const distance=q.distance*Math.max(1,q.width/ar);
+       const z=q.target[2]+distance*Math.cos(q.azimuth)*Math.cos(q.elevation);
+       assert.ok(z<front-.015);
+     }
+   }
  }
 });

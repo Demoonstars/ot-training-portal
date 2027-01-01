@@ -48,18 +48,37 @@ export function camera(t,key,reduced,aspect){
  // Переводим взгляд вдоль борта на вторую ось. У ёлок остаёмся позади линии ограждения.
  const rear=ramp(t,6.81,7.88),retreat=ramp(t,8.35,16.9);
  const wheel=view([2.025,.456,z+1.195-2.39*rear],1.936,1.302+.568*rear+.67*retreat,.229,.899);
+ // Крупные планы размещены по разные стороны стекла. При вертикальном
+ // экране камера в салоне остаётся перед пассажирским креслом.
+ const narrow=1-curve((aspect-.6)/.44);
+ const cab=view([1.636,1.171,z+.12-.051*narrow],.689,-.965,.059,Math.min(.674,aspect*1.39));
+ if(key==='cab')return cab;
+ if(key==='driver')return view([1.651,1.168,z+.074],1.28,-.171,.053,.755);
+ if(key==='officer'){
+   // Предел вылета сохраняет камеру внутри кабины по одну сторону стекла.
+   const turn=ramp(t,6.65,8.35)-ramp(t,15.77,17.74);
+   const inspect=ramp(t,.91,2.92)-ramp(t,6.51,7.93);
+   const shift=-.052-.055*inspect+.134*turn+.015*(ramp(t,9.49,10.36)-ramp(t,10.55,11.44));
+   return view([-1.07+shift*narrow,1.927,-1.035],.748,-.192+.523*drift+.204*narrow*(1-turn)*(1-drift),.043,Math.min(.785,aspect*1.35));
+ }
+ if(key==='arrival')return view([-3.309,1.666,door-.046],.817,-2.841,.015,.792);
  if(key==='guard')return post;
  if(key==='person')return employee;
  if(key==='pass')return check;
  if(key==='car')return car;
  if(key==='axle')return wheel;
- if(t<2.94)return view([-3.32,1.28,door],2.88,-2.926,.118,.81);
- if(t<5.51)return card;
+ if(t<2.94){
+   const f=ramp(t,.38,2.9);
+   return view([-3.312,1.619-.32*f,door-.054],1.16+1.69*f,-2.786-.162*f,.049+.072*f,.75);
+ }
+ if(t<4.2)return card;
+ if(t<5.51)return check;
  if(t<7.84)return view([-3.323,1.056,door-.09],3.86,3.376,.197,.846);
  if(t<8.79)return wheel;
  if(t<9.58)return view([1.34,.83,z+.57],5.04,phone?.077:.375,.385,.986);
  if(t<11.09)return post;
- if(t<13.66){
+ if(t<12.5)return cab;
+ if(t<14.29){
    const f=ramp(t,10.8,13.65);
    return view([1.09,1.233+.29*f,-1.22],6.68,.122-.21*f,.27+.05*f,1.04);
  }

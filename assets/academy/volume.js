@@ -55,6 +55,10 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
        <option value="person">Сотрудник</option><option value="pass">Пропуск</option>
        <option value="car">Автомобиль</option><option value="axle">Подвеска</option>
        <option value="wide">Вся площадка</option>
+       <optgroup label="Крупные планы">
+         <option value="arrival">У проходной</option><option value="officer">За стеклом</option>
+         <option value="driver">Водитель</option><option value="cab">В салоне</option>
+       </optgroup>
      </select></label>`:''}
    <button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
    <button type="button" data-vol="shot" aria-pressed="false" hidden>${svg('shot')}${detailCameras[id]}</button>
@@ -186,7 +190,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    screen.innerHTML='<video controls muted playsinline aria-label="Смена на КПП, 18 секунд, без звука" aria-describedby="vol-script"></video><p id="vol-script" role="status">Работник прикладывает пропуск и проходит через створку. Водитель ждёт, пока охранник поднимет шлагбаум, проезжает и останавливается перед переходом.</p><button type="button" data-vol="endfilm">Вернуться</button>';
    $('.vol-space').append(screen);d.classList.add('in-cinema');
    const clip=film=screen.querySelector('video');
-   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4',import.meta.url);
+   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=2',import.meta.url);
    clip.addEventListener('error',()=>{
      if(film===clip)screen.querySelector('p').textContent='Видео не загрузилось. Проверьте соединение и откройте его снова.';
    });
@@ -215,8 +219,14 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    const control=key('shift'),label=control.innerHTML;
    control.setAttribute('aria-busy','true');control.textContent='Загрузка…';
    try{
-     const mod=await (retryShift?import('./entry-shift.js?v=1&retry'):import('./entry-shift.js?v=1'));
-     if(closed||!player||demo)return;
+     const mod=await (retryShift?import('./entry-shift.js?v=2&retry'):import('./entry-shift.js?v=2'));
+     if(closed||!player||demo||film)return;
+     // Не показываем временную текстуру первым кадром. Медленная сеть не блокирует сцену.
+     let delay;
+     try{
+       await Promise.race([mod.prepareFaces(lite),new Promise(resolve=>{delay=setTimeout(resolve,1250);})]);
+     }finally{clearTimeout(delay);}
+     if(closed||!player||demo||film)return;
      // При открытии ссылки учитываем системный и ручной запрет автовоспроизведения.
      player.startShift(mod.buildShift,!link||(!media.matches&&prefs.still!=='yes'));
      toggle.focus({preventScroll:true});

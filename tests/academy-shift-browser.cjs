@@ -27,7 +27,7 @@ async function session(b,width){
  });
  const p=await ctx.newPage();p.setDefaultTimeout(28000);
  p.on('response',r=>{if(r.status()>=400)issues.push([r.status(),r.url().slice(base.length,base.length+90)])});
- p.on('pageerror',e=>issues.push(e.message));p.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,170))});
+ p.on('pageerror',e=>issues.push(e.message));p.on('console',m=>{if(m.type()==='error'||/GL_INVALID|WebGL: INVALID|Shader Error/.test(m.text()))issues.push(m.text().slice(0,170))});
  const hit=async s=>phone?p.locator(s).first().tap():p.locator(s).first().click();
  const press=n=>hit(v(n)),wait=s=>p.waitForSelector(s);
  const layout=async()=>{
@@ -62,22 +62,25 @@ async function session(b,width){
  await p.goto(base+'academy.html?course=ot-intro#3d',{waitUntil:'domcontentloaded'});
  await wait('dialog.volume[data-ready='+(poor?'error':'yes')+']');
  await layout();
- assert.ok(!loaded.some(s=>s.includes('entry-guard')||s.includes('entry-walker')||s.includes('entry-car')||s.includes('entry-shift')||s.includes('.mp4')));
+ assert.ok(!loaded.some(s=>s.includes('shift-faces')||s.includes('entry-portrait')||s.includes('entry-guard')||s.includes('entry-walker')||s.includes('entry-car')||s.includes('entry-shift')||s.includes('.mp4')));
  if(poor){await video();await press('exit');await ctx.close();stats.routes++;return;}
  if(await p.getAttribute(v('season'),'aria-pressed')!=='true')await press('season');
  await press('shift');await wait('.showing-shift');
- for(const id of ['timing','guard','walker','car','shift'])assert.ok(loaded.includes('assets/academy/entry-'+id+'.js'),id);
+ for(const id of ['timing','guard','walker','car','shift','portrait'])assert.ok(loaded.includes('assets/academy/entry-'+id+'.js'),id);
  await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.18);
  await press('play');assert.equal(await p.getAttribute(scrub,'max'),'18');
  assert.equal(loaded.some(s=>s.includes('.mp4')),false);
+ const atlas='assets/academy/art/shift-faces'+(phone?'-lite':'')+'.webp';
+ assert.deepEqual(loaded.filter(f=>f.includes('shift-faces')),[atlas]);
  stage=width+' ракурсы';
- for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16]]){
+ for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16],['arrival',.25],['officer',8.02],['driver',9.7],['cab',11.63]]){
    await p.selectOption(lens,name);await seek(t);await layout();assert.equal(await p.inputValue(lens),name);stats.views++;
  }
  await press('closer');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'false');
  await press('follow');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'true');
  await press('season');await seek(4.7);assert.equal(await p.getAttribute(v('season'),'aria-pressed'),'false');
  await press('season');await seek(0);
+ assert.deepEqual(loaded.filter(f=>f.includes('shift-faces')),[atlas]);
  for(let j=1;j<=10;j++){
    assert.equal(Number((await p.textContent('.vol-chapter')).split('/')[0]),j);
    await press('next');stats.steps++;
@@ -100,6 +103,28 @@ async function session(b,width){
  if(phone){assert.equal(await p.getAttribute(v('play'),'data-state'),'play');await p.waitForTimeout(160);assert.equal(await p.inputValue(scrub),'0');}
  else await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.2);
  await p.keyboard.press('Escape');await p.waitForSelector('dialog.volume',{state:'detached'});
+ if(phone){
+   // Отсутствие карты портретов не блокирует паузу, камеры и возврат к осмотру.
+   let fallback=0;
+   await ctx.route('**/shift-faces-lite.webp',r=>{fallback++;return r.fulfill({contentType:'image/webp',body:'invalid'})});
+   await p.goto('about:blank');await p.goto(direct);await wait('.showing-shift');
+   await p.selectOption(lens,'cab');await seek(11.62);await layout();assert.ok(fallback>0);
+   await press('show');await press('exit');
+   // На медленной сети переход к видео должен отменять отложенный запуск 3D.
+   await ctx.unroute('**/shift-faces-lite.webp');
+   let resume;
+   const hold=new Promise(resolve=>{resume=resolve;});
+   await ctx.route('**/shift-faces-lite.webp',async r=>{
+     await hold;await r.fulfill({path:path.join(root,atlas)});
+   });
+   await p.goto('about:blank');await p.goto(base+'academy.html?course=ot-intro#3d');
+   await wait('dialog.volume[data-ready=yes]');
+   const asset=p.waitForRequest(r=>r.url().endsWith(atlas));
+   await press('shift');await asset;await press('film');await wait('.vol-cinema video');resume();
+   await p.waitForSelector(v('shift')+'[aria-busy]',{state:'detached'});
+   assert.equal(await p.locator('.showing-shift').count(),0);
+   await press('endfilm');await press('exit');
+ }
  assert.deepEqual(issues,[]);stats.routes++;console.log('PASS',width,loaded.length,JSON.stringify(stats));
  await ctx.close();
 }
