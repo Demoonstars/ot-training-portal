@@ -217,3 +217,65 @@ dialog.volume[open]{display:grid;grid-template-rows:auto minmax(240px,1fr) auto}
  border-radius:6px;min-width:1.55em;line-height:1.5;font-size:.86em;font-weight:700
 }
 @media(max-width:600px){.volume.viewing-detail #vol-tip{display:none}}
+/* «Смена на КПП». На узком экране оставляем центр для жестов на макете. */
+.volume .vol-start [data-vol=shift]{
+ color:#082435;background:linear-gradient(128deg,#a4ffe2,#60e7c7);font-weight:820;
+ box-shadow:inset 0 2px 0 #ffffff8a,inset 0 -3px 1px #07332d30,0 6px 16px #041e3455;
+ border-color:#c3fff4;white-space:nowrap
+}
+.volume [data-vol=shift] svg{fill:currentColor}
+.volume .vol-start [data-vol=shift][aria-busy=true]{cursor:progress}
+.volume:not(.showing) [data-vol=shift]~[data-vol=show]{background:#102038f5;color:#fff;border-color:#abc1d598}
+.volume:is(.showing,.viewing-detail) .vol-start [data-vol=shift],.volume .vol-lens[hidden]{display:none}
+.volume .vol-lens{
+ order:1;display:flex;align-items:center;position:relative;background:#102338f5;
+ border:1px solid #8cebc8;border-radius:13px;color:#a8ffe2
+}
+.volume .vol-lens svg{pointer-events:none;position:absolute;left:11px;width:18px}
+.volume .vol-lens select{
+ appearance:auto;cursor:pointer;background:transparent;color:inherit;min-height:42px;margin:0;
+ border:0;border-radius:12px;padding:5px 5px 5px 36px;font:inherit;font-weight:730;font-size:.88rem
+}
+.volume .vol-lens option{background:#102338;color:#fff}
+.volume .vol-lens select:focus-visible{outline:3px solid #ffdc7f;outline-offset:3px}
+.volume.showing-shift .vol-chapter{min-height:2.55em;display:flex;align-items:center}
+@media(max-width:600px){
+ .volume:not(.showing):not(.viewing-detail) .vol-start:has([data-vol=shift]){gap:4px}
+ .volume:not(.showing) [data-vol=shift]~button[data-vol=show] svg,
+ .volume:not(.viewing-detail) [data-vol=shift]~button.vol-macro svg{display:none}
+ .volume.showing-shift .vol-start{gap:8px}
+ .volume .vol-lens select{font-size:.8rem;min-height:40px}
+}
+@media(max-width:440px){
+ .volume:not(.showing):not(.viewing-detail) .vol-start:has([data-vol=shift]){max-width:calc(100% - 10px)}
+ .volume:not(.showing):not(.viewing-detail) .vol-start:has([data-vol=shift]) button{font-size:clamp(.7rem,3.21vw,.81rem);padding:5px 7px;min-height:42px}
+ .volume [data-vol=shift] svg{display:none}
+ .volume.showing-shift [data-vol=show] svg{display:none}
+}
+@media(max-width:360px){
+ .volume:not(.viewing-detail) [data-vol=shift]~button.vol-macro[data-pos]::after{display:none}
+ .volume .vol-lens select{padding-inline:7px}
+ .volume .vol-lens svg{display:none}
+}
+@media(max-width:700px) and (orientation:landscape){
+ .volume .vol-lens select{font-size:.72rem;min-height:34px}
+ .volume.showing-shift .vol-tools{right:4px}
+}
+.volume .vol-bar [data-vol=film]{padding:5px 12px;color:#b1fee1;font-size:.86rem}
+.volume[data-ready=loading] [data-vol=film],
+.volume.in-cinema :is(.vol-bar [data-vol=film],[data-vol=season],[data-vol=motion],.vol-sequence,.vol-bottom,.vol-tools,.vol-start,.vol-center,#vol-tip){display:none}
+.volume.in-cinema canvas{visibility:hidden}
+.volume.in-cinema .vol-space:after{display:none}
+.vol-cinema{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:0 12px 12px;background:#081729}
+.vol-cinema video{width:100%;height:100%;grid-column:1/-1;background:#081729;object-fit:contain}
+.volume .vol-cinema p{font-size:.875rem;line-height:1.45;color:#d9ecf7;margin:0}
+.volume .vol-cinema button{background:var(--light);color:#082134}
+@media(max-width:540px){
+ .volume .vol-bar [data-vol=film]{padding:4px 8px;font-size:.78rem}
+ .vol-cinema{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto}
+ .volume .vol-cinema p{font-size:.79rem}
+}
+@media(max-height:440px){
+ .vol-cinema{gap:4px;padding:0 6px 6px}
+ .volume .vol-cinema p{font-size:.73rem;line-height:1.2}
+}

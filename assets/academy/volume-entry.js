@@ -1,6 +1,6 @@
 import {horizon} from './entry-sky.js?v=1';
 import {grove} from './entry-grove.js?v=1';
-import {paving,landscape} from './entry-yard.js?v=1';
+import {paving,landscape} from './entry-yard.js?v=2';
 import {post as postHouse} from './entry-post.js?v=1';
 import {instruments} from './entry-instruments.js?v=1';
 import {texture,random} from './volume-kit.js?v=3';
@@ -203,14 +203,16 @@ export function build(k){
  box(root,zinc,-.778,1.301,-.298,.61,.026,.13,.01);
  label(root,'КПП   01',-.778,1.441,-.28,.586,.264,'#d7f0eb','#203035');
  for(let i=0;i<4;i++)box(root,i%2?white:0x19967c,-.948,1.316+i*.032,-.531,.33,.032,.24).rotation.y=.11*i;
- cyl(root,iron,-1.39,1.203,-1.65,.277,.079);
- cyl(root,steel,-1.39,1.356,-1.65,.057,.257);
- box(root,0x482f22,-1.39,1.55,-1.65,.61,.173,.59,.07);
- box(root,0x482f22,-1.39,1.79,-1.918,.61,.56,.154,.059);
+ const seat=group(root);seat.userData.dynamic=true;
+ cyl(seat,iron,-1.39,1.203,-1.65,.277,.079);
+ cyl(seat,steel,-1.39,1.356,-1.65,.057,.257);
+ box(seat,0x482f22,-1.39,1.55,-1.65,.61,.173,.59,.07);
+ box(seat,0x482f22,-1.39,1.79,-1.918,.61,.56,.154,.059);
  for(let i=0;i<6;i++)box(root,0xd4b488,-2.22+i*.332,1.853,-2.35,.126,1.35,.049).rotation.y=.4;
- if(!lite){const desk=new T.PointLight(0xffbf60,4.3,3);desk.position.set(-1.22,2.185,-.869);root.add(desk);}
+ let desk;
+ if(!lite){desk=new T.PointLight(0xffbf60,4.3,3);desk.position.set(-1.22,2.185,-.869);root.add(desk);}
  box(root,glow,x0,2.5,-.344,1.54,.038,.118);
- lamp(root,x0,2.4,-.071,0xffb64a,1.37);
+ const deskHalo=lamp(root,x0,2.4,-.071,0xffb64a,1.37);
  // Несущий узел крыши и теплоизоляция кромки.
  for(const s of [-1,1]){
    box(root,zinc,-1.38,2.84,z0+s*1.431,2.567,.043,.039);
@@ -589,9 +591,9 @@ export function build(k){
        distance:6.11+.54*lift,azimuth:-.27+.54*sweep,elevation:.216+.083*sweep};
    },
    stages:[[0,'Привод в покое'],[1,'Стрела поднимается'],[4.2,'Верхнее положение'],[6.1,'Плавное опускание'],[9.7,'Привод остановлен']],
-   sample(t){
-     demo=t>=0;
-     accessAt(t);
+   sample(t,live=false){
+     demo=t>=0||live;
+     accessAt(live?0:t);
      const power=ease((t-.34)/.52)-ease((t-9.71)/.6);
      plate.rotation.z=angleAt(t);
      const angle=plate.rotation.z;
@@ -717,7 +719,18 @@ export function build(k){
    {name:'Вентилятор',target:[-1.929,.76,-2.935],distance:1.827,azimuth:2.88,elevation:.214},
    {name:winter?'Украшения':'Хвоя',target:[3.91,2.968,-1.623],distance:4.063,azimuth:-.693,elevation:.151}
  ];
- return {cycle,center:[0,1.14,0],azimuth:.172,elevation:.471,
+ // Повтор происшествия и задание используют исходную конфигурацию поста.
+ const shiftSetup={finishes,enter(active){
+   seat.visible=tripods[1].visible=!active;
+   deskHalo.scale.setScalar(active?.72:1.37);
+   glass.opacity=active?.21:.32;
+   if(desk){
+     desk.color.set(active?0xffdfae:0xffbf60);
+     desk.intensity=active?1.3:4.3;desk.distance=active?2:3;
+     if(active)desk.position.set(-1.0,2.24,-.405);else desk.position.set(-1.22,2.185,-.869);
+   }
+ },barrier:cycle.sample};
+ return {cycle,shiftSetup,center:[0,1.14,0],azimuth:.172,elevation:.471,
    detail,album,points:[
    {target:[-3.772,1.09,.169],distance:4.584,azimuth:.178,elevation:.223},
    {target:[1.49,.19,1.448],distance:6.115,azimuth:-.388,elevation:1.021},

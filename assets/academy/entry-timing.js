@@ -1,0 +1,68 @@
+// Общие часы для колёс, проверки пропуска и привода. Никакой зависимости от числа кадров.
+export const duration=18;
+export const stages=[
+ [0,'Сотрудник подходит к проходной'],
+ [2.94,'Сотрудник подносит пропуск'],
+ [5.51,'Створка открывается'],
+ [6.53,'Сотрудник проходит турникет'],
+ [7.84,'Задние колёса на неровности'],
+ [8.79,'Остановка у шлагбаума'],
+ [9.58,'Охранник проверяет проезд'],
+ [11.09,'Стрела поднимается'],
+ [13.66,'Автомобиль проезжает под стрелой'],
+ [16.12,'Остановка перед переходом']
+];
+const unit=x=>Math.min(1,Math.max(0,x));
+const curve=x=>{const f=unit(x);return f*f*(3-2*f);};
+const ramp=(t,start,end)=>curve((t-start)/(end-start));
+export function movement(t){
+ const a=unit((t-5.29)/4.19),b=unit((t-13.66)/4.05);
+ const z=-7.19+4.09*curve(a)+2.02*curve(b);
+ const speed=6*(4.09*a*(1-a)/4.19+2.02*b*(1-b)/4.05);
+ const braking=ramp(t,7.54,8.55)-ramp(t,13.21,13.68)+ramp(t,15.91,16.9);
+ // Подъём из штатного цикла, привод вверху до полного освобождения проезда.
+ const motor=unit((t-9.41)/4.2)*4.2;
+ const gate=ramp(t,5.51,6.42)-ramp(t,9.23,10.18);
+ return {z,speed,braking,motor,gate};
+}
+const view=(target,distance,azimuth,elevation,width)=>({target,distance,azimuth,elevation,width});
+const path=[[0,2.31],[.6,2.31],[1.25,2.07],[1.9,1.54],[2.55,1],[3.2,.78],[6.5,.78],[7.14,.44],[7.79,-.12],[8.43,-.72],[9.07,-1.31],[9.71,-1.9],[10.36,-2.45],[11,-2.67]];
+function passage(t){
+ for(let j=1;j<path.length;j++){
+   const [b,q]=path[j];if(t>b)continue;
+   const [a,p]=path[j-1];return p+(q-p)*unit((t-a)/(b-a));
+ }
+ return -2.67;
+}
+export function camera(t,key,reduced,aspect){
+ const {z}=movement(t),door=passage(t),phone=aspect<.9;
+ const wide=view([-.05,.86,-1.69],22.68,.22,.728,1.015);
+ if(key==='wide'||key==='story'&&reduced)return wide;
+ // Режиссёрская склейка меняет ракурс без пролёта камеры сквозь ограждения.
+ const drift=reduced?0:ramp(t,9.4,11.21);
+ const post=view([-1.035,1.724,-.958],1.734-.06*drift,.172+.073*drift,.204,.72);
+ const card=view([-3.589,1.48,.49],2.08,-2.68,.243,.87);
+ const check=view([-3.716,1.375,.307],1.02,-2.72,.59,.79);
+ const employee=view([-3.32,1.12,door],3.54,Math.PI+.127,.126,.748);
+ const car=view([1.31,.784,z+.19],5.35,phone?.118:.618-.524*ramp(t,6.19,9.25),phone?.35:.36,1.01);
+ // Переводим взгляд вдоль борта на вторую ось. У ёлок остаёмся позади линии ограждения.
+ const rear=ramp(t,6.81,7.88),retreat=ramp(t,8.35,16.9);
+ const wheel=view([2.025,.456,z+1.195-2.39*rear],1.936,1.302+.568*rear+.67*retreat,.229,.899);
+ if(key==='guard')return post;
+ if(key==='person')return employee;
+ if(key==='pass')return check;
+ if(key==='car')return car;
+ if(key==='axle')return wheel;
+ if(t<2.94)return view([-3.32,1.28,door],2.88,-2.926,.118,.81);
+ if(t<5.51)return card;
+ if(t<7.84)return view([-3.323,1.056,door-.09],3.86,3.376,.197,.846);
+ if(t<8.79)return wheel;
+ if(t<9.58)return view([1.34,.83,z+.57],5.04,phone?.077:.375,.385,.986);
+ if(t<11.09)return post;
+ if(t<13.66){
+   const f=ramp(t,10.8,13.65);
+   return view([1.09,1.233+.29*f,-1.22],6.68,.122-.21*f,.27+.05*f,1.04);
+ }
+ if(t<16.12)return view([1.31,.758,z+.32],4.87,phone?.11:.508-.375*ramp(t,13.66,16.12),.288,1.024);
+ return view([.35,1.08,-.32],phone?10.95:13.05,.39-.217*ramp(t,16.12,18),.45,1.01);
+}

@@ -24,6 +24,33 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  const goal={x:0,y:1,z:0,a:0,e:.6,d:16},pose={...goal};
  const pointers=new Map(),ray=new T.Raycaster();
  let exhibit,changed=false,reconstruction,replayAt=-1,replayFactory=incident?.replay;
+ // Отдельный сценарий строим при первом запуске. При перемотке меняется только поза.
+ let shiftFactory,shift,showingShift=false,program,shiftCamera='story';
+ function loadShift(){
+   if(!shift){
+     const layer=pack.group(pack.root);
+     layer.userData.dynamic=true;
+     try{
+       shift=shiftFactory({...pack,root:layer},preset.shiftSetup);
+       batch(layer);
+       // Заранее готовим материалы всех ракурсов. Иначе при первом появлении
+       // машины драйвер на долю секунды задерживает кадр у неровности.
+       const maps=new Set();
+       layer.traverse(o=>{
+         if(o.material?.map)maps.add(o.material.map);
+       });
+       renderer.compile(scene,camera);
+       for(const map of maps)if(map.image)renderer.initTexture(map);
+       layer.visible=false;
+     }catch(error){layer.visible=false;shift=null;throw error;}
+   }
+   preset.cycle=shift;showingShift=true;
+   shift.toggle(true);
+ }
+ function hideShift(){
+   if(!showingShift)return;
+   shift.toggle(false);showingShift=false;preset.cycle=program;
+ }
  let pack,preset,turning=false,tickId=0,time=0,previous=0,next=0,dead=false;
  let macroIndex=0,point=-1,w=0,h=0,quality=lite?1.52:1.65,expensive=0,fps=lite?24:id==='entry'?60:40,interactive=false;
  let activeMotion=!lite,first=true,settling=false;
@@ -34,21 +61,22 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  function sample(){
    if(!needsSample||!preset.cycle)return;
    preset.cycle.sample(clock);needsSample=false;
+   if(showingShift&&activeMotion)for(const fn of pack.callbacks)fn(clock,0);
    if(!lite)renderer.shadowMap.needsUpdate=true;
  }
  function watch(snap=false){
    const c=preset.cycle;
-   const q=portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
+   const q=showingShift?c.camera(clock,shiftCamera,reduce.matches,camera.aspect):portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
      :closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
    const [x,y,z]=q.target;
    // При перемотке не накапливаем округление азимута от предыдущего кадра.
-   const a=snap||closeup||portrait?q.azimuth
+   const a=showingShift||snap||closeup||portrait?q.azimuth
      :pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
    // В портретной ориентации оставляем место по краям для пальцев и обода каски.
-   const framing=portrait?.75:closeup?(id==='office'?.87:id==='locker'?1.35:1.05)
+   const framing=showingShift?q.width:portrait?.75:closeup?(id==='office'?.87:id==='locker'?1.35:1.05)
       :id==='office'?1.24:id==='workshop'?1.17:1.37;
    Object.assign(goal,{a,e:q.elevation,x,y,z,d:q.distance*Math.max(1,framing/camera.aspect)});
-   if(snap||!activeMotion||closeup||portrait)Object.assign(pose,goal);
+   if(snap||showingShift||!activeMotion||closeup||portrait)Object.assign(pose,goal);
  }
  function follow(snap=false){
    stop();point=5;track=true;interactive=false;watch(snap);commit();syncCycle();
@@ -74,7 +102,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  }
  function endCycle(){
    if(clock<0)return;
-   playing=track=closeup=portrait=false;clock=-1;needsSample=true;previous=next=0;syncCycle();
+   playing=track=closeup=portrait=false;clock=-1;needsSample=true;previous=next=0;hideShift();syncCycle();
  }
  const xyz=new T.Vector3(),v=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
  function viewpoint(){
@@ -96,7 +124,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    }
  }
  function draw(){
-   sample();for(const fn of pack.callbacks)fn(time,0);
+   sample();if(!showingShift||!activeMotion)for(const fn of pack.callbacks)fn(time,0);
    viewpoint();renderer.render(scene,camera);
  }
  function later(){
@@ -109,7 +137,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    later();
  }
  function commit(){
-   goal.x=clamp(goal.x,-5.24,5.24);goal.y=clamp(goal.y,-.15,5.3);goal.z=clamp(goal.z,-3.47,3.47);
+   goal.x=clamp(goal.x,-5.24,5.24);goal.y=clamp(goal.y,-.15,5.3);goal.z=clamp(goal.z,showingShift?-9.62:-3.47,3.47);
    goal.e=clamp(goal.e,-.035,1.52);goal.d=clamp(goal.d,portrait?.255:closeup?.28:.52,65);
    if(!activeMotion){Object.assign(pose,goal);}
    settling=true;later();
@@ -144,7 +172,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(!pointers.size)interactive=false;
    if(animating)time+=dt;
    try{
-     sample();if(animating)for(const fn of pack.callbacks)fn(time,dt);
+     sample();if(animating&&!showingShift)for(const fn of pack.callbacks)fn(time,dt);
      viewpoint();renderer.render(scene,camera);
    }catch{fail();return;}
    if((activeMotion||playing)&&delta>0&&delta<.35){
@@ -178,6 +206,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(clock>=0&&n===-1){
      track=closeup=portrait=false;syncCycle();
    }else{endCycle();select(n);}
+   if(n===-1&&showingShift){
+     const q=shift.camera(clock,'wide',true,camera.aspect);
+     Object.assign(goal,{a:q.azimuth,e:q.elevation,x:q.target[0],y:q.target[1],z:q.target[2],d:q.distance*Math.max(1,q.width/camera.aspect)});
+     Object.assign(pose,goal);commit();return;
+   }
    const q=n===4?lessonView:n===3?preset.detail:n<0?preset:preset.points[n];
    const p=q.target||q.center;
    const distance=n<0?overview(q,false):q.distance*Math.max(1,(incident?1.12:1.37)/camera.aspect);
@@ -219,6 +252,8 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
      exhibit.resolve(changed);
    }
    batch(pack.root);needsSample=true;
+   program=preset.cycle;shift=null;
+   if(showingShift){loadShift();if(track)watch(true);}
    if(id==='entry'){
      sun.intensity=winter?2.16:2.81;rim.intensity=winter?1.69:1.92;
      sun.position.set(-5.3,winter?6.7:8.1,4.7);
@@ -345,6 +380,16 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    renderer.shadowMap.needsUpdate=true;later();
  },
  cycleInfo:()=>preset.cycle,
+ startShift(factory,start=true){
+   if(dead||clock>=0||!preset.shiftSetup)return;
+   shiftFactory=factory;shiftCamera='story';
+   loadShift();play();
+   if(!start)seek(0);
+ },
+ chooseView(name){
+   if(!showingShift)return;
+   shiftCamera=name;follow(true);
+ },
  changeCamera(face=false){
    if(clock<0||!preset.cycle.driverView||(face&&!preset.cycle.driverPortrait))return;
    portrait=face&&!portrait;

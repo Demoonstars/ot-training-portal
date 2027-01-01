@@ -6,7 +6,7 @@ const names={
  locker:['Перчатки','Очки и наушники','Каска']
 };
 const imports={
- entry:()=>import('./volume-entry.js?v=7'),office:()=>import('./volume-office.js?v=7'),
+ entry:()=>import('./volume-entry.js?v=8'),office:()=>import('./volume-office.js?v=7'),
  workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 const detailCameras={office:'Водитель',workshop:'Камера захвата',entry:'Привод',locker:'Макросъёмка'};
@@ -30,7 +30,7 @@ let styles;
 function style(){
  if(!styles)styles=new Promise((ok,fail)=>{
    const link=document.createElement('link');
-   link.rel='stylesheet';link.href=new URL('./volume.css?v=8',import.meta.url);
+   link.rel='stylesheet';link.href=new URL('./volume.css?v=9',import.meta.url);
    link.onload=ok;link.onerror=()=>{link.remove();styles=null;fail();};document.head.append(link);
  });
  return styles;
@@ -45,10 +45,18 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  d.dataset.ready='loading';
  d.innerHTML=`<div class="vol-head">
   <div class="vol-title">${icon('cube')}<h2 id="volume-title">${esc(title)}</h2></div>
-  <div class="vol-bar">${b('season','Зимнее оформление')}${b('motion','Приостановить анимацию')}${b('exit','Закрыть 3D-макет')}</div>
+  <div class="vol-bar">${id==='entry'?'<button type="button" data-vol="film" aria-label="Смена на КПП. Смотреть видео без 3D" title="Смотреть видео без 3D">Видео</button>':''}${b('season','Зимнее оформление')}${b('motion','Приостановить анимацию')}${b('exit','Закрыть 3D-макет')}</div>
  </div>
  <div class="vol-space">
-   <div class="vol-start"><button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
+   <div class="vol-start">${id==='entry'?`
+     <button type="button" data-vol="shift" title="Охранник, сотрудник с пропуском и автомобиль · 18 секунд">${svg('play')}Смена на КПП</button>
+     <label class="vol-lens" hidden>${svg('shot')}<select aria-label="Камера смены на КПП">
+       <option value="story">По сюжету</option><option value="guard">Охранник</option>
+       <option value="person">Сотрудник</option><option value="pass">Пропуск</option>
+       <option value="car">Автомобиль</option><option value="axle">Подвеска</option>
+       <option value="wide">Вся площадка</option>
+     </select></label>`:''}
+   <button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
    <button type="button" data-vol="shot" aria-pressed="false" hidden>${svg('shot')}${detailCameras[id]}</button>
    <button type="button" data-vol="portrait" aria-pressed="false" hidden>${svg('portrait')}Портрет</button>
    ${id==='entry'?b('prevDetail','Предыдущая деталь'):''}
@@ -99,10 +107,17 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
      demo=active;
      d.classList.toggle('showing',demo);
      sequence.hidden=!demo;
+     const shift=demo&&!!player?.cycleInfo().shift;
+     d.classList.toggle('showing-shift',shift);
+     if(id==='entry'){
+       const lens=$('.vol-lens');lens.hidden=!shift;
+       lens.querySelector('select').value='story';
+     }
+     range.max=String(player?.cycleInfo()?.duration||1);
      face.hidden=!demo||!player?.cycleInfo().driverPortrait;
      view.hidden=!demo||!player?.cycleInfo().driverView;
      show.innerHTML=demo?svg('back')+'К осмотру':svg('play')+shows[id];
-     $('#volume-title').textContent=demo?'Демонстрация · '+shows[id]:title;
+     $('#volume-title').textContent=shift?'Смена на КПП':demo?'Демонстрация · '+shows[id]:title;
      stage=tenth=-1;
    }
    if(running!==run)chapter.setAttribute('aria-live',run?'off':'polite');
@@ -152,24 +167,69 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    key('rotate').hidden=paused||lite;
    if(media.matches&&running&&activePref!==media.matches)player?.pause();
    activePref=media.matches;
-   player?.motion(!paused&&!lite);
+   player?.motion(!paused&&!lite&&!film);
  };
  function select(n){selected=n;refreshDetails();key('macro').setAttribute('aria-pressed',String(n===3));key('lesson-view')?.setAttribute('aria-pressed',String(n===4));points.forEach((p,i)=>p.setAttribute('aria-pressed',String(i===n)));}
  function moving(on){key('rotate').setAttribute('aria-pressed',String(on));key('rotate').setAttribute('aria-label',key('rotate').title=on?'Остановить вращение':'Вращать автоматически');}
+ let film;
+ function endFilm(){
+   if(!film)return;
+   film.pause();film.removeAttribute('src');film.load();film=null;
+   $('.vol-cinema').remove();d.classList.remove('in-cinema');update();
+   if(!closed)key('film').focus({preventScroll:true});
+ }
+ function playFilm(){
+   if(film||id!=='entry'||d.dataset.ready==='loading')return;
+   if(running)player.pause();
+   player?.motion(false);
+   const screen=document.createElement('div');screen.className='vol-cinema';
+   screen.innerHTML='<video controls muted playsinline aria-label="Смена на КПП, 18 секунд, без звука" aria-describedby="vol-script"></video><p id="vol-script" role="status">Работник прикладывает пропуск и проходит через створку. Водитель ждёт, пока охранник поднимет шлагбаум, проезжает и останавливается перед переходом.</p><button type="button" data-vol="endfilm">Вернуться</button>';
+   $('.vol-space').append(screen);d.classList.add('in-cinema');
+   const clip=film=screen.querySelector('video');
+   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4',import.meta.url);
+   clip.addEventListener('error',()=>{
+     if(film===clip)screen.querySelector('p').textContent='Видео не загрузилось. Проверьте соединение и откройте его снова.';
+   });
+   clip.play().catch(()=>{ /* Встроенная кнопка запуска остаётся доступной. */ });
+   key('endfilm').focus({preventScroll:true});
+ }
  function close(task=false,silent=false){
    if(closed)return;
-   closed=true;
+   closed=true;endFilm();
    media.removeEventListener?.('change',update);
    window.removeEventListener('pagehide',leave);
    if(d.open)d.close();
    d.remove();player?.dispose();player=null;
    if(silent)return;
-   if(location.hash==='#3d'||location.hash==='#portrait')history.replaceState(null,'','#home');
+   if(['#3d','#portrait','#shift'].includes(location.hash))history.replaceState(null,'','#home');
    mount(root);
    if(task)exercise(selected>=0&&selected<3?selected:0);
    else source.focus({preventScroll:true});
  }
  function leave(){close();}
+ let loadingShift=false,retryShift=false;
+ if(id==='entry')$('.vol-lens select').onchange=e=>player?.chooseView(e.target.value);
+ async function launchShift(link=false){
+   if(!player||loadingShift||demo||id!=='entry')return;
+   loadingShift=true;
+   const control=key('shift'),label=control.innerHTML;
+   control.setAttribute('aria-busy','true');control.textContent='Загрузка…';
+   try{
+     const mod=await (retryShift?import('./entry-shift.js?v=1&retry'):import('./entry-shift.js?v=1'));
+     if(closed||!player||demo)return;
+     // При открытии ссылки учитываем системный и ручной запрет автовоспроизведения.
+     player.startShift(mod.buildShift,!link||(!media.matches&&prefs.still!=='yes'));
+     toggle.focus({preventScroll:true});
+   }catch{
+     if(!closed&&player&&!demo){
+       retryShift=true;
+       tip.textContent='Сцена не загрузилась. Проверьте соединение и нажмите «Смена на КПП» ещё раз.';
+       tip.setAttribute('role','status');
+     }
+   }finally{
+     loadingShift=false;control.removeAttribute('aria-busy');control.innerHTML=label;
+   }
+ }
  function unavailable(message){
    if(closed)return;
    if(demo)onCycle(-1,false,false);
@@ -193,7 +253,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=8'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=9'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;
@@ -207,17 +267,20 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    update();moving(false);
    status.hidden=true;d.dataset.ready='yes';canvas.focus({preventScroll:true});
    // Ссылка на крупный план не запускает движение без нажатия «Продолжить».
+   if(location.hash==='#shift'&&id==='entry')launchShift(true);
    if(location.hash==='#portrait'&&c?.driverPortrait){
      player.play();player.changeCamera(true);player.seek(.15);
      toggle.focus({preventScroll:true});
    }
  }
- d.addEventListener('cancel',e=>{e.preventDefault();close();});
+ d.addEventListener('cancel',e=>{e.preventDefault();if(film)endFilm();else close();});
  d.onclick=e=>{
    const button=e.target.closest('button');
    if(!button)return;
    const cmd=button.dataset.vol;
    if(cmd==='exit')return close();
+   if(cmd==='film')return playFilm();
+   if(cmd==='endfilm')return endFilm();
    if(cmd==='exercise')return close(true);
    if(cmd==='season'){
      prefs.winter=prefs.winter==='yes'?'no':'yes';settings();update();
@@ -225,9 +288,11 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    }
    if(cmd==='motion'){prefs.still=prefs.still==='yes'?'no':'yes';settings();update();}
    if(!player)return;
+   if(cmd==='shift')return launchShift();
    if(cmd==='show'){
+     const fromShift=d.classList.contains('showing-shift');
      if(demo)player.leaveCycle();else player.play();
-     if(demo)toggle.focus({preventScroll:true});else show.focus({preventScroll:true});
+     if(demo)toggle.focus({preventScroll:true});else (fromShift?key('shift'):show).focus({preventScroll:true});
    }else if(cmd==='shot'||cmd==='portrait')player.changeCamera(cmd==='portrait');
    else if(cmd==='play')playback();
    else if(cmd==='follow')player.follow();

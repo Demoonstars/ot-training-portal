@@ -99,6 +99,7 @@ export function paving(k,p){
  const tile=mat(0xc8c0af,.041,winter?.715:.86,{map:slabMap,roughnessMap:slabMap,vertexColors:true,
    ...(lite?{}:{bumpMap:slabMap,bumpScale:.0025})});
  if(!lite){glints(road,winter);glints(tile,winter);}
+ p.road=road;
  box(root,road,1.3,.005,0,2.52,.025,6.6);
  // Восемь вершин на ярус с фаской, укороченные боковины, индивидуальные оттенки плит.
  // Светлый скол по краю и тёмный шов запекаются в цвет вершин.
