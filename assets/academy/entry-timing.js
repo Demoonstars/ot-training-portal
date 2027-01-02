@@ -52,6 +52,11 @@ export function camera(t,key,reduced,aspect){
  // экране камера в салоне остаётся перед пассажирским креслом.
  const narrow=1-curve((aspect-.6)/.44);
  const cab=view([1.636,1.171,z+.12-.051*narrow],.689,-.965,.059,Math.min(.674,aspect*1.39));
+ if(key==='rear'||key==='left'||key==='right'){
+   const horizontal=key==='rear'?.36:key==='left'?.24:.126;
+   const fov=2*Math.atan(Math.max(horizontal*.61,horizontal/aspect))*180/Math.PI;
+   return {eyes:true,viewer:key,...view([1.65,1.17,z],.93,0,.24,.01),fov};
+ }
  const worker=key==='walk'||(key==='story'&&t>=4.2&&t<5.51);
  const driver=key==='drive'||(key==='story'&&t>=12.21&&t<13.66);
  if(worker||driver){

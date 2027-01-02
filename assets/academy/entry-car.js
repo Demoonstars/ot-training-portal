@@ -160,6 +160,19 @@ export function vehicle(k,p){
  loft(body,paint,top(-1.39,.317),true);
  loft(body,glass,top(.317,.945),true);
  loft(body,glass,top(-1.68,-1.39),true);
+ // Обогрев повторяет кривизну стекла. Фильтрация по площади пикселя
+ // оставляет нити сплошными и при уменьшении в салонном зеркале.
+ if(!lite){
+   const lines=texture(64,512,c=>{
+     c.fillStyle='#88583b';
+     for(let i=0;i<8;i++)c.fillRect(1,30+64*i,62,4);
+   });
+   const heat=new T.MeshBasicMaterial({map:lines,transparent:true,opacity:.48,
+     side:T.DoubleSide,depthWrite:false,forceSinglePass:true});
+   const grid=top(-1.646,-1.398);
+   for(const row of grid)for(const p of row)p[1]-=.003;
+   loft(body,heat,grid,true);
+ }
  const win=(s,z,f)=>{
    const [,w,h]=interp(shells,z),a=shell(z,s),y=h-.046;
    return [s*(w-.048)*(1-f)+a[0]*f,y+(a[1]-y)*f,z];
@@ -182,11 +195,25 @@ export function vehicle(k,p){
      const [,w,h]=interp(shells,z);
      cord(body,ink,[[s*(w-.048),h-.041,z],[s*(w-.021),h-.12,z],[s*(w+.008),h-.161,z],[s*(w+.005),.649,z],[s*(w-.019),.348,z-.023],[s*(w-.022),.282,z-.057]],.005,3);
    }
-   const mirror=group(body,s*.807,1.002,.563);
-   cord(mirror,ink,[[s*-.115,-.057,0],[0,-.021,0]],.03);
-   blob(mirror,blue,0,0,0,.096,.058,.061);
-   blob(mirror,alloy,0,0,-.039,.082,.046,.023);
-   box(mirror,optics,s*.016,.005,.054,.107,.008,.009);
+   // При движении опорная площадка и стекло следуют за кузовом.
+   const mirror=group(body,s*.873,1.034,.528);
+   const casing=group(mirror);
+   casing.rotation.set(s>0?.102:.027,s>0?.411:-.596,s>0?-.066:.061,'YXZ');
+   cord(mirror,ink,[[-s*.181,-.101,.049],[-s*.112,-.087,.058],[-s*.062,-.026,.035]],.021);
+   box(mirror,ink,-s*.155,-.106,.037,.089,.059,.079,.019);
+   box(casing,blue,0,.003,.012,.215,.132,.093,.042);
+   box(casing,ink,0,0,-.013,.216,.13,.057,.027);
+   box(casing,rubber,0,0,-.027,.207,.119,.032,.016);
+   box(casing,optics,s*.017,-.008,.058,.132,.012,.006,.003);
+   if(winter){
+     blob(casing,p.snow,-s*.008,.068,.018,.081,.009,.029);
+     if(!lite)blob(casing,p.snow,s*.052,.066,.013,.043,.007,.022);
+   }
+   if(!lite){
+     box(casing,ink,0,-.019,.056,.152,.004,.006);
+     for(const edge of [-1,1])box(casing,zinc,edge*.077,-.012,.052,.005,.009,.006);
+   }
+   k.mirror?.(s>0?'left':'right',casing,.199,.110,-.0435,.017);
    const rail=[-1.3,-1.20,-.61,-.04,.136].map((z,j)=>{
      let [x,y]=shell(z,s,.21);return [x,y+(j===0||j===4?0:.043),z];
    });
@@ -335,62 +362,84 @@ export function vehicle(k,p){
  ring(body,rubber,-.426,.217,-1.873,.042,.006);
  // Полуоткрытая приборная панель и руль, ремни, подголовники.
  const cushion=mat(0x414951,.02,.883),skin=mat(0xc08364,.014,.654),coat=mat(0x325264,.072,.689);
- box(body,cushion,0,.858,.662,1.365,.218,.348,lite?0:.048);
+ // Матовое тиснение и утопленный двойной шов. Одна повторяющаяся
+ // полоса на торпедо и обеих дверях вместо отдельных нитей и пор.
+ const trimMap=texture(lite?128:384,lite?128:384,(ctx,w,h)=>{
+   const rnd=random(10282),a=ctx.createImageData(w,h);
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+     const at=4*(j*w+i),u=i/w,v=j/h;
+     const pebble=Math.cos(2*pi*(53*u+37*v)+1.85*Math.sin(2*pi*(7*u-13*v)));
+     const valley=Math.cos(2*pi*(41*u-62*v)+2.32*Math.cos(2*pi*17*u));
+     const shade=78+17*rnd()+7*pebble+9*valley+5*valley*pebble;
+     a.data[at]=shade*.765;a.data[at+1]=shade*.893;a.data[at+2]=shade;a.data[at+3]=255;
+   }
+   ctx.putImageData(a,0,0);
+   ctx.scale(w/384,h/384);
+   ctx.fillStyle='#192430';ctx.fillRect(0,221,384,3);
+   ctx.fillStyle='#8290a0';ctx.fillRect(0,224,384,1);
+   for(const y of [216,229])for(let i=0;i<32;i++){
+     ctx.fillStyle='#141d28';ctx.fillRect(i*12,y,10,2.1);
+     ctx.fillStyle='#9caebc';ctx.fillRect(i*12+.7,y,8.1,1.18);
+   }
+ });
+ trimMap.wrapS=T.RepeatWrapping;
+ const trim=mat(0xffffff,.025,.775,{map:trimMap,...(lite?{}:{bumpMap:trimMap,bumpScale:.0011})});
+ const dash=new T.RoundedBoxGeometry(1.365,.218,.348,lite?1:3,.046);
+ const dp=dash.attributes.position;
+ for(let i=0;i<dp.count;i++){
+   const u=dp.getX(i)*3.1,v=.62+2*dp.getZ(i)+.99*(dp.getY(i)-.109);
+   dash.attributes.uv.setXY(i,u,v);
+ }
+ mesh(body,dash,trim,0,.858,.662);
  box(body,ink,0,.764,-1.326,1.364,.406,.588);
  box(body,cushion,0,.738,-1.013,1.328,.491,.162,lite?0:.06);
  box(body,ink,0,.558,-.848,1.312,.187,.348);
  // Передняя ниша для стоп заканчивается у щитка моторного отсека.
  box(body,rubber,0,.421,-.659,1.317,.14,1.648);
  box(body,rubber,0,.421,.946,1.317,.14,.194);
- box(body,cushion,-.024,.701,.173,.11,.193,.67);
+ // Сплошной ковёр до порогов закрывает просветы, через которые
+ // при взгляде вниз раньше проступала разметка под машиной.
+ box(body,rubber,0,.358,.506,1.35,.046,.706);
+ for(const s of sides)box(body,ink,s*.645,.401,.506,.052,.098,.706);
+ box(body,cushion,-.024,.701,.173,.11,.193,.67,lite?0:.018);
+ box(body,ink,-.016,.583,.349,.144,.402,.411,lite?0:.017);
+ box(body,ink,0,.803,.292,.089,.034,.166,lite?0:.012);
  box(body,zinc,0,.824,.292,.08,.019,.136);
+ box(body,rubber,0,.834,.292,.066,.005,.123);
+ box(body,cushion,0,.837,.292,.022,.003,.096);
  cyl(body,ink,0,.867,.293,.017,.089,.017,8);
- blob(body,ink,0,.908,.293,.036,.03,.023);
+ blob(body,ink,0,.908,.293,.036,.03,.023,lite?10:21);
+ if(!lite){
+   blob(body,zinc,0,.927,.293,.032,.011,.021,18);
+   blob(body,ink,0,.93,.293,.03,.01,.019,18);
+   box(body,zinc,0,.905,.272,.038,.009,.006,.003);
+   for(let j=0;j<4;j++)box(body,j===3?alloy:cushion,-.024,.838,.327-j*.021,.008,.001,.005);
+ }
  blob(body,ink,.344,.943,.566,.166,.077,.064);
- for(const x of [-.329,.039,.334])box(body,iron,x,.971,.731,.179,.008,.031);
- if(!lite)for(const x of [-.331,.348])box(body,rubber,x,.979,.717,.149,.007,.013);
+ // Щели обдува лобового стекла заглублены в облицовку.
+ for(const x of [-.329,.039,.334]){
+   box(body,ink,x,.967,.731,.194,.004,.039);
+   box(body,rubber,x,.969,.731,.186,.002,.031);
+   for(const z of [.724,.736])box(body,cushion,x,.971,z,.184,.003,.003).rotation.x=.32;
+   if(!lite)for(let i=-5;i<=5;i++)box(body,cushion,x+i*.016,.971,.731,.002,.003,.033).rotation.y=.19;
+ }
  box(body,iron,0,.884,.483,.315,.157,.117);
- // Малое салонное зеркало. Блик, обогрев заднего стекла и силуэты
- // подголовников на одной карте, без второго прохода рендерера.
- const rearView=group(body,0,1.357,.319);
- rearView.rotation.set(-.03,-.335,0,'YXZ');
- box(rearView,ink,0,0,0,.225,.073,.034,lite?.006:.012);
- box(rearView,rubber,0,-.038,-.004,.041,.007,.015);
- cord(body,ink,[[0,1.357,.323],[0,1.408,.384],[0,1.429,.378]],.009,6);
- blob(body,ink,0,1.422,.38,.032,.018,.019);
- const reflection=texture(lite?128:256,lite?40:80,(c,w,h)=>{
-   c.scale(w/256,h/80);
-   const sky=c.createLinearGradient(0,0,0,80);
-   sky.addColorStop(0,'#142234');sky.addColorStop(.46,winter?'#6785a6':'#a2bdcc');
-   sky.addColorStop(.54,winter?'#adbfcd':'#7b866d');sky.addColorStop(1,'#243649');
-   c.fillStyle=sky;c.fillRect(0,0,256,80);
-   c.fillStyle='#374961';c.beginPath();c.moveTo(119,39);c.lineTo(141,39);
-   c.lineTo(204,80);c.lineTo(53,80);c.fill();
-   c.fillStyle='#ffe1a6';
-   for(let j=0;j<4;j++)for(const d of [-1,1]){
-     c.fillRect(128+d*(22+14*j),36-j*2,2+j,1+j*.6);
-   }
-   c.fillStyle='#1422316e';
-   for(let row=8;row<75;row+=10)c.fillRect(0,row,256,.82);
-   c.strokeStyle='#101e30';c.lineWidth=28;c.beginPath();c.ellipse(130,53,117,59,0,0,Math.PI*2);c.stroke();
-   for(const x of [23,207]){
-     c.fillStyle='#172536';c.fillRect(x-19,54,49,26);c.beginPath();
-     c.ellipse(x+5,53,25,11,0,0,Math.PI*2);c.fill();
-   }
-   const glint=c.createLinearGradient(0,0,255,36);
-   glint.addColorStop(0,'#c7e9ff3a');glint.addColorStop(.38,'#b2d8ff09');glint.addColorStop(1,'#a8c9fb47');
-   c.fillStyle=glint;c.fillRect(0,0,256,80);
- });
- reflection.repeat.set(.934,.924);
- const mirrorPane=mesh(rearView,new T.PlaneGeometry(.204,.057),new T.MeshBasicMaterial({map:reflection,toneMapped:false}),0,0,-.0175);
- mirrorPane.rotation.y=pi;
+ // Подвес и обод внутреннего зеркала. Передняя поверхность обращена к водителю.
+ const rearView=group(body,0,1.338,.351);
+ rearView.rotation.set(-.234,-.485,-.119,'YXZ');
+ box(rearView,ink,0,0,0,.246,.081,.034,.012);
+ box(rearView,rubber,0,-.04,-.004,.041,.009,.015);
+ box(rearView,rubber,0,0,-.012,.235,.072,.013,.006);
+ cord(body,ink,[[0,1.338,.351],[0,1.392,.38],[0,1.402,.345]],.009,6);
+ blob(body,ink,0,1.402,.345,.032,.018,.019);
+ k.mirror?.('rear',rearView,.229,.065,-.019,.006);
  for(const s of sides){
    const seat=group(body,s*.344,.771,-.209);
    seat.rotation.x=-.114;
    box(seat,cushion,0,.092,0,.511,.547,.165,lite?0:.05);
    box(seat,cushion,0,.457,0,.306,.199,.12,lite?0:.047);
    if(!lite)for(const x of [-.081,.081])cyl(seat,steel,x,.405,0,.011,.222,.011,7);
-   box(body,ink,s*(s>0?.69:.633),.788,.032,s>0?.058:.082,.281,.904);
+   box(body,ink,s*(s>0?.69:.633),.788,.032,s>0?.058:.082,.281,.904,lite?0:.019);
    box(body,cushion,s*.324,1.049,-1.08,.299,.207,.142,lite?0:.039);
    box(body,cushion,s*.344,.644,-.011,.516,.144,.438,lite?0:.053);
  }
@@ -402,6 +451,45 @@ export function vehicle(k,p){
  const satin=mat(0xffffff,.083,.614,{vertexColors:true});
  const pad=mat(0x232e36,.016,.791);
  const wool=mat(0x233d55,.013,.89);
+ // Верхняя часть двери попадает в поле зрения при переводе взгляда
+ // на пост и в боковое зеркало. Сторону водителя оставляем шире у локтя.
+ for(const s of sides){
+   const door=group(body,s*(s>0?.661:.592),0,0);
+   const cap=new T.RoundedBoxGeometry(.081,.07,.927,lite?1:2,.016);
+   const edge=cap.attributes.position;
+   for(let i=0;i<edge.count;i++){
+     const x=s*edge.getX(i),y=edge.getY(i),z=edge.getZ(i);
+     cap.attributes.uv.setXY(i,z*3.1,.474+2*x+2.18*(y-.035));
+   }
+   mesh(door,cap,trim,s*.032,.912,.034);
+   box(door,rubber,s*.071,.946,.03,.013,.014,.904);
+   cord(door,lining,[[-s*.009,.92,-.394],[-s*.01,.92,.032],[-s*.01,.921,.25],
+     [-s*.01,.93,.381],[-s*.01,.93,.482]],.0021,4);
+   const latch=group(door,-s*.012,.88,s>0?.36:.332);
+   latch.rotation.x=-.112;
+   box(latch,pad,0,0,0,.026,.076,.226,lite?0:.012);
+   box(latch,ink,-s*.012,.002,0,.01,.057,.206,lite?0:.005);
+   const handle=[[-s*.016,-.009,-.071],[-s*.033,-.006,-.066],[-s*.038,.006,.02],[-s*.036,.01,.055],[-s*.014,.008,.072]];
+   cord(latch,alloy,handle,.0095,lite?6:10);
+   if(!lite)cord(latch,lining,handle.map(([x,y,z])=>[x-s*.0056,y+.007,z]),.0013,4);
+   box(latch,ink,-s*.022,.006,.086,.013,.036,.018);
+   box(latch,bead,-s*.029,.01,.086,.001,.019,.008);
+   // Клавиши на наклонной подставке с отдельной передней кромкой.
+   const deck=group(door,-s*.022,.777,s>0?.369:.333);
+   deck.rotation.x=-.116;
+   box(deck,knit,0,0,0,.085,.047,.205,lite?0:.015);
+   box(deck,ink,-s*.005,.022,0,.06,.008,.18,lite?0:.004);
+   for(const z of (s>0?[-.035,.035]:[0]))for(const x of (s>0?[-.014,.014]:[0])){
+     const rocker=group(deck,x-s*.005,.028,z);rocker.rotation.x=.114;
+     box(rocker,pad,0,0,0,.024,.011,.052);
+     box(rocker,lining,0,.006,-.019,.02,.001,.003);
+     if(!lite)cord(rocker,seam,[[-.006,.006,.009],[-.006,.006,-.003],[.006,.006,-.004],[.006,.006,.009]],.00074,3);
+   }
+   if(!lite){
+     cord(door,pad,[[0,.708,-.154],[-s*.015,.7,.122],[-s*.023,.721,.223],[-s*.03,.775,.312]],.023,8);
+     cord(door,seam,[[-s*.013,.727,-.154],[-s*.03,.717,.122],[-s*.038,.738,.223],[-s*.045,.792,.312]],.001,4);
+   }
+ }
  if(lite){
    // Один общий материал для вязки и саржи, без рельефных карт на телефоне.
    const swatch=texture(256,192,(c,w,h)=>{
@@ -629,24 +717,48 @@ export function vehicle(k,p){
  box(gauges,knit,0,.059,-.012,.291,.014,.052,lite?0:.006);
  box(gauges,pad,0,-.055,0,.284,.01,.024,lite?0:.004);
  for(const side of sides)box(gauges,pad,side*.138,0,0,.01,.11,.016,lite?0:.004);
- if(!lite){
-   cord(gauges,lining,[[-.128,.053,-.037],[0,.053,-.037],[.128,.053,-.037]],.00125);
-   box(body,ink,0,.93,.423,.372,.099,.063,.012);
-   for(const x of [-.093,.093]){
-     box(body,zinc,x,.93,.398,.156,.072,.022,.009);
-     box(body,rubber,x,.93,.39,.148,.064,.017,.007);
+ if(!lite)cord(gauges,lining,[[-.128,.053,-.037],[0,.053,-.037],[.128,.053,-.037]],.00125);
+ // На боковых дефлекторах створки слегка развёрнуты к окнам.
+ box(body,ink,0,.93,.423,.372,.099,.063,lite?0:.012);
+ for(const s of sides){
+   for(const edge of [true,false]){
+     const vent=group(body,s*(edge?.568:.093),edge?.904:.93,edge?.478:.398);
+     if(edge)vent.rotation.y=s*.113;
+     const w=edge?.115:.156;
+     box(vent,zinc,0,0,0,w,.072,.026,lite?0:.009);
+     box(vent,rubber,0,0,-.008,w-.008,.064,.017,lite?0:.006);
      for(let i=0;i<5;i++){
-       const y=.907+i*.0117;
-       box(body,pad,x,y,.381,.139,.005,.014).rotation.x=.17;
-       box(body,lining,x,y+.002,.374,.134,.001,.001);
+       const y=-.023+i*.0117;
+       box(vent,pad,0,y,-.017,w-.017,.005,.014).rotation.x=.17;
+       if(!lite)box(vent,lining,0,y+.002,-.024,w-.022,.001,.001);
      }
-     for(const d of [-.042,-.021,0,.021,.042])box(body,ink,x+d,.93,.383,.002,.058,.004);
-     box(body,ink,x,.931,.372,.032,.011,.014,.003);
-     box(body,alloy,x,.932,.364,.026,.003,.002);
+     if(!lite)for(const d of [-2,-1,0,1,2])box(vent,ink,d*w*.137,0,-.015,.002,.058,.004);
+     box(vent,ink,0,.001,-.026,.032,.011,.014,lite?0:.003);
+     box(vent,alloy,0,.002,-.034,.026,.003,.002);
    }
-   box(body,ink,0,.93,.386,.023,.042,.024,.004);
-   cord(body,bead,[[-.007,.926,.373],[0,.939,.373],[.007,.926,.373]],.0017);
-   box(body,bead,0,.926,.373,.016,.003,.003);
+   // Два поворотных регулятора с насечками по кромке и индексами.
+   const dial=group(body,s*.104,.834,.406);
+   dial.rotation.z=s*.48;
+   for(const [m,z,r,h] of [[zinc,.006,.032,.017],[pad,-.005,.028,.018],[ink,-.015,.021,.005]])
+     cyl(dial,m,0,0,z,r,h,r,lite?12:24).rotation.x=pi*.5;
+   box(dial,lining,0,.02,-.018,.003,.011,.002);
+   if(!lite)for(let i=0;i<16;i++){
+     const a=i*pi/8;
+     box(dial,cushion,.0278*Math.sin(a),.0278*Math.cos(a),-.007,.003,.002,.012).rotation.z=-a;
+   }
+ }
+ box(body,ink,0,.93,.386,.023,.042,.024,lite?0:.004);
+ cord(body,bead,[[-.007,.926,.373],[0,.939,.373],[.007,.926,.373]],.0017);
+ box(body,bead,0,.926,.373,.016,.003,.003);
+ box(body,knit,0,.845,.413,.321,.079,.03,lite?0:.01);
+ for(let i=-1;i<=1;i++){
+   const x=i*.042;
+   box(body,pad,x,.839,.394,.038,.026,.014,lite?0:.005);
+   box(body,i===0?lining:knit,x,.846,.386,.011,.002,.002);
+   if(!lite)for(let j=-1;j<=1;j++){
+     const a=x+.005*j;
+     cord(body,seam,[[a,.831,.387],[a-.001,.834,.387],[a+.001,.838,.387],[a,.842,.387]],.00065,3);
+   }
  }
  const joint=(owner,...args)=>{const a=group(owner,...args);a.userData.dynamic=true;return a;};
  // Посадка на подушке с опорой пяток. Два звена каждой ноги сходятся в
@@ -1003,7 +1115,8 @@ export function vehicle(k,p){
    for(let i=start;i<end;i++)socket.push([2,i]);
    for(let j=2;j<6;j++)socket.push([j,end]);
    for(let i=end;i>middle;i--)socket.push([6,i]);
-   const palmGeo=loft(hand,lite?digit:skin,contour,s<0).geometry,indices=[];
+   const palmSurface=loft(hand,lite?digit:skin,contour,s<0);
+   const palmGeo=palmSurface.geometry,indices=[],fingers=[];
    for(let j=0;j<contour.length-1;j++)for(let i=0;i<slices;i++){
      if(j>=2&&j<6&&i>=start&&i<end)continue;
      const a=6*(j*slices+i);
@@ -1053,7 +1166,9 @@ export function vehicle(k,p){
          return [s*p.x,p.y,p.z];
        }));
      }
-     const attrs=loft(hand,digit,rings,s<0).geometry.attributes;
+     const surface=loft(hand,digit,rings,s<0);
+     fingers.push({surface,axisT,cols:n+1,thumb});
+     const attrs=surface.geometry.attributes;
      const tip=attrs.normal;
      for(let i=0;i<=n;i++)meet(edge[i%n],tip,i);
      if(thumb)for(let i=0;i<n;i++){
@@ -1086,6 +1201,34 @@ export function vehicle(k,p){
      total.normalize();
      for(const [normals,i] of owners)normals.setXYZ(i,total.x,total.y,total.z);
    }
+   // Три малых движения хвата. Кончики распрямляются по касательной
+   // к ободу. Общая с ладонью кромка имеет нулевой вес во всех позах.
+   // Все фаланги одной руки отрисовываются за один вызов на обоих профилях.
+   const surfaces=fingers.map(f=>f.surface);
+   if(lite)surfaces.unshift(palmSurface);
+   const digits=T.mergeGeometries(surfaces.map(o=>o.geometry));
+   const count=digits.attributes.position.count;
+   const deltas=Array.from({length:3},()=>new T.BufferAttribute(new Float32Array(count*3),3));
+   let startAt=lite?palmGeo.attributes.position.count:0;
+   for(const [j,{surface,axisT,cols,thumb}] of fingers.entries()){
+     const shift=deltas[thumb?0:j<2?1:2];
+     for(let row=1;row<axisT.length;row++){
+       const u=axisT[row],f=u*u*(3-2*u);
+       const reach=thumb?.0061:[.0068,.0043,.0039,.0065][j];
+       const lift=thumb?.005:j===0?.0015:j===3?-.0017:0;
+       const dx=-s*reach*f*(thumb?.84:.74);
+       const dz=reach*f*(thumb?-.26:1.04);
+       for(let col=0;col<cols;col++){
+         const index=startAt+row*cols+col;
+         shift.setXYZ(index,dx,lift*f,dz);
+       }
+     }
+     startAt+=surface.geometry.attributes.position.count;
+   }
+   digits.morphTargetsRelative=true;
+   digits.morphAttributes.position=deltas;
+   for(const o of surfaces){o.removeFromParent();o.geometry.dispose();}
+   const flex=mesh(hand,digits,digit).morphTargetInfluences;
    const upper=joint(man),fore=joint(man);
    const jacket=sleeve(upper,fabric,[[-.064,.014],[-.047,.048],[-.024,.066],[.002,.079],[.055,.083],[.129,.072],[.153,.076],
      [.166,.065],[.2,.071],[.227,.061],[.26,.072],[.287,.063],[.32,.031],[.321,0]],lite?8:24,.0038);
@@ -1124,25 +1267,32 @@ export function vehicle(k,p){
      }
    }
    const wristLocal=v(s*.024,-.033,-.071);
-   arms.push({s,upper,fore,wristLocal,grip,hand});
+   arms.push({s,upper,fore,wristLocal,grip,hand,flex});
  }
  const yAxis=v(0,1,0),shoulder=v(),wrist=v(),elbow=v(),line=v(),out=v();
  function gripWheel(rolling,brace,inhaling,relax,recover,reach,damping,t){
    chest.updateMatrix();steer.updateMatrix();hub.updateMatrix();
-   for(const {s,upper,fore,wristLocal,grip,hand} of arms){
+   for(const {s,upper,fore,wristLocal,grip,hand,flex} of arms){
      // После остановки пальцы поочерёдно смещаются по ободу на несколько
      // миллиметров. Опорная точка остаётся общей у ладони и предплечья.
      const release=s>0?relax:recover;
-     if(!lite){
-       grip.rotation.z=s*(.301-(s>0?.044:.036)*release+.011*brace);
-       // Пронация вокруг осевой линии обода. Проворот ладони меняет
-       // точку запястья, но не уводит пальцы с рулевого колеса.
-       hand.rotation.y=s*(.065*release-.026*brace+.009*Math.sin(2.42*t+s))-.036*rolling;
-     }
+     // Большой палец сдвигается первым, безымянный и мизинец чуть
+     // запаздывают. Перед началом движения хват снова становится плотным.
+     const pause=t-(s>0?9.73:10.25),rest=t-(s>0?17.43:17.65);
+     const tension=1-Math.min(.94,brace*.78+Math.abs(rolling)*.29);
+     const shift=release*(1-release)*4;
+     flex[0]=tension*(.12+.05*inhaling+.41*release+.39*shift+.43*Math.exp(-rest*rest*20));
+     flex[1]=tension*(.16+.38*release+.44*Math.exp(-((pause-.08)**2)*37)+.33*Math.exp(-((rest-.1)**2)*27));
+     flex[2]=tension*(.17+.08*inhaling+.32*release+.4*Math.exp(-((pause-.24)**2)*20)+.35*Math.exp(-((rest-.2)**2)*25));
+     grip.rotation.z=s*(.301-(s>0?.044:.036)*release+.011*brace);
+     // Пронация вокруг осевой линии обода. Проворот ладони меняет
+     // точку запястья, но не уводит пальцы с рулевого колеса.
+     hand.rotation.y=s*(.065*release-.026*brace+.009*Math.sin(2.42*t+s))-.036*rolling;
      hand.updateMatrix();grip.updateMatrix();
-     const lift=.002*inhaling+.005*brace-.004*release+.002*s*rolling-.3*damping;
+     const load=.0048*reach*s+.0027*s*rolling;
+     const lift=.002*inhaling+.005*brace-.004*release+load-.3*damping;
      shoulder.set(s*(.192-.002*brace),.253+lift,
-       -.009+.006*brace-.003*release+.006*s*reach+.002*s*rolling).applyMatrix4(chest.matrix);
+       -.009+.006*brace-.003*release+1.55*load+.002*shift).applyMatrix4(chest.matrix);
      wrist.copy(wristLocal).applyMatrix4(hand.matrix).applyMatrix4(grip.matrix).applyMatrix4(steer.matrix).applyMatrix4(hub.matrix);
      const span=line.subVectors(wrist,shoulder).length();
      line.normalize();
@@ -1343,7 +1493,7 @@ export function vehicle(k,p){
    const nod=hold(11.13,11.466,11.521,11.931);
    const lift=hold(12.667,13.427,13.916,14.572);
    const check=hold(15.365,16.199,16.64,17.42);
-   const breath=Math.sin(1.686*t+.03*Math.sin(2.19*t));
+   const breath=Math.sin(1.686*t+.1*Math.sin(2.19*t)-.22*visit);
    const decel=Math.min(1,1.67*speed)*braking;
    // Короткое запаздывание массы головы на неровности получаем из профиля
    // дороги за 100 мс до текущего положения. История кадров не нужна.
@@ -1371,7 +1521,11 @@ export function vehicle(k,p){
    chest.position.x=-.008*lean+.003*torque+.00085*Math.sin(1.82*t);
    chest.position.y=.759+.0021*breath-.25*(body.position.y-.018)-.002*brace+.29*lag;
    chest.position.z=.008*brace-.0027*settle+.0015*breath-.006*push-.003*release;
-   chest.scale.z=1+.009*breath;
+   // Рёбра при вдохе расходятся прежде подъёма плеч. При повороте
+   // к окну плечевой пояс нагружается несимметрично, затем расслабляется.
+   const ribs=Math.sin(1.686*t+.24-.22*visit);
+   chest.scale.x=1+.007*ribs-.003*brace;
+   chest.scale.z=1+.014*ribs+.004*lean-.005*brace;
    head.position.y=.444-.0032*nod-.0015*settle+.0008*breath+.19*lag;
    head.position.z=.031+.005*nod+.0032*decel-.0024*push;
    head.position.x=-.004*visit+.001*torque;
@@ -1393,7 +1547,6 @@ export function vehicle(k,p){
      +.37*hold(15.186,15.504,16.57,16.876)+.049*Math.sin(3.627*t);
    const lookY=-.54*glance-.476*mirror+.073*acquire+.66*nod+.29*lift-.15*check+.034*Math.cos(2.93*t);
    express(t,{blink,lookX,lookY,smile:.64*smile,brow:.28*visit+.175*mirror-.15*glance-.22*check});
-   reflection.offset.set(.023+.022*visit+.012*mirror,.032+.024*nod-.019*glance+.01*decel);
    gripWheel(roll,brace,breath,relax,recover,lean,lag,t);
  }
  const move=(t,z,speed,braking)=>{

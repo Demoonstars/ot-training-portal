@@ -57,6 +57,11 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
          <option value="eyes">Глазами охранника</option>
          <option value="drive">Глазами водителя</option>
        </optgroup>
+       <optgroup label="Зеркала автомобиля">
+         <option value="rear">Салонное зеркало</option>
+         <option value="left">Левое зеркало</option>
+         <option value="right">Правое зеркало</option>
+       </optgroup>
        <option value="guard">Охранник</option>
        <option value="person">Сотрудник</option><option value="pass">Пропуск</option>
        <option value="car">Автомобиль</option><option value="axle">Подвеска</option>
@@ -220,7 +225,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    screen.innerHTML='<video controls muted playsinline aria-label="Смена на КПП, 18 секунд, без звука" aria-describedby="vol-script"></video><p id="vol-script" role="status">Работник прикладывает пропуск и проходит через створку. Водитель ждёт, пока охранник поднимет шлагбаум, проезжает и останавливается перед переходом.</p><button type="button" data-vol="endfilm">Вернуться</button>';
    $('.vol-space').append(screen);d.classList.add('in-cinema');
    const clip=film=screen.querySelector('video');
-   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=8',import.meta.url);
+   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=9',import.meta.url);
    clip.addEventListener('error',()=>{
      if(film===clip)screen.querySelector('p').textContent='Видео не загрузилось. Проверьте соединение и откройте его снова.';
    });
@@ -251,7 +256,11 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    const guide=$('.vol-camera-tip');
    guide.hidden=!tip;
    guide.textContent=monitor?'Нажмите на камеру, чтобы увеличить':single?'Нажмите ещё раз для возврата к четырём камерам':'';
-   if(['eyes','walk','drive'].includes(name))canvas.setAttribute('aria-description','Вид от первого лица. Стрелки поворачивают взгляд, плюс и минус меняют приближение. Home возвращает исходный ракурс.');
+   if(['rear','left','right'].includes(name)){
+     guide.hidden=false;
+     guide.textContent='Потяните, чтобы изменить угол обзора';
+     canvas.setAttribute('aria-description','Сместите точку обзора перетаскиванием или стрелками. Плюс и минус меняют приближение, Home возвращает исходный вид.');
+   }else if(['eyes','walk','drive'].includes(name))canvas.setAttribute('aria-description','Вид от первого лица. Стрелки поворачивают взгляд, плюс и минус меняют приближение. Home возвращает исходный ракурс.');
    else if(tip)canvas.setAttribute('aria-description',tip+'. Выбор доступен в списке камер.');
    else canvas.removeAttribute('aria-description');
  }
@@ -266,7 +275,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    const control=room?show:key('shift'),label=control.innerHTML;
    control.setAttribute('aria-busy','true');control.textContent='Загрузка…';
    try{
-     const mod=await (retryShift?import('./entry-shift.js?v=8&retry'):import('./entry-shift.js?v=8'));
+     const mod=await (retryShift?import('./entry-shift.js?v=9&retry'):import('./entry-shift.js?v=9'));
      if(closed||!player||demo||film)return;
      // Не показываем временную текстуру первым кадром. Медленная сеть не блокирует сцену.
      let delay;
@@ -279,7 +288,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
      if(room)onMonitor(room==='room'?'booth':'monitor');
      else if(link){
        const name=new URLSearchParams(location.search).get('view');
-       if(['monitor','eyes','walk','drive','officer','booth','arrival','cab'].includes(name))onMonitor(name);
+       if(['monitor','eyes','walk','drive','rear','left','right','officer','booth','arrival','cab'].includes(name))onMonitor(name);
      }
      toggle.focus({preventScroll:true});
    }catch{
@@ -315,7 +324,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=15'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=16'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;

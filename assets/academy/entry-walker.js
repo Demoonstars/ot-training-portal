@@ -828,6 +828,7 @@ export function walker(k,p){
  const centre=pair=>(pair[0]+pair[1])*.5;
  const up=new T.Vector3(0,1,0),temp=new T.Vector3(),v=new T.Vector3(),pivot=new T.Vector3(),pole=new T.Vector3();
  const hip=new T.Vector3(),ankle=new T.Vector3(),shoulder=new T.Vector3(),inverse=new T.Quaternion();
+ const align=new T.Quaternion();
  // Аналитическое решение двух звеньев, полюс фиксирует сторону сгиба.
  // Все векторы переиспользуются. Ни шага интегрирования, ни накопленных углов.
  function bone(j,from,to,nominal){
@@ -846,12 +847,21 @@ export function walker(k,p){
  }
  function pose(t){
    const leaving=t>=6.5,path=leaving?exit:entry,count=path.length-1;
-   const pace=clamp((t-(leaving?6.5:.6))/(leaving?4.5:2.6))*count;
+   const clock=(t-(leaving?6.5:.6))/(leaving?4.5:2.6)*count;
+   const cycle=clamp(clock/count)*count;
+   // Внутри шага скорость слегка различается для каждой ноги. В двойной
+   // опоре фаза и её производная точно совпадают с общей шкалой КПП.
+   const pace=cycle+.019*sin(pi*cycle)**2*sin(1.64*cycle+.72);
    const step=Math.min(count-1,Math.floor(pace)),phase=pace-step;
    const a=path[step],b=path[step+1],f=smooth(phase),lift=sin(pi*phase);
    const z0=centre(a),z1=centre(b);
    const dz0=step?.5*(z1-centre(path[step-1])):0,dz1=step+1<count?.5*(centre(path[step+2])-z0):0;
-   const z=mix(z0,z1,f)+phase*(1-phase)*mix(dz0,-dz1,phase);
+   const arrest=pulse(t,2.93,3.225,3.29,3.66)+pulse(t,10.68,11.04,11.12,11.62);
+   const ready=pulse(t,.05,.53,.61,.97)+pulse(t,6.01,6.44,6.57,6.97);
+   const checkDoor=pulse(t,5.48,5.92,6.29,6.85);
+   const glance=pulse(t,10.48,11.58,12.72,14.49),returning=pulse(t,13.62,14.97,15.81,17.87);
+   const weight=glance-returning;
+   const z=mix(z0,z1,f)+phase*(1-phase)*mix(dz0,-dz1,phase)-.012*arrest-.009*ready+.011*weight;
    const gait=smooth(Math.min(pace,count-pace)*1.46);
    const sway=(a[0]===b[0]?-1:1)*lift*smooth(Math.min(pace,count-pace)*3);
    // Таз следует за выносимой ногой. Плечевой пояс идёт навстречу,
@@ -861,28 +871,40 @@ export function walker(k,p){
    const swing=direction*cos(beat-.135-.043*sin(1.7*t))*gait;
    const trail=direction*cos(beat-.385)*gait;
    const cushion=sin(beat*2-.48)*gait;
+   // Нагрузка приходит на пятку до завершения переноса веса и успевает
+   // погаснуть уже на следующем шаге, в том числе после последней остановки.
+   const follow=pulse(t,3.01,3.26,3.36,3.81)+pulse(t,10.76,11.12,11.23,11.77);
+   const local=clock-step;
+   const landing=pulse(local,.774,.966,.999,1.24)+(step?pulse(local+1,.774,.966,.999,1.24):0);
    const breathe=sin(1.81*t+.37)+.19*sin(3.62*t+1.15);
 
-   const reach=pulse(t,3.17,4.52,5.27,6.43);
+   const progress=pulse(t,3.17,4.52,5.27,6.43);
+   // Притормозить вынос локтя перед разворотом карты и на обратной дуге.
+   // Координаты и скорость в момент прикладывания сохраняются.
+   const reach=progress+.046*sin(2*pi*progress)*sin(pi*progress);
    const tap=pulse(t,4.12,4.55,5.25,5.78);
    const look=pulse(t,2.19,3.83,5.18,6.38),tilt=pulse(t,3.06,4.43,5.36,6.32);
    const survey=-.69*pulse(t,10.08,11.8,12.79,14.24)+.61*pulse(t,13.71,14.93,15.48,17.4);
-   const shift=.018*sin(t*1.63)*pulse(t,11,12.31,16.56,18)+.009*pulse(t,5.64,6.26,6.5,6.88);
-   const nod=.059*pulse(t,5.13,5.34,5.51,5.79);
+   const shift=.029*weight+.007*sin(t*1.63)*pulse(t,11,12.31,16.56,18)+.009*pulse(t,5.64,6.26,6.5,6.88);
+   const nod=.059*pulse(t,5.13,5.34,5.51,5.79)+.048*pulse(t,11.38,11.67,11.72,12.19);
    const transfer=pulse(t,.07,.53,.65,.95)-pulse(t,6.03,6.48,6.57,6.94);
    const x=-3.30+.032*sway-.037*tilt+shift+.011*transfer;
-   const y=1.045-.025*gait+.023*lift*lift-.0035*cushion-.01*tilt+.0024*breathe-.0033*Math.abs(transfer);
+   const y=1.045-.025*gait+.023*lift*lift-.0035*cushion-.01*tilt+.0024*breathe-.0033*Math.abs(transfer)
+     -.0057*landing-.005*arrest-.004*(glance+returning);
    trunk.position.set(x,y,z-.049*tilt);
-   trunk.rotation.set(-.04-.046*gait-.105*tilt+.008*breathe-.007*swing,.091*swing+.195*tilt+.33*survey,-.042*sway+.045*tilt-shift,'YXZ');
+   trunk.rotation.set(-.04-.046*gait-.105*tilt+.008*breathe-.007*swing-.028*ready-.022*arrest+.017*checkDoor,
+     .091*swing+.195*tilt+.33*survey-.042*checkDoor,-.042*sway+.045*tilt-shift,'YXZ');
    trunk.updateMatrix();
-   head.rotation.set(-.042-.312*look+.018*sin(2*t)+.012*lift*lift-nod-.006*cushion,.014*cos(t*3.1)+.46*look+.72*survey-.092*swing,.042*sway-.046*tilt+.051*survey,'YXZ');
+   head.rotation.set(-.042-.312*look+.018*sin(2*t)+.012*lift*lift-nod-.006*cushion+.016*ready+.015*arrest-.047*checkDoor,
+     .014*cos(t*3.1)+.46*look+.72*survey-.092*swing-.121*checkDoor,.042*sway-.046*tilt+.051*survey+.019*weight,'YXZ');
    // Взгляд приходит на площадку и на следующий ориентир раньше поворота головы.
    const focus=pulse(t,1.96,2.77,5.08,5.8),toward=pulse(t,9.91,10.38,11.86,13.66);
    const other=pulse(t,13.38,13.91,15.23,16.98),confirm=pulse(t,4.89,5.12,5.46,5.89);
    const blink=Math.max(pulse(t,1.15,1.223,1.238,1.34),pulse(t,5.76,5.83,5.859,5.98),
      pulse(t,10.82,10.907,10.93,11.06),pulse(t,14.31,14.38,14.407,14.54),pulse(t,17.1,17.18,17.207,17.32));
-   express(t,{blink,lookX:-.68*focus+.37*look+.58*toward-.53*other+.42*survey+.045*sin(3.43*t),
-     lookY:-.69*focus+.29*look-.16*confirm+.096*toward+.033*sin(t*4.29),
+   const gateLook=pulse(t,5.32,5.54,5.89,6.24);
+   express(t,{blink,lookX:-.68*focus+.37*look+.58*toward-.53*other+.42*survey+.045*sin(3.43*t)+.24*gateLook,
+     lookY:-.69*focus+.29*look-.16*confirm+.096*toward+.033*sin(t*4.29)-.17*gateLook,
      smile:.08+.39*pulse(t,5.02,5.68,6.17,7.44)+.32*pulse(t,10.49,11.43,12.76,14.2),
      brow:-.32*look+.44*confirm+.26*toward+.065*cos(1.63*t)});
    if(vapor)vapor(t);
@@ -895,12 +917,15 @@ export function walker(k,p){
      const push=pulse(phase,.025,.225,.245,.612)*stride;
      const land=pulse(phase,.484,.768,.786,.986)*stride;
      const roll=-.286*push+.168*land;
-     const pivotZ=roll<0?-.219:.082;
      const air=sin(pi*smooth((phase-.079)/.83))**2*stride;
-     const rise=.064*air+pivotZ*sin(roll)+.096*(cos(roll)-1);
+     const yaw=-s*(.083+.032*air);
+     const rise=(.062+.002*s)*air+.219*sin(.286*push)+.082*sin(.168*land)+.096*(cos(roll)-1);
      const travel=smooth((phase-.089)/.802);
-     ankle.set(-3.3+s*(.097+.011*air),.212+rise,mix(a[i],b[i],travel)+pivotZ*(1-cos(roll))-.096*sin(roll));
-     hip.set(x+s*.092,y+.009*s*sway,z+.023*s*pelvis);
+     // След носка и пятки сохраняется и у немного развёрнутого ботинка.
+     const pivotZ=(roll<0?-.219:.082)*(1-cos(roll))-.096*sin(roll);
+     ankle.set(-3.3+s*(.097+.011*air)+sin(yaw)*pivotZ,.212+rise,
+       mix(a[i],b[i],travel+.024*sin(pi*travel)**2)+cos(yaw)*pivotZ);
+     hip.set(x+s*.092,y+.009*s*sway+.006*s*weight,z+.023*s*pelvis+.011*s*weight);
      pole.set(s*(.087+.049*air),0,-1);
      solve(thigh,calf,hip,ankle,.445,.443);
      // Объём ткани перераспределяется поперёк сустава при сгибе.
@@ -908,7 +933,7 @@ export function walker(k,p){
      const knee=smooth((.881-hip.distanceTo(ankle))/.114);
      thigh.scale.x=1+.016*knee;thigh.scale.z=1-.009*knee;
      calf.scale.x=1+.018*knee;calf.scale.z=1-.012*knee;
-     boot.position.copy(ankle);boot.rotation.set(roll,-s*(.083+.032*air),.031*s*air,'YXZ');
+     boot.position.copy(ankle);boot.rotation.set(roll,yaw,.031*s*air,'YXZ');
      shoeShadow.position.set(ankle.x,.121,ankle.z-.063);
      shoeShadow.scale.set(.293-rise,.421-rise,1);
      shoulder.set(s*.211,.439,0).applyMatrix4(trunk.matrix);
@@ -917,17 +942,30 @@ export function walker(k,p){
      wrist.set(x+s*(.267-.015*gait+.006*back)+.005*sin(1.5*t+s),
        y-.125+.021*gait+.048*Math.max(forward,0)**2+.013*back+.005*breathe,
        z-.12-forward*(i?.203:.174)+.006*sin(2.07*t+s));
+     // Свободная рука не замирает вместе с корпусом. Кисти по инерции
+     // завершают мах, при осмотре площадки следуют за поворотом плеч.
+     wrist.z-=.043*follow+.075*s*survey+.042*ready;
+     wrist.y+=.014*follow+.015*ready;
+     if(i===1){
+       wrist.z+=.04*checkDoor-.039*glance;
+       wrist.y+=.018*checkDoor+.028*glance;
+       wrist.x+=.011*glance-.009*checkDoor;
+     }else{
+       wrist.z-=.048*returning+.019*glance;
+       wrist.y+=.049*returning+.016*glance;
+       wrist.x+=.018*returning;
+     }
      const swipe=i===0?reach:0,arc=sin(pi*swipe);
-     if(i===1)flex.rotation.x=-.088-.064*sin(2*t)-.102*trail+.069*tap-.034*cushion+.032*confirm;
+     if(i===1)flex.rotation.x=-.088-.064*sin(2*t)-.102*trail+.069*tap-.034*cushion+.032*confirm-.071*checkDoor+.09*glance;
      if(i===0){
        // Мягкая дуга поднесения. Сначала поднять кисть, затем положить карту на площадку.
        const advance=smooth((swipe-.48)/.52);
-       flex.rotation.x=.014+.052*swing+.145*tap;
+       flex.rotation.x=.014+.052*swing+.145*tap+.041*confirm+.034*arc+.049*returning;
        // Запястье проходит перед плечом. Если сначала поднять его к
        // плечу вплотную, у сгиба локтя теряется устойчивое направление.
        wrist.x=mix(wrist.x,-3.813+.032*cos(.225)+reachZ*sin(.225),advance)+.042*arc;
-       wrist.y=mix(wrist.y,1.331+grip*cos(angle),smooth(swipe*1.51))+.054*arc+.031*(swipe-tap);
-       wrist.z=mix(wrist.z,.242+reachZ*cos(.225)-.032*sin(.225),smooth(swipe))-.018*arc;
+       wrist.y=mix(wrist.y,1.331+grip*cos(angle),smooth(swipe*1.63))+.069*arc+.031*(swipe-tap);
+       wrist.z=mix(wrist.z,.242+reachZ*cos(.225)-.032*sin(.225),smooth(swipe*(1+.34*(1-swipe))))-.014*arc;
      }
      // Сохраняем небольшой сгиб локтя при крайнем выносе руки.
      const length=wrist.distanceTo(shoulder);
@@ -938,8 +976,17 @@ export function walker(k,p){
      const turn=smooth(swipe*1.78);
      fist.rotation.set(mix((i===0?-.159:.128)+.192*forward+.036*sin(t*2.7+s),angle,smooth(swipe*1.15)),
        mix(-s*(1.14+.089*forward),.225,turn),s*(.17+.038*swing-.041*trail)*(1-turn),'YXZ');
-     pole.set(s*(.235-.115*gait+swipe*.64+.315*arc),-.48+.54*swipe+.30*arc,1-.38*swipe);
+     pole.set(s*(.235-.115*gait+swipe*.64+.16*arc),-.48+.54*swipe+.165*arc,1-.38*swipe);
      solve(upper,sleeve,shoulder,wrist,.32,.282);
+     // В переносе кисть расслабленно следует за осью предплечья. Перед
+     // касанием ведущей становится ориентация карты относительно датчика.
+     const free=1-smooth((swipe-.47)/.524);
+     if(free>0){
+       temp.copy(up).applyQuaternion(fist.quaternion);
+       v.copy(up).applyQuaternion(sleeve.quaternion);
+       align.identity().slerp(inverse.setFromUnitVectors(temp,v),free*(i?.65:.665));
+       fist.quaternion.premultiply(align);
+     }
      const bend=smooth((.594-shoulder.distanceTo(wrist))/.311);
      upper.scale.x=1+.025*bend;upper.scale.z=1-.016*bend;
      sleeve.scale.x=1+.022*bend;sleeve.scale.z=1-.018*bend;

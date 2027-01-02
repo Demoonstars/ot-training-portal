@@ -128,12 +128,13 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  function viewpoint(){
    // Камера от первого лица строится после sample(). Так поза, изображение
    // на дисплее и направление взгляда относятся к одному моменту смены.
-   const eyes=inSeat()&&shift.from(viewer,clock,reduce.matches);
+   const mirror=viewer==='rear'||viewer==='left'||viewer==='right';
+   const eyes=inSeat()&&shift.from(viewer,clock,reduce.matches,sideLook,verticalLook);
    const near=eyes ? .119 : .05;
    if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
    if(eyes){
      const {eye,yaw,pitch}=eyes;
-     const e=clamp(pitch+verticalLook,-1.34,1.34),a=yaw+PI+sideLook,d=.93,length=d*Math.cos(e);
+     const e=clamp(pitch+(mirror?0:verticalLook),-1.34,1.34),a=yaw+PI+(mirror?0:sideLook),d=.93,length=d*Math.cos(e);
      Object.assign(pose,{x:eye.x-length*Math.sin(a),y:eye.y-d*Math.sin(e),
        z:eye.z-length*Math.cos(a),a,e,d});
      Object.assign(goal,pose);
@@ -160,6 +161,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(preset.monitor&&!incident){
      preset.monitor.paint(renderer,scene,camera,clock,playing,showingShift,shiftCamera,fps,showingShift?shiftSpeed:1,time);
    }
+   if(showingShift)shift.mirrors.update(renderer,scene,camera,clock,playing,shiftSpeed,viewer,shift.campus);
    // Расширенная площадка нужна только при взгляде с уровня земли.
    // Общий план и видеонаблюдение показывают исходный настольный макет.
    if(inSeat()){

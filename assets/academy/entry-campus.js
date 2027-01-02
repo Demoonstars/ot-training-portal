@@ -141,7 +141,7 @@ export function campus(k,p){
    const len=dir<0?16-9.69:25-3.3,z=dir*(dir<0?16-len/2:25-len/2);
    box(set,road,1.3,0,z,2.52,.035,len);
    for(const side of [-1,1]){
-     box(set,gold,1.3+1.12*side,.019,z,.042,.004,len);
+     box(set,gold,1.3+1.15*side,.019,z,.042,.004,len);
      box(set,slab,1.3+1.37*side,.052,z,.215,.105,len);
    }
  }
@@ -163,7 +163,17 @@ export function campus(k,p){
  const planeAngle=Math.PI/2;
  function hall(x,z,yaw,height){
    const wall=group(set,x,0,z);wall.rotation.y=yaw;
-   plane(wall,glass,0,height/2,0,24,height);
+   if(z===-16){
+     // Сквозной проём за автомобилем. Облицовка обрезана по контуру
+     // ворот, соседние окна сохраняют исходные UV-координаты.
+     for(const [a,b,y,top] of [[-12,2.7,0,height],[6.5,12,0,height],[2.7,6.5,3.94,height]]){
+       const g=new T.PlaneGeometry(b-a,top-y),uv=g.attributes.uv;
+       for(let i=0;i<uv.count;i++){
+         uv.setXY(i,(12+a+(b-a)*uv.getX(i))/24,(y+(top-y)*uv.getY(i))/height);
+       }
+       mesh(wall,g,glass,(a+b)*.5,(top+y)*.5,0);
+     }
+   }else plane(wall,glass,0,height/2,0,24,height);
    box(wall,iron,0,height-.06,0,24.3,.19,.3);
    box(wall,trim,0,height+.06,0,24.33,.092,.32);
    if(z===-16)k.label(wall,'КОРПУС  02',0,2.728,1.307,2.6,.367,'#ffe7ae','#0a2033');
@@ -171,6 +181,7 @@ export function campus(k,p){
    box(wall,trim,0,2.89,.564,4.27,.063,1.55);
    box(wall,beam,0,2.519,1.194,3.98,.036,.034);
    for(const x of [-10,-6,-2,2,6,10]){
+     if(z===-16&&x===6)continue;
      box(wall,paint,x,height*.5,.047,.119,height,.134);
      box(wall,iron,x,1.28,.092,.24,2.56,.18);
      box(wall,gold,x,1.37,.19,.25,.23,.033);
@@ -183,17 +194,40 @@ export function campus(k,p){
  }
  hall(-3.3,-16,0,6);hall(-14,-4,planeAngle,6.37);
  hall(7,25,Math.PI,6);hall(15,9,-planeAngle,6);
- // У обоих концов дороги — погрузочные ворота в цвет фасада.
+ // На въезде дорога выходит из крытого проезда, на дальнем конце — ворота.
  for(const z of [-15.4,24.4]){
    const bay=group(set,1.3,0,z);if(z>0)bay.rotation.y=Math.PI;
-   box(bay,iron,0,2.052,0,4.41,4.14,.36);
+   if(z<0){
+     box(bay,road,0,0,-7.95,3.8,.035,14.7);
+     box(bay,iron,0,4.07,-6.8,4.29,.26,14.1);
+     box(bay,paint,0,1.996,-13.7,4.29,4,.27);
+     for(const side of [-1,1]){
+       box(bay,paint,side*2.08,2,-6.78,.36,4,14);
+       box(bay,zinc,side*1.89,.65,-7,.041,1.23,13.61);
+       box(bay,gold,side*1.15,.021,-7.18,.047,.005,13.28);
+       for(let i=0;i<6;i++){
+         const d=-i*2.53;
+         box(bay,iron,side*1.834,1.956,d,.126,3.918,.153);
+         box(bay,gold,side*1.827,.667,d,.168,.842,.183);
+         box(bay,beam,side*1.81,2.5,d+.094,.139,.643,.04);
+         if(side===1)box(bay,beam,0,3.82,d,2.46,.082,.231);
+       }
+     }
+   }else box(bay,iron,0,2.052,0,4.41,4.14,.36);
    box(bay,steel,0,4.18,.24,4.55,.18,.89);
    box(bay,trim,0,4.29,.24,4.56,.055,.9);
-   for(let i=0;i<14;i++)box(bay,i===6?iron:zinc,0,.135+i*.279,.188,3.8,.268,.073);
+   if(z>0)for(let i=0;i<14;i++)box(bay,i===6?iron:zinc,0,.135+i*.279,.188,3.8,.268,.073);
    for(const side of [-1,1]){
      box(bay,gold,side*1.99,1.38,.22,.134,2.75,.112);
      box(bay,beam,side*1.097,4.075,.49,.977,.054,.11);
    }
+ }
+ // Частый ряд сигнальных столбиков даёт ориентиры для оценки движения в зеркалах.
+ for(const side of [-1,1])for(let i=0;i<4;i++){
+   const x=1.3+side*1.374,z=-10.3-i*1.45;
+   box(set,iron,x,.55,z,.112,.9,.122);
+   box(set,gold,x,.78,z,.118,.141,.129);
+   box(set,trim,x,1.011,z,.134,.051,.154);
  }
  const rng=random(4634);
  for(const side of [-1,1]){

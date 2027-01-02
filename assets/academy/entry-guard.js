@@ -625,8 +625,8 @@ export function guard(k){
        }
      }
    }
-   // Фаланги собраны одной сеткой на кисть. Три позы рассчитываются один
-   // раз при сборке, при движении на GPU меняются лишь веса сгиба.
+   // Фаланги собраны одной сеткой на кисть. Ключи жеста рассчитываются
+   // при сборке. В кадре меняются только веса сгиба на GPU.
    const thumb=joint(palm,-s*.0215,-.003,.033);
    thumb.rotation.order='YXZ';
    const thumbMesh=form(thumb,hand,[
@@ -689,14 +689,17 @@ export function guard(k){
      for(let j=0;j<4;j++){
        const len=[.079,.086,.079,.063][j],width=[.0107,.011,.0101,.009][j];
        const reach=.09-[.001,.001,.005,.012][j],x=s*(-.0285+.019*j);
-       const turn=s*(j-1.42)*(mode===2?.091:s<0?.127:.069);
+       const turn=s*(j-1.42)*(mode===2?.142:mode===3?.106:s<0?.127:.069);
        const aa=Math.cos(turn),ab=Math.sin(turn);
        // Задаём суставы отдельно для руки на мыши, нажатия и приветствия.
        let bend;
        if(s<0){
          bend=j<2?[-.046,.345,.729]:[.157,.648,1.129];
          if(j===0&&mode===1)bend=[.029,.401,.765];
-       }else if(mode===2)bend=[-.036+j*.026,.057+j*.033,.126+j*.056];
+       }else if(mode===2)bend=[-.048+j*.027,.049+j*.042,.109+j*.066];
+       // Между расслабленной кистью и открытой ладонью указательный уже
+       // распрямляется, а безымянный и мизинец ещё слегка подогнуты.
+       else if(mode===3)bend=[-.044+.14*j/3,.056+.073*j*j,.167+.097*j*j];
        else if(mode===1)bend=j===0?[.202,.617,.794]:[-.257+j*.065,.89+j*.06,1.60+j*.098];
        else bend=[.054+j*.05,.29+j*.063,.55+j*.082];
        const ramps=(f,a)=>smooth((f-a+.151)/.302);
@@ -863,10 +866,12 @@ export function guard(k){
      return g;
    }
    const fingers=digitsPose(0),poses=s>0?[digitsPose(1),digitsPose(2)]:[digitsPose(1)];
+   if(s>0&&!lite)poses.push(digitsPose(3));
    for(const a of ['position','normal'])fingers.morphAttributes[a]=poses.map(g=>g.attributes[a]);
    const grip=mesh(palm,fingers,cutis);grip.userData.dynamic=true;
    // Опорная точка указательного пальца в полностью согнутом положении.
-   const offset=V(),rotation=new T.Quaternion().setFromEuler(new T.Euler(.426,0,.085,'YXZ'));
+   const touch=new T.Euler(.281,-.113,.069,'YXZ');
+   const offset=V(),rotation=new T.Quaternion().setFromEuler(touch);
    if(s>0){
      let low=Infinity;
      for(let i=0;i<S*(R+1);i++){
@@ -885,33 +890,56 @@ export function guard(k){
    };
 
    return (press,cta,salute,t)=>{
-     sh.set(s*.199,.447,.027).applyMatrix4(chest.matrix);
+     // Движение начинается с лопатки. Плечевой сустав идёт немного
+     // вперёд ещё до отрыва руки и опускается после возвращения кисти.
+     const reach=wave(9.14,9.87,t)-wave(10.49,11.31,t);
+     const lift=wave(11.09,11.92,t)-wave(12.58,13.62,t);
+     const carry=wave(7.46,8.35,t)-wave(15.85,17.33,t);
+     const height=s>0?.012*lift+.005*reach:-.003*lift-.004*reach;
+     const advance=s>0?.015*reach+.007*lift:.007*carry;
+     sh.set(s*(.199-.004*reach),.447+height,.027+advance).applyMatrix4(chest.matrix);
      if(s>0){
        // В момент подтверждения кончик указательного пальца касается клавиши.
        // Запястье ведёт движение. Ладонь раскрывается чуть позже и
        // расслабляется раньше, чем рука возвращается к пульту.
-       const tilt=wave(11.45,12.08,t)-wave(12.59,13.2,t);
-       const drift=Math.sin((t-11.94)*7.2)*tilt;
+       const tilt=wave(11.5,12.025,t)-wave(12.56,13.19,t);
+       // Один короткий взмах в сторону водителя, затем затухающая
+       // отдача. Кисть отстаёт от локтя, пальцы раскрываются последними.
+       const sweep=wave(11.61,12.03,t)-1.44*wave(12.03,12.36,t)+.44*wave(12.36,12.69,t);
+       const drift=wave(11.704,12.126,t)-1.42*wave(12.126,12.454,t)+.42*wave(12.454,12.84,t);
+       const spring=wave(12.78,13.19,t)-wave(13.19,13.68,t);
+       const bridge=wave(10.66,11.205,t)-wave(11.25,11.85,t);
        const arc=salute*(1-salute);
-       const unwind=wave(11.28,12.052,t)-wave(12.62,13.31,t);
+       const unwind=wave(11.36,12.034,t)-wave(12.61,13.26,t);
        const tuck=wave(8.39,9.34,t)-wave(9.34,9.89,t);
        const relax=wave(13.25,13.68,t)-wave(13.69,14.61,t);
-       palm.rotation.set(.066+press*.36-salute*1.53+.47*arc+.036*drift,
-         .125*(1-press)+salute*1.51-.086*drift,
-         -.08*(1-press)+press*.085-salute*.16+.155*drift+.063*(unwind-salute)-.045*relax,'YXZ');
-       thumb.rotation.set(.221+.128*press+.034*drift,-.69-.253*tilt+.046*tuck-.029*relax,-.35,'YXZ');
-       grip.morphTargetInfluences[0]=press;
-       grip.morphTargetInfluences[1]=unwind*.56+tilt*.44;
-       grip.morphTargetInfluences[0]+=(1-press)*(.16*tuck+.12*relax);
+       palm.rotation.set(.066*(1-press)+press*touch.x-salute*1.47+.31*arc+.045*drift+.059*spring,
+         .125*(1-press)+press*touch.y+salute*1.68-.094*drift+.119*bridge,
+         -.08*(1-press)+press*touch.z-salute*.112+.146*drift+.068*(unwind-salute)-.043*relax,'YXZ');
+       thumb.rotation.set(.221+.128*press+.043*drift-.053*spring,
+         -.69-.253*tilt+.046*tuck-.029*relax,-.35+.081*unwind+.036*drift,'YXZ');
+       const open=unwind*.56+tilt*.44;
+       const curl=press+(1-press)*(.16*tuck+.12*relax);
+       const weights=grip.morphTargetInfluences;
+       weights[0]=curl;
+       weights[1]=open*(1-curl);
+       if(!lite){
+         const trailing=.71*(wave(11.3,11.614,t)-wave(11.615,12.057,t))+
+           .51*(wave(12.61,12.91,t)-wave(12.91,13.37,t));
+         weights[1]*=1-trailing;
+         weights[2]=trailing*(1-curl);
+       }
        const contact=offset;
-       wrist.set(-.971+.016*cta+.006*tuck,1.467+.011*cta+.008*tuck-.003*relax,-.796-.009*tuck);
+       // До поворота к окну расслабленные пальцы лежат у края папки.
+       // Перед нажатием рука слегка приподнимается и отходит от листа.
+       wrist.set(-.971+.016*cta+.006*tuck,1.4532+.012*cta+.008*tuck+.002*relax,-.741-.024*cta-.009*tuck);
        const y=1.495-.0315*wave(9.97,10.169,t)-.011*wave(10.169,10.3,t)+.011*wave(10.43,10.523,t)+.0315*wave(10.523,10.65,t);
        wrist.x+=(-.783-contact.x-wrist.x)*press;
        wrist.y+=(y-contact.y-wrist.y)*press+.054*Math.sin(pi*press);
        wrist.z+=(-.603-contact.z-wrist.z)*press;
-       wrist.x+=(-.668-wrist.x)*salute+.218*arc;
-       wrist.y+=(1.841+.012*Math.sin(t*5.5)-wrist.y)*salute+.12*arc;
-       wrist.z+=(-1.151-.017*Math.sin(t*4.2)-wrist.z)*salute-.014*drift;
+       wrist.x+=(-.665-wrist.x)*salute+.178*arc+.009*sweep-.007*spring+.048*bridge;
+       wrist.y+=(1.838-wrist.y)*salute+.102*arc+.011*sweep-.008*spring+.057*bridge;
+       wrist.z+=(-1.148-wrist.z)*salute+.015*sweep+.012*spring-.014*bridge;
      }else{
        const click=wave(.39,.485,t)-wave(.535,.65,t)+wave(15.85,15.954,t)-wave(16.003,16.164,t);
        const flex=wave(7.26,8.52,t)-wave(14.55,16.19,t);
@@ -923,11 +951,20 @@ export function guard(k){
      h.subVectors(wrist,sh);
      const d=h.length();h.normalize();
      // Поворот плеча наружу удерживает локоть над кромкой стола.
-     normal.set(s>0?1.655-.90*salute-.423*press:-.592,-1,-.732);
+     normal.set(s>0?1.40+.264*(1-carry)-.61*lift-.205*press:-.324-.25*carry,-1,-.783);
      bend.copy(normal).addScaledVector(h,-normal.dot(h)).normalize();
      const along=(d*d+.302**2-.28**2)/(2*d);
      el.copy(sh).addScaledVector(h,along).addScaledVector(bend,Math.sqrt(Math.max(.002,.302**2-along**2)));
      vector(upper,sh,el,.287);vector(forearm,el,wrist,.277);
+     if(s>0){
+       // В системе кисти свободная ось локтя не должна принудительно
+       // отводить пальцы вбок. Разворачиваем всю ладонь вокруг её нормали,
+       // оставляя полностью заданную позу при касании кнопки.
+       normal.copy(h).applyQuaternion(inverse.copy(palm.quaternion).invert());
+       const turn=Math.atan2(normal.x,normal.z);
+       const free=(turn-.301*Math.tanh(turn/.412))*(1-press);
+       palm.quaternion.multiply(twist.setFromAxisAngle(axis,free));
+     }
      // Пронация начинается с предплечья. Часы и манжета следуют за
      // поворотом кисти, сохраняя ось локоть — запястье и контакт с кнопкой.
      const roll=s>0?.182*salute-.134*press+.036*cta+.006*beat(t,7):-.094*cta+.009*beat(t,5);
@@ -935,8 +972,9 @@ export function guard(k){
      if(crease)crease.morphTargetInfluences[0]=wave(.496,.219,d);
      if(!lite){
        localElbow.subVectors(el,chest.position).applyQuaternion(inverse.copy(chest.quaternion).invert());
-       const lift=wave(.203,.54,localElbow.y);
-       yokes[s].rotation.z=s*(-.074+.277*lift);
+       const rise=wave(.203,.54,localElbow.y);
+       yokes[s].position.y=.515+height*.57;
+       yokes[s].rotation.z=s*(-.074+.277*rise+.037*lift);
      }
    };
  }
@@ -973,7 +1011,9 @@ export function guard(k){
    for(const a of [-1,1])fac(key,0xe4f6df,a*.0055,.01065,.001,.015,.00026,.0026).rotation.y=-a*.785;
  }
  const left=arm(1),right=arm(-1);
- const blinks=[.974,3.575,5.95,7.372,9.504,12.715,15.87,17.578];
+ // Время смыкания и открытия век меняется вместе с задачей.
+ const blinks=[[.974,.061,.113],[3.575,.054,.107],[5.95,.072,.149],
+   [7.372,.06,.134],[9.504,.057,.118],[12.715,.08,.157],[15.87,.063,.138],[17.578,.071,.165]];
  const expression={};
  const watch=observer(T,head,chest,k.heads||{},k.display);
  const pose=t=>{
@@ -989,31 +1029,42 @@ export function guard(k){
    // Голова начинает поворот, затем разворачиваются плечи, таз и кресло.
    // Опора переходит с одной ноги на другую с отставанием в несколько кадров.
    const rotate=hold(7.52,9.16,15.91,17.89);
-   const swivel=.177*rotate-.036*staff-.084*button;
+   // Перенос веса предваряет подъём руки. После него корпус оседает
+   // раньше кресла, стопы переносят нагрузку с небольшой задержкой.
+   const brace=hold(10.87,11.55,12.28,13.02);
+   const exhale=hold(12.64,13.54,13.69,14.61);
+   const swivel=.177*rotate-.036*staff-.084*button+.028*brace-.016*exhale;
    seat.rotation.y=swivel;
    const load=hold(7.48,8.02,8.37,8.96)+.62*hold(11.16,11.76,12.18,13.25);
    const push=hold(9.38,9.86,10.52,11.24)+.77*hold(15.91,16.73,17.03,17.89);
-   legs[0](rotate-.29*staff,load,button+.44*check);
-   legs[1](rotate-.32*staff,push,button+.44*check);
+   legs[0](rotate-.29*staff,load,button+.44*check-.29*brace);
+   legs[1](rotate-.32*staff,push+.22*exhale,button+.44*check+.34*brace);
    const bodyYaw=-.222-.052*staff+.954*car+.021*settle-.538*button-.102*hold(13.71,15.83,15.91,16.94);
    const straight=staff*(1-check);
-   chest.position.x=-1.1-.014*staff+.014*car+.011*button+.009*load-.004*push;
-   chest.position.z=-1.149+.019*check+.018*button-.021*salute+.002*breath+.005*settle;
-   chest.position.y=1.110+.0027*breath+.01*straight+.003*load;
+   chest.position.x=-1.1-.014*staff+.014*car+.011*button+.009*load-.004*push+.004*brace-.003*exhale;
+   chest.position.z=-1.149+.019*check+.018*button-.021*salute+.002*breath+.005*settle-.003*exhale;
+   chest.position.y=1.110+.0027*breath+.01*straight+.003*load+.0026*brace-.0036*exhale;
    chest.scale.y=1+.0035*breath+.027*straight-.006*button;
    chest.rotation.set(.039+.013*beat(t,3)+.042*check+.054*button-.04*straight,
-     bodyYaw,.023*staff-.029*car+.013*push-.009*settle,'YXZ');
+     bodyYaw+.021*brace-.011*exhale,.023*staff-.029*car+.013*push-.009*settle+.008*brace,'YXZ');
    chest.updateMatrix();
    head.position.set(.007*car-.005*staff,.65+.002*straight-.0025*nod,.07+.004*check-.006*car);
    watch.track(t,expression,nod,-.018+.042*staff-.04*car+.014*button+.008*beat(t,4));
    neckTurn.setFromQuaternion(head.quaternion,'YXZ');
    throat.rotation.set(.16*neckTurn.x,.49*neckTurn.y,.23*neckTurn.z,'YXZ');
    let blink=0;
-   for(const a of blinks)blink+=hold(a-.065,a,a+.012,a+.132);
+   for(const [a,close,open] of blinks){
+     if(t>a-close&&t<a+open)blink+=hold(a-close,a,a+.011,a+open);
+   }
    const ack=hold(4.96,5.64,6.18,7.3);
-   expression.blink=blink;
-   expression.smile=.065+.47*ack+.38*hold(11.25,11.93,12.5,13.18);
-   expression.brow=.23*hold(.91,1.41,1.65,2.25)-.29*check+.35*ack+.26*settle-.35*button+.27*salute;
+   const recognition=hold(10.98,11.44,11.51,12.25);
+   const smile=hold(11.28,11.97,12.21,13.33);
+   // При узнавании сначала поднимаются брови, улыбка чуть запаздывает.
+   // Присмотр к дисплею и к проезду слегка сужает глаза без потери цели.
+   expression.blink=blink+(1-blink)*(.082*check+.065*settle+.074*smile);
+   expression.smile=.062+.465*ack+.431*smile+.018*breath-.039*check;
+   expression.brow=.23*hold(.91,1.41,1.65,2.25)-.29*check+.35*ack+.26*settle-.35*button+
+     .29*recognition+.092*salute-.086*exhale;
    express(t,expression);
    contactMark.visible=t>9.92&&t<10.72;
    if(contactMark.visible)contactMark.material.opacity=.59*hold(9.92,10.188,10.51,10.72);

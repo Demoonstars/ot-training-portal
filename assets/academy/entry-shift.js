@@ -1,10 +1,11 @@
 // Подгружается только для смены. Отдельная группа исключается из обычного осмотра.
-import {campus} from './entry-campus.js?v=1';
-import {viewpoints} from './entry-first-person.js?v=1';
-import {guard} from './entry-guard.js?v=8';
-import {walker} from './entry-walker.js?v=8';
-import {vehicle} from './entry-car.js?v=8';
-import {movement,camera,duration,stages} from './entry-timing.js?v=7';
+import {reflections} from './entry-mirrors.js?v=1';
+import {campus} from './entry-campus.js?v=2';
+import {viewpoints} from './entry-first-person.js?v=2';
+import {guard} from './entry-guard.js?v=9';
+import {walker} from './entry-walker.js?v=9';
+import {vehicle} from './entry-car.js?v=9';
+import {movement,camera,duration,stages} from './entry-timing.js?v=8';
 
 export {prepareFaces} from './entry-portrait.js?v=6';
 
@@ -88,11 +89,11 @@ function access(k,p){
 export function buildShift(k,setup){
  const p=setup.finishes;
  approach(k,p);
- const heads={};
- const actors={...k,onHead:(role,node)=>{heads[role]=node;}};
+ const heads={},mirrors=reflections(k);
+ const actors={...k,mirror:mirrors.add,onHead:(role,node)=>{heads[role]=node;}};
  const door=access(k,p),post=guard({...actors,heads,display:setup.displaySurface,root:k.group(k.root,0,setup.offset,0)},p);
  const pedestrian=walker(actors,p),car=vehicle(actors,p);
- return {shift:true,duration,stages,camera,campus:campus(k,p),sight:post.sight,from:viewpoints(k.T,heads,post.sight),
+ return {shift:true,duration,stages,camera,mirrors,campus:campus(k,p),sight:post.sight,from:viewpoints(k.T,heads,post.sight,mirrors),
    toggle(visible){
      k.root.visible=visible;setup.enter(visible);
    },

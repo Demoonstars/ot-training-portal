@@ -39,7 +39,7 @@ test('КПП · все камеры и перемотка повторяемы �
  const frames=Array.from({length:1081},(_,i)=>movement(i/60));
  for(let i=1080;i>=0;i--)assert.deepEqual(movement(i/60),frames[i]);
  for(const ar of [.54,1,1.9,3.8]){
-   for(const name of ['story','guard','pass','person','car','axle','wide','officer','arrival','driver','cab','badge','switch','grip','booth','eyes','walk','drive','monitor']){
+   for(const name of ['story','guard','pass','person','car','axle','wide','officer','arrival','driver','cab','badge','switch','grip','booth','eyes','walk','drive','rear','left','right','monitor']){
      for(let i=0;i<=duration*10;i++){
        const q=camera(i/10,name,false,ar);
        assert.ok([...q.target,q.width,q.distance,q.azimuth,q.elevation].every(Number.isFinite));
