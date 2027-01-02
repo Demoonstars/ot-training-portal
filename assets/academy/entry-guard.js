@@ -1,4 +1,5 @@
-import {portrait} from './entry-portrait.js?v=5';
+import {observer} from './entry-attention.js?v=1';
+import {portrait} from './entry-portrait.js?v=6';
 import {random,texture} from './volume-kit.js?v=3';
 
 // Смена на проходной. Координаты головы в миллиметрах, остальные размеры в метрах.
@@ -135,7 +136,7 @@ export function guard(k){
    }
    return out;
  }
- const seat=group(root,-1.099,1.001,-1.15);
+ const seat=joint(root,-1.099,1.001,-1.15);
  bead(seat,0x44332f,0,-.035,0,.298,.065,.291,22);
  const back=group(seat,0,.251,-.217);back.rotation.x=-.092;
  bead(back,0x473431,0,0,0,.288,.329,.084,22);
@@ -149,6 +150,55 @@ export function guard(k){
    [.144,0,0,.026],[.125,.169,.145,.024],[.096,.196,.168,.026],
    [.062,.185,.157,.034],[.018,.146,.114,.019],[.012,0,0]
  ],lite?11:22,.79);
+ // Раздельный перекат стоп вокруг подушечек плюсны. Для опорной ноги
+ // подошва прилегает к подножке. Колено следует за бедром, а не за носком.
+ function leg(d){
+   const thigh=joint(root),shin=joint(root),shoe=joint(root);
+   const upper=new T.Vector3(0,1,0),ax=new T.Vector3(),knee=new T.Vector3(),ankle=new T.Vector3(),hip=new T.Vector3();
+   const span=(part,start,end,len)=>{
+     ax.subVectors(end,start);part.position.copy(start);
+     part.scale.y=ax.length()/len;part.quaternion.setFromUnitVectors(upper,ax.normalize());
+   };
+   const n=lite?10:21;
+   form(thigh,dark,[
+     [.387,.052,.054],[.348,.109,.081],[.236,.106,.091],[.134,.09,.078],[.09,.092,.084],
+     [.065,.087,.078],[.014,.089,.092],[-.018,.084,.085],[-.065,.069,.061],[-.088,.034,.032],[-.094,0,0]
+   ],n,.86);
+   form(shin,navy,[
+     [.401,0,0],[.389,.046,.054],[.369,.076,.083],[.341,.082,.09],[.309,.078,.085],
+     [.287,.079,.081],[.266,.072,.077],[.245,.078,.084,-.006],[.215,.075,.082,-.009],
+     [.112,.062,.07,-.006],[.094,.068,.071],[.082,.064,.064],[.061,.069,.071],[.034,.061,.061]
+   ],n,.84);
+   form(shoe,black,[[.045,.045,.045,0],[.042,.065,.067],[.04,.063,.071],[-.056,.065,.073],[-.113,.065,.076]],n,.76);
+   form(shoe,0x243341,[[.008,.051,.056,.01],[-.027,.058,.081,.017],[-.034,.062,.095,.032],
+     [-.052,.065,.126,.06],[-.069,.067,.137,.063],[-.094,.069,.137,.063]],n,.66);
+   form(shoe,black,[[-.092,.069,.139,.063],[-.097,.071,.139,.063],[-.115,.071,.139,.063],
+     [-.118,.07,.138,.063],[-.118,0,0,.063]],n,.6);
+   if(!lite){
+     form(shoe,0x5e5853,[[-.098,.0718,.140,.063],[-.101,.0718,.140,.063]],26,.6);
+     for(let j=0;j<5;j++){
+       const z=.036+j*.016,y=.013-.011*j;
+       thread(shoe,0x3f454b,[[-.043,y-.01,z],[0,y,z+.004],[.043,y-.01,z]],.0024,6);
+     }
+     for(const side of sides){
+       thread(shin,blue,[[side*.069,.067,0],[side*.063,.116,0],[side*.075,.21,-.009],
+         [side*.075,.285,-.002],[side*.082,.34,0]],.0015);
+     }
+   }
+   const toe= new T.Vector3(.129*d-1.099,.558,-.595+(d>0?.012:-.018));
+   return (shift,load,lean)=>{
+     // Стопа вращается вокруг неподвижной точки на рифлёной опоре.
+     const swivel=d*.087+shift*.056;
+     shoe.rotation.set(load*.103,swivel,0,'YXZ');
+     ankle.set(0,.118,-.184).applyQuaternion(shoe.quaternion).add(toe);
+     shoe.position.copy(ankle);
+     hip.set(.105*d,.086,.013).applyQuaternion(seat.quaternion).add(seat.position);
+     knee.set(-1.099+d*.139+.043*shift+.01*lean*d,1.036+.57*(ankle.y-.676)-.007*lean,
+       -.795-.023*d*shift+.006*lean);
+     span(thigh,knee,hip,.36);span(shin,ankle,knee,.36);
+   };
+ }
+ const legs=sides.map(leg);
  const chest=joint(root,-1.1,1.110,-1.149);
  // Полы утеплённой куртки собираются поперёк живота, у плеч толще.
  const tunic=form(chest,navy,[
@@ -747,27 +797,32 @@ export function guard(k){
        const tilt=wave(11.45,12.08,t)-wave(12.59,13.2,t);
        const drift=Math.sin((t-11.94)*7.2)*tilt;
        const arc=salute*(1-salute);
+       const unwind=wave(11.28,12.052,t)-wave(12.62,13.31,t);
+       const tuck=wave(8.39,9.34,t)-wave(9.34,9.89,t);
+       const relax=wave(13.25,13.68,t)-wave(13.69,14.61,t);
        palm.rotation.set(.066+press*.36-salute*1.53+.47*arc+.036*drift,
          .125*(1-press)+salute*1.51-.086*drift,
-         -.08*(1-press)+press*.085-salute*.16+.155*drift,'YXZ');
-       thumb.rotation.set(.221+.128*press+.034*drift,-.69-.253*tilt,-.35,'YXZ');
+         -.08*(1-press)+press*.085-salute*.16+.155*drift+.063*(unwind-salute)-.045*relax,'YXZ');
+       thumb.rotation.set(.221+.128*press+.034*drift,-.69-.253*tilt+.046*tuck-.029*relax,-.35,'YXZ');
        grip.morphTargetInfluences[0]=press;
-       grip.morphTargetInfluences[1]=salute*.56+tilt*.44;
+       grip.morphTargetInfluences[1]=unwind*.56+tilt*.44;
+       grip.morphTargetInfluences[0]+=(1-press)*(.16*tuck+.12*relax);
        const contact=offset;
-       wrist.set(-.971+.016*cta,1.467+.011*cta,-.796);
+       wrist.set(-.971+.016*cta+.006*tuck,1.467+.011*cta+.008*tuck-.003*relax,-.796-.009*tuck);
        const y=1.495-.0315*wave(9.97,10.169,t)-.011*wave(10.169,10.3,t)+.011*wave(10.43,10.523,t)+.0315*wave(10.523,10.65,t);
        wrist.x+=(-.783-contact.x-wrist.x)*press;
        wrist.y+=(y-contact.y-wrist.y)*press+.054*Math.sin(pi*press);
        wrist.z+=(-.603-contact.z-wrist.z)*press;
        wrist.x+=(-.668-wrist.x)*salute+.218*arc;
        wrist.y+=(1.841+.012*Math.sin(t*5.5)-wrist.y)*salute+.12*arc;
-       wrist.z+=(-1.352-.027*Math.sin(t*4.2)-wrist.z)*salute-.014*drift;
+       wrist.z+=(-1.151-.017*Math.sin(t*4.2)-wrist.z)*salute-.014*drift;
      }else{
        const click=wave(.39,.485,t)-wave(.535,.65,t)+wave(15.85,15.954,t)-wave(16.003,16.164,t);
-       thumb.rotation.set(.406,.794,.292,'YXZ');
-       grip.morphTargetInfluences[0]=.83*click;
-       palm.rotation.set(.162+.007*beat(t,13),-.277,.046,'YXZ');
-       wrist.set(-1.412+.003*cta,1.372+.0007*beat(t,15),-.837);
+       const flex=wave(7.26,8.52,t)-wave(14.55,16.19,t);
+       thumb.rotation.set(.406-.024*click,.794+.031*flex,.292-.016*flex,'YXZ');
+       grip.morphTargetInfluences[0]=.83*click+.085*flex;
+       palm.rotation.set(.162+.004*beat(t,13)-.018*flex,-.277+.047*flex,.046-.032*flex,'YXZ');
+       wrist.set(-1.412-.006*flex+.002*click,1.372+.0007*beat(t,15)+.003*flex,-.837+.002*cta);
      }
      h.subVectors(wrist,sh);
      const d=h.length();h.normalize();
@@ -812,45 +867,51 @@ export function guard(k){
    for(const a of [-1,1])fac(key,0xe4f6df,a*.0055,.01065,.001,.015,.00026,.0026).rotation.y=-a*.785;
  }
  const left=arm(1),right=arm(-1);
- const blinks=[1.11,4.339,7.041,9.76,12.58,16.58];
+ const blinks=[.974,3.575,5.95,7.372,9.504,12.715,15.87,17.578];
  const expression={};
- // Смена направления начинается со взгляда, плечи поворачиваются с запаздыванием.
- return t=>{
+ const watch=observer(T,head,chest,k.heads||{},k.display);
+ const pose=t=>{
    const at=(a,b)=>wave(a,b,t),hold=(a,b,c,d)=>at(a,b)-at(c,d);
-   const staff=hold(.985,2.95,6.51,7.93);
-   const check=hold(3.43,4.39,4.94,5.55);
-   const nod=hold(5.33,5.67,5.69,6.13)+.67*hold(11.62,11.91,11.96,12.34);
-   const car=hold(6.57,8.52,15.77,17.74);
-   const approach=hold(7.56,8.92,13.82,16.3);
-   const button=hold(9.43,10.05,10.53,11.14),press=hold(9.26,9.97,10.65,11.24);
+   const staff=hold(.98,1.79,5.87,6.65);
+   const check=hold(3.55,4.22,4.98,5.59);
+   const nod=hold(5.32,5.61,5.66,6.12)+.61*hold(11.62,11.91,11.96,12.38);
+   const car=hold(7.21,8.94,15.51,17.56);
+   const button=hold(9.46,10.03,10.47,11.21),press=hold(9.26,9.97,10.65,11.24);
    const salute=hold(11.19,12,12.54,13.43);
-   const bodyYaw=-.164-.2*hold(1.37,3.68,6.43,8.04)+.632*hold(6.97,8.86,15.48,17.93);
    const breath=beat(t,4,.28+.16*beat(t,2))+.15*beat(t,8,.51);
-   const settle=.19*at(8.27,8.78)-.19*at(8.78,9.53);
-   chest.position.x=-1.1-.011*staff+.014*car+.011*button;
-   chest.position.z=-1.149+.019*check+.018*button-.024*salute+.002*breath;
-   chest.position.y=1.110+.0027*breath;
-   chest.scale.y=1+.0035*breath;
-   chest.rotation.set(.039+.013*beat(t,3)+.042*check+.054*button,bodyYaw,.023*staff-.029*car,'YXZ');
+   const settle=hold(8.14,8.88,8.93,9.57);
+   // Голова начинает поворот, затем разворачиваются плечи, таз и кресло.
+   // Опора переходит с одной ноги на другую с отставанием в несколько кадров.
+   const rotate=hold(7.52,9.16,15.91,17.89);
+   const swivel=.177*rotate-.036*staff-.084*button;
+   seat.rotation.y=swivel;
+   const load=hold(7.48,8.02,8.37,8.96)+.62*hold(11.16,11.76,12.18,13.25);
+   const push=hold(9.38,9.86,10.52,11.24)+.77*hold(15.91,16.73,17.03,17.89);
+   legs[0](rotate-.29*staff,load,button+.44*check);
+   legs[1](rotate-.32*staff,push,button+.44*check);
+   const bodyYaw=-.222-.052*staff+.954*car+.021*settle-.538*button-.102*hold(13.71,15.83,15.91,16.94);
+   const straight=staff*(1-check);
+   chest.position.x=-1.1-.014*staff+.014*car+.011*button+.009*load-.004*push;
+   chest.position.z=-1.149+.019*check+.018*button-.021*salute+.002*breath+.005*settle;
+   chest.position.y=1.110+.0027*breath+.01*straight+.003*load;
+   chest.scale.y=1+.0035*breath+.027*straight-.006*button;
+   chest.rotation.set(.039+.013*beat(t,3)+.042*check+.054*button-.04*straight,
+     bodyYaw,.023*staff-.029*car+.013*push-.009*settle,'YXZ');
    chest.updateMatrix();
-   const heading=-.674-.354*staff-.144*check+1.79*car+.537*approach-.8*button;
-   head.rotation.set(.219-.18*staff+.24*check+.187*nod-.128*car+.303*button+.018*beat(t,8),
-     heading+.19*settle-bodyYaw+.021*beat(t,6),-.019+.043*staff-.046*car+.01*beat(t,4),'YXZ');
+   head.position.set(.007*car-.005*staff,.65+.002*straight-.0025*nod,.07+.004*check-.006*car);
+   watch.track(t,expression,nod,-.018+.042*staff-.04*car+.014*button+.008*beat(t,4));
    let blink=0;
-   for(const a of blinks)blink+=hold(a-.076,a,a+.01,a+.153);
-   // Взгляд опережает поворот головы. При переводе внимания сначала
-   // двигаются глаза, затем поворачивается шея и чуть позже плечи.
-   const glance=hold(.81,1.05,1.32,2.41),track=hold(6.41,6.73,7.13,8.52);
-   const buttonGaze=hold(9.26,9.51,10.48,10.76),ack=hold(4.96,5.64,6.18,7.3);
+   for(const a of blinks)blink+=hold(a-.065,a,a+.012,a+.132);
+   const ack=hold(4.96,5.64,6.18,7.3);
    expression.blink=blink;
-   expression.lookX=-.17-.43*glance-.22*staff+.79*track+.31*car-.49*buttonGaze-.45*hold(15.23,15.66,16.15,17.29)+.046*beat(t,6);
-   expression.lookY=-.24+.32*staff-.47*check+.24*nod+.17*car-.72*buttonGaze+.036*beat(t,8,pi*.5);
    expression.smile=.065+.47*ack+.38*hold(11.25,11.93,12.5,13.18);
-   expression.brow=.31*glance-.29*check+.35*ack+.24*track-.35*buttonGaze+.27*salute;
+   expression.brow=.23*hold(.91,1.41,1.65,2.25)-.29*check+.35*ack+.26*settle-.35*button+.27*salute;
    express(t,expression);
    contactMark.visible=t>9.92&&t<10.72;
    if(contactMark.visible)contactMark.material.opacity=.59*hold(9.92,10.188,10.51,10.72);
    key.position.y=.164-.011*hold(10.169,10.3,10.43,10.523);
    left(press,car,salute,t);right(press,car,salute,t);
  };
+ pose.sight=watch.sight;
+ return pose;
 }

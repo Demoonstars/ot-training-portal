@@ -89,8 +89,13 @@ function relief(d,x,y){
  // Переход крыла носа в щёку, парные выступы над губой и мягкая ямка подбородка.
  const philtrum=1.09*gauss((a-4.1+.06*y)/1.95)*gauss((y-6)/6.7);
  const alar=-1.38*gauss((a-18.8+.16*(y-24))/2.1)*gauss((y-23)/6.1);
+ // Короткие складки под нижними веками, височная ямка, разграничение
+ // верхней части щеки и наружного края глазницы.
+ const swell=(d===1?.49:1)*(.78*gauss((y-56.2-.009*(a-35)**2)/3.3)-
+   .54*gauss((y-53.6-.015*(a-35)**2)/2.3))*gauss((a-35)/15);
+ const temple=-1.52*gauss((a-66)/9)*gauss((y-76)/24);
  const chin=(3.65*gauss(x/23)-[.96,.29,.61][d]*gauss(x/4))*gauss((y+37)/12);
- return nose+brow+eye+cheek+crease+lips+chin+alar+philtrum;
+ return nose+brow+eye+cheek+crease+lips+chin+alar+philtrum+swell+temple;
 }
 function surface(row,d,x,y){
  const w=Math.sqrt(Math.max(0,1-(x/row[1])**2));
@@ -134,49 +139,79 @@ function complexion(k,d,map){
  // Смещение взгляда в пикселях атласа, улыбка и напряжение переносицы.
  // Больше не отправляем на GPU весь UV-буфер головы при каждом движении глаз.
  const expression=new T.Vector4(0,0,0,0);
+ const fixation=new T.Vector2(0,5.1);
  const skin=k.mat(0xffffff,0,lite?.67:.74,{map,vertexColors:true,
    emissiveMap:map,emissive:0xffdac2,emissiveIntensity:lite?.094:.127,
    ...(lite?{}:{bumpMap:detail,bumpScale:.000097,roughnessMap:detail})});
  skin.onBeforeCompile=shader=>{
    shader.uniforms.portraitEye={value:iris};
+   shader.uniforms.fixation={value:fixation};
    shader.uniforms.acting={value:expression};
    const detailInput=lite?'':'attribute vec4 zones; varying vec4 vSkin;\n';
    shader.vertexShader=detailInput+'attribute vec4 anatomy; varying vec4 vAnatomy;\n'+shader.vertexShader.replace(
      '#include <begin_vertex>','#include <begin_vertex>\n vAnatomy=anatomy;'+(lite?'':' vSkin=zones;'));
-   shader.fragmentShader=(lite?'':'varying vec4 vSkin;\n')+'varying vec4 vAnatomy; uniform vec4 portraitEye; uniform vec4 acting;\n'+shader.fragmentShader
+   shader.fragmentShader=(lite?'':'varying vec4 vSkin;\n')+'varying vec4 vAnatomy; uniform vec4 portraitEye; uniform vec4 acting; uniform vec2 fixation;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`
      vec2 atlasPx=vec2(1536.,1024.);
      vec2 lidPx=atlasPx*vec2(vMapUv.x,1.-vMapUv.y)-portraitEye.xy;
-     lidPx.x-=sign(lidPx.x)*portraitEye.z;
-     // Радужка движется внутри миндалевидной щели. Уголки глаз и края век остаются на месте.
+     float eyeSide=sign(lidPx.x);
+     lidPx.x-=eyeSide*portraitEye.z;
+     // На шкале атласа глазная щель неподвижна, а центр радужки перемещается
+     // по видимой части сферы. Вблизи экрана оба глаза слегка сходятся.
      float eyeArc=lidPx.x*lidPx.x*.0062;
      float lidGap=abs(lidPx.y-.8)+eyeArc;
-     float openEye=(1.-smoothstep(8.,16.,lidGap))*vAnatomy.w;
-     vec2 eyePx=lidPx-acting.xy*openEye;
-     vec4 faceColor=texture2D(map,vMapUv+acting.xy*openEye*vec2(-1.,1.)/atlasPx);
+     float openEye=(1.-smoothstep(10.,16.,lidGap))*vAnatomy.w;
+     vec2 offset=acting.xy-vec2(eyeSide*fixation.x,1.65);
+     vec2 eyePx=(lidPx-offset)*(1.+offset*offset*vec2(.00032,.00035));
+     vec4 faceColor=texture2D(map,vMapUv);
      vec4 templeColor=texture2D(map,vAnatomy.xy);
      vec4 albedo=mix(faceColor,templeColor,vAnatomy.z);
      float cornea=openEye*portraitEye.w;
+     vec2 atlasDX=dFdx(vMapUv),atlasDY=dFdy(vMapUv);
+     if(cornea>.003){
+       // Не растягиваем исходный зрачок на белке. Изображение каждого глаза
+       // берётся именно из его сектора, включая цвет и волокна радужки.
+       float radius=length(eyePx);
+       vec2 irisSample=vec2(eyePx.x,clamp(eyePx.y,-8.,10.)-.9);
+       float inward=eyeSide*eyePx.x;
+       vec2 scleraSample=vec2(eyeSide*(inward<0.?-1.:1.)*
+          clamp(22.5+.45*(abs(inward)-16.),22.,30.),lidPx.y*.236+.72);
+       vec2 eyeOrigin=portraitEye.xy+vec2(eyeSide*portraitEye.z,0.);
+       vec2 irisUV=(eyeOrigin+irisSample)/atlasPx;
+       vec2 scleraUV=(eyeOrigin+scleraSample)/atlasPx;
+       vec3 pigment=textureGrad(map,vec2(irisUV.x,1.-irisUV.y),atlasDX,atlasDY).rgb;
+       vec3 sclera=textureGrad(map,vec2(scleraUV.x,1.-scleraUV.y),atlasDX,atlasDY).rgb;
+       float limbus=1.-smoothstep(.2,2.4,abs(radius-17.8));
+       float irisEdge=1.-smoothstep(16.4,19.5,radius);
+       float pupil=1.-smoothstep(fixation.y-.55,fixation.y+.68,radius);
+       float shade=1.-smoothstep(-11.,-2.,lidPx.y-eyeArc);
+       #ifdef USE_BUMPMAP
+         vec2 axis=eyePx/max(1.,radius);
+         float fibres=sin(77.*axis.x+63.*axis.y+.17*radius)*sin(35.*axis.x-48.*axis.y);
+         float stroma=smoothstep(6.,9.,radius)*(1.-smoothstep(15.,18.,radius));
+         pigment*=1.+stroma*(.122+.154*fibres);
+       #endif
+       pigment=mix(pigment,vec3(.003,.004,.006),pupil*.84);
+       vec3 globe=mix(sclera*.97,pigment,irisEdge);
+       globe*=1.-.255*limbus-.25*shade-.11*smoothstep(7.,14.,lidGap);
+       albedo.rgb=mix(albedo.rgb,globe,cornea);
+     }
      #ifdef USE_BUMPMAP
        vec3 grain=texture2D(bumpMap,vBumpMapUv).rgb;
        float textureVariation=(grain.b-.488)*.38+(grain.r-.57)*.185;
        albedo.rgb*=1.+textureVariation*(1.-cornea);
        albedo.rgb*=1.-vSkin.y*acting.z-vSkin.z*acting.w;
-       // Лимб, рельеф стромы и тень от верхнего века поверх индивидуального рисунка глаз.
-       if(cornea>.006){
-         float radius=length(eyePx);
-         vec2 axis=eyePx/max(1.,radius);
-         float fibres=sin(77.*axis.x+63.*axis.y+.17*radius)*sin(35.*axis.x-48.*axis.y);
-         float stroma=smoothstep(6.,9.,radius)*(1.-smoothstep(15.,18.,radius));
-         float limbus=1.-smoothstep(.2,2.4,abs(radius-17.8));
-         float shade=1.-smoothstep(-11.,-2.,lidPx.y-eyeArc);
-         albedo.rgb*=1.+cornea*(stroma*(.122+.154*fibres)-.232*limbus-.19*shade);
-       }
      #endif
      diffuseColor*=albedo;
    `)
+   .replace('#include <normal_fragment_maps>',`
+     #include <normal_fragment_maps>
+     #ifdef USE_BUMPMAP
+       normal=normalize(mix(normal,nonPerturbedNormal,cornea));
+     #endif
+   `)
    .replace('#include <emissivemap_fragment>',`
-     vec2 reflection=eyePx+vec2(4.2,3.8)-normalize(vViewPosition).xy*6.;
+     vec2 reflection=eyePx+offset*.32+vec2(4.2,3.8)-normalize(vViewPosition).xy*vec2(6.,-6.);
      float halo=1./(1.+dot(reflection,reflection)*.235);
      vec2 sunDot=reflection-vec2(6.6,.68);
      float rim=1./(1.+dot(sunDot,sunDot)*.86);
@@ -198,7 +233,7 @@ function complexion(k,d,map){
      roughnessFactor=mix(roughnessFactor,.209,cornea);
    `);
  };
- return {skin,iris,expression};
+ return {skin,iris,expression,fixation};
 }
 // Ресницы и брови следуют тем же деформациям, что и лицо.
 // На телефоне их рисунок уже есть в общей карте, отдельную сетку не создаём.
@@ -283,7 +318,7 @@ function fineHair(k,frame,d,weights){
    if(d!==1){targets[2]=weights[1];targets[3]=weights[3];}
  };
 }
-function cranium(k,frame,d,skin,iris,expression){
+function cranium(k,frame,d,skin,iris,expression,fixation){
  const {T,lite}=k;
  const ys=lite?[178,162,140,110,93,84,78,73,70,67,64,61,56,47,38,33,28,24,20,16,10,3,-3,-7,-12,-18,-28,-39,-48,-56,-62]:
  [178,174,168,158,148,136,124,111,101,94,90,86,83,80,77,75,73,71.5,70,68.5,67,65.5,64,62,60,57,54,50,46,42,38,35,32,30,28,26,24,22,20,18,16,13,10,7,4,1,-1,-3,-5,-6.5,-8,-10,-12,-14,-16,-19,-22,-26,-30,-35,-40,-44,-47,-51,-55,-58,-60,-62];
@@ -323,7 +358,7 @@ function cranium(k,frame,d,skin,iris,expression){
      const slide=(218-89*along+8*Math.sin(7.7*along+.044*y))*width;
      const sampleY=imageY+smooth(along*4.1)*(72*gauss((y-64)/23)+39*gauss((y+1)/21));
      const masked=smooth((.824-w)/.53)*smooth((w+.43)/.28)*smooth((y+55)/23)*smooth((92-y)/22);
-     const highlight=smooth(w*3)*gauss(((r-33)/13)**2)*gauss(((y-67+.04*(r-33))/4.95)**2);
+     const highlight=smooth(w*3)*gauss(((r-33)/15.4)**2)*gauss(((y-67+.04*(r-33))/6.45)**2);
      zones.push((cx+side*slide)/1536,1-sampleY/1024,masked*.576,highlight);
      if(!lite)detailUV.push(theta*(1.9+.16*gauss((y-40)/54)),y/36+.029*Math.sin(6*theta));
      const light=(.93+.07*smooth(w*3))*(1-.23*smooth((-36-y)/25))*(1-.34*smooth((y-84)/33));
@@ -331,7 +366,10 @@ function cranium(k,frame,d,skin,iris,expression){
      const pink=smooth(w*3)*(.065*gauss((r-44)/17)*gauss((y-39)/15)+.045*gauss(r/19)*gauss((y-27)/12));
      const crease=(d===1?.027:.083)*smooth(w*3)*gauss((r-50)/8)*gauss((y-63)/9);
      const under=smooth((75-y)/11)*smooth((y-47)/12)*gauss((r-33)/17)*smooth(w*3);
-     const tone=light*(1-crease-.039*under);
+     // Рассеянная окклюзия у ноздрей, под нижней губой и бровями.
+     const shadow=smooth(w*3)*(.105*gauss((y-18.1)/3.9)*gauss(x/15)+
+       .087*gauss((y+19)/4.3)*gauss(x/16.5)+.058*gauss((y-70)/11)*gauss((r-35)/23));
+     const tone=light*(1-crease-.052*under-shadow);
      colors.push(tone*(1+pink),tone*(1-.28*pink),tone*(1-.68*pink));
      const envelope=smooth(w*3);
      const lid= envelope*gauss(((r-33)/17)**2);
@@ -347,7 +385,10 @@ function cranium(k,frame,d,skin,iris,expression){
      morph[1].push(side*(2.74*lift+.81*cheek),5.29*lift+1.43*squint+2.32*cheek,
        -2.8*lift+1.72*cheek-.87*fold+.66*squint);
      const lip=envelope*gauss(r/22)*gauss((y+8)/10);
-     morph[3].push(-side*(lip+.75*furrow),lip*(y+8)*.21-.54*smile-.44*furrow,1.31*lip+.33*furrow);
+     const wing=envelope*gauss((r-12.4)/6)*gauss((y-24)/4.75);
+     const jaw=envelope*gauss(x/37)*gauss((y+32)/16);
+     morph[3].push(side*(.51*wing-lip-.75*furrow),lip*(y+8)*.21-.54*smile-.44*furrow+.29*wing-.9*jaw,
+       1.31*lip+.33*furrow+.31*wing-.59*jaw);
      morph[2].push(side*1.35*furrow,envelope*(3.52+.39*side)*gauss((y-82)/7.6)*gauss((r-27)/24),-.85*furrow);
      if(!lite){
        const bridge=envelope*gauss(x/14)*gauss((y-35)/29);
@@ -388,12 +429,13 @@ function cranium(k,frame,d,skin,iris,expression){
  const weights=obj.morphTargetInfluences;
  const lashes=lite?null:fineHair(k,frame,d,weights);
  // Микродвижения привязаны к времени. При перемотке не скапливается погрешность.
+ const pace=[1.54,1.96,1.38][d];
  const cues=[[.56,2.7,4.14,6.51,8.48,10.03,12.77,15.51,16.98],
    [.78,2.18,3.68,5.14,7.37,8.06,9.79,11.31,13.43,17.42],
    [1.32,2.83,5.43,7.43,9.55,11.08,12.45,14.87,17.38]][d];
  return (t,p)=>{
    const blink=clamp(p.blink||0);
-   weights[0]=blink;weights[1]=clamp(p.smile||0);
+   weights[1]=clamp(p.smile||0);
    weights[2]=clamp(p.brow||0,-1,1);
    const shift=1-blink;
    iris.w=shift*shift;
@@ -404,10 +446,19 @@ function cranium(k,frame,d,skin,iris,expression){
      dart+=(j%2?1:-1)*smooth((dt+.09)/.085)*(1-smooth((dt-.075)/.39));
      if(j%2===0)tension+=gauss((dt-.27)/.32);
    }
-   weights[3]=tension*.49;
-   weights[2]+=.08*dart;lashes?.();
-   const dx=clamp(.134*dart+(p.lookX||0)*(d===1?-1:1),-1,1)*9.98*shift;
-   const dy=clamp((p.lookY||0)+.051*dart,-1,1)*4.71*shift;
+   const breath=.5+.5*Math.sin(t*pace+d);
+   weights[3]=tension*.49+.21*breath;
+   // Рефлекторное движение век и аккомодация не зависят от частоты кадров.
+   const focus=Number.isFinite(p.distance)?clamp(p.distance,.27,20):3;
+   const scan=(d===0?.033:.076)*dart;
+   const yaw=clamp(scan+(p.lookX||0)*(d===1?-1:1),-1,1);
+   const pitch=clamp((p.lookY||0)+scan*.46,-1,1);
+   const convergence=Math.atan(.033/focus);
+   fixation.set(36*convergence*shift,5.47-.95*clamp(convergence*14)+.136*Math.sin(2.4*t+d));
+   weights[0]=blink+shift*(.039*yaw*yaw-.139*pitch);
+   weights[2]=clamp(weights[2]+.081*dart+.096*pitch,-1,1);lashes?.();
+   const dx=36*Math.sin(.43*yaw)*shift;
+   const dy=34*Math.sin(.265*pitch)*shift;
    expression.set(dx,-dy,weights[1],clamp(weights[3]-.92*weights[2]));
  };
 }
@@ -635,12 +686,13 @@ function cut(k,frame,d){
  k.mesh(frame,g,k.mat(0xffffff,0,.79,{vertexColors:true,side:T.DoubleSide}));
 }
 export function portrait(k,head,role){
+ k.onHead?.(role,head);
  const d=ids[role],frame=k.group(head,0,[0,.001,-.067][d],0);
  if(d!==0)frame.scale.setScalar(.001);
  if(d===1)frame.rotation.y=Math.PI;
  const map=atlas(k);
- const {skin,iris,expression}=complexion(k,d,map);
- const express=cranium(k,frame,d,skin,iris,expression);
+ const {skin,iris,expression,fixation}=complexion(k,d,map);
+ const express=cranium(k,frame,d,skin,iris,expression,fixation);
  ears(k,frame,d);cut(k,frame,d);
  if(d===2)spectacles(k,frame);
  return express;

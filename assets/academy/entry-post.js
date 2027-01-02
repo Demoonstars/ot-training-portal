@@ -244,7 +244,8 @@ export function post(k,p){
  }
  // Рабочее место. Дисплей обращён к креслу, а не наружу.
  const station=p.station;
- const display=group(station,-1.79,1.678,-.405);display.rotation.y=pi-.18;
+ const display=p.displayMount||group(station,-1.79,1.678,-.405);
+ if(!p.displayMount)display.rotation.y=pi-.18;
  // Резервный режим для старого кэша и осмотра в расследовании.
  const screen=texture(lite?768:1280,lite?442:736,(c,w,h)=>{
    c.scale(w/256,h/144);

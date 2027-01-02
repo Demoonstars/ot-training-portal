@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=5';
+import {portrait} from './entry-portrait.js?v=6';
 import {texture,random} from './volume-kit.js?v=3';
 
 // Система проходной, метры. Вперёд — отрицательная Z. Время задаёт общая шкала сцены.
@@ -99,9 +99,14 @@ export function walker(k,p){
        // У проймы ткань расходится лучами от места втачивания рукава.
        const pull=drape?pulse(y,.36,.404,.497,.518)*pulse(angular,.09,.38,.9,1)
          *sin(91*(y-.421)+8*angular+1.6*sin(a*3+1)):0;
-       const d=1+crease*gathers+bend+.021*pull;
+       // Натяжение вдоль шва и в складке сгиба на рукавах и брюках.
+       // Тень запекается в существующую сетку без дополнительных слоёв.
+       const sleeve=marks&&!drape&&crease>0;
+       const seam=sleeve?smooth((angular-.933)/.067):0;
+       const creaseLine=sleeve?sin(y*101+3.1*cos(a)+.72*sin(4*a))*pulse(y,.027,.063,.146,.219):0;
+       const d=1+crease*gathers+bend+.021*pull-.008*seam+.013*creaseLine;
        const underarm=drape?-.24*smooth((angular-.74)/.26)*pulse(y,.24,.31,.405,.47):0;
-       ao.push(marks?1+crease*(3.25*gathers-.87*angular)+bend*3.35+underarm+.19*pull:1);
+       ao.push(marks?1+crease*(3.25*gathers-.87*angular)+bend*3.35+underarm+.19*pull-.105*seam+.075*creaseLine:1);
        xyz.push(x+rx*sin(a)*d,y+crease*Math.min(.06,rx)*cos(a*3+phase*.9)+.068*bend,z-rz*cos(a)*d);
        uv.push(drape?i*4/n:i/n,y*3);
        const q=j*(n+1)+i;
@@ -770,12 +775,18 @@ export function walker(k,p){
    const z0=centre(a),z1=centre(b);
    const dz0=step?.5*(z1-centre(path[step-1])):0,dz1=step+1<count?.5*(centre(path[step+2])-z0):0;
    const z=mix(z0,z1,f)+phase*(1-phase)*mix(dz0,-dz1,phase);
-   const gait=clamp(Math.min(pace*2,(count-pace)*2)),sway=(a[0]===b[0]?-1:1)*lift;
-   // Рука чуть запаздывает за опорной ногой. Бёдра и плечи поворачиваются встречно.
-   const swing=(leaving?1:-1)*cos(pi*pace-.135-.043*sin(1.7*t))*gait;
+   const gait=smooth(Math.min(pace,count-pace)*1.46);
+   const sway=(a[0]===b[0]?-1:1)*lift*smooth(Math.min(pace,count-pace)*3);
+   // Таз следует за выносимой ногой. Плечевой пояс идёт навстречу,
+   // свободная кисть отстаёт от плеча, а рука с картой делает меньший мах.
+   const beat=pi*pace,direction=leaving?1:-1;
+   const pelvis=direction*cos(beat+.06)*gait;
+   const swing=direction*cos(beat-.135-.043*sin(1.7*t))*gait;
+   const trail=direction*cos(beat-.385)*gait;
+   const cushion=sin(beat*2-.48)*gait;
    const breathe=sin(1.81*t+.37)+.19*sin(3.62*t+1.15);
 
-   const reach=pulse(t,3.21,4.52,5.27,6.34);
+   const reach=pulse(t,3.17,4.52,5.27,6.43);
    const tap=pulse(t,4.12,4.55,5.25,5.78);
    const look=pulse(t,2.19,3.83,5.18,6.38),tilt=pulse(t,3.06,4.43,5.36,6.32);
    const survey=-.69*pulse(t,10.08,11.8,12.79,14.24)+.61*pulse(t,13.71,14.93,15.48,17.4);
@@ -783,11 +794,11 @@ export function walker(k,p){
    const nod=.059*pulse(t,5.13,5.34,5.51,5.79);
    const transfer=pulse(t,.07,.53,.65,.95)-pulse(t,6.03,6.48,6.57,6.94);
    const x=-3.30+.032*sway-.037*tilt+shift+.011*transfer;
-   const y=1.045-.024*gait+.023*lift*lift-.01*tilt+.0024*breathe-.0033*Math.abs(transfer);
+   const y=1.045-.025*gait+.023*lift*lift-.0035*cushion-.01*tilt+.0024*breathe-.0033*Math.abs(transfer);
    trunk.position.set(x,y,z-.049*tilt);
    trunk.rotation.set(-.04-.046*gait-.105*tilt+.008*breathe-.007*swing,.091*swing+.195*tilt+.33*survey,-.042*sway+.045*tilt-shift,'YXZ');
    trunk.updateMatrix();
-   head.rotation.set(-.042-.312*look+.018*sin(2*t)+.012*lift-nod,.014*cos(t*3.1)+.46*look+.72*survey-.092*swing,.042*sway-.046*tilt+.051*survey,'YXZ');
+   head.rotation.set(-.042-.312*look+.018*sin(2*t)+.012*lift*lift-nod-.006*cushion,.014*cos(t*3.1)+.46*look+.72*survey-.092*swing,.042*sway-.046*tilt+.051*survey,'YXZ');
    // Взгляд приходит на площадку и на следующий ориентир раньше поворота головы.
    const focus=pulse(t,1.96,2.77,5.08,5.8),toward=pulse(t,9.91,10.38,11.86,13.66);
    const other=pulse(t,13.38,13.91,15.23,16.98),confirm=pulse(t,4.89,5.12,5.46,5.89);
@@ -802,31 +813,50 @@ export function walker(k,p){
    for(let i=0;i<2;i++){
      const {s,thigh,calf,boot,upper,sleeve,fist,shoeShadow,flex}=parts[i];
      const dz=b[i]-a[i],stride=Math.min(1,Math.abs(dz)*1.32);
-     const roll=-.28*sin(2*pi*phase)*lift*stride;
-     const rise=(.099-.033*phase)*lift*lift*stride;
-     ankle.set(-3.3+s*(.097+.009*stride*lift),.212+rise,mix(a[i],b[i],f));
-     hip.set(x+s*.092,y+.006*s*sway,z-.019*s*swing);
-     pole.set(s*.12,0,-1);
+     // Толчок с носка и посадка на пятку. Поворот вокруг края подошвы
+     // смещает голеностоп, пока сам край сохраняет точку опоры.
+     const push=pulse(phase,.025,.225,.245,.612)*stride;
+     const land=pulse(phase,.484,.768,.786,.986)*stride;
+     const roll=-.286*push+.168*land;
+     const pivotZ=roll<0?-.219:.082;
+     const air=sin(pi*smooth((phase-.079)/.83))**2*stride;
+     const rise=.064*air+pivotZ*sin(roll)+.096*(cos(roll)-1);
+     const travel=smooth((phase-.089)/.802);
+     ankle.set(-3.3+s*(.097+.011*air),.212+rise,mix(a[i],b[i],travel)+pivotZ*(1-cos(roll))-.096*sin(roll));
+     hip.set(x+s*.092,y+.009*s*sway,z+.023*s*pelvis);
+     pole.set(s*(.087+.049*air),0,-1);
      solve(thigh,calf,hip,ankle,.445,.443);
-     boot.position.copy(ankle);boot.rotation.set(roll,-s*(.083+.037*lift*stride),.026*s*lift*lift*stride,'YXZ');
+     boot.position.copy(ankle);boot.rotation.set(roll,-s*(.083+.032*air),.031*s*air,'YXZ');
      shoeShadow.position.set(ankle.x,.121,ankle.z-.063);
      shoeShadow.scale.set(.293-rise,.421-rise,1);
      shoulder.set(s*.211,.439,0).applyMatrix4(trunk.matrix);
      const wrist=fist.position;
-     wrist.set(x+s*(.266-.012*gait)+.005*sin(1.5*t+s),
-       y-.125+.035*gait+.026*s*swing+.005*breathe,z-.12+s*.182*swing+.006*sin(2.07*t+s));
-     const swipe=i===0?reach:0;
-     if(i===1)flex.rotation.x=-.088-.064*sin(2*t)-.086*swing+.069*tap;
+     const forward=s*trail,back=smooth((-forward-.22)/.78);
+     wrist.set(x+s*(.267-.015*gait+.006*back)+.005*sin(1.5*t+s),
+       y-.125+.021*gait+.048*Math.max(forward,0)**2+.013*back+.005*breathe,
+       z-.12-forward*(i?.203:.174)+.006*sin(2.07*t+s));
+     const swipe=i===0?reach:0,arc=sin(pi*swipe);
+     if(i===1)flex.rotation.x=-.088-.064*sin(2*t)-.102*trail+.069*tap-.034*cushion+.032*confirm;
      if(i===0){
        // Мягкая дуга поднесения. Сначала поднять кисть, затем положить карту на площадку.
-       const advance=smooth((swipe-.44)/.56);
+       const advance=smooth((swipe-.48)/.52);
        flex.rotation.x=.014+.052*swing+.145*tap;
-       wrist.x=mix(wrist.x,-3.813+.032*cos(.225)+reachZ*sin(.225),advance)+.038*sin(pi*swipe);
-       wrist.y=mix(wrist.y,1.331+grip*cos(angle),smooth(swipe*2.35))+.077*sin(pi*swipe)+.051*(swipe-tap)+.052*pulse(swipe,.18,.4,.51,.73);
-       wrist.z=mix(wrist.z,.242+reachZ*cos(.225)-.032*sin(.225),advance);
+       // Запястье проходит перед плечом. Если сначала поднять его к
+       // плечу вплотную, у сгиба локтя теряется устойчивое направление.
+       wrist.x=mix(wrist.x,-3.813+.032*cos(.225)+reachZ*sin(.225),advance)+.042*arc;
+       wrist.y=mix(wrist.y,1.331+grip*cos(angle),smooth(swipe*1.51))+.054*arc+.031*(swipe-tap);
+       wrist.z=mix(wrist.z,.242+reachZ*cos(.225)-.032*sin(.225),smooth(swipe))-.018*arc;
      }
-     fist.rotation.set(mix((i===0?-.159:.128)-.095*s*swing+.044*sin(t*2.7+s),angle,smooth(swipe*1.79)),mix(-s*1.14,.225,smooth(swipe*1.62)),s*.17*(1-smooth(swipe*1.62)),'YXZ');
-     pole.set(s*(.235-.139*gait+swipe*.12),-.48+.552*swipe,1+.12*swipe);
+     // Сохраняем небольшой сгиб локтя при крайнем выносе руки.
+     const length=wrist.distanceTo(shoulder);
+     if(length>.576){
+       const limit=.576+.022*Math.tanh((length-.576)/.022);
+       wrist.lerp(shoulder,1-limit/length);
+     }
+     const turn=smooth(swipe*1.78);
+     fist.rotation.set(mix((i===0?-.159:.128)+.192*forward+.036*sin(t*2.7+s),angle,smooth(swipe*1.15)),
+       mix(-s*(1.14+.089*forward),.225,turn),s*(.17+.038*swing-.041*trail)*(1-turn),'YXZ');
+     pole.set(s*(.235-.115*gait+swipe*.64+.315*arc),-.48+.54*swipe+.30*arc,1-.38*swipe);
      solve(upper,sleeve,shoulder,wrist,.32,.282);
    }
  }

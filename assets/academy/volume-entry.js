@@ -1,7 +1,7 @@
 import {horizon} from './entry-sky.js?v=1';
 import {grove} from './entry-grove.js?v=1';
 import {paving,landscape} from './entry-yard.js?v=2';
-import {post as postHouse} from './entry-post.js?v=4';
+import {post as postHouse} from './entry-post.js?v=5';
 import {relay} from './entry-relay.js?v=1';
 import {instruments} from './entry-instruments.js?v=1';
 import {texture,random} from './volume-kit.js?v=3';
@@ -169,8 +169,12 @@ export function build(k){
  });
  box(station,wood?mat(0xffffff,.013,.59,{map:wood,bumpMap:wood,bumpScale:.00013}):0x985e33,-1.34,1.255,-.42,1.95,.067,.49,.023);
  box(station,iron,-1.79,1.306,-.44,.37,.026,.29);
- const vents=group(station,-1.79,1.678,-.405);
- vents.rotation.y=-.18;
+ // Низкая опора оставляет линию от глаз до лица сотрудника над рамкой.
+ const displayMount=group(station,-1.79,1.572,-.405);
+ displayMount.rotation.set(-.112,Math.PI-.4,0,'YXZ');
+ displayMount.userData.dynamic=true;
+ const vents=group(displayMount);
+ vents.rotation.y=Math.PI;
  for(let i=0;i<8;i++)box(vents,rubber,-.084+i*.024,.091,.03,.014,.038,.007);
  // Фасадные часы с эмалевым циферблатом, латунным рантом и подсветкой.
  const clock=group(root,x0,3.482,-.105);
@@ -238,8 +242,8 @@ export function build(k){
    for(let j=0;j<8;j++)box(strip,zinc,0,-.309+j*.088,.019,.149,.022,.021);
    box(strip,glow,0,.391,.019,.14,.024,.017);
  }
- box(station,iron,-1.79,1.449,-.335,.079,.297,.068);
- box(station,iron,-1.79,1.538,-.368,.156,.06,.053);
+ box(station,iron,-1.79,1.403,-.335,.079,.205,.068);
+ box(station,iron,-1.79,1.492,-.368,.118,.053,.056);
  // Кронштейны под столешницей и узкая тумба с утопленными ручками.
  for(const x of [-2.235,-.465]){
    box(station,iron,x,1.031,-.108,.039,.41,.054);
@@ -250,7 +254,7 @@ export function build(k){
    box(station,paint,-2.081,y,-.667,.43,.324,.018,.008);
    box(station,zinc,-2.081,y+.103,-.683,.169,.018,.028,.004);
  }
- box(station,iron,-1.79,1.678,-.405,.685,.414,.059,.02).rotation.y=-.18;
+ box(displayMount,iron,0,0,0,.685,.414,.059,.02);
  const indicator=group(root,-.57,1.389,-.107);
  box(indicator,iron,0,0,0,.399,.194,.035,.009);
  box(indicator,zinc,0,-.116,0,.053,.048,.018);
@@ -286,7 +290,6 @@ export function build(k){
  box(root,orange,x0,.352,-1.844,2.132,.003,.026);
  const seat=group(station,-1.099,1.001,-1.15);seat.userData.dynamic=true;
  const base=group(station,-1.099,.16,-1.15);
- const feet=group(base);feet.userData.dynamic=true;feet.visible=false;
  shadow(base,0,.378,0,1.14,1.12,.98);
  for(let i=0;i<5;i++){
    const spoke=group(base,0,.45,0);spoke.rotation.y=i*Math.PI*.4;
@@ -306,17 +309,6 @@ export function build(k){
  box(base,steel,0,.384,.469,.584,.016,.312,.006);
  box(base,rubber,0,.394,.469,.578,.004,.306);
  if(!lite)for(let i=0;i<13;i++)box(base,iron,0,.396,.324+.024*i,.557,.003,.007);
- const trousers=mat(0x192937,.01,.9),boot=mat(0x17222d,.04,.51);
- for(const d of [-1,1]){
-   const x=d*.129;
-   const shin=cyl(feet,trousers,x,.688,.371,.082,.351,.061,lite?12:20);
-   shin.rotation.x=-.072;
-   ball(feet,trousers,x,.875,.354,.085,.103,.118);
-   ball(feet,trousers,x,.924,.192,.095,.081,.224);
-   box(feet,rubber,x,.417,.44,.132,.042,.254,.019);
-   box(feet,boot,x,.474,.441,.125,.095,.244,.04);
-   cyl(feet,boot,x,.522,.382,.073,.089,.065,14);
- }
  box(seat,panel,0,-.044,0,.561,.148,.518,.068);
  box(seat,rubber,0,.254,-.263,.08,.568,.055,.024);
  box(seat,panel,0,.34,-.255,.538,.567,.115,.056).rotation.x=-.118;
@@ -344,7 +336,7 @@ export function build(k){
    }
    tube(root,iron,path,.006);
  }
- const displaySurface=postHouse(k,{...finishes,clock,x0,z0,station});
+ const displaySurface=postHouse(k,{...finishes,clock,x0,z0,station,displayMount});
  // Козырёк, считыватели, поворотные штанги и камеры.
  for(const x of [-4.94,-2.676]){
    box(root,paint,x,1.231,-.207,.099,2.25,.134);
@@ -836,12 +828,11 @@ export function build(k){
    {name:'Вентилятор',target:[-1.929,.76,-2.935],distance:1.827,azimuth:2.88,elevation:.214},
    {name:winter?'Украшения':'Хвоя',target:[3.91,2.968,-1.623],distance:4.063,azimuth:-.693,elevation:.151},
    {name:'Внутри КПП',target:[-1.287,1.133,-.988],distance:1.558,azimuth:-2.36,elevation:.239,indoor:'room'},
-   {name:'Монитор',target:[-1.784,1.498,-.437],distance:.764,azimuth:Math.PI-.18,elevation:.051,indoor:'display'}
+   {name:'Монитор',target:[-1.778,1.398,-.434],distance:.764,azimuth:Math.PI-.4,elevation:.131,indoor:'display'}
  ];
  // Повтор происшествия и задание используют исходную конфигурацию поста.
- const shiftSetup={finishes,offset:station.position.y,enter(active){
+ const shiftSetup={finishes,displaySurface,offset:station.position.y,enter(active){
    seat.visible=tripods[1].visible=!active;
-   feet.visible=active;
    deskHalo.scale.setScalar(active?.72:1.37);
    glass.opacity=active?.21:.32;
    if(desk){

@@ -39,7 +39,7 @@ test('КПП · все камеры и перемотка повторяемы �
  const frames=Array.from({length:1081},(_,i)=>movement(i/60));
  for(let i=1080;i>=0;i--)assert.deepEqual(movement(i/60),frames[i]);
  for(const ar of [.54,1,1.9,3.8]){
-   for(const name of ['story','guard','pass','person','car','axle','wide','officer','arrival','driver','cab','badge','switch','grip','booth','monitor']){
+   for(const name of ['story','guard','pass','person','car','axle','wide','officer','arrival','driver','cab','badge','switch','grip','booth','eyes','monitor']){
      for(let i=0;i<=duration*10;i++){
        const q=camera(i/10,name,false,ar);
        assert.ok([...q.target,q.width,q.distance,q.azimuth,q.elevation].every(Number.isFinite));
@@ -118,7 +118,7 @@ test('КПП · внутри поста и у монитора камера не
      }
      if(key==='monitor'){
        // Центр и размеры поверхности дисплея в entry-post.js с учётом поворота корпуса.
-       assert.ok(Math.hypot(tx+1.784,ty-1.500,tz+.437)<.01,label);
+       assert.ok(Math.hypot(tx+1.778,ty-1.398,tz+.434)<.01,label);
        assert.ok(d*tan*ar>.631/2&&d*tan>.358/2,label);
      }else{
        assert.ok(Math.hypot(tx+1.287,ty-1.133,tz+.988)<.05,label);

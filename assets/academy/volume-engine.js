@@ -25,7 +25,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  const pointers=new Map(),ray=new T.Raycaster();
  let exhibit,changed=false,reconstruction,replayAt=-1,replayFactory=incident?.replay;
  // Отдельный сценарий строим при первом запуске. При перемотке меняется только поза.
- let shiftSpeed=1,shiftFactory,shift,showingShift=false,program,shiftCamera='story';
+ let shiftSpeed=1,shiftFactory,shift,showingShift=false,program,shiftCamera='story',firstPerson=false;
  function loadShift(){
    if(!shift){
      const layer=pack.group(pack.root);
@@ -57,6 +57,16 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  // Механика запускается только по команде. Осмотр, пауза и повтор используют один рендерер.
  let closeup=false,portrait=false,clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ // В кресле меняем угол объектива, не перемещая камеру за лицо или за стекло.
+ let eyeZoom=1,sideLook=0,verticalLook=0;
+ const inSeat=()=>showingShift&&track&&firstPerson;
+ function resetEyes(){eyeZoom=1;sideLook=verticalLook=0;}
+ function inspect(dx=0,dy=0,scale=1){
+   eyeZoom=clamp(eyeZoom/scale,1,3.2);
+   sideLook=clamp(sideLook-dx*2.7/(Math.max(400,w)*eyeZoom),-1.08,1.08);
+   verticalLook=clamp(verticalLook+dy*1.65/(Math.max(360,h)*eyeZoom),-.63,.63);
+   watch(true);later();
+ }
  const syncCycle=()=>onCycle(clock,playing,track,closeup,portrait);
  function sample(){
    if(!needsSample||!preset.cycle)return;
@@ -73,7 +83,9 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    const c=preset.cycle;
    const q=showingShift?c.camera(clock,/^cam[1-4]$/.test(shiftCamera)?'monitor':shiftCamera,reduce.matches,camera.aspect):portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
      :closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
-   lens(q.fov);
+   firstPerson=!!q.eyes;
+   if(!firstPerson)resetEyes();
+   lens(firstPerson&&eyeZoom!==1?360/PI*Math.atan(Math.tan(q.fov*PI/360)/eyeZoom):q.fov);
    const [x,y,z]=q.target;
    // При перемотке не накапливаем округление азимута от предыдущего кадра.
    const a=showingShift||snap||closeup||portrait?q.azimuth
@@ -85,7 +97,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(snap||showingShift||!activeMotion||closeup||portrait)Object.assign(pose,goal);
  }
  function follow(snap=false){
-   stop();point=5;track=true;interactive=false;watch(snap);commit();syncCycle();
+   resetEyes();stop();point=5;track=true;interactive=false;watch(snap);commit();syncCycle();
  }
  function play(){
    if(!preset.cycle)return;
@@ -112,6 +124,18 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  }
  const xyz=new T.Vector3(),v=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
  function viewpoint(){
+   // Камера от первого лица строится после sample(). Так поза, изображение
+   // на дисплее и направление взгляда относятся к одному моменту смены.
+   const eyes=inSeat()&&shift.sight;
+   const near=eyes ? .119 : .05;
+   if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
+   if(eyes){
+     const {eye,yaw,pitch}=eyes;
+     const e=clamp(pitch+verticalLook,-1.34,1.34),a=yaw+PI+sideLook,d=.93,length=d*Math.cos(e);
+     Object.assign(pose,{x:eye.x-length*Math.sin(a),y:eye.y-d*Math.sin(e),
+       z:eye.z-length*Math.cos(a),a,e,d});
+     Object.assign(goal,pose);
+   }
    const p=pose,length=p.d*Math.cos(p.e);
    camera.position.set(p.x+length*Math.sin(p.a),p.y+p.d*Math.sin(p.e),p.z+length*Math.cos(p.a));
    camera.lookAt(xyz.set(p.x,p.y,p.z));camera.updateMatrixWorld();
@@ -311,7 +335,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(!on){stop();Object.assign(pose,goal);}
    previous=next=0;later();
  }
- function scale(s){gesture();goal.d*=s;commit();}
+ function scale(s){if(inSeat())return inspect(0,0,s);gesture();goal.d*=s;commit();}
  function pan(dx,dy){
    const f=goal.d*.65/h;
    right.setFromMatrixColumn(camera.matrixWorld,0);up.setFromMatrixColumn(camera.matrixWorld,1);
@@ -319,6 +343,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    goal.x+=v.x;goal.y+=v.y;goal.z+=v.z;
  }
  function zoomAt(x,y){
+   if(inSeat())return eyeZoom>1.1?follow(true):inspect(0,0,.5);
    const r=canvas.getBoundingClientRect();
    ray.setFromCamera({x:(x-r.left)*2/r.width-1,y:1-(y-r.top)*2/r.height},camera);
    const result=ray.intersectObject(pack.root,true).find(hit=>{if(!hit.object.isMesh||hit.object.material.depthWrite===false)return false;for(let p=hit.object;p;p=p.parent)if(!p.visible)return false;return true;});
@@ -345,6 +370,14 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    const dx=e.clientX-p.x,dy=e.clientY-p.y;
    p.travel+=Math.abs(dx)+Math.abs(dy);
    if(!dx&&!dy)return;
+   if(inSeat()){
+     if(pointers.size===2){
+       const q=[...pointers.values()].find(pt=>pt!==p);
+       const old=Math.hypot(p.x-q.x,p.y-q.y),d=Math.hypot(e.clientX-q.x,e.clientY-q.y);
+       if(Math.min(old,d)>9)inspect(0,0,old/d);
+     }else inspect(dx,dy);
+     p.x=e.clientX;p.y=e.clientY;return;
+   }
    gesture();
    if(pointers.size===2){
      const q=[...pointers.values()].find(pt=>pt!==p);
@@ -386,9 +419,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    const k=e.key;
    if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','+','=','-','_'].includes(k))return;
    e.preventDefault();
+   if(k==='Home'&&inSeat())return follow(true);
    if(k==='Home')return replayAt>=0?reconstruct(replayAt):focus(-1);
    if(k.length===1)return scale('=+'.includes(k)?.82:1.22);
    const x=(k==='ArrowRight')-(k==='ArrowLeft'),y=(k==='ArrowUp')-(k==='ArrowDown');
+   if(inSeat())return inspect(-x*58,y*48);
    gesture();
    if(e.shiftKey)pan(-x*55,y*55);else{goal.a+=x*.155;goal.e+=y*.109;}
    commit();

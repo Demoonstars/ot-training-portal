@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=5';
+import {portrait} from './entry-portrait.js?v=6';
 import {texture,random} from './volume-kit.js?v=3';
 
 // Служебный хэтчбек. Размеры в метрах, продольная ось +Z. Кузов и колёса
@@ -147,7 +147,7 @@ export function vehicle(k,p){
    loft(body,paint,rows,s<0);
    box(body,ink,0,.304,s*1.799,1.221,.177,.172,lite?0:.039);
  }
- box(body,rubber,0,.321,0,1.18,.214,3.54);
+ box(body,rubber,0,.297,0,1.18,.166,3.54);
  // Замкнутый периметр остекления. У лобового стекла собственная кривизна.
  const roof=[[-1.692,.931,.688],[-1.645,1.052,.68],[-1.356,1.419,.612],[-1.234,1.479,.602],
    [-1.05,1.509,.602],[-.57,1.525,.609],[-.082,1.515,.615],[.168,1.481,.622],
@@ -339,8 +339,10 @@ export function vehicle(k,p){
  box(body,ink,0,.764,-1.326,1.364,.406,.588);
  box(body,cushion,0,.738,-1.013,1.328,.491,.162,lite?0:.06);
  box(body,ink,0,.558,-.848,1.312,.187,.348);
- box(body,rubber,0,.421,-.22,1.317,.14,2.526);
- box(body,cushion,0,.709,.173,.123,.208,.67);
+ // Передняя ниша для стоп заканчивается у щитка моторного отсека.
+ box(body,rubber,0,.421,-.659,1.317,.14,1.648);
+ box(body,rubber,0,.421,.946,1.317,.14,.194);
+ box(body,cushion,-.024,.701,.173,.11,.193,.67);
  box(body,zinc,0,.824,.292,.08,.019,.136);
  cyl(body,ink,0,.867,.293,.017,.089,.017,8);
  blob(body,ink,0,.908,.293,.036,.03,.023);
@@ -356,7 +358,7 @@ export function vehicle(k,p){
    box(seat,cushion,0,.092,0,.511,.547,.165,lite?0:.05);
    box(seat,cushion,0,.457,0,.306,.199,.12,lite?0:.047);
    if(!lite)for(const x of [-.081,.081])cyl(seat,steel,x,.405,0,.011,.222,.011,7);
-   box(body,ink,s*.633,.788,.032,.082,.281,.904);
+   box(body,ink,s*(s>0?.69:.633),.788,.032,s>0?.058:.082,.281,.904);
    box(body,cushion,s*.324,1.049,-1.08,.299,.207,.142,lite?0:.039);
    box(body,cushion,s*.344,.644,-.011,.516,.144,.438,lite?0:.053);
  }
@@ -559,6 +561,71 @@ export function vehicle(k,p){
    box(body,bead,0,.926,.373,.016,.003,.003);
  }
  const joint=(owner,...args)=>{const a=group(owner,...args);a.userData.dynamic=true;return a;};
+ // Посадка на подушке с опорой пяток. Два звена каждой ноги сходятся в
+ // колене, без масштабирования бедра при повороте носка между педалями.
+ const legs=[],upLeg=v(0,1,0),shinLine=v(),kneePole=v(),hip=v(),ankle=v(),knee=v();
+ for(const side of sides){
+   const thigh=joint(man),shin=joint(man);
+   const boot=side>0?group(man):joint(man);
+   boot.position.set(side>0?.131:-.114,.394,.622);
+   boot.rotation.set(-.51,.115,0,'YXZ');
+   const folds=(owner,profile)=>loft(owner,pad,profile.map(([y,w,h=w],j)=>{
+     const n=lite?8:14;
+     return Array.from({length:n+1},(_,i)=>{
+       const a=pi*2*i/n,crease=.0023*Math.sin(3*a+j*2)*Math.sin(j*pi/(profile.length-1));
+       return [(w+crease)*Math.sin(a),y+crease,(h+crease)*Math.cos(a)];
+     });
+   }));
+   folds(thigh,[[-.081,.018],[-.046,.077,.064],[.063,.079,.069],[.191,.069,.061],
+     [.257,.067,.059],[.306,.064,.053],[.35,.061,.05],[.378,.059,.054],[.41,.054,.041],[.432,.001]]);
+   folds(shin,[[-.051,.012],[-.028,.051],[.009,.063],[.043,.061],[.078,.065],
+     [.132,.063],[.213,.05],[.28,.046],[.304,.05],[.334,.049],[.34,.001]]);
+   // Единый силуэт ботинка с опорой на скруглённую пятку.
+   const shoe=[[-.043,.005,.042,.049],[-.033,.036,.012,.099],[-.016,.045,-.002,.127],
+     [.034,.046,-.006,.114],[.084,.044,.001,.083],[.146,.053,-.005,.071],
+     [.198,.049,0,.063],[.218,.038,.007,.054],[.232,.008,.021,.037]];
+   const n=lite?8:14;
+   loft(boot,ink,shoe.map(([z,w,b,t])=>Array.from({length:n+1},(_,i)=>{
+     const a=pi*2*i/n;
+     return [w*Math.sin(a),b+(t-b)*(.5+.5*Math.cos(a)),z];
+   })));
+   if(!lite){
+     for(const s of sides)cord(boot,rubber,shoe.map(([z,w,b,t])=>[s*w*.86,b+.015,z]),.004,4);
+     for(let j=0;j<4;j++)cord(boot,pad,[[-.027,.1-j*.007,.052+j*.016],[.027,.099-j*.007,.059+j*.016]],.0022,4);
+   }
+   legs.push({side,thigh,shin,boot});
+ }
+ const pedals=[];
+ for(const s of sides){
+   const plate=joint(man,s>0?-.061:-.163,.626,.804);
+   box(plate,ink,0,-.074,.016,.018,.158,.016);
+   box(plate,rubber,0,-.153,0,s>0?.078:.053,.073,.014,.004).rotation.x=.32;
+   if(!lite)for(let j=0;j<4;j++)box(plate,pad,0,-.174+j*.014,-.015+.004*j,s>0?.065:.041,.004,.004);
+   pedals.push(plate);
+ }
+ function pedalWork(brake,gas,cross,weight,bob){
+   pedals[0].rotation.x=-.106*gas;
+   pedals[1].rotation.x=-.14*brake;
+   for(const {side,thigh,shin,boot} of legs){
+     if(side<0){
+       const lift=4*cross*(1-cross);
+       boot.rotation.set(-.503-.151*lift+.103*gas+.139*brake,-.29+.593*cross,-.041*lift,'YXZ');
+     }
+     boot.updateMatrix();
+     hip.set(.079*side-.002*weight,.783-bob*.14,-.028+.003*weight);
+     ankle.set(0,.082,.016).applyMatrix4(boot.matrix);
+     const span=shinLine.subVectors(ankle,hip).length();
+     shinLine.normalize();
+     kneePole.set(-side*.087+(side<0?.037*cross:0),1,0);
+     kneePole.addScaledVector(shinLine,-shinLine.dot(kneePole)).normalize();
+     const along=(.376**2-.335**2+span*span)/(2*span);
+     knee.copy(hip).addScaledVector(shinLine,along).addScaledVector(kneePole,Math.sqrt(Math.max(0,.376**2-along**2)));
+     thigh.position.copy(hip);
+     thigh.quaternion.setFromUnitVectors(upLeg,shinLine.subVectors(knee,hip).normalize());
+     shin.position.copy(knee);
+     shin.quaternion.setFromUnitVectors(upLeg,shinLine.subVectors(ankle,knee).normalize());
+   }
+ }
  // Профиль меняет толщину у каждого шва, на перегибах рукава и в зоне локтя.
  function sleeve(owner,m,rows,n=lite?8:18,wrinkle=0,cuff=false){
    const cloth=m===fabric;
@@ -932,23 +999,31 @@ export function vehicle(k,p){
      box(patch,seam,s*.006,.011,-.006,.003,.005,.028);
      cord(fore,seam,[[.069,.061,0],[.061,.129,0],[.061,.174,0],[.055,.212,0]],.0015);
    }
-   const wristLocal=v(s*(radius+.024),-.033,-.071);
-   arms.push({s,upper,fore,wristLocal,grip});
+   const wristLocal=v(s*.024,-.033,-.071);
+   arms.push({s,upper,fore,wristLocal,grip,hand});
  }
  const yAxis=v(0,1,0),shoulder=v(),wrist=v(),elbow=v(),line=v(),out=v();
- function gripWheel(rolling,brace,inhaling,relax,recover){
+ function gripWheel(rolling,brace,inhaling,relax,recover,reach,damping,t){
    chest.updateMatrix();steer.updateMatrix();hub.updateMatrix();
-   for(const {s,upper,fore,wristLocal,grip} of arms){
+   for(const {s,upper,fore,wristLocal,grip,hand} of arms){
      // После остановки пальцы поочерёдно смещаются по ободу на несколько
      // миллиметров. Опорная точка остаётся общей у ладони и предплечья.
-     if(!lite)grip.rotation.z=s*(.301-(s>0?.04*relax:.034*recover)+.011*brace);
-     grip.updateMatrix();
-     const lift=.002*inhaling+.004*brace-.004*relax+.002*s*rolling;
-     shoulder.set(s*(.192-.002*brace),.253+lift,-.009+.004*brace-.003*recover).applyMatrix4(chest.matrix);
-     wrist.copy(wristLocal).applyMatrix4(grip.matrix).applyMatrix4(steer.matrix).applyMatrix4(hub.matrix);
+     const release=s>0?relax:recover;
+     if(!lite){
+       grip.rotation.z=s*(.301-(s>0?.044:.036)*release+.011*brace);
+       // Пронация вокруг осевой линии обода. Проворот ладони меняет
+       // точку запястья, но не уводит пальцы с рулевого колеса.
+       hand.rotation.y=s*(.065*release-.026*brace+.009*Math.sin(2.42*t+s))-.036*rolling;
+     }
+     hand.updateMatrix();grip.updateMatrix();
+     const lift=.002*inhaling+.005*brace-.004*release+.002*s*rolling-.3*damping;
+     shoulder.set(s*(.192-.002*brace),.253+lift,
+       -.009+.006*brace-.003*release+.006*s*reach+.002*s*rolling).applyMatrix4(chest.matrix);
+     wrist.copy(wristLocal).applyMatrix4(hand.matrix).applyMatrix4(grip.matrix).applyMatrix4(steer.matrix).applyMatrix4(hub.matrix);
      const span=line.subVectors(wrist,shoulder).length();
      line.normalize();
-     out.set(s*(.233+.028*brace-.016*relax+.011*rolling),-1,0);out.addScaledVector(line,-out.dot(line)).normalize();
+     out.set(s*(.221+.01*brace-.004*release)+.011*rolling+.004*inhaling,
+       -1,.034*s*reach);out.addScaledVector(line,-out.dot(line)).normalize();
      const along=(.274**2-.266**2+span*span)/(2*span);
      const away=Math.sqrt(Math.max(.00001,.274**2-along**2));
      elbow.copy(shoulder).addScaledVector(line,along).addScaledVector(out,away);
@@ -1142,28 +1217,51 @@ export function vehicle(k,p){
    const check=hold(15.365,16.199,16.64,17.42);
    const breath=Math.sin(1.686*t+.03*Math.sin(2.19*t));
    const decel=Math.min(1,1.67*speed)*braking;
+   // Короткое запаздывание массы головы на неровности получаем из профиля
+   // дороги за 100 мс до текущего положения. История кадров не нужна.
+   const delayed=base.position.z-.1*speed;
+   const lag=speed>0?(sprung(delayed+axle,speed)+sprung(delayed-axle,speed))*.5-body.position.y:0;
+   const push=hold(5.31,5.75,6.03,7.13)+.58*hold(13.71,14.04,14.33,15.58);
+   const release=hold(9.43,9.615,9.665,10.031)+.53*hold(17.66,17.796,17.81,18.12);
+   const pedal=hold(7.074,7.526,13.245,13.656)+hold(15.393,15.886,18.1,18.5);
+   const gas=hold(5.18,5.59,6.52,7.013)+.58*hold(13.646,14.058,14.646,15.33);
+   pedalWork(braking,gas,pedal,decel-push,body.position.y-.018);
    const rebound=nose-rear;
    steer.rotation.z=.123*hold(5.312,6.315,6.482,7.517)-.082*hold(7.21,7.952,8.094,9.225)
      -.108*hold(13.655,14.75,14.952,15.97)+.065*hold(15.56,16.242,16.613,17.58);
    const settle=hold(8.367,8.666,8.71,9.066)+hold(16.48,16.79,16.845,17.33);
    const roll=hold(5.196,6.19,6.36,7.44)-hold(7.21,7.9,8.15,9.15)-hold(13.357,14.265,14.83,16);
-   const brace=.86*decel+.42*settle;
+   const brace=.77*decel+.32*settle+.16*hold(7.62,8.05,9.37,9.625)+.12*push;
    const relax=hold(9.327,9.848,12.129,12.781);
    const recover=hold(9.933,10.447,12.471,13.109);
-   chest.position.y=.759+.0021*breath-.52*(body.position.y-.018)-.002*brace;
-   chest.position.z=.004*brace-.0027*settle+.0015*breath;
+   const lean=hold(9.12,9.88,12.598,13.578);
+   const torque=hold(5.43,6.35,6.55,7.59)-hold(7.31,8.04,8.21,9.32)-hold(13.73,14.83,15.08,16.09);
+   chest.position.x=-.008*lean+.003*torque+.00085*Math.sin(1.82*t);
+   chest.position.y=.759+.0021*breath-.25*(body.position.y-.018)-.002*brace+.29*lag;
+   chest.position.z=.008*brace-.0027*settle+.0015*breath-.006*push-.003*release;
    chest.scale.z=1+.009*breath;
-   head.position.y=.444-.0023*nod-.0015*settle+.0008*breath;
-   chest.rotation.set(.022*decel+.038*visit+.005*breath+.271*rebound,-.115*visit+.024*mirror,-.016*visit+.006*roll+.015*steer.rotation.z,'YXZ');
-   head.rotation.set(.025+.225*glance-.092*mirror-.169*visit+.20*nod-.107*lift+.046*check+.038*decel+.37*rebound+.011*Math.sin(1.37*t),
-     -.665*visit-.17*glance+.239*mirror+.16*check+.024*Math.sin(1.69*t+.6),.036*visit-.02*mirror+.01*Math.sin(1.41*t),'YXZ');
+   head.position.y=.444-.0032*nod-.0015*settle+.0008*breath+.19*lag;
+   head.position.z=.031+.005*nod+.0032*decel-.0024*push;
+   head.position.x=-.004*visit+.001*torque;
+   chest.rotation.set(.028*decel+.028*lean+.005*breath+.25*rebound-.017*push-.012*release,
+     -.112*lean+.028*mirror+.012*torque,.013*lean+.006*roll+.015*steer.rotation.z,'YXZ');
+   // Направление на окно из точки водителя. Сначала взгляд, чуть позже
+   // поворот головы и плеч. Во время кивка глаза удерживают собеседника.
+   const bearing=Math.atan2(-2.708,-1.067-base.position.z);
+   const pitch=.025+.225*glance+.148*mirror-.153*visit+.169*nod-.107*lift+.046*check
+     +.033*decel+.34*rebound-.25*lag-.017*push-.022*release+.009*Math.sin(1.37*t);
+   const yaw=.744*bearing*visit-.17*glance+.394*mirror+.16*check+.017*Math.sin(1.69*t+.6);
+   head.rotation.set(pitch,yaw,.036*visit-.02*mirror+.01*Math.sin(1.41*t),'YXZ');
    let blink=0;
    for(const at of blinkAt)blink+=hold(at-.067,at,at+.013,at+.146);
-   const lookX=-.22*hold(.33,.51,1.619,1.79)+.49*hold(2.73,2.96,4.03,4.319)
-     -.76*hold(8.793,9.154,12.39,12.826)+.37*hold(15.186,15.504,16.57,16.876)+.049*Math.sin(3.627*t);
-   const lookY=-.54*glance+.178*mirror+.326*visit+.29*lift-.15*check+.034*Math.cos(2.93*t);
+   const acquire=hold(8.904,9.091,12.291,12.555);
+   const fix=(bearing-yaw-chest.rotation.y)/.278;
+   const lookX=-.22*hold(.33,.51,1.619,1.79)+.78*hold(2.73,2.933,4.03,4.319)
+     +Math.max(-.84,fix)*acquire+.48*hold(12.356,12.6,12.89,13.321)
+     +.37*hold(15.186,15.504,16.57,16.876)+.049*Math.sin(3.627*t);
+   const lookY=-.54*glance-.476*mirror+.073*acquire+.66*nod+.29*lift-.15*check+.034*Math.cos(2.93*t);
    express(t,{blink,lookX,lookY,smile:.64*smile,brow:.28*visit+.175*mirror-.15*glance-.22*check});
-   gripWheel(roll,brace,breath,relax,recover);
+   gripWheel(roll,brace,breath,relax,recover,lean,lag,t);
  }
  const move=(t,z,speed,braking)=>{
    base.position.z=z;

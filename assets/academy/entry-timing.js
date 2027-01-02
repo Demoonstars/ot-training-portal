@@ -52,14 +52,16 @@ export function camera(t,key,reduced,aspect){
  // экране камера в салоне остаётся перед пассажирским креслом.
  const narrow=1-curve((aspect-.6)/.44);
  const cab=view([1.636,1.171,z+.12-.051*narrow],.689,-.965,.059,Math.min(.674,aspect*1.39));
+ if(key==='eyes'||(key==='story'&&t>=8.79&&t<9.58))return {eyes:true,...view([-1.38,1.42,-.45],.93,2.4,.15,.01),fov:Math.max(58,Math.min(96,2*Math.atan(.52/aspect)*180/Math.PI))};
  if(key==='cab')return cab;
  if(key==='driver')return view([1.651,1.168,z+.074],1.28,-.171,.053,.755);
  if(key==='officer'){
    // Предел вылета сохраняет камеру внутри кабины по одну сторону стекла.
-   const turn=ramp(t,6.65,8.35)-ramp(t,15.77,17.74);
+   const turn=ramp(t,7.27,8.38)-ramp(t,15.77,17.48);
    const inspect=ramp(t,.91,2.92)-ramp(t,6.51,7.93);
    const shift=-.052-.055*inspect+.134*turn+.015*(ramp(t,9.49,10.36)-ramp(t,10.55,11.44));
-   return view([-1.07+shift*narrow,1.612,-1.035],.748,-.192+.523*drift+.204*narrow*(1-turn)*(1-drift),.043,Math.min(.785,aspect*1.35));
+   return view([-1.09+shift*narrow*.55+.064*turn,1.609+.014*inspect,-1.052-.054*turn],
+     .743-.093*turn,-.27+1.285*turn+.06*drift,.048,Math.min(.785,aspect*1.205));
  }
  if(key==='arrival')return view([-3.309,1.666,door-.046],.817,-2.841,.015,.792);
  // Руки видны в точке контакта. При продолжении показа следим за человеком.
@@ -67,7 +69,7 @@ export function camera(t,key,reduced,aspect){
  if(key==='switch')return t<9.31||t>11.32?post:view([-.787,1.323,-.657],.561,-.53,.506,Math.min(.805,aspect*1.24));
  if(key==='grip')return view([1.544,.995,z+.341],.597,-2.085,.33,Math.min(.808,aspect*1.456));
  if(key==='booth')return {...view([-1.287,1.133,-.988],1.558,-2.36,.239,.01),fov:phone?68:74};
- if(key==='monitor'||(key==='story'&&t>=6.53&&t<7.84))return {...view([-1.784,1.498,-.437],.764,Math.PI-.18,.051,.01),fov:2*Math.atan(Math.max(.346,.46/aspect))*180/Math.PI};
+ if(key==='monitor'||(key==='story'&&t>=6.53&&t<7.84))return {...view([-1.778,1.398,-.434],.764,Math.PI-.4,.131,.01),fov:2*Math.atan(Math.max(.346,.46/aspect))*180/Math.PI};
  if(key==='guard')return post;
  if(key==='person')return employee;
  if(key==='pass')return check;
@@ -81,7 +83,6 @@ export function camera(t,key,reduced,aspect){
  if(t<5.51)return check;
  if(t<7.84)return view([-3.323,1.056,door-.09],3.86,3.376,.197,.846);
  if(t<8.79)return wheel;
- if(t<9.58)return view([1.34,.83,z+.57],5.04,phone?.077:.375,.385,.986);
  if(t<11.09)return post;
  if(t<12.5)return cab;
  if(t<14.29){
