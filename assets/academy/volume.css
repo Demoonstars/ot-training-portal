@@ -279,3 +279,25 @@ dialog.volume[open]{display:grid;grid-template-rows:auto minmax(240px,1fr) auto}
  .vol-cinema{gap:4px;padding:0 6px 6px}
  .volume .vol-cinema p{font-size:.73rem;line-height:1.2}
 }
+/* Скорость меняет только ход демонстрации, ползунок остаётся в секундах сцены. */
+.volume .vol-rate{
+ order:2;appearance:auto;flex:0 0 auto;cursor:pointer;background:#102338f5;
+ border:1px solid #829db5;border-radius:12px;color:#fff;min-height:44px;
+ font:inherit;font-weight:750;font-size:.94rem;padding:4px 6px 4px 10px
+}
+.volume .vol-rate:focus-visible{outline:3px solid #ffdc7f;outline-offset:3px}
+.volume .vol-rate[hidden]{display:none}
+@media(max-width:600px){
+ .volume .vol-rate{font-size:.84rem;min-height:42px}
+ .volume.showing-shift .vol-start{gap:5px}
+ .volume .vol-lens{min-width:0}
+ .volume .vol-lens select{min-width:0;max-width:100%}
+}
+@media(max-width:389px){
+ .volume .vol-rate{padding:4px 1px 4px 7px}
+ .volume .vol-lens svg{display:none}
+ .volume .vol-lens select{padding-inline:6px}
+}
+@media(max-width:700px) and (orientation:landscape){
+ .volume .vol-rate{min-height:36px;font-size:.79rem}
+}

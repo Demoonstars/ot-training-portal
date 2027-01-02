@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=2';
+import {portrait} from './entry-portrait.js?v=3';
 import {texture,random} from './volume-kit.js?v=3';
 
 // Служебный хэтчбек. Размеры в метрах, продольная ось +Z. Кузов и колёса
@@ -358,7 +358,7 @@ export function vehicle(k,p){
  const man=group(body,.344,0,0),fabric=mat(winter?0x315675:0x5686a0,.012,.852);
  const knit=mat(0x1c2a38,.014,.868),seam=mat(0x7193a5,.012,.74);
  const lining=mat(winter?0x536e80:0x92b4bd,.023,.82);
- const flesh=mat(0xad6d50,.017,.693),digit=lite?skin:mat(0xc38362,.01,.59);
+ const flesh=mat(0xad6d50,.017,.693),digit=mat(0xc38362,.01,.59);
  const pad=mat(0x232e36,.016,.791);
  const wool=mat(0x233d55,.013,.89);
  if(!lite){
@@ -371,11 +371,13 @@ export function vehicle(k,p){
    });
    rib.wrapS=T.RepeatWrapping;rib.repeat.x=3;
    Object.assign(wool,{map:rib,bumpMap:rib,bumpScale:.0018});
+ }
+ {
    // Кисть и фаланги имеют разную развёртку. Ногтевая пластинка лежит
    // на подушечке последней фаланги, без выступающих отдельных мешей.
-   for(const m of [skin,digit]){
+   for(const m of (lite?[digit]:[skin,digit])){
      const fingers=m===digit,rnd=random(fingers?412:201);
-     const pores=texture(160,224,(ctx,w,h)=>{
+     const pores=texture(lite?80:160,lite?112:224,(ctx,w,h)=>{
        const a=ctx.createImageData(w,h);
        for(let j=0;j<h;j++)for(let i=0;i<w;i++){
          const u=i/w-.5,y=1-j/h;
@@ -396,12 +398,13 @@ export function vehicle(k,p){
          }
          const n=(j*w+i)*4;
          a.data[n]=pore-vein*.61;
-         a.data[n+1]=pore-vein-21*flush;
-         a.data[n+2]=pore-vein*.79-12*flush;
+         a.data[n+1]=pore-vein-14*flush;
+         a.data[n+2]=pore-vein*.79-8*flush;
          a.data[n+3]=255;
        }
        ctx.putImageData(a,0,0);
        if(fingers){
+         if(lite)ctx.scale(.5,.5);
          const film=ctx.createLinearGradient(0,7,0,52);
          film.addColorStop(0,'#fffef7');film.addColorStop(.14,'#fffbee');
          film.addColorStop(.21,'#ffefed');film.addColorStop(.88,'#ffefe1');film.addColorStop(1,'#ffe6d8');
@@ -413,7 +416,7 @@ export function vehicle(k,p){
          ctx.lineWidth=1.35;ctx.strokeStyle='#a4675855';ctx.stroke();
        }
      });
-     Object.assign(m,{map:pores,bumpMap:pores,bumpScale:.00046});
+     Object.assign(m,{map:pores,...(lite?{}:{bumpMap:pores,bumpScale:.00046})});
    }
  }
  if(!lite){
@@ -595,8 +598,35 @@ export function vehicle(k,p){
  const hub=group(man,0,.949,.335);hub.rotation.x=.417;
  const steer=joint(hub);
  const radius=.159;
- mesh(steer,new T.TorusGeometry(radius,.0167,lite?6:11,lite?24:60),ink);
- mesh(steer,new T.TorusGeometry(radius-.014,.0025,lite?3:5,lite?24:52),pad,0,0,-.008);
+ // Мелкая перфорация, канавка и перекрёстная стяжка из одной
+ // повторяемой полосы. Стежки не требуют отдельных объектов.
+ const bandSize=lite?128:256;
+ const leather=texture(bandSize,bandSize,(c,w,h)=>{
+   const rnd=random(838);
+   const img=c.createImageData(w,h);
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+     const n=(j*w+i)*4;
+     const a=20+17*rnd()+4*Math.cos(2*pi*(8*j+33*i)/w);
+     img.data[n]=a-7;img.data[n+1]=a;img.data[n+2]=a+7;img.data[n+3]=255;
+   }
+   c.putImageData(img,0,0);
+   c.scale(w/256,h/256);c.lineCap='round';
+   for(let j=0;j<20;j++)for(let i=0;i<16;i++){
+     c.fillStyle='#070d1675';c.beginPath();c.arc(i*16+4+(j%2)*8,j*12.8,2.1,0,pi*2);c.fill();
+   }
+   c.fillStyle='#070a11';c.fillRect(0,91,256,7);
+   for(let i=-1;i<12;i++){
+     const x=i*256/12;
+     for(const side of [-1,1]){
+       c.beginPath();c.moveTo(x,94-side*7);c.lineTo(x+15,94+side*7);
+       c.strokeStyle='#05090d';c.lineWidth=5.8;c.stroke();
+       c.strokeStyle=side>0?'#99afbc':'#65798c';c.lineWidth=3.1;c.stroke();
+     }
+   }
+ });
+ leather.wrapS=T.RepeatWrapping;leather.repeat.x=10;
+ const leatherGrip=mat(0xffffff,.025,.584,{map:leather,...(lite?{}:{bumpMap:leather,bumpScale:.0013})});
+ mesh(steer,new T.TorusGeometry(radius,.0167,lite?8:13,lite?36:68),leatherGrip);
  cyl(hub,pad,0,0,.105,.039,.181,.045,12).rotation.x=pi*.5;
  blob(steer,ink,0,-.004,0,.071,.061,.041,lite?9:17);
  ring(steer,alloy,0,0,-.041,.019,.004,12);
@@ -608,10 +638,7 @@ export function vehicle(k,p){
    if(!lite){
      cord(steer,alloy,[[s*.127,-.025,-.014],[s*.066,-.03,-.021],[s*.039,-.049,-.015],[s*.033,-.136,-.013]],.0033);
      for(const j of [0,1,2])box(steer,pad,s*(.079+j*.015),-.007,-.017,.012,.014,.006);
-     for(let i=0;i<34;i++){
-       const a=s*(i*.092),x=.146*Math.cos(a),y=.146*Math.sin(a);
-       box(steer,0x59636a,x,y,-.012,.0015,.008,.0015).rotation.z=a;
-     }
+
    }
  }
  // Каждая кисть следует за рулём, локти вычисляются из геометрии плеча и предплечья.
@@ -628,17 +655,38 @@ export function vehicle(k,p){
      [-.021,.001,.025,.024,.041,.08],[-.01,.001,.028,.018,.039,0],
      [-.003,.001,.029,.014,.038,0],[.005,.001,.029,.012,.036,0],[.011,.001,.027,.009,.034,0],[.016,.001,.025,.001,.029,0]
    ];
-   const slices=lite?8:36;
-   loft(hand,skin,palm.map(([z,y,x,rx,ry,angle],j)=>Array.from({length:slices+1},(_,i)=>{
+   const slices=lite?12:36;
+   const contour=palm.map(([z,y,x,rx,ry,angle],j)=>Array.from({length:slices+1},(_,i)=>{
      const a=pi*2*i/slices,b=ry*Math.cos(a);
      const knuckles=-.00245*Math.max(0,Math.sin(a))*Math.cos(313*b+.3)*Math.sin(j*.31);
      return [s*(x+rx*Math.sin(a)+knuckles),y-b*Math.cos(angle),z+b*Math.sin(angle)];
-   })),s<0);
+   }));
+   // У основания большого пальца вырезаем участок пясти и продолжаем
+   // граничное кольцо фалангой. В обоих разрешениях это единый силуэт.
+   const middle=slices*2/3,extent=slices/12,start=middle-extent,end=middle+extent;
+   const socket=[];
+   for(let i=middle;i>start;i--)socket.push([6,i]);
+   for(let j=6;j>2;j--)socket.push([j,start]);
+   for(let i=start;i<end;i++)socket.push([2,i]);
+   for(let j=2;j<6;j++)socket.push([j,end]);
+   for(let i=end;i>middle;i--)socket.push([6,i]);
+   const palmGeo=loft(hand,lite?digit:skin,contour,s<0).geometry,indices=[];
+   for(let j=0;j<palm.length-1;j++)for(let i=0;i<slices;i++){
+     if(j>=2&&j<6&&i>=start&&i<end)continue;
+     const a=6*(j*slices+i);
+     for(let q=0;q<6;q++)indices.push(palmGeo.index.getX(a+q));
+   }
+   palmGeo.setIndex(indices);palmGeo.computeVertexNormals();
+   if(lite){
+     // Ладонь и фаланги используют общий атлас без добавочного вызова отрисовки.
+     const uv=palmGeo.attributes.uv;
+     for(let i=0;i<uv.count;i++)uv.setXY(i,.23+.54*uv.getX(i),.01+.235*uv.getY(i));
+   }
    // Большой палец входит с тыла. Остальные четыре обхватывают обод
    // спереди. Сечения уплощаются у руля и расходятся над суставами.
    function finger(pts,r,thumb=false){
      const track=new T.CatmullRomCurve3(pts.map(([x,y,z])=>v(x,y,z)));
-     const steps=lite?8:24,n=lite?6:12,dir=thumb?-1:1;
+     const steps=thumb?(lite?8:16):(lite?11:24),n=thumb?socket.length:(lite?8:12),dir=thumb?-1:1;
      const rings=[];
      for(let j=0;j<=steps;j++){
        const t=j/steps,pos=track.getPointAt(t),axis=track.getTangentAt(t);
@@ -646,7 +694,7 @@ export function vehicle(k,p){
        const across=v().crossVectors(axis,outer).normalize();
        const bulge=1.156-.35*t+.169*Math.exp(-((t-.302)**2)*604)
          +.118*Math.exp(-((t-.598)**2)*490)-.097*Math.sin(t*5*pi);
-       const root=thumb?1+.37*Math.exp(-((t-.30)**2)*20)-.58*Math.exp(-t*t*132):1+.245*Math.exp(-((t-.196)**2)*40);
+       const root=thumb?1+.24*Math.exp(-((t-.18)**2)*17):1+.245*Math.exp(-((t-.196)**2)*40);
        const endCap=thumb?.18:.125;
        const cap=root*Math.sqrt(Math.max(0,1-Math.max(0,(t-1+endCap)/endCap)**2));
        const height=r*bulge*cap,width=r*(1.096-.237*t-.048*Math.cos(5.89*pi*t))*cap;
@@ -654,6 +702,10 @@ export function vehicle(k,p){
          const angle=pi*(2*i/n-1),c=Math.cos(angle);
          const pad=c<0?.85:t>.74?1.12-.12*c:1;
          const p=pos.clone().addScaledVector(outer,c*height*pad).addScaledVector(across,width*Math.sin(angle));
+         if(thumb&&t<.26){
+           const [row,col]=socket[i%n],edge=contour[row][col];
+           return [s*p.x,p.y,p.z].map((x,h)=>x+(edge[h]-x)*(1-t/.26)**2);
+         }
          return [s*p.x,p.y,p.z];
        }));
      }
@@ -662,11 +714,24 @@ export function vehicle(k,p){
      // Основная тень у основания переходит в тень пясти.
      const back=v(thumb?-s:s,thumb?.22:0,thumb?-.65:-.17).normalize(),normal=v();
      for(let j=0;j<steps*.46;j++){
-       const weight=thumb?.97*(1-Math.max(0,j/steps-.297)/.163):.68*(1-Math.max(0,j/steps-.158)/.302);
+       const weight=thumb?0:.75*(1-Math.max(0,j/steps-.197)/.263);
        for(let i=j*(n+1);i<(j+1)*(n+1);i++){
-         if(thumb)attrs.uv.setXY(i,.39+.22*(i%(n+1))/n,j/steps*.39);
+         if(thumb){
+           const blend=Math.min(1,j/(steps*.4)),u=i%(n+1)/n;
+           attrs.uv.setXY(i,.5+(u-.5)*(.35+.65*blend),j/steps);
+         }
          normal.fromBufferAttribute(tip,i).lerp(back,weight).normalize();
          tip.setXYZ(i,normal.x,normal.y,normal.z);
+       }
+     }
+     if(thumb){
+       const palmN=palmGeo.attributes.normal,blend=v();
+       for(let i=0;i<n;i++){
+         const [row,col]=socket[i],p=row*(slices+1)+col;
+         normal.fromBufferAttribute(tip,i).add(blend.fromBufferAttribute(palmN,p)).normalize();
+         palmN.setXYZ(p,normal.x,normal.y,normal.z);
+         tip.setXYZ(i,normal.x,normal.y,normal.z);
+         if(!i)tip.setXYZ(n,normal.x,normal.y,normal.z);
        }
      }
      const tangent=track.getTangent(1);
@@ -680,7 +745,7 @@ export function vehicle(k,p){
        [.026+d,y+fan,.015+z*.5],[.015,y+fan,.023],[.002,y+fan,.025],
        [-.012,y+fan,.023+j*.00048],[-.021,y+fan,.016],[-.024,y+fan,.012],[-.0235,y+fan,end-.009]],r);
    }
-   finger([[.026,-.012,-.037],[.012,.003,-.036],[.001,.014,-.033],
+   finger([[0,.015,-.037],
      [-.012,.022,-.032],[-.023,.031,-.024],[-.027,.039,-.019],[-.028,.045,-.009],
      [-.025,.047,.003]],.0137,true);
    const upper=joint(man),fore=joint(man);

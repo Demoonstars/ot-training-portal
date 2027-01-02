@@ -83,6 +83,19 @@ async function session(b,width){
    }else await seek(t);
    await layout();assert.equal(await p.inputValue(lens),name);stats.views++;
  }
+ // Изменение скорости сохраняет стоп-кадр. После продолжения проверяем ход часов.
+ const rate='.vol-rate';
+ assert.equal(await p.inputValue(rate),'1');
+ for(const factor of [.25,.5,1]){
+   await p.selectOption(rate,String(factor));await layout();
+   const [elapsed,amount]=await p.evaluate(async()=>{
+     const button=document.querySelector('[data-vol=play]'),scrub=document.querySelector('.vol-scrub input');
+     const start=scrub.valueAsNumber,from=performance.now();
+     button.click();await new Promise(r=>setTimeout(r,1100));button.click();
+     return [(performance.now()-from)/1000,scrub.valueAsNumber-start];
+   });
+   assert.ok(amount/elapsed>factor*.60&&amount/elapsed<factor*1.21,'speed '+factor+' / '+amount+' in '+elapsed);
+ }
  await press('closer');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'false');
  await press('follow');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'true');
  await press('season');await seek(4.7);assert.equal(await p.getAttribute(v('season'),'aria-pressed'),'false');
@@ -102,10 +115,10 @@ async function session(b,width){
    }
    await p.setViewportSize({width,height:780});
  }
- await seek(8.22);await video();assert.equal(await p.inputValue(scrub),'8.22');
+ await p.selectOption(rate,'0.5');await seek(8.22);await video();assert.equal(await p.inputValue(rate),'0.5');assert.equal(await p.inputValue(scrub),'8.22');
  await press('show');assert.equal(await p.isVisible(scrub),false);
  await press('show');await wait(scrub);assert.equal(await p.getAttribute(scrub,'max'),'11');await press('show');
- await press('shift');await wait('.showing-shift');await press('show');await press('exit');
+ await press('shift');await wait('.showing-shift');assert.equal(await p.inputValue(rate),'1');await press('show');assert.equal(await p.isVisible(rate),false);await press('exit');
  stage=width+' ссылка';await p.goto(direct);await wait('.showing-shift');
  if(phone){assert.equal(await p.getAttribute(v('play'),'data-state'),'play');await p.waitForTimeout(160);assert.equal(await p.inputValue(scrub),'0');}
  else await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.2);

@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=2';
+import {portrait} from './entry-portrait.js?v=3';
 import {random,texture} from './volume-kit.js?v=3';
 
 // Смена на проходной. Координаты головы в миллиметрах, остальные размеры в метрах.
@@ -29,7 +29,7 @@ export function guard(k){
  }
  const navy=winter?0x233d55:0x355774,blue=winter?0x35546a:0x597c92;
  const dark=0x142536,black=0x101a24,teal=0x5bbbad,stone=0xb9c6c8;
- const hand=0xbf8063,skin=0xa2694e;
+ const hand=lite?0xb07c6d:0xb9806a,skin=0xa2694e;
  const cutis=mat(0xffffff,.005,.64,{vertexColors:true});
  if(!lite){
    const scatter=random(44227);
@@ -381,24 +381,36 @@ export function guard(k){
    }
    // Фаланги собраны одной сеткой на кисть. Три позы рассчитываются один
    // раз при сборке, при движении на GPU меняются лишь веса сгиба.
-   const thumb=joint(palm,-s*.023,-.004,.032);
+   const thumb=joint(palm,-s*.0215,-.003,.033);
    thumb.rotation.order='YXZ';
-   form(thumb,hand,[
+   const thumbMesh=form(thumb,hand,[
      [.085,0,0,.009,s*.023],[.082,.0075,.007,.009,s*.022],[.076,.0105,.0105,.009,s*.019],
      [.065,.0111,.0113,.008,s*.014],[.056,.0118,.0119,.008,s*.01],[.053,.0128,.012,.008,s*.0085],
      [.049,.0125,.0118,.008,s*.007],[.041,.014,.013,.008,s*.004],[.032,.016,.015,.007,s*.002],
-     [.021,.019,.018,.007],[.009,.021,.019,.006],[-.008,.016,.015,.006],[-.021,0,0,.005]
-   ],lite?8:18).rotation.x=.5*pi;
-   if(!lite){
-     const nail=new T.PlaneGeometry(1,1,8,6);
-     for(let v=0;v<=6;v++)for(let u=0;u<=8;u++){
-       const q=u/4-1,r=v/6,z=.077-.015*r-.0032*q*q*(1-2*r);
+     [.021,.017,.016,.007],[.009,.018,.017,.006],[-.008,.013,.012,.006],[-.021,0,0,.005]
+   ],lite?10:18);
+   thumbMesh.rotation.x=.5*pi;
+   {
+     const {color,position}=thumbMesh.geometry.attributes;
+     for(let i=0;i<position.count;i++){
+       const z=position.getY(i);
+       const joint=Math.exp(-((z-.053)**2)/.000012),base=1-wave(.014,.041,z);
+       const shade=1-.112*base-.128*joint+.064*wave(.06,.081,z);
+       color.setXYZ(i,color.getX(i)*(shade+.076*joint),color.getY(i)*shade,color.getZ(i)*shade);
+     }
+     const cols=lite?4:8,rows=lite?3:6;
+     const nail=new T.PlaneGeometry(1,1,cols,rows);
+     for(let v=0;v<=rows;v++)for(let u=0;u<=cols;u++){
+       const q=2*u/cols-1,r=v/rows,z=.077-.015*r-.0032*q*q*(1-2*r);
        const y=.00385-.00256*q*q-.0019*(1-r)**2;
-       nail.attributes.position.setXYZ((6-v)*9+u,.0068*q+s*(.013+.466*(z-.062)),y,z);
+       nail.attributes.position.setXYZ((rows-v)*(cols+1)+u,.0068*q+s*(.013+.466*(z-.062)),y,z);
      }
      nail.computeVertexNormals();piece(thumb,nail,0xd8957d);
    }
-   const S=lite?8:16,R=lite?10:22;
+   const S=lite?8:16,R=lite?13:22;
+   // В облегчённой сетке кольца располагаются на сгибах и у ногтей.
+   // Такой шаг сохраняет контур суставов без дополнительной карты кожи.
+   const levels=[0,.003,.16,.32,.414,.462,.527,.635,.707,.753,.822,.91,.978,1];
    function digitsPose(mode){
      const P=[],C=[],uv=[],faces=[],web=[],pale=new T.Color(),add=(x,y,z,colour,lum=1)=>{
        P.push(x,y,z);uv.push(.5+x*7,.096+z*1.54);pale.set(colour);C.push(pale.r*lum,pale.g*lum,pale.b*lum);
@@ -414,14 +426,14 @@ export function guard(k){
          bend=j<2?[-.046,.345,.729]:[.157,.648,1.129];
          if(j===0&&mode===1)bend=[.029,.401,.765];
        }else if(mode===2)bend=[-.036+j*.026,.057+j*.033,.126+j*.056];
-       else if(mode===1)bend=j===0?[.202,.617,.794]:[-.33+j*.06,.865+j*.06,1.654+j*.12];
+       else if(mode===1)bend=j===0?[.202,.617,.794]:[-.257+j*.065,.89+j*.06,1.60+j*.098];
        else bend=[.054+j*.05,.29+j*.063,.55+j*.082];
-       const ramps=(f,a)=>smooth((f-a+.123)/.246);
+       const ramps=(f,a)=>smooth((f-a+.151)/.302);
        const angle=f=>bend[0]+ramps(f,.461)*(bend[1]-bend[0])+ramps(f,.753)*(bend[2]-bend[1]);
        let z=reach-.019,y=.001;
        const start=P.length/3,rows=[];
        for(let row=0;row<=R;row++){
-         const f=row===0?-.019/len:row===1?.003:1-(1-(row-1)/(R-1))**1.35;
+         const f=row===0?-.019/len:lite?levels[row]:row===1?.003:1-(1-(row-1)/(R-1))**1.35;
          const a=angle(f);
          if(row>0){
            const old=rows[row-1],sweep=(a+old.a)*.5;
@@ -429,8 +441,8 @@ export function guard(k){
          }
          const taper=Math.sqrt(Math.max(0,1-Math.max(0,(f-.874)/.126)**2));
          const joint=Math.exp(-((f-.461)**2)*537)+Math.exp(-((f-.753)**2)*873);
-         const radius=width*taper*(1.024-.191*f+.085*joint);
-         rows.push({f,z,y,a,radius});
+         const radius=width*taper*(1.024-.191*f+.046*joint);
+         rows.push({f,a});
          for(let l=0;l<S;l++){
            const az=2*pi*l/S,sn=Math.sin(az),cs=Math.cos(az);
            const dx=sn*radius,dy=cs*radius;
@@ -452,9 +464,13 @@ export function guard(k){
              if(up<-.1){uv[uv.length-2]=.50+s*rx*9;uv[uv.length-1]=.771-rz*4.32;}
            }else{
              const crease=Math.exp(-((f-.461)**2)*4211)+Math.exp(-((f-.753)**2)*6751);
-             const lum=.988+.036*cs-.1*joint-.13*crease-.067*wave(.8,1,f);
-             const fat=1+.126*wave(.72,.88,f)*Math.max(0,-cs)-.105*joint*Math.max(0,-cs);
-             add(x+aa*dx+ab*dz,y+dy*Math.cos(a)*fat,reach-ab*dx+aa*dz,f>.768?0xc88066:hand,lum);
+             const root=1-wave(.002,.093,f),pad=wave(.745,.9,f);
+             const lum=.988+.048*cs+.031*joint-(.145+.11*cs)*crease-.065*pad-.118*root;
+             const fat=1+.101*wave(.72,.88,f)*Math.max(0,-cs)-.085*joint*Math.max(0,-cs);
+             add(x+aa*dx+ab*dz,y+dy*Math.cos(a)*fat,reach-ab*dx+aa*dz,hand,lum);
+             C[C.length-3]*=1+.088*joint+.112*pad;
+             C[C.length-2]*=1-.082*joint-.063*pad;
+             C[C.length-1]*=1-.017*joint-.066*pad;
            }
            if(row<R){
              const i=start+row*S+l,b=start+row*S+(l+1)%S;
@@ -462,22 +478,52 @@ export function guard(k){
            }
          }
        }
-       if(!lite){
+       // Короткие дуги на тыльной стороне повторяют форму сгибов.
+       // Положение берётся с колец той же сетки для каждой позы.
+       for(const frac of [.461,.753]){
+         const closest=rows.reduce((best,row,i)=>Math.abs(row.f-frac)<Math.abs(rows[best].f-frac)?i:best,1);
+         const base=P.length/3,span=S/8;
+         for(let l=-span;l<=span;l++){
+           const p=start+closest*S+(l+S)%S;
+           const h=Math.abs(l/span),a=2*pi*l/S;
+           for(let side=0;side<2;side++){
+             const ratio=(side?1:-1)*(.000374-.00026*h)+.00084*h+.00036*Math.sin(3*j+2*l);
+             const near=p+Math.sign(ratio)*S;
+             const mix=Math.abs(ratio)/(len*Math.abs(rows[closest+Math.sign(ratio)].f-rows[closest].f));
+             const val=k=>P[p*3+k]*(1-mix)+P[near*3+k]*mix;
+             const shift=.00011,phi=rows[closest].a;
+             add(val(0)+shift*Math.sin(a),val(1)+shift*Math.cos(a)*Math.cos(phi),
+               val(2)+shift*Math.cos(a)*Math.sin(phi),0x9e6757,.99+.22*h);
+           }
+           if(l<span){
+             const idx=base+2*(l+span);
+             faces.push(idx,idx+1,idx+2,idx+2,idx+1,idx+3);
+           }
+         }
+       }
+       {
          // Ногтевая пластина следует поверхности пальца и сужается у кутикулы.
-         const base=P.length/3;
-         for(let q=0;q<=5;q++){
-           for(let l=0;l<=6;l++){
-             const u=l/3-1,k=q/5;
-             const f=.796+.163*k+.029*u*u*(1-2*k);
+         const base=P.length/3,cols=lite?4:6,steps=lite?3:5;
+         for(let q=0;q<=steps;q++){
+           for(let l=0;l<=cols;l++){
+             const u=2*l/cols-1,k=q/steps;
+             const f=lite&&q===2?.91:.801+.148*k+.026*u*u*(1-2*k);
              let i=1;while(rows[i].f<f)i++;
-             const m=rows[i-1],n=rows[i],v=(f-m.f)/(n.f-m.f),lerp=key=>m[key]+(n[key]-m[key])*v;
-             const r=lerp('radius'),a=lerp('a'),dx=.66*r*u;
-             const dy=Math.sqrt(r*r-dx*dx)+.00059-.00041*u*u;
-             const dz=lerp('z')-reach+dy*Math.sin(a);
-             add(x+aa*dx+ab*dz,lerp('y')+dy*Math.cos(a),reach-ab*dx+aa*dz,q===5?0xe1b496:q===0?0xc17e5d:0xdf9a81);
-             if(q<5&&l<6){
-               const b=base+q*7+l;
-               faces.push(b,b+7,b+1,b+1,b+7,b+8);
+             // Барицентрическая привязка к поверхности треугольника:
+             // на редкой сетке край ногтя не проваливается внутрь пальца.
+             const m=rows[i-1],n=rows[i],v=(f-m.f)/(n.f-m.f),a=m.a+v*(n.a-m.a);
+             const az=Math.asin(.67*u),pos=S*(1+az/(2*pi)),ring=Math.floor(pos),w=pos-ring;
+             const left=start+(i-1)*S+ring%S,right=start+(i-1)*S+(ring+1)%S;
+             const at=(idx,c)=>P[3*idx+c];
+             const coord=c=>w+v<=1?at(left,c)*(1-w-v)+v*at(left+S,c)+w*at(right,c)
+               :at(right+S,c)*(w+v-1)+(1-w)*at(left+S,c)+(1-v)*at(right,c);
+             const rise=lite?.00072-.00021*u*u:.00044-.00018*u*u;
+             const sx=Math.sin(az)*rise,sy=Math.cos(az)*rise,sz=sy*Math.sin(a);
+             add(coord(0)+aa*sx+ab*sz,coord(1)+sy*Math.cos(a),coord(2)-ab*sx+aa*sz,
+               q===steps?0xe3baa9:q===0?0xa66957:0xd59984);
+             if(q<steps&&l<cols){
+               const b=base+q*(cols+1)+l,below=b+cols+1;
+               faces.push(b,below,b+1,b+1,below,below+1);
              }
            }
          }
@@ -486,7 +532,7 @@ export function guard(k){
      // Плавно меняем сечение от костяшек к тенару и лучезапястному суставу.
      web.sort((a,b)=>a.a-b.a);
      let edge=web.map(r=>r.id);
-     const layers=lite?6:15;
+     const layers=lite?8:15;
      for(let j=1;j<=layers;j++){
        const f=j/layers,z=.077-.116*f,heel=wave(.048,.011,z),wrist=wave(.008,-.026,z);
        const width=.038+.004*Math.sin(pi*clamp(f*2))-.008*heel+.004*wrist;
@@ -494,12 +540,19 @@ export function guard(k){
        const next=web.map(({x,up,z:rz})=>{
          const nx=x/.038,round=1-.308*nx**4;
          const dz=z+(rz-.077)*(1-wave(0,.27,f));
-         const u=nx*s,thumb=Math.exp(-((u+.58)**2)/.148-((dz-.036)**2)/.00041);
+         const u=nx*s,thumb=Math.exp(-((u+.73)**2)/.185-((dz-.038)**2)/.00047);
          const bone=1-Math.cos(4*pi*nx);
-         const bump=up>0?.0015*bone*Math.exp(-((dz-.069)**2)/.00028):.008*thumb+.003*u*u;
-         const y=up*(depth*round+bump)+.001-.003*thumb;
-         const px=nx*width-s*.005*thumb-.0017*nx*up*up;
-         add(px,y,dz,hand,1-.183*wrist-.043*Math.abs(nx)-.062*thumb+.022*bone);
+         const knuckle=bone*Math.exp(-((dz-.069)**2)/.000154);
+         const sinew=bone*Math.exp(-((dz-.034)**2)/.0011);
+         const fold=Math.exp(-((dz-.008-.004*nx**2)**2)/.000016);
+         const bump=up>0?.00192*knuckle+.00087*sinew:.0075*thumb+.002*u*u;
+         const y=up*(depth*round+bump-.0011*fold)+.001-.0016*thumb;
+         const px=nx*width-s*.0068*thumb-.0037*nx*up*up;
+         const shade=.96-.25*wrist-.06*Math.abs(nx)-.052*thumb+.033*sinew-.091*fold;
+         add(px,y,dz,hand,shade);
+         C[C.length-3]*=1+.085*knuckle;
+         C[C.length-2]*=1-.046*knuckle;
+         C[C.length-1]*=1-.02*knuckle+.078*sinew;
          if(up<-.1){
            uv[uv.length-2]=.50+s*px*9;
            uv[uv.length-1]=.771-dz*4.32;

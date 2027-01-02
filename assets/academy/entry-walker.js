@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=2';
+import {portrait} from './entry-portrait.js?v=3';
 import {texture,random} from './volume-kit.js?v=3';
 
 // Система проходной, метры. Вперёд — отрицательная Z. Время задаёт общая шкала сцены.
@@ -40,7 +40,7 @@ export function walker(k,p){
  const tissue=mat(0xfffcfa,0,.68,{vertexColors:true,map:pores,emissive:0x9d4732,emissiveIntensity:.065});
  const navy=0x203749,dark=0x112230,blue=0x415e71,ink=0x111823,sole=0x282b30;
  const trim=0x607a88,warm=0x9e421e,coal=0x2a4152,thread=0xebad65,graphite=0x162936;
- const orange=winter?0xf37928:0xf29a1a,light=0xd9e8e4,skin=0xc88e6b,glove=winter?0x264456:skin;
+ const orange=winter?0xf37928:0xf29a1a,light=0xd9e8e4,skin=0xc88e6b,glove=winter?0x345f78:skin;
  const color=new T.Color();
  function piece(parent,g,tint,x=0,y=0,z=0){
    const a=g.attributes.position,arr=new Float32Array(a.count*3);
@@ -237,6 +237,16 @@ export function walker(k,p){
      for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*16,uv.getY(i)*8);
      return o;
    }
+   // Подкладка по краю горловины повторяет вязку шапки.
+   const trimRing=cut(trunk,y=>y<.56?dark:y<.571?navy:y<.575?blue:graphite,[
+     [.555,.082,.077],[.562,.078,.073],[.566,.076,.072,-.001],
+     [.57,.074,.069,-.001],[.575,.073,.068,-.002],[.577,.069,.065,-.002],
+     [.575,.059,.054,-.002]],lite?15:36,.011);
+   trimRing.material=wool;
+   if(!lite){
+     const u=trimRing.geometry.attributes.uv;
+     for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*13,u.getY(i)*1.5);
+   }
    const crown=woven(cut(head,navy,[[.104,.094,.108,.007],[.148,.099,.113,.009],[.158,.101,.116,.01],[.172,.098,.113,.012],[.184,.088,.098,.013],[.194,.072,.086,.016],[.2,.055,.066,.018],[.204,.031,.042,.02],[.206,0,0,.021]],lite?16:40,.012));
    if(!lite){
      const p=crown.geometry.attributes.position,col=crown.geometry.attributes.color;
@@ -290,22 +300,67 @@ export function walker(k,p){
    }
  }else for(let i=-1;i<=1;i++)pad(head,ink,.009*i,.125,patch-.003,.004,.012,.0015).rotation.z=-.42;
  // Пропуск без ФИО и номера. На время касания плоскость карты параллельна датчику.
- const cardMap=texture(lite?96:192,lite?144:288,(c,w,h)=>{
+ const cardMap=texture(lite?160:256,lite?240:384,(c,w,h)=>{
    c.scale(w/192,h/288);
-   c.fillStyle='#fffbec';c.fillRect(0,0,192,288);
-   c.fillStyle='#057773';c.fillRect(5,5,182,56);
-   c.fillStyle='#fff';c.font='700 28px Arial';c.fillText('ПРОПУСК',25,44);
-   c.fillStyle='#bccfc8';c.fillRect(23,81,76,93);
-   c.fillStyle='#284158';c.beginPath();c.arc(61,115,22,0,2*pi);c.fill();
-   c.beginPath();c.ellipse(61,170,33,27,0,pi,2*pi);c.fill();
-   c.strokeStyle='#267c78';c.lineWidth=7;
-   for(let j=0;j<3;j++){
-     c.beginPath();c.arc(112,123,14+j*14,-.83,.83);c.stroke();
+   const gradient=(x,y,x1,y1,...colors)=>{
+     const g=c.createLinearGradient(x,y,x1,y1);
+     colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+   };
+   c.fillStyle=gradient(0,0,180,285,'#e3f2ef','#fffdf3','#d8eae9');c.fillRect(0,0,192,288);
+   c.fillStyle=gradient(0,0,179,73,'#051c33','#0b3651','#00635f');c.fillRect(0,0,192,103);
+   // Гильоширная сетка уходит под плашки. Никаких имён, кодов и номеров.
+   c.lineWidth=.85;
+   for(let j=0;j<52;j++){
+     const y=j*6;
+     c.strokeStyle=y<87?'rgba(147,232,224,.13)':'rgba(51,126,150,.17)';
+     c.beginPath();c.moveTo(0,y);
+     c.bezierCurveTo(87,y-52+23*cos(j*.18),142,y+42,192,y-19);c.stroke();
    }
-   for(let i=0;i<3;i++)c.fillRect(23,192+i*18,142-25*i,7);
-   c.fillStyle='#e7951d';c.fillRect(0,252,192,36);
+   c.fillStyle='#ffae37';
+   for(let j=0;j<3;j++){
+     c.beginPath();c.moveTo(15+j*10,17);c.lineTo(22+j*10,17);
+     c.lineTo(29+j*10,34);c.lineTo(22+j*10,34);c.fill();
+   }
+   c.fillStyle='#fff';c.font='bold 31px Arial';c.fillText('ПРОПУСК',14,88,164);
+   c.fillStyle='#fcad38';c.fillRect(0,101,192,5);
+   // Силуэт сотрудника в каске и обозначение бесконтактного считывания.
+   c.fillStyle='#c1dadb';c.fillRect(15,122,80,87);
+   c.fillStyle='#15394b';c.beginPath();c.arc(55,158,21,0,2*pi);c.fill();
+   c.beginPath();c.ellipse(55,209,36,26,0,pi,2*pi);c.fill();
+   c.fillStyle='#ffb337';c.beginPath();c.arc(55,150,22,pi,2*pi);c.fill();
+   c.fillRect(29,147,52,5);c.fillRect(51,126,8,13);
+   c.strokeStyle='#08776f';c.lineWidth=5;c.lineCap='round';
+   for(let j=0;j<4;j++){
+     c.beginPath();c.arc(116,164,9+j*12,-.83,.83);c.stroke();
+   }
+   c.fillStyle='#275364';c.fillRect(15,222,141,5);c.fillRect(15,234,100,4);
+   c.fillStyle='#0b3847';c.fillRect(0,252,192,36);
+   c.fillStyle='#fff';c.font='bold 21px Arial';c.fillText('КПП',14,277);
+   for(let j=0;j<8;j++){
+     c.fillStyle=j%2?'#e59227':'#ffb93d';
+     c.beginPath();c.moveTo(88+j*16,252);c.lineTo(104+j*16,252);
+     c.lineTo(88+j*16,288);c.lineTo(72+j*16,288);c.fill();
+   }
+   // Пятно контакта и рассеянный блик ламината. Хват относительно карты неподвижен.
+   c.fillStyle=gradient(0,0,184,129,'#ffffff00','#ffffff18','#ffffff00');c.fillRect(0,0,192,288);
+   const shade=c.createRadialGradient(113,28,8,113,28,48);
+   shade.addColorStop(0,'rgba(4,17,26,.76)');shade.addColorStop(1,'rgba(4,17,26,0)');
+   c.fillStyle=shade;c.fillRect(0,0,192,104);
  });
- const cardPrint=mat(0xffffff,.07,.39,{map:cardMap});
+ const cardPrint=mat(0xffffff,.025,.5,{map:cardMap});
+ function badge(pass){
+   // Общий скруглённый контур у основы и ламинации.
+   const rim=new T.Shape(),w=.036,h=.0555,r=.0042;
+   rim.moveTo(-w+r,-h);rim.lineTo(w-r,-h);rim.quadraticCurveTo(w,-h,w,-h+r);
+   rim.lineTo(w,h-r);rim.quadraticCurveTo(w,h,w-r,h);rim.lineTo(-w+r,h);
+   rim.quadraticCurveTo(-w,h,-w,h-r);rim.lineTo(-w,-h+r);rim.quadraticCurveTo(-w,-h,-w+r,-h);
+   const seg=lite?2:4;
+   const body=new T.ExtrudeGeometry(rim,{curveSegments:seg,depth:.003,bevelEnabled:false});
+   piece(pass,body,light,-.032,-.176+grip,-.0015);
+   const face=new T.ShapeGeometry(rim,seg),uv=face.attributes.uv;
+   for(let i=0;i<uv.count;i++)uv.setXY(i,.5+.5*uv.getX(i)/w,.5+.5*uv.getY(i)/h);
+   const print=mesh(pass,face,cardPrint,-.032,-.176+grip,-.00165);print.rotation.y=pi;
+ }
  // Карта и участок захвата имеют одну систему координат. Запястье
  // поворачивается вместе с ними, не протаскивая карту сквозь фаланги.
  const angle=1.179,grip=.14,reachZ=.176-grip+grip*sin(angle);
@@ -316,8 +371,8 @@ export function walker(k,p){
    const pinch=side<0;
    const fabric=winter?glove:skin;
 
-   const count=lite?10:22;
-   const palmShell=cut(hand,fabric,[[-.097,0,0,.001],[-.093,.036,.012,.001],
+   const count=pinch?(lite?16:30):(lite?12:22);
+   const palmShell=cut(hand,fabric,[[-.09,0,0,.001],[-.089,.036,.012,.001],
      [-.085,.042,.016,.001],[-.075,.045,.02,.001],[-.06,.044,.023],[-.047,.042,.023],
      [-.03,.038,.022],[-.014,.033,.021],[.005,.034,.023],[.022,.03,.021]],count);
    const pg=palmShell.geometry,xyz=pg.attributes.position,cols=pg.attributes.color;
@@ -329,9 +384,12 @@ export function walker(k,p){
      const f=clamp((-y-.014)/.072);
      const tendons=Math.cos(2*pi*(w/(.013+.009*f)+.5))*sin(pi*f);
      const d=clamp(-z*68),palm=clamp(z*70);
-     const rise=.007*root+.0018*tendons*d-.003*palm*sin(pi*f);
-     xyz.setXYZ(i,x+side*root*.005,y+.009*clamp(-w*27)*f,z-rise);
-     color.set(fabric).multiplyScalar(1-.15*palm+.09*tendons*d-.1*root-.1*f);
+     const prominence=Math.exp(-(((y+.079)/.011)**2));
+     const knuckle=prominence*(.5+.5*cos(2*pi*(w/.0205+.5)))*d;
+     const rise=.009*root+.0016*tendons*d-.003*palm*sin(pi*f)+.0035*knuckle;
+     xyz.setXYZ(i,x+side*root*.008,y+.009*clamp(-w*27)*f-.0021*knuckle,z-rise);
+     color.set(fabric).multiplyScalar(1-.15*palm+.13*tendons*d-.075*root-.12*f+.13*knuckle);
+     if(!winter){color.g*=1-.087*knuckle;color.b*=1-.072*knuckle;}
      cols.setXYZ(i,color.r,color.g,color.b);
    }
    shadeRings(pg,count);
@@ -341,9 +399,19 @@ export function walker(k,p){
    function finger(path,owner,thumb=false,index=false){
      const data=[],norm=[],ids=[],uv=[],rgb=[];
      const u=new T.Vector3(),v=new T.Vector3(),q=new T.Vector3(),base=new T.Vector3(1,0,0);
-     const count=path.length,last=count-1;
-     const n=(thumb||index)?(lite?8:16):(lite?5:9);
      const exposed=thumb||index;
+     // На изгибах большого и указательного пальцев добавляем промежуточные
+     // сечения, сохраняя исходные точки контакта подушечек с карточкой.
+     const rows=[];
+     if(exposed&&pinch)path=path.flatMap((p,j)=>{
+       if(j>=1&&j<=5&&(!lite||j===2||j===5)){
+         const mid=p.map((v,k)=>(9*(v+path[j+1][k])-path[j-1][k]-path[j+2][k])/16);
+         rows.push(j,j+.5);return [p,mid];
+       }
+       rows.push(j);return [p];
+     });
+     const count=path.length,last=count-1;
+     const n=exposed?(lite?(pinch?12:8):20):(lite?(pinch?8:5):12);
      const nailSide=index?1:-1;
      for(let j=0;j<count;j++){
        const point=path[j],prev=path[Math.max(0,j-1)],next=path[Math.min(j+1,last)];
@@ -354,14 +422,14 @@ export function walker(k,p){
          const a=i*2*pi/n,rx=cos(a),rz=sin(a);
          const x=u.x*rx+v.x*rz,y=u.y*rx+v.y*rz,z=u.z*rx+v.z*rz;
          const seam=winter&&Math.abs(rz)<.12;
-         const joint=j===3||j===6;
-         const r=point[3]*(seam?1.039:joint?.979:1);
+         const section=rows[j]??j,joint=section===3||section===6;
+         const r=point[3]*(seam?1.036:joint?.983:1);
          data.push(point[0]+x*r,point[1]+y*r+(owner===fold?.076:0),point[2]+z*r);
          const side=Math.sqrt(1-end*end);
          norm.push(x*side+q.x*end,y*side+q.y*end,z*side+q.z*end);
-         uv.push(i/n,j/15);
-         color.set(winter?seam?blue:j>=last-3?dark:fabric:joint?0xb97e5d:j>=last-3?0xd89a79:fabric);
-         color.multiplyScalar((joint?.91:1)*(1-.14*rx*rx)*(j<2?.83:1));
+         uv.push(i/n,section/15);
+         color.set(winter?seam?trim:j>=last-3?graphite:fabric:joint?0xb97e5d:j>=last-3?0xd89a79:fabric);
+         color.multiplyScalar((joint?.9:1)*(1-.125*rx*rx)*(j<2?.95:1));
          rgb.push(color.r,color.g,color.b);
          if(j>0&&i<n){const k=(n+1)*j+i;ids.push(k-n-1,k-n,k,k-n,k+1,k);}
        }
@@ -369,8 +437,8 @@ export function walker(k,p){
      // Оттенки по кромке и у основания ногтя. Сверху — очень
      // тонкая выпуклая дуга. Ноготь не отрывается от пальца при сгибе.
      if(!winter&&(!lite||exposed)){
-       const start=data.length/3,m=lite?2:4;
-       const band=[.43,.68,.72,.48];
+       const start=data.length/3,m=lite?4:7;
+       const band=[.55,.69,.7,.56];
        const obj=new T.Vector3(),nn=new T.Vector3(),center=new T.Vector3();
        for(let h=0;h<4;h++){
          const row=last-(exposed&&pinch?5:4)+h;
@@ -379,9 +447,14 @@ export function walker(k,p){
            const low=(row*(n+1)+Math.floor(idx))*3,frac=idx-Math.floor(idx);
            obj.fromArray(data,low);center.fromArray(data,low+3);obj.lerp(center,frac);
            nn.fromArray(norm,low);center.fromArray(norm,low+3);nn.lerp(center,frac).normalize();
-           obj.addScaledVector(nn,(lite?.00115:.00053)+.0003*sin(pi*b/m));
+           const edge=Math.pow(Math.abs(2*b/m-1),2);
+           const round=(h===0||h===3)?edge*.0019:0;
+           const rowNext=h===3?row-1:row+1;
+           center.fromArray(data,low+(rowNext-row)*(n+1)*3).sub(obj).normalize();
+           obj.addScaledVector(center,round);
+           obj.addScaledVector(nn,(lite?.00078:.00033)+.00027*sin(pi*b/m));
            data.push(obj.x,obj.y,obj.z);norm.push(nn.x,nn.y,nn.z);uv.push(.2*b,.1*h);
-           color.set(h===0?0xc38b73:h===3?0xeed4b7:0xe6b699);
+           color.set(h===0?0xb67460:h===3?0xe9ccb4:0xdfab98);
            color.multiplyScalar(1-.075*Math.abs(2*b/m-1));rgb.push(color.r,color.g,color.b);
            if(h&&b<m){const k=start+h*(m+1)+b;ids.push(k-m-1,k-m,k,k-m,k+1,k);}
          }
@@ -419,8 +492,8 @@ export function walker(k,p){
      finger(curve,fold);
    }
    if(pinch){
-     finger([[-.024,-.027,-.006,.014],[-.036,-.049,-.009,.017],[-.046,-.066,-.012,.016],
-       [-.049,-.081,-.014,.014],[-.05,-.09,-.015,.0145],[-.049,-.103,-.012,.0139],
+     finger([[-.018,-.024,-.003,.014],[-.029,-.043,-.006,.0178],[-.041,-.063,-.011,.0176],
+       [-.047,-.08,-.013,.0156],[-.049,-.091,-.014,.0148],[-.048,-.103,-.012,.0139],
        [-.046,-.113,-.009,.0125],touch(-.041,.013,-.014,.0126),
        touch(-.037,.007,-.013,.0118),touch(-.034,.001,-.012,.0106),
        touch(-.032,-.004,-.012,.0071),touch(-.031,-.006,-.012,.0048),touch(-.031,-.007,-.012,0)],hand,true);
@@ -433,15 +506,16 @@ export function walker(k,p){
    if(winter){
      // Мягкая манжета, стропа и рельефная защита костяшек.
      cut(hand,y=>y<-.029?ink:y<-.025?trim:y<-.01?navy:coal,[[-.034,.038,.025],[-.029,.041,.027],
-       [-.025,.042,.028],[-.01,.04,.027],[.012,.039,.028]],lite?8:16);
-     if(!lite){
+       [-.025,.042,.028],[-.01,.04,.027],[.012,.039,.028]],lite?10:24);
+     if(!lite||pinch){
        for(let i=-1;i<=1;i++){
          const line=[];
          for(let j=6;j>=2;j--){
-           const k=(count+1)*j+(i<0?count+i:i),d=(j===6||j===2)?.0027:-.0002;
+           const lane=i*(count>=30?2:1);
+           const k=(count+1)*j+(lane<0?count+lane:lane),d=j===2?.005:j===6?.0027:-.0002;
            line.push([xyz.getX(k),xyz.getY(k),xyz.getZ(k)+d]);
          }
-         braid(hand,blue,line,.0022,6);
+         braid(hand,0x7394a6,line,.0022,lite?4:6);
        }
      }
    }
@@ -478,7 +552,9 @@ export function walker(k,p){
    cut(sleeve,y=>y<.055?blue:y>.075&&y<.097?light:navy,[[-.01,.036,.035],[.013,.051,.046],[.055,.064,.061],[.075,.064,.065],[.097,.064,.065],[.116,.061,.065],[.168,.064,.071],[.209,.067,.078],[.277,.064,.074],[.307,.057,.063],[.334,.004,.009]],lite?8:16,.036);
    cut(sleeve,y=>y<-.004?graphite:y>.019?coal:navy,[[-.013,.029,.024],[-.012,.041,.036],[-.004,.049,.043],[.019,.059,.054],[.028,.056,.053]],lite?8:16,.013);
    cut(sleeve,graphite,[[.002,0,0,-.043],[.004,.027,.008,-.045],[.017,.026,.008,-.05],[.02,0,0,-.05]],lite?6:12);
-   oval(sleeve,trim,.009,.012,-.056,.0046,.0046,.0018,lite?5:9);
+   oval(sleeve,trim,.009,.012,-.056,.0057,.0057,.0019,lite?6:10);
+   pad(sleeve,orange,-.013,.011,-.056,.004,.012,.003);
+   if(!lite)oval(sleeve,ink,.009,.012,-.0578,.0026,.0026,.00055,8);
    if(!lite){
      for(let i=0;i<8;i++)pad(thigh,blue,s*(.101+.065*(.06-i*.014)),.178+i*.014,-.046,.008,.008,.003);
    }
@@ -486,9 +562,7 @@ export function walker(k,p){
    if(s<0){
      const pass=group(fist,0,-grip,0);
      pass.rotation.x=pitch;
-     pad(pass,light,-.032,-.176+grip,0,.072,.111,.003);
-     const print=mesh(pass,new T.PlaneGeometry(.071,.109),cardPrint,-.032,-.176+grip,-.002);
-     print.rotation.y=pi;
+     badge(pass);
    }
    return {s,thigh,calf,boot,upper,sleeve,fist,shoeShadow,flex};
  });

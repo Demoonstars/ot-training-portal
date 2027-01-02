@@ -30,7 +30,7 @@ let styles;
 function style(){
  if(!styles)styles=new Promise((ok,fail)=>{
    const link=document.createElement('link');
-   link.rel='stylesheet';link.href=new URL('./volume.css?v=9',import.meta.url);
+   link.rel='stylesheet';link.href=new URL('./volume.css?v=10',import.meta.url);
    link.onload=ok;link.onerror=()=>{link.remove();styles=null;fail();};document.head.append(link);
  });
  return styles;
@@ -64,7 +64,12 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
          <option value="switch" data-time="10.32">Кнопка</option>
          <option value="grip" data-time="9.7">Хват руля</option>
        </optgroup>
-     </select></label>`:''}
+     </select></label>
+     <select class="vol-rate" aria-label="Скорость показа смены" title="Скорость показа" hidden>
+       <option value="1" aria-label="Обычная скорость">1×</option>
+       <option value="0.5" aria-label="Вдвое медленнее">½×</option>
+       <option value="0.25" aria-label="Вчетверо медленнее">¼×</option>
+     </select>`:''}
    <button type="button" data-vol="show" hidden>${svg("play")}${shows[id]}</button>
    <button type="button" data-vol="shot" aria-pressed="false" hidden>${svg('shot')}${detailCameras[id]}</button>
    <button type="button" data-vol="portrait" aria-pressed="false" hidden>${svg('portrait')}Портрет</button>
@@ -121,6 +126,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
      if(id==='entry'){
        const lens=$('.vol-lens');lens.hidden=!shift;
        lens.querySelector('select').value='story';
+       const rate=$('.vol-rate');rate.hidden=!shift;rate.value='1';
      }
      range.max=String(player?.cycleInfo()?.duration||1);
      face.hidden=!demo||!player?.cycleInfo().driverPortrait;
@@ -195,7 +201,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    screen.innerHTML='<video controls muted playsinline aria-label="Смена на КПП, 18 секунд, без звука" aria-describedby="vol-script"></video><p id="vol-script" role="status">Работник прикладывает пропуск и проходит через створку. Водитель ждёт, пока охранник поднимет шлагбаум, проезжает и останавливается перед переходом.</p><button type="button" data-vol="endfilm">Вернуться</button>';
    $('.vol-space').append(screen);d.classList.add('in-cinema');
    const clip=film=screen.querySelector('video');
-   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=3',import.meta.url);
+   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=4',import.meta.url);
    clip.addEventListener('error',()=>{
      if(film===clip)screen.querySelector('p').textContent='Видео не загрузилось. Проверьте соединение и откройте его снова.';
    });
@@ -217,6 +223,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
  }
  function leave(){close();}
  let loadingShift=false,retryShift=false;
+ if(id==='entry')$('.vol-rate').onchange=e=>player?.speed(Number(e.currentTarget.value));
  if(id==='entry')$('.vol-lens select').onchange=e=>{
    const lens=e.currentTarget,at=lens.selectedOptions[0]?.dataset.time;
    if(at!=null)player?.seek(Number(at));
@@ -228,7 +235,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    const control=key('shift'),label=control.innerHTML;
    control.setAttribute('aria-busy','true');control.textContent='Загрузка…';
    try{
-     const mod=await (retryShift?import('./entry-shift.js?v=3&retry'):import('./entry-shift.js?v=3'));
+     const mod=await (retryShift?import('./entry-shift.js?v=4&retry'):import('./entry-shift.js?v=4'));
      if(closed||!player||demo||film)return;
      // Не показываем временную текстуру первым кадром. Медленная сеть не блокирует сцену.
      let delay;
@@ -272,7 +279,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=9'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=10'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;

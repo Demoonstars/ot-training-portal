@@ -25,7 +25,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  const pointers=new Map(),ray=new T.Raycaster();
  let exhibit,changed=false,reconstruction,replayAt=-1,replayFactory=incident?.replay;
  // Отдельный сценарий строим при первом запуске. При перемотке меняется только поза.
- let shiftFactory,shift,showingShift=false,program,shiftCamera='story';
+ let shiftSpeed=1,shiftFactory,shift,showingShift=false,program,shiftCamera='story';
  function loadShift(){
    if(!shift){
      const layer=pack.group(pack.root);
@@ -149,7 +149,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    const start=performance.now(),delta=previous?(now-previous)/1000:0,dt=Math.min(.07,delta||.016);
    previous=now;
    if(playing){
-     clock=Math.min(preset.cycle.duration,clock+Math.min(.125,delta));
+     clock=Math.min(preset.cycle.duration,clock+Math.min(.125,delta)*(showingShift?shiftSpeed:1));
      if(clock>=preset.cycle.duration)playing=false;
      needsSample=true;
      if(track)watch();
@@ -382,9 +382,12 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  cycleInfo:()=>preset.cycle,
  startShift(factory,start=true){
    if(dead||clock>=0||!preset.shiftSetup)return;
-   shiftFactory=factory;shiftCamera='story';
+   shiftFactory=factory;shiftCamera='story';shiftSpeed=1;
    loadShift();play();
    if(!start)seek(0);
+ },
+ speed(value){
+   if(showingShift&&[1,.5,.25].includes(value))shiftSpeed=value;
  },
  chooseView(name){
    if(!showingShift)return;
