@@ -142,7 +142,7 @@ function complexion(k,d,map){
      float cornea=vAnatomy.w*portraitEye.w;
      #ifdef USE_BUMPMAP
        vec3 grain=texture2D(bumpMap,vBumpMapUv).rgb;
-       float textureVariation=(grain.b-.488)*.49+(grain.r-.57)*.22;
+       float textureVariation=(grain.b-.488)*.38+(grain.r-.57)*.185;
        albedo.rgb*=1.+textureVariation*(1.-cornea);
      #endif
      diffuseColor*=albedo;
@@ -156,11 +156,15 @@ function complexion(k,d,map){
      float rim=1./(1.+dot(sunDot,sunDot)*.86);
      float crescent=(1.-smoothstep(.55,1.9,abs(eyePx.y-7.9+.034*eyePx.x*eyePx.x)))*(1.-smoothstep(6.,12.,abs(eyePx.x)));
      totalEmissiveRadiance*=albedo.rgb;
+     #ifdef USE_BUMPMAP
+       float grazing=1.-abs(dot(normal,normalize(vViewPosition)));
+       totalEmissiveRadiance+=vec3(.114,.049,.022)*albedo.rgb*grazing*grazing;
+     #endif
      totalEmissiveRadiance+=vec3(.74,.87,1.)*cornea*(halo*halo+.26*rim*rim+.051*crescent);
    `)
    .replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
-     roughnessFactor=mix(roughnessFactor,.226,cornea);
+     roughnessFactor=mix(roughnessFactor,.209,cornea);
    `);
  };
  return {skin,iris};
@@ -217,7 +221,12 @@ function cranium(k,frame,d,skin,iris){
  const {T,lite}=k;
  const ys=lite?[178,162,140,110,93,84,78,73,70,67,64,61,56,47,38,33,28,24,20,16,10,3,-3,-7,-12,-18,-28,-39,-48,-56,-62]:
  [178,174,168,158,148,136,124,111,101,94,90,86,83,80,77,75,73,71.5,70,68.5,67,65.5,64,62,60,57,54,50,46,42,38,35,32,30,28,26,24,22,20,18,16,13,10,7,4,1,-1,-3,-5,-6.5,-8,-10,-12,-14,-16,-19,-22,-26,-30,-35,-40,-44,-47,-51,-55,-58,-60,-62];
- const cols=lite?52:112;
+ // На лице больше сечений у век, губ и контура нижней челюсти.
+ const cols=lite?58:138;
+ if(!lite)for(let j=ys.length-1;j>0;j--){
+   const y=ys[j];
+   if(y<90&&y>-60&&ys[j-1]-y>=3)ys.splice(j,0,.5*(ys[j-1]+y));
+ }
  const face=new T.PlaneGeometry(1,1,cols,ys.length-1);
  const {position,uv}=face.attributes,colors=[],morph=[[],[],[],[]],irises=[],zones=[],detailUV=[];
  const cx=[267,771,1293][d],eyeY=[380,386,384][d],mouthY=[624,628,625][d];
@@ -252,7 +261,12 @@ function cranium(k,frame,d,skin,iris){
      zones.push((cx+side*slide)/1536,1-sampleY/1024,masked*.576,highlight);
      if(!lite)detailUV.push(theta*(1.9+.16*gauss((y-40)/54)),y/36+.029*Math.sin(6*theta));
      const light=(.93+.07*smooth(w*3))*(1-.23*smooth((-36-y)/25))*(1-.34*smooth((y-84)/33));
-     colors.push(light,light,light);
+     // Эффект тонкой кожи у крыльев носа, щёк и мягкий край линии роста.
+     const pink=smooth(w*3)*(.065*gauss((r-44)/17)*gauss((y-39)/15)+.045*gauss(r/19)*gauss((y-27)/12));
+     const crease=(d===1?.027:.083)*smooth(w*3)*gauss((r-50)/8)*gauss((y-63)/9);
+     const under=smooth((75-y)/11)*smooth((y-47)/12)*gauss((r-33)/17)*smooth(w*3);
+     const tone=light*(1-crease-.039*under);
+     colors.push(tone*(1+pink),tone*(1-.28*pink),tone*(1-.68*pink));
      const envelope=smooth(w*3);
      const lid= envelope*gauss(((r-33)/17)**2);
      const diff=y-67+.038*(r-33);
@@ -277,6 +291,24 @@ function cranium(k,frame,d,skin,iris){
  face.setAttribute('color',new T.Float32BufferAttribute(colors,3));face.computeVertexNormals();
  face.morphTargetsRelative=true;
  face.morphAttributes.position=morph.map(m=>new T.Float32BufferAttribute(m,3));
+ // Новые нормали для улыбки и нахмуривания рассчитываются один раз.
+ // Затем GPU меняет блик на скулах и у губ вместе с формой лица.
+ if(!lite){
+   const work=new T.BufferGeometry();
+   const v=position.clone(),N=face.attributes.normal.array;
+   work.setIndex(face.index);work.setAttribute('position',v);
+   face.morphAttributes.normal=morph.map((offset,m)=>{
+     // При полном закрытии складка век сходится почти в линию.
+     // Выбираем промежуточную позу, чтобы избежать инверсии освещения.
+     const gain=m===0?.68:1;
+     for(let i=0;i<offset.length;i++)v.array[i]=position.array[i]+offset[i]*gain;
+     work.computeVertexNormals();
+     const normals=work.attributes.normal.clone();
+     for(let i=0;i<N.length;i++)normals.array[i]-=N[i];
+     return normals;
+   });
+   work.dispose();
+ }
  const obj=k.mesh(frame,face,skin);obj.userData.dynamic=true;
  const weights=obj.morphTargetInfluences;
  const lashes=lite?null:fineHair(k,frame,d,weights);
@@ -308,7 +340,7 @@ function cranium(k,frame,d,skin,iris){
 // Ушная раковина с завитком, углублением и козелком.
 function ears(k,frame,d){
  const {T,lite}=k,positions=[],colors=[],indices=[],uv=[],skinUV=[],color=new T.Color();
- const ns=lite?15:32,nr=lite?7:13;
+ const ns=lite?18:48,nr=lite?8:18;
  for(const side of [-1,1]){
    const off=positions.length/3,scale=[1.07,.967,1][d];
    for(let j=0;j<=nr;j++)for(let i=0;i<ns;i++){
@@ -348,7 +380,7 @@ function ears(k,frame,d){
 // Выпуклость и наклон определяют, где окажется отражение при повороте головы.
 function spectacles(k,frame){
  const {T,lite}=k,verts=[],faces=[];
- const n=lite?14:32,rings=lite?2:5;
+ const n=lite?22:48,rings=lite?2:6;
  for(const side of [-1,1]){
    const off=verts.length/3,tilt=.176*side;
    for(let j=0;j<=rings;j++)for(let i=0;i<n;i++){
@@ -421,7 +453,7 @@ function cut(k,frame,d){
  };
  // Поверхность постепенно уходит под кожу у висков. Плотность контурных
  // прядей выше по линии роста. На затылке направление следует за вихром.
- const cols=lite?46:116,rings=lite?7:17;
+ const cols=lite?52:140,rings=lite?8:19;
  const base=new T.PlaneGeometry(1,1,cols,rings);
  const bc=[],flow=[];
  function loft(a,v){
@@ -479,7 +511,7 @@ function cut(k,frame,d){
    tuft(hairPoint(a,Math.min(177,y+l),3.1+depth),hairPoint(a+swirl,Math.min(175,y+l*.4),5.14+rng()*1.74+depth),
      hairPoint(a+swirl*1.6,y-4*rng(),1.42+3.5*smooth(v*7)+depth),.149+rng()*.27,a);
  }
- const groups=lite?72:cap?270:380;
+ const groups=lite?98:cap?350:435;
  for(let i=0;i<groups;i++){
    const side=rng()<.5?-1:1;
    const a=side*(cap?1.03+1.18*rng():2.31*rng());
@@ -503,15 +535,23 @@ function cut(k,frame,d){
  }
  // Неровный контур висков, бакенбард и щетины. Середину губ оставляем свободной.
  if(d!==1){
-   for(let i=0;i<(lite?106:1932);i++){
+   for(let i=0;i<(lite?126:2960);i++){
      const y=-55+rng()*110,row=slice(y,d),side=rng()>.5?1:-1;
      const f=rng()**.59,x=side*f*row[1];
      const beardLine=12-20*gauss((x-40*side)/19)+43*smooth((f-.71)/.26);
      if(y>beardLine||Math.abs(x)<34&&y>-27)continue;
      const z=surface(row,d,x,y),l=.51+(d===2?2:1.75)*rng();
      const offset=side*f*(.53+rng()*.91);
-     c.set(shade()).lerp(stubble,.31);put([x,y,z+.11],.6);put([x+.31,y+.16,z+.43],.95);
-     put([x+offset,y-l,z+1.23],1.13);
+     c.set(shade()).lerp(stubble,.2+.17*rng());
+     const flank=side*(.04+f*.08);
+     const bend=offset*.49+.2*(rng()-.5);
+     const mid=[x+bend,y-l*.47,z+.83],edge=[x+bend+flank,y-l*.47+.05,z+.85];
+     if(!lite){
+       put([x,y,z+.07],.64);put([x+flank*1.6,y+.135,z+.24],.87);put(mid,.91);
+       put(mid,.91);put([x+flank*1.6,y+.135,z+.24],.87);put(edge,.95);
+     }
+     put(lite?[x,y,z+.11]:mid,.82);put(lite?[x+.26,y+.16,z+.43]:edge,.96);
+     put([x+offset,y-l,z+1.03],1.07);
    }
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(strands,3));

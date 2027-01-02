@@ -207,6 +207,7 @@ async function main(){
       current=id;
       await width(320);
       await page.goto(base+'course-ot.html');await wait('.subject');
+      if(!id.startsWith('ot-'))await page.locator('#all summary').tap();
       const link=page.locator('.subject a.primary,.other a').and(page.locator('a[href*="'+id+'"]'));
       assert.equal(await link.count(),1,id);
       await link.tap();await wait(home);

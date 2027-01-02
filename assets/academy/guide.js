@@ -99,6 +99,7 @@
   }
   function paint(){
     Object.assign(html.dataset,prefs);mount(root);updateStill();
+    if(id==='directory')globalThis.otBoard?.season(prefs.winter==='yes',lite);
     winter.setAttribute('aria-pressed',String(prefs.winter==='yes'));
     calendar.setAttribute('aria-pressed',String(!season.manual));
     winter.title=season.manual?'Выбрано вручную до смены сезона. Автоматический режим — в «Аа»':'Зима по календарю · декабрь — февраль';
@@ -197,24 +198,35 @@
       <div class="actions">${arrow(href(t),'Учиться')}${anchor(href(t)+'#test','Тест')}</div>
       <a class="pt-access" href="${href(t)}#patrol">${icon('find')}Виртуальная инспекция ${icon('next')}</a>
       ${archive(t)}</div></article>`).join('');
-    const others=catalog.slice(4).map(t=>`<a class="small-sub ${t.scene}" href="${href(t)}">${picture(t,true)}<span>${t.tag}</span><b>${t.title}</b>${icon('next')}</a>`).join('');
-    const seen=catalog.find(t=>t.id===read('recent'));
+    const others=catalog.slice(4).map(t=>anchor(href(t),t.title,'plain','next')).join('');
+    const seen=catalog.slice(0,4).find(t=>t.id===read('recent'));
+    const practice=globalThis.otBoard;
     show(`${nav('Каталог программ','programs.html').replace('</nav>',cinema(true)+'</nav>')}
       <section class="directory">
-        <div><div class="overline">Самоподготовка &nbsp; / &nbsp; 4 программы</div><h1>Охрана труда</h1><p>Выберите программу или найдите урок по рабочей ситуации. Уточните у работодателя, какое обучение нужно именно вам.</p></div>
-        ${seen?anchor(href(seen)+'#continue','Продолжить · '+seen.title,'btn primary','next'):anchor('#all','Другие направления','btn','list')}
+        <div class="ot-backdrop"><img width="1350" height="668" fetchpriority="high" decoding="async" alt=""></div>
+        <div class="ot-lead"><div class="overline">Самоподготовка &nbsp; / &nbsp; 4 программы</div><h1>Охрана труда</h1>
+          <p>Выберите программу по заданию работодателя или ${seen&&practice?'<a href="#practice">разберите четыре ситуации</a>':'разберите четыре ситуации'} одной смены.</p>
+          <div class="ot-go">${seen?anchor(href(seen)+'#continue','Продолжить · '+seen.title,'btn primary','next'):practice?anchor('#practice','Пройти практикум','btn primary','next'):anchor('#programs','Выбрать программу','btn primary','next')}
+          ${anchor(href(catalog[0])+'#shift','Смена на КПП · 3D','btn ot-open','cube')}</div>
+        </div>
       </section>
       <div class="lesson-finder"></div>
-      <div class="subjects">${list}</div>
+      <details class="ot-jump" id="all"><summary>Быстрый переход к другим программам</summary><nav aria-label="Программы портала" class="other">${others}
+        ${anchor('course-electrical-safety.html','Электробезопасность','plain','next')}</nav></details>
+      <div id="programs" class="subjects">${list}</div>
+      ${practice?'<section id="practice" aria-labelledby="shift-heading"></section>':''}
       <details class="faq"><summary>Чем отличаются инструктаж и обучение?</summary>
         <p>Вводный инструктаж знакомит с организацией и действиями при опасности. Обучение по программам А и Б зависит от обязанностей работника. Для СИЗ, применение которых требует практических навыков, важно отработать действия с реальным комплектом.</p>
         <p>Для работ повышенной опасности может потребоваться отдельное обучение по программе В. Эти четыре раздела не исчерпывают требований для каждого рабочего места.</p>
         <a href="https://www.consultant.ru/document/cons_doc_LAW_405174/" target="_blank" rel="noopener noreferrer">Правила № 2464, пп. 10–11, 38–41, 46, 53–55 ↗</a>
-      </details>
-      <section id="all" tabindex="-1"><h2>Другие направления</h2><p>Откройте программу, чтобы посмотреть уроки, разобрать ситуации и потренироваться.</p><div class="other">${others}
-      <a class="small-sub" href="course-electrical-safety.html"><span>Группы I, II и III</span><b>Электробезопасность</b>${icon('next')}</a></div></section>`,'Охрана труда');
+      </details>`,'Охрана труда');
+    if(practice){
+      cleanup=practice.mount($('#practice'),catalog.slice(0,4).map(href),icon);
+      practice.season(prefs.winter==='yes',lite);
+    }
     globalThis.mountAtlas?.($('.lesson-finder'),catalog,href);
-    if(location.hash==='#all')$('#all').scrollIntoView();
+    if(location.hash==='#all'){$('#all').open=true;$('#all').scrollIntoView();}
+    if(location.hash==='#practice')$('#practice')?.scrollIntoView();
   }
   if(id==='directory'){directory();window.addEventListener('pageshow',e=>{if(e.persisted)directory();});return;}
   if(!current){show('<h1>Направление не найдено</h1>'+arrow('course-ot.html','Выбрать курс'),'Выбор курса');return;}
@@ -583,7 +595,7 @@
           if(busy||$('dialog[open]'))return;
           busy=true;source.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=14');
+            const {display}=await import('./volume.js?v=15');
             if(!source.isConnected||$('dialog[open]'))return;
             cleanup=display({root,id:current.scene,title:sceneTitle,source,lite,prefs,settings,mount,esc,icon,btn,
               exercise(n){
@@ -830,7 +842,7 @@
           if(open.hasAttribute('aria-busy')||$('dialog[open]'))return;
           open.setAttribute('aria-busy','true');
           try{
-            const {display}=await import('./volume.js?v=14');
+            const {display}=await import('./volume.js?v=15');
             if(!open.isConnected||$('dialog[open]'))return;
             const lessonView={target:view.slice(0,3),distance:view[3],azimuth:view[4],elevation:view[5]};
             closeInspection=display({root,id:scene,title:caption,source:open,lite,prefs,settings,mount,esc,icon,lessonView,

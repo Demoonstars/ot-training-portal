@@ -170,20 +170,20 @@ async function detail(env,index,prev){
  stats.light++;
  if(index===0){
    const labels=['Камера КПП','Часы','Окно выдачи','Считыватель','Привод','Опора','Датчик ветра','Вентилятор',
-     await pressed('season')==='true'?'Украшения':'Хвоя'];
+     await pressed('season')==='true'?'Украшения':'Хвоя','Внутри КПП','Монитор'];
    let prior=unlit;
    for(let j=1;j<=labels.length;j++){
      await hit(vol('nextDetail'));
      const i=j%labels.length;
      assert.equal(await page.textContent(vol('macro')+' span'),labels[i]);
-     assert.equal(await page.getAttribute(vol('macro'),'data-pos'),(i+1)+' / 9');
+     assert.equal(await page.getAttribute(vol('macro'),'data-pos'),(i+1)+' / 11');
      const frame=await shot(page);
      diff(prior,frame,labels[i]);prior=frame;
      const bounds=await page.locator(dialog+' .vol-start').boundingBox();
      assert.ok(bounds.x>=0&&bounds.x+bounds.width<=page.viewportSize().width+1);
      stats.entryViews++;
    }
-   await hit(vol('prevDetail'));assert.equal(await page.textContent(vol('macro')+' span'),labels[8]);
+   await hit(vol('prevDetail'));assert.equal(await page.textContent(vol('macro')+' span'),labels[10]);
    await hit(vol('nextDetail'));assert.equal(await page.textContent(vol('macro')+' span'),labels[0]);
  }else assert.equal(await page.locator(vol('nextDetail')).count(),0);
  return unlit;

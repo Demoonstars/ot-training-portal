@@ -40,7 +40,7 @@ export function camera(t,key,reduced,aspect){
  if(key==='wide'||key==='story'&&reduced)return wide;
  // Режиссёрская склейка меняет ракурс без пролёта камеры сквозь ограждения.
  const drift=reduced?0:ramp(t,9.4,11.21);
- const post=view([-1.035,1.724,-.958],1.734-.06*drift,.172+.073*drift,.204,.72);
+ const post=view([-1.035,1.504,-.958],1.734-.06*drift,.172+.073*drift,.204,.72);
  const card=view([-3.589,1.48,.49],2.08,-2.68,.243,.87);
  const check=view([-3.716,1.375,.307],1.02,-2.72,.59,.79);
  const employee=view([-3.32,1.12,door],3.54,Math.PI+.127,.126,.748);
@@ -59,13 +59,15 @@ export function camera(t,key,reduced,aspect){
    const turn=ramp(t,6.65,8.35)-ramp(t,15.77,17.74);
    const inspect=ramp(t,.91,2.92)-ramp(t,6.51,7.93);
    const shift=-.052-.055*inspect+.134*turn+.015*(ramp(t,9.49,10.36)-ramp(t,10.55,11.44));
-   return view([-1.07+shift*narrow,1.927,-1.035],.748,-.192+.523*drift+.204*narrow*(1-turn)*(1-drift),.043,Math.min(.785,aspect*1.35));
+   return view([-1.07+shift*narrow,1.612,-1.035],.748,-.192+.523*drift+.204*narrow*(1-turn)*(1-drift),.043,Math.min(.785,aspect*1.35));
  }
  if(key==='arrival')return view([-3.309,1.666,door-.046],.817,-2.841,.015,.792);
  // Руки видны в точке контакта. При продолжении показа следим за человеком.
  if(key==='badge')return t<3.25||t>5.85?employee:view([-3.785,1.365,.29],.568,-2.61,.835,.818);
- if(key==='switch')return t<9.31||t>11.32?post:view([-.787,1.508,-.657],.561,-.53,.506,Math.min(.805,aspect*1.24));
+ if(key==='switch')return t<9.31||t>11.32?post:view([-.787,1.323,-.657],.561,-.53,.506,Math.min(.805,aspect*1.24));
  if(key==='grip')return view([1.544,.995,z+.341],.597,-2.085,.33,Math.min(.808,aspect*1.456));
+ if(key==='booth')return {...view([-1.287,1.133,-.988],1.558,-2.36,.239,.01),fov:phone?68:74};
+ if(key==='monitor')return {...view([-1.784,1.498,-.437],.764,Math.PI-.18,.051,.01),fov:2*Math.atan(Math.max(.346,.46/aspect))*180/Math.PI};
  if(key==='guard')return post;
  if(key==='person')return employee;
  if(key==='pass')return check;

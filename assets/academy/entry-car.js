@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=3';
+import {portrait} from './entry-portrait.js?v=4';
 import {texture,random} from './volume-kit.js?v=3';
 
 // Служебный хэтчбек. Размеры в метрах, продольная ось +Z. Кузов и колёса
@@ -44,6 +44,7 @@ export function vehicle(k,p){
    const line=new T.CatmullRomCurve3(pts.map(a=>v(...a)));
    return mesh(h,new T.TubeGeometry(line,pts.length===2?1:(pts.length-1)*(lite?1:2),r,n),m);
  }
+ let softCloth;
  // Сетка вдоль последовательных поперечных сечений.
  function loft(h,m,rows,flip=false){
    const pos=[],uv=[],tri=[],n=rows[0].length;
@@ -67,6 +68,11 @@ export function vehicle(k,p){
        a.fromBufferAttribute(normal,start).add(b.fromBufferAttribute(normal,end)).normalize();
        normal.setXYZ(start,a.x,a.y,a.z);normal.setXYZ(end,a.x,a.y,a.z);
      }
+   }
+   if(softCloth&&(m===wool||m===fabric)){
+     const uv=g.attributes.uv;
+     for(let i=0;i<uv.count;i++)uv.setY(i,(m===wool?.01:.51)+uv.getY(i)*.48);
+     return mesh(h,g,softCloth);
    }
    return mesh(h,g,m);
  }
@@ -361,7 +367,24 @@ export function vehicle(k,p){
  const flesh=mat(0xad6d50,.017,.693),digit=mat(0xc38362,.01,.59);
  const pad=mat(0x232e36,.016,.791);
  const wool=mat(0x233d55,.013,.89);
- if(!lite){
+ if(lite){
+   // Один общий материал для вязки и саржи, без рельефных карт на телефоне.
+   const swatch=texture(256,192,(c,w,h)=>{
+     const rnd=random(291),a=c.createImageData(w,h);
+     const dyed=winter?[49,86,117]:[86,134,160],hem=[35,61,85];
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+       const i=(y*w+x)*4,rib=y>=h/2;
+       const n=.85+.16*rnd()+(rib?.17*Math.cos(x*pi*.25+.2*Math.sin(y*1.72)):
+         .064*Math.sin((x+y)*pi*.5)+.043*Math.cos((x-2*y)*pi*.25));
+       const dye=rib?hem:dyed;
+       for(let ch=0;ch<3;ch++)a.data[i+ch]=dye[ch]*n;
+       a.data[i+3]=255;
+     }
+     c.putImageData(a,0,0);
+   });
+   swatch.wrapS=T.RepeatWrapping;swatch.repeat.x=3;
+   softCloth=mat(0xffffff,.018,.88,{map:swatch});
+ }else{
    const rib=texture(256,96,(ctx,w,h)=>{
      const rnd=random(825);
      for(let i=0;i<w;i++)for(let j=0;j<h;j++){
@@ -407,13 +430,19 @@ export function vehicle(k,p){
          if(lite)ctx.scale(.5,.5);
          const film=ctx.createLinearGradient(0,7,0,52);
          film.addColorStop(0,'#fffef7');film.addColorStop(.14,'#fffbee');
-         film.addColorStop(.21,'#ffefed');film.addColorStop(.88,'#ffefe1');film.addColorStop(1,'#ffe6d8');
+         film.addColorStop(.21,'#fff6ed');film.addColorStop(.86,'#fff1e0');film.addColorStop(1,'#ffd9cf');
          ctx.beginPath();ctx.moveTo(58,15);
          ctx.bezierCurveTo(58,6,102,6,102,15);
          ctx.bezierCurveTo(100,30,99,49,80,49);
          ctx.bezierCurveTo(61,49,60,30,58,15);
          ctx.closePath();ctx.fillStyle=film;ctx.fill();
-         ctx.lineWidth=1.35;ctx.strokeStyle='#a4675855';ctx.stroke();
+         ctx.lineWidth=1.1;ctx.strokeStyle='#8442396a';ctx.stroke();
+         ctx.clip();
+         ctx.fillStyle='#fffbec85';ctx.beginPath();ctx.ellipse(80,48,13,5,0,0,pi*2);ctx.fill();
+         for(let q=0;q<22;q++){
+           ctx.fillStyle=rnd()>.5?'#fffbef48':'#b9817812';
+           ctx.fillRect(58+q*2,9,.7,36);
+         }
        }
      });
      Object.assign(m,{map:pores,...(lite?{}:{bumpMap:pores,bumpScale:.00046})});
@@ -500,7 +529,7 @@ export function vehicle(k,p){
  }
  const joint=(owner,...args)=>{const a=group(owner,...args);a.userData.dynamic=true;return a;};
  // Профиль меняет толщину у каждого шва, на перегибах рукава и в зоне локтя.
- function sleeve(owner,m,rows,n=lite?8:18,wrinkle=0){
+ function sleeve(owner,m,rows,n=lite?8:18,wrinkle=0,cuff=false){
    const cloth=m===fabric;
    // В макросъёмке добавляем промежуточные сечения швов и неровную
    // линию складок. На слабом устройстве сохраняются только опорные.
@@ -516,6 +545,7 @@ export function vehicle(k,p){
        const crease=1.04*Math.sin(t)+.38*Math.cos(2*t+.45)+.29*Math.sin(a*8-t*.57);
        fold+=wrinkle*weight*crease*Math.sin(phase*pi);
      }
+     if(cuff&&y>.198)fold*=Math.max(0,(.214-y)/.016);
      return [Math.sin(a)*(rx+fold),y+fold*.36,z+Math.cos(a)*(rz+fold)];
    })));
  }
@@ -524,13 +554,13 @@ export function vehicle(k,p){
  sleeve(chest,fabric,[[-.072,.174,.098],[-.036,.189,.111],[.042,.193,.125],[.053,.183,.126],
    [.075,.183,.116],[.097,.193,.123],[.175,.213,.137],[.237,.219,.124],[.267,.2,.11],
    [.289,.167,.086],[.304,.083,.061],[.31,.048,.045]],lite?12:36,.0034);
- sleeve(chest,flesh,[[.274,.072,.062,.007],[.305,.061,.058,.009],[.362,.055,.061,.013],[.398,.064,.068,.017]],lite?10:17);
- sleeve(chest,wool,[[.256,.089,.092,.008],[.292,.078,.073,.008],[.32,.074,.074,.012],[.326,.061,.058,.015]],lite?10:21);
+ sleeve(chest,flesh,[[.274,.072,.062,.007],[.305,.061,.058,.009],[.362,.055,.061,.013],[.398,.064,.068,.017]],lite?16:32);
+ sleeve(chest,wool,[[.256,.089,.092,.008],[.292,.078,.073,.008],[.32,.074,.074,.012],[.326,.061,.058,.015]],lite?20:38);
  for(const s of sides){
-   const contour=points=>lite?points:new T.CatmullRomCurve3(points.map(q=>v(...q))).getPoints(15).map(q=>q.toArray());
+   const contour=points=>new T.CatmullRomCurve3(points.map(q=>v(...q))).getPoints(lite?8:15).map(q=>q.toArray());
    const flap=contour([[.005,.217,.151],[.06,.273,.13],[.088,.321,.068],[.077,.327,-.047],[0,.325,-.077]]);
    const folded=contour([[.025,.209,.144],[.112,.244,.124],[.136,.297,.06],[.09,.312,-.056],[0,.307,-.088]]);
-   const segments=lite?1:5;
+   const segments=lite?3:5;
    loft(chest,wool,flap.map(([x,y,z],i)=>Array.from({length:segments+1},(_,j)=>{
      const t=j/segments,[X,Y,Z]=folded[i],puff=.008*Math.sin(pi*t);
      return [s*(x+(X-x)*t+puff*.44),y+(Y-y)*t+puff*.69,z+(Z-z)*t+puff];
@@ -569,8 +599,8 @@ export function vehicle(k,p){
  // Вязаная шапка со вторым слоем на отвороте. Волосы и лицо строятся общим модулем.
  if(winter){
    sleeve(head,wool,[[.047,.098,.111,-.009],[.089,.102,.113,-.009],[.107,.088,.098,-.012],
-     [.126,.064,.074,-.021],[.14,.017,.019,-.029],[.14,0,0,-.029]],lite?14:32,.002);
-   sleeve(head,wool,[[.042,.096,.112,-.009],[.046,.106,.12,-.009],[.079,.106,.119,-.009],[.083,.097,.113,-.009]],lite?16:36);
+     [.126,.064,.074,-.021],[.14,.017,.019,-.029],[.14,0,0,-.029]],lite?20:36,.002);
+   sleeve(head,wool,[[.042,.096,.112,-.009],[.046,.106,.12,-.009],[.079,.106,.119,-.009],[.083,.097,.113,-.009]],lite?24:40);
    if(!lite){
      for(let i=0;i<96;i++){
        const a=pi*2*i/96,x=.106*Math.sin(a),z=.12*Math.cos(a)-.009;
@@ -652,18 +682,54 @@ export function vehicle(k,p){
      [-.079,-.04,.024,.014,.013,.93],[-.071,-.033,.024,.026,.027,.79],
      [-.058,-.023,.024,.032,.031,.65],[-.048,-.011,.023,.032,.036,.48],
      [-.038,-.004,.022,.032,.043,.31],[-.029,-.001,.023,.027,.043,.17],
-     [-.021,.001,.025,.024,.041,.08],[-.01,.001,.028,.018,.039,0],
-     [-.003,.001,.029,.014,.038,0],[.005,.001,.029,.012,.036,0],[.011,.001,.027,.009,.034,0],[.016,.001,.025,.001,.029,0]
+     [-.024,.001,.025,.024,.041,.08],[-.018,.001,.028,.019,.04,0]
    ];
-   const slices=lite?12:36;
+   const subdivisions=lite?4:6,slices=8*subdivisions+4;
    const contour=palm.map(([z,y,x,rx,ry,angle],j)=>Array.from({length:slices+1},(_,i)=>{
      const a=pi*2*i/slices,b=ry*Math.cos(a);
      const knuckles=-.00245*Math.max(0,Math.sin(a))*Math.cos(313*b+.3)*Math.sin(j*.31);
      return [s*(x+rx*Math.sin(a)+knuckles),y-b*Math.cos(angle),z+b*Math.sin(angle)];
    }));
+   // Каждая фаланга начинается на общей с пястью кромке. Промежутки
+   // между соседними пальцами замыкаются одной перемычкой под суставом.
+   const levels=[-.036,-.0188,0,.019,.0392];
+   const wedges=levels.map((y,i)=>[-1,0,1].map(q=>[
+     s*(.029+q*.007-(i===0?.002:0)), y+(i===0?-1:i===4?1:0)*.001*(1-q*q),
+     -.007-.0016*Math.abs(2-i)+.001*(1-q*q)
+   ]));
+   const span=(j,side)=>Array.from({length:subdivisions-1},(_,i)=>{
+     const u=(i+1)/subdivisions,a=wedges[j][1+side],b=wedges[j+1][1+side];
+     const arch=Math.sin(u*pi);
+     return [a[0]+u*(b[0]-a[0])+s*side*arch*(side>0?.006:.003),
+       a[1]+u*(b[1]-a[1]),a[2]+u*(b[2]-a[2])+.0017*arch];
+   });
+   const boundary=[wedges[0][1],wedges[0][2]],bases=[],inner=[];
+   for(let j=0;j<4;j++){
+     const outside=span(j,1);
+     inner.push(span(j,-1).reverse());
+     boundary.push(...outside,wedges[j+1][2]);
+     const loop=[...wedges[j],...outside,...wedges[j+1].slice().reverse(),...inner[j]];
+     bases.push([...loop.slice(-subdivisions/2),...loop.slice(0,-subdivisions/2)]);
+   }
+   boundary.push(wedges[4][1],wedges[4][0]);
+   for(let j=3;j>=0;j--)boundary.push(...inner[j],wedges[j][0]);
+   boundary.push(boundary[0]);
+   for(const j of [6,7]){
+     const f=j===7?.64:.23;
+     contour[j].forEach((q,i)=>{
+       q[0]+=f*(boundary[i][0]-q[0]);q[1]+=f*(boundary[i][1]-q[1]);
+       q[2]+=f*(boundary[i][2]+.01);
+     });
+   }
+   contour.push(boundary);
+   const junctions=new Map();
+   function meet(point,normals,index){
+     if(!junctions.has(point))junctions.set(point,[]);
+     junctions.get(point).push([normals,index]);
+   }
    // У основания большого пальца вырезаем участок пясти и продолжаем
    // граничное кольцо фалангой. В обоих разрешениях это единый силуэт.
-   const middle=slices*2/3,extent=slices/12,start=middle-extent,end=middle+extent;
+   const middle=Math.round(slices*2/3),extent=lite?2:3,start=middle-extent,end=middle+extent;
    const socket=[];
    for(let i=middle;i>start;i--)socket.push([6,i]);
    for(let j=6;j>2;j--)socket.push([j,start]);
@@ -671,12 +737,13 @@ export function vehicle(k,p){
    for(let j=2;j<6;j++)socket.push([j,end]);
    for(let i=end;i>middle;i--)socket.push([6,i]);
    const palmGeo=loft(hand,lite?digit:skin,contour,s<0).geometry,indices=[];
-   for(let j=0;j<palm.length-1;j++)for(let i=0;i<slices;i++){
+   for(let j=0;j<contour.length-1;j++)for(let i=0;i<slices;i++){
      if(j>=2&&j<6&&i>=start&&i<end)continue;
      const a=6*(j*slices+i);
      for(let q=0;q<6;q++)indices.push(palmGeo.index.getX(a+q));
    }
    palmGeo.setIndex(indices);palmGeo.computeVertexNormals();
+   boundary.forEach((point,i)=>meet(point,palmGeo.attributes.normal,(contour.length-1)*(slices+1)+i));
    if(lite){
      // Ладонь и фаланги используют общий атлас без добавочного вызова отрисовки.
      const uv=palmGeo.attributes.uv;
@@ -684,70 +751,65 @@ export function vehicle(k,p){
    }
    // Большой палец входит с тыла. Остальные четыре обхватывают обод
    // спереди. Сечения уплощаются у руля и расходятся над суставами.
-   function finger(pts,r,thumb=false){
+   function finger(pts,r,loop){
+     const thumb=!loop;
+     const edge=loop||socket.map(([row,col])=>contour[row][col]);
      const track=new T.CatmullRomCurve3(pts.map(([x,y,z])=>v(x,y,z)));
-     const steps=thumb?(lite?8:16):(lite?11:24),n=thumb?socket.length:(lite?8:12),dir=thumb?-1:1;
+     const steps=thumb?(lite?11:19):(lite?16:23),n=edge.length,dir=thumb?-1:1;
      const rings=[];
      for(let j=0;j<=steps;j++){
        const t=j/steps,pos=track.getPointAt(t),axis=track.getTangentAt(t);
        const outer=v(dir*axis.z,0,-dir*axis.x).normalize();
        const across=v().crossVectors(axis,outer).normalize();
-       const bulge=1.156-.35*t+.169*Math.exp(-((t-.302)**2)*604)
-         +.118*Math.exp(-((t-.598)**2)*490)-.097*Math.sin(t*5*pi);
-       const root=thumb?1+.24*Math.exp(-((t-.18)**2)*17):1+.245*Math.exp(-((t-.196)**2)*40);
-       const endCap=thumb?.18:.125;
+       const bulge=1.11-.219*t+.093*Math.exp(-((t-.302)**2)*604)
+         +.086*Math.exp(-((t-.598)**2)*309)-.058*Math.sin(t*5*pi);
+       const root=thumb?1+.24*Math.exp(-((t-.18)**2)*17):1+.04*Math.exp(-((t-.196)**2)*40);
+       const endCap=thumb?.192:.15;
        const cap=root*Math.sqrt(Math.max(0,1-Math.max(0,(t-1+endCap)/endCap)**2));
        const height=r*bulge*cap,width=r*(1.096-.237*t-.048*Math.cos(5.89*pi*t))*cap;
        rings.push(Array.from({length:n+1},(_,i)=>{
          const angle=pi*(2*i/n-1),c=Math.cos(angle);
-         const pad=c<0?.85:t>.74?1.12-.12*c:1;
+         const pad=c<0?.86:t>.74?1.155-.17*c:1;
          const p=pos.clone().addScaledVector(outer,c*height*pad).addScaledVector(across,width*Math.sin(angle));
-         if(thumb&&t<.26){
-           const [row,col]=socket[i%n],edge=contour[row][col];
-           return [s*p.x,p.y,p.z].map((x,h)=>x+(edge[h]-x)*(1-t/.26)**2);
+         if(t<.25){
+           return [s*p.x,p.y,p.z].map((x,h)=>x+(edge[i%n][h]-x)*(1-t/.25)**2);
          }
          return [s*p.x,p.y,p.z];
        }));
      }
      const attrs=loft(hand,digit,rings,s<0).geometry.attributes;
      const tip=attrs.normal;
-     // Основная тень у основания переходит в тень пясти.
-     const back=v(thumb?-s:s,thumb?.22:0,thumb?-.65:-.17).normalize(),normal=v();
-     for(let j=0;j<steps*.46;j++){
-       const weight=thumb?0:.75*(1-Math.max(0,j/steps-.197)/.263);
-       for(let i=j*(n+1);i<(j+1)*(n+1);i++){
-         if(thumb){
-           const blend=Math.min(1,j/(steps*.4)),u=i%(n+1)/n;
-           attrs.uv.setXY(i,.5+(u-.5)*(.35+.65*blend),j/steps);
-         }
-         normal.fromBufferAttribute(tip,i).lerp(back,weight).normalize();
-         tip.setXYZ(i,normal.x,normal.y,normal.z);
-       }
+     for(let i=0;i<=n;i++)meet(edge[i%n],tip,i);
+     if(thumb)for(let i=0;i<n;i++){
+       const [row,col]=socket[i];
+       meet(edge[i],palmGeo.attributes.normal,row*(slices+1)+col);
      }
-     if(thumb){
-       const palmN=palmGeo.attributes.normal,blend=v();
-       for(let i=0;i<n;i++){
-         const [row,col]=socket[i],p=row*(slices+1)+col;
-         normal.fromBufferAttribute(tip,i).add(blend.fromBufferAttribute(palmN,p)).normalize();
-         palmN.setXYZ(p,normal.x,normal.y,normal.z);
-         tip.setXYZ(i,normal.x,normal.y,normal.z);
-         if(!i)tip.setXYZ(n,normal.x,normal.y,normal.z);
-       }
+     for(let j=0;j<steps*.36;j++)for(let i=0;i<=n;i++){
+       const blend=j/(steps*.36);
+       attrs.uv.setXY(j*(n+1)+i,.5+(i/n-.5)*(.35+.65*blend),j/steps);
      }
      const tangent=track.getTangent(1);
      for(let i=steps*(n+1);i<tip.count;i++)tip.setXYZ(i,s*tangent.x,tangent.y,tangent.z);
    }
    for(let j=0;j<4;j++){
      const y=[.0292,.0095,-.0099,-.0269][j],r=[.0101,.0103,.0095,.0085][j];
-     const fan=[.002,.0005,-.0015,-.002][j],end=[-.003,-.012,-.004,.009][j];
+     const fan=[.0015,.0005,-.001,-.001][j],end=[-.003,-.012,-.004,.009][j];
      const d=[.001,.002,.001,-.0025][j],z=j===3?-.006:0;
-     finger([[.022,y,-.035],[.031+d,y,-.015+z],[.031+d,y,.002+z],
+     finger([[.030,y,-.01+z*.5],[.031+d,y,.002+z],
        [.026+d,y+fan,.015+z*.5],[.015,y+fan,.023],[.002,y+fan,.025],
-       [-.012,y+fan,.023+j*.00048],[-.021,y+fan,.016],[-.024,y+fan,.012],[-.0235,y+fan,end-.009]],r);
+       [-.012,y+fan,.023+j*.00048],[-.021,y+fan,.016],[-.024,y+fan,.012],[-.0235,y+fan,end-.009]],r,bases[3-j]);
    }
    finger([[0,.015,-.037],
      [-.012,.022,-.032],[-.023,.031,-.024],[-.027,.039,-.019],[-.028,.045,-.009],
-     [-.025,.047,.003]],.0137,true);
+     [-.025,.047,.003]],.0137);
+   const total=v(),part=v();
+   for(const owners of junctions.values()){
+     total.set(0,0,0);
+     for(const [normals,i] of owners)total.add(part.fromBufferAttribute(normals,i));
+     if(total.lengthSq()<.001)continue;
+     total.normalize();
+     for(const [normals,i] of owners)normals.setXYZ(i,total.x,total.y,total.z);
+   }
    const upper=joint(man),fore=joint(man);
    const jacket=sleeve(upper,fabric,[[-.064,.014],[-.047,.048],[-.024,.066],[.002,.079],[.055,.083],[.129,.072],[.153,.076],
      [.166,.065],[.2,.071],[.227,.061],[.26,.072],[.287,.063],[.32,.031],[.321,0]],lite?8:24,.0038);
@@ -763,10 +825,11 @@ export function vehicle(k,p){
      cord(upper,lining,band[0],.0011,3);
    }
    sleeve(fore,fabric,[[-.033,.033],[-.014,.06],[.01,.066],[.04,.071],[.055,.064],[.076,.071],
-     [.087,.063],[.097,.068],[.148,.06],[.175,.063],[.188,.056],[.202,.061],[.216,.056],[.218,.044]],lite?8:24,.0032);
-   sleeve(fore,wool,[[.208,.055],[.218,.055],[.223,.049],[.251,.044],[.264,.04],[.268,.038],[.268,.021],[.255,0]],lite?8:18);
+     [.087,.063],[.097,.068],[.148,.06],[.175,.063],[.188,.056],[.202,.061],[.216,.056],[.218,.044]],lite?12:24,.0032,true);
+   sleeve(fore,wool,[[.208,.051],[.218,.055],[.223,.049],[.251,.044],[.264,.04],[.268,.038],[.268,.021],[.255,0]],lite?12:24);
    if(!lite){
-     sleeve(fore,seam,[[.216,.056],[.218,.055]],16);
+     sleeve(fore,seam,[[.216,.0563],[.218,.0555]],24);
+     sleeve(fore,lining,[[.225,.049],[.226,.049]],24);
      const patch=group(upper,s*.078,.107,0);
      box(patch,knit,0,0,0,.011,.047,.055,.003);
      box(patch,lining,s*.006,0,-.006,.003,.01,.028);

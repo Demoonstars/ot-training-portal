@@ -1,10 +1,10 @@
 // Подгружается только для смены. Отдельная группа исключается из обычного осмотра.
-import {guard} from './entry-guard.js?v=4';
-import {walker} from './entry-walker.js?v=4';
-import {vehicle} from './entry-car.js?v=4';
-import {movement,camera,duration,stages} from './entry-timing.js?v=3';
+import {guard} from './entry-guard.js?v=5';
+import {walker} from './entry-walker.js?v=5';
+import {vehicle} from './entry-car.js?v=5';
+import {movement,camera,duration,stages} from './entry-timing.js?v=4';
 
-export {prepareFaces} from './entry-portrait.js?v=3';
+export {prepareFaces} from './entry-portrait.js?v=4';
 
 function approach(k,p){
  const {root,box,mesh,cyl,T,winter,lite,mat}=k;
@@ -86,7 +86,7 @@ function access(k,p){
 export function buildShift(k,setup){
  const p=setup.finishes;
  approach(k,p);
- const door=access(k,p),post=guard(k,p),pedestrian=walker(k,p),car=vehicle(k,p);
+ const door=access(k,p),post=guard({...k,root:k.group(k.root,0,setup.offset,0)},p),pedestrian=walker(k,p),car=vehicle(k,p);
  return {shift:true,duration,stages,camera,
    toggle(visible){
      k.root.visible=visible;setup.enter(visible);

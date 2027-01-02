@@ -6,7 +6,7 @@ const names={
  locker:['Перчатки','Очки и наушники','Каска']
 };
 const imports={
- entry:()=>import('./volume-entry.js?v=9'),office:()=>import('./volume-office.js?v=7'),
+ entry:()=>import('./volume-entry.js?v=10'),office:()=>import('./volume-office.js?v=7'),
  workshop:()=>import('./volume-workshop.js?v=6'),locker:()=>import('./volume-locker.js?v=6')
 };
 const detailCameras={office:'Водитель',workshop:'Камера захвата',entry:'Привод',locker:'Макросъёмка'};
@@ -56,6 +56,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
        <option value="car">Автомобиль</option><option value="axle">Подвеска</option>
        <option value="wide">Вся площадка</option>
        <optgroup label="Крупные планы">
+         <option value="booth">Внутри КПП</option><option value="monitor">Монитор</option>
          <option value="arrival">У проходной</option><option value="officer">За стеклом</option>
          <option value="driver">Водитель</option><option value="cab">В салоне</option>
        </optgroup>
@@ -104,7 +105,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    d.classList.toggle('viewing-detail',open);
    control.querySelector('span').textContent=open?player.detailName():'Камера КПП';
    control.dataset.pos=open?(detail+1)+' / '+player.macroCount():String(player.macroCount());
-   control.title=open?'Вернуться к общему виду':'Открыть девять крупных планов КПП';
+   control.title=open?'Вернуться к общему виду':'Открыть крупные планы КПП';
    control.setAttribute('aria-label',open?player.detailName()+', '+(detail+1)+' из '+player.macroCount()+'. Вернуться к общему виду':'Открыть крупные планы КПП, начиная с камеры');
    control.querySelector('span').setAttribute('aria-live','polite');
  }
@@ -201,7 +202,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    screen.innerHTML='<video controls muted playsinline aria-label="Смена на КПП, 18 секунд, без звука" aria-describedby="vol-script"></video><p id="vol-script" role="status">Работник прикладывает пропуск и проходит через створку. Водитель ждёт, пока охранник поднимет шлагбаум, проезжает и останавливается перед переходом.</p><button type="button" data-vol="endfilm">Вернуться</button>';
    $('.vol-space').append(screen);d.classList.add('in-cinema');
    const clip=film=screen.querySelector('video');
-   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=4',import.meta.url);
+   clip.src=new URL('./art/shift-entry'+(prefs.winter==='yes'?'-w':'')+'.mp4?v=5',import.meta.url);
    clip.addEventListener('error',()=>{
      if(film===clip)screen.querySelector('p').textContent='Видео не загрузилось. Проверьте соединение и откройте его снова.';
    });
@@ -235,7 +236,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    const control=key('shift'),label=control.innerHTML;
    control.setAttribute('aria-busy','true');control.textContent='Загрузка…';
    try{
-     const mod=await (retryShift?import('./entry-shift.js?v=4&retry'):import('./entry-shift.js?v=4'));
+     const mod=await (retryShift?import('./entry-shift.js?v=5&retry'):import('./entry-shift.js?v=5'));
      if(closed||!player||demo||film)return;
      // Не показываем временную текстуру первым кадром. Медленная сеть не блокирует сцену.
      let delay;
@@ -279,7 +280,7 @@ export function display({root,id,title,source,lite,prefs,settings,mount,esc,icon
    if(!gl){unavailable('Браузер не поддерживает WebGL 2');return;}
    canvas.addEventListener('webglcontextlost',()=>{if(d.dataset.ready!=='error')unavailable('Графический режим приостановлен');},{once:true});
    let engine,subject;
-   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=10'),imports[id]()]);}
+   try{[engine,subject]=await Promise.all([import('./volume-engine.js?v=11'),imports[id]()]);}
    catch{
      gl.getExtension('WEBGL_lose_context')?.loseContext();
      unavailable('Модель не загрузилась. Проверьте соединение');return;

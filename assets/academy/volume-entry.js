@@ -1,7 +1,7 @@
 import {horizon} from './entry-sky.js?v=1';
 import {grove} from './entry-grove.js?v=1';
 import {paving,landscape} from './entry-yard.js?v=2';
-import {post as postHouse} from './entry-post.js?v=2';
+import {post as postHouse} from './entry-post.js?v=3';
 import {instruments} from './entry-instruments.js?v=1';
 import {texture,random} from './volume-kit.js?v=3';
 export function build(k){
@@ -93,7 +93,38 @@ export function build(k){
  }
  // Корпус КПП, вентилируемая облицовка, приёмное окно и стол дежурного.
  const x0=-1.38,z0=-1.24;
- box(root,iron,x0,.644,z0,2.38,1.05,2.66);
+ // Стол, органы управления и оператор смещаются как единая система.
+ const station=group(root,0,-.185,0);
+ // У пола верхняя грань на пороге двери. Стенки занимают только периметр.
+ box(root,iron,x0,.139,z0,2.38,.04,2.66);
+ const tiles=texture(128,128,(c,w,h)=>{
+   const gen=random(682),pixels=c.createImageData(w,h);
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+     const n=4*(i+j*w),v=93+gen()*17-(i===0||j===0?45:i===1||j===1?-17:0);
+     pixels.data.set([v-12,v,v+7,255],n);
+   }
+   c.putImageData(pixels,0,0);
+ });
+ tiles.wrapS=tiles.wrapT=T.RepeatWrapping;tiles.repeat.set(5,6);
+ mesh(root,new T.PlaneGeometry(2.31,2.57),mat(0xffffff,.07,.63,{map:tiles}),x0,.16,z0).rotation.x=-Math.PI/2;
+ for(const d of [-1,1]){
+   for(const front of [true,false]){
+     const wall=group(root,x0+(front?0:1.142*d),0,z0+(front?1.27*d:0));
+     wall.rotation.y=front?(d===1?Math.PI:0):-d*Math.PI/2;
+     const length=front?2.36:2.45;
+     box(wall,paint,0,.665,0,length,1.01,.094);
+     box(wall,iron,0,.21,.057,length,.101,.023);
+     box(wall,steel,0,.264,.063,length,.011,.014);
+     box(wall,light,0,1.15,.048,length,.023,.067);
+   }
+ }
+ // Внутренний откос и ручка на той же оси, что и наружная дверь.
+ box(root,iron,-.884,1.22,-2.405,.971,2.122,.05);
+ box(root,paint,-.884,1.213,-2.371,.886,2.076,.023);
+ box(root,rubber,-.884,1.672,-2.355,.632,.706,.021);
+ box(root,light,-.884,1.672,-2.342,.578,.664,.009);
+ box(root,steel,-1.233,1.16,-2.32,.048,.172,.051);
+ box(root,zinc,-1.161,1.18,-2.283,.188,.021,.027,.007);
  for(const s of [-1,1]){
    for(let j=0;j<3;j++){
      box(root,light,x0+(j-1)*.79,.638,z0+1.342*s,.771,.98,.038,.012);
@@ -135,9 +166,9 @@ export function build(k){
      ctx.bezierCurveTo(w*.37,y-7*gen(),w*.59,y+4*gen(),w,y+gen());ctx.stroke();
    }
  });
- box(root,wood?mat(0xffffff,.013,.59,{map:wood,bumpMap:wood,bumpScale:.00013}):0x985e33,-1.34,1.255,-.42,1.95,.067,.49,.023);
- box(root,iron,-1.79,1.306,-.44,.37,.026,.29);
- const vents=group(root,-1.79,1.678,-.405);
+ box(station,wood?mat(0xffffff,.013,.59,{map:wood,bumpMap:wood,bumpScale:.00013}):0x985e33,-1.34,1.255,-.42,1.95,.067,.49,.023);
+ box(station,iron,-1.79,1.306,-.44,.37,.026,.29);
+ const vents=group(station,-1.79,1.678,-.405);
  vents.rotation.y=-.18;
  for(let i=0;i<8;i++)box(vents,rubber,-.084+i*.024,.091,.03,.014,.038,.007);
  // Фасадные часы с эмалевым циферблатом, латунным рантом и подсветкой.
@@ -206,18 +237,93 @@ export function build(k){
    for(let j=0;j<8;j++)box(strip,zinc,0,-.309+j*.088,.019,.149,.022,.021);
    box(strip,glow,0,.391,.019,.14,.024,.017);
  }
- box(root,iron,-1.79,1.445,-.437,.109,.32,.11);
- box(root,iron,-1.79,1.678,-.405,.685,.414,.059,.02).rotation.y=-.18;
- box(root,iron,-.778,1.441,-.298,.593,.274,.032,.01);
- box(root,zinc,-.778,1.301,-.298,.61,.026,.13,.01);
- label(root,'КПП   01',-.778,1.441,-.28,.586,.264,'#d7f0eb','#203035');
- for(let i=0;i<4;i++)box(root,i%2?white:0x19967c,-1.07,1.3045+i*.032,-.531,.33,.032,.24).rotation.y=.11*i;
- const seat=group(root);seat.userData.dynamic=true;
- cyl(seat,iron,-1.39,1.203,-1.65,.277,.079);
- cyl(seat,steel,-1.39,1.356,-1.65,.057,.257);
- box(seat,0x482f22,-1.39,1.55,-1.65,.61,.173,.59,.07);
- box(seat,0x482f22,-1.39,1.79,-1.918,.61,.56,.154,.059);
- for(let i=0;i<6;i++)box(root,0xd4b488,-2.22+i*.332,1.853,-2.35,.126,1.35,.049).rotation.y=.4;
+ box(station,iron,-1.79,1.449,-.335,.079,.297,.068);
+ box(station,iron,-1.79,1.538,-.368,.156,.06,.053);
+ // Кронштейны под столешницей и узкая тумба с утопленными ручками.
+ for(const x of [-2.235,-.465]){
+   box(station,iron,x,1.031,-.108,.039,.41,.054);
+   box(station,paint,x,1.009,-.319,.036,.545,.04).rotation.x=-.781;
+ }
+ box(station,iron,-2.081,.889,-.411,.454,.682,.506,.013);
+ for(const y of [.719,1.051]){
+   box(station,paint,-2.081,y,-.667,.43,.324,.018,.008);
+   box(station,zinc,-2.081,y+.103,-.683,.169,.018,.028,.004);
+ }
+ box(station,iron,-1.79,1.678,-.405,.685,.414,.059,.02).rotation.y=-.18;
+ const indicator=group(root,-.57,1.389,-.107);
+ box(indicator,iron,0,0,0,.399,.194,.035,.009);
+ box(indicator,zinc,0,-.116,0,.053,.048,.018);
+ box(indicator,iron,0,-.14,.005,.336,.021,.111,.005);
+ const panelSign=texture(lite?512:1024,lite?224:448,(c,w,h)=>{
+   c.scale(w/1024,h/448);c.fillStyle='#102636';c.fillRect(0,0,1024,448);
+   c.fillStyle='#f8b747';c.fillRect(36,38,246,372);c.fillStyle='#132838';c.font='bold 179px Arial';c.fillText('01',58,291);
+   c.fillStyle='#f1fcff';c.font='bold 194px Arial';c.fillText('КПП',332,242);
+   c.fillStyle='#84ecdb';c.font='bold 65px Arial';c.fillText('ПРОХОДНАЯ',339,357);
+ });
+ mesh(indicator,new T.PlaneGeometry(.379,.168),new T.MeshBasicMaterial({map:panelSign,toneMapped:false}),0,0,.018);
+ // Со стороны оператора видно положение стрелы. Отдельная шкала
+ // повторяет привод без покадровой перерисовки изображения.
+ const gauge=group(indicator,0,0,-.018);gauge.rotation.y=Math.PI;
+ const meter=texture(512,224,(c,w,h)=>{
+   c.fillStyle='#061d2c';c.fillRect(0,0,w,h);c.fillStyle='#f1f8fe';
+   c.font='bold 46px Arial';c.fillText('ШЛАГБАУМ',34,66);
+   c.fillStyle='#678998';c.fillRect(34,110,444,28);
+   c.fillStyle='#c8e8f4';c.font='bold 29px Arial';c.fillText('ВНИЗУ',34,193);c.fillText('ВВЕРХУ',365,193);
+   for(let i=0;i<11;i++)c.fillRect(34+44.3*i,87,3,14);
+ });
+ mesh(gauge,new T.PlaneGeometry(.379,.168),new T.MeshBasicMaterial({map:meter,toneMapped:false}));
+ const bar=box(gauge,new T.MeshBasicMaterial({color:0x84f4df,toneMapped:false}),-.16,-.009,.001,.005,.021,.001);
+ bar.userData.dynamic=true;
+ for(let i=0;i<4;i++)box(station,i%2?white:0x19967c,-1.07,1.3045+i*.032,-.531,.33,.032,.24).rotation.y=.11*i;
+ // У обычного осмотра и смены общая стойка, поясничная опора и сиденье
+ // меняются вместе с позой. Ноги опираются на отдельную рифлёную подножку.
+ // У двери сохраняется низкий пол. Под рабочим местом настил с окантовкой.
+ // От настила до сиденья 496 мм, до верхней поверхности стола 754 мм.
+ box(root,iron,x0,.248,-.951,2.139,.176,1.854);
+ box(root,paint,x0,.343,-.951,2.133,.014,1.854);
+ box(root,zinc,x0,.341,-1.873,2.139,.019,.027);
+ box(root,orange,x0,.352,-1.844,2.132,.003,.026);
+ const seat=group(station,-1.099,1.001,-1.15);seat.userData.dynamic=true;
+ const base=group(station,-1.099,.16,-1.15);
+ const feet=group(base);feet.userData.dynamic=true;feet.visible=false;
+ shadow(base,0,.378,0,1.14,1.12,.98);
+ for(let i=0;i<5;i++){
+   const spoke=group(base,0,.45,0);spoke.rotation.y=i*Math.PI*.4;
+   box(spoke,iron,0,.029,.168,.049,.043,.346,.012).rotation.x=.154;
+   box(spoke,zinc,0,.047,.184,.023,.013,.284).rotation.x=.154;
+   box(spoke,iron,0,-.02,.315,.038,.052,.04);
+   for(const side of [-1,1]){
+     cyl(spoke,rubber,side*.018,-.042,.315,.033,.02,.033,14).rotation.z=Math.PI/2;
+     if(!lite)cyl(spoke,steel,side*.029,-.042,.315,.014,.005,.014,12).rotation.z=Math.PI/2;
+   }
+ }
+ cyl(base,iron,0,.533,0,.061,.142,.077,24);
+ cyl(base,zinc,0,.602,0,.063,.021,.063,24);
+ cyl(base,steel,0,.658,0,.04,.109,.04,24);
+ cyl(base,iron,0,.73,0,.181,.07,.092,24);
+ box(base,paint,0,.78,0,.342,.05,.334,.015);
+ box(base,steel,0,.384,.469,.584,.016,.312,.006);
+ box(base,rubber,0,.394,.469,.578,.004,.306);
+ if(!lite)for(let i=0;i<13;i++)box(base,iron,0,.396,.324+.024*i,.557,.003,.007);
+ const trousers=mat(0x192937,.01,.9),boot=mat(0x17222d,.04,.51);
+ for(const d of [-1,1]){
+   const x=d*.129;
+   const shin=cyl(feet,trousers,x,.688,.371,.082,.351,.061,lite?12:20);
+   shin.rotation.x=-.072;
+   ball(feet,trousers,x,.875,.354,.085,.103,.118);
+   ball(feet,trousers,x,.924,.192,.095,.081,.224);
+   box(feet,rubber,x,.417,.44,.132,.042,.254,.019);
+   box(feet,boot,x,.474,.441,.125,.095,.244,.04);
+   cyl(feet,boot,x,.522,.382,.073,.089,.065,14);
+ }
+ box(seat,panel,0,-.044,0,.561,.148,.518,.068);
+ box(seat,rubber,0,.254,-.263,.08,.568,.055,.024);
+ box(seat,panel,0,.34,-.255,.538,.567,.115,.056).rotation.x=-.118;
+ for(const x of [-.186,.186]){
+   box(seat,paint,x,.337,-.207,.1,.497,.056,.025).rotation.x=-.118;
+   box(base,iron,x,.735,-.034,.058,.068,.216,.013);
+ }
+ for(let i=0;i<6;i++)box(root,0xd4b488,-2.263+i*.139,1.841,-2.35,.139,1.156,.027).rotation.y=.4;
  let desk;
  if(!lite){desk=new T.PointLight(0xffbf60,4.3,3);desk.position.set(-1.22,2.185,-.869);root.add(desk);}
  box(root,glow,x0,2.5,-.344,1.54,.038,.118);
@@ -237,7 +343,7 @@ export function build(k){
    }
    tube(root,iron,path,.006);
  }
- postHouse(k,{...finishes,clock,x0,z0});
+ postHouse(k,{...finishes,clock,x0,z0,station});
  // Козырёк, считыватели, поворотные штанги и камеры.
  for(const x of [-4.94,-2.676]){
    box(root,paint,x,1.231,-.207,.099,2.25,.134);
@@ -607,6 +713,7 @@ export function build(k){
      plate.rotation.z=angleAt(t);
      const angle=plate.rotation.z;
      const ratio=.043+.957*angle/1.52;
+     bar.scale.x=.329*ratio;bar.position.x=.1645*(ratio-1);
      scale.scale.x=.161*ratio;scale.position.x=.0805*(ratio-1);
      const reach=Math.min(.047,2.211*Math.tan(angle)-.0815*(1/Math.cos(angle)-1));
      heel.position.y=.9455+reach;
@@ -726,11 +833,14 @@ export function build(k){
    {name:'Опора',target:[2.448,.874,-.381],distance:.982,azimuth:-.66,elevation:.201},
    {name:'Датчик ветра',target:[-.681,3.348,-1.951],distance:1.749,azimuth:1.28,elevation:.259},
    {name:'Вентилятор',target:[-1.929,.76,-2.935],distance:1.827,azimuth:2.88,elevation:.214},
-   {name:winter?'Украшения':'Хвоя',target:[3.91,2.968,-1.623],distance:4.063,azimuth:-.693,elevation:.151}
+   {name:winter?'Украшения':'Хвоя',target:[3.91,2.968,-1.623],distance:4.063,azimuth:-.693,elevation:.151},
+   {name:'Внутри КПП',target:[-1.287,1.133,-.988],distance:1.558,azimuth:-2.36,elevation:.239,indoor:'room'},
+   {name:'Монитор',target:[-1.784,1.498,-.437],distance:.764,azimuth:Math.PI-.18,elevation:.051,indoor:'display'}
  ];
  // Повтор происшествия и задание используют исходную конфигурацию поста.
- const shiftSetup={finishes,enter(active){
+ const shiftSetup={finishes,offset:station.position.y,enter(active){
    seat.visible=tripods[1].visible=!active;
+   feet.visible=active;
    deskHalo.scale.setScalar(active?.72:1.37);
    glass.opacity=active?.21:.32;
    if(desk){

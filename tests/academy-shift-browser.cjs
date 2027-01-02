@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),base='http://localhost/ot-training-portal/';
 const v=n=>'[data-vol="'+n+'"]',lens='.vol-lens select',scrub='.vol-scrub input';
-const issues=[],stats={routes:0,views:0,steps:0,layout:0,clips:0};
+const issues=[],stats={routes:0,views:0,steps:0,layout:0,clips:0,stills:0};
 let stage='КПП';
 async function session(b,width){
  const phone=width<600,poor=width===360;
@@ -26,6 +26,18 @@ async function session(b,width){
    loaded.push(rel);return r.fulfill({path:f});
  });
  const p=await ctx.newPage();p.setDefaultTimeout(28000);
+ const frames=[];
+ p.on('response',r=>{if(r.url().includes('/post-stills-'))frames.push(r);});
+ const screen=async(season,from=0)=>{
+   const rel='assets/academy/art/post-stills-'+season+(phone?'-lite':'')+'.webp';
+   const match=r=>r.url().split(/[?#]/)[0]===base+rel;
+   const response=frames.slice(from).find(match)||await p.waitForResponse(match);
+   assert.equal(response.status(),200,rel);
+   assert.ifError(await response.finished());
+   assert.equal(response.request().resourceType(),'image',rel);
+   assert.ok(loaded.filter(f=>f.includes('post-stills-')).every(f=>f.endsWith('-lite.webp')===phone),rel);
+   stats.stills++;
+ };
  p.on('response',r=>{if(r.status()>=400)issues.push([r.status(),r.url().slice(base.length,base.length+90)])});
  p.on('pageerror',e=>issues.push(e.message));p.on('console',m=>{if(m.type()==='error'||/GL_INVALID|WebGL: INVALID|Shader Error/.test(m.text()))issues.push(m.text().slice(0,170))});
  const hit=async s=>phone?p.locator(s).first().tap():p.locator(s).first().click();
@@ -72,8 +84,9 @@ async function session(b,width){
  assert.equal(loaded.some(s=>s.includes('.mp4')),false);
  const atlas='assets/academy/art/shift-faces'+(phone?'-lite':'')+'.webp';
  assert.deepEqual(loaded.filter(f=>f.includes('shift-faces')),[atlas]);
+ await screen('w');
  stage=width+' ракурсы';
- for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16],['arrival',.25],['officer',8.02],['driver',9.7],['cab',11.63],['badge',4.85],['switch',10.32],['grip',9.7]]){
+ for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16],['arrival',.25],['officer',8.02],['driver',9.7],['cab',11.63],['badge',4.85],['switch',10.32],['grip',9.7],['booth',9.7],['monitor',9.7]]){
    const detail=['badge','switch','grip'].includes(name);
    if(detail)await press('play');
    await p.selectOption(lens,name);
@@ -98,7 +111,16 @@ async function session(b,width){
  }
  await press('closer');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'false');
  await press('follow');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'true');
+ const beforeSummer=frames.length;
  await press('season');await seek(4.7);assert.equal(await p.getAttribute(v('season'),'aria-pressed'),'false');
+ await screen('s',beforeSummer);
+ for(const name of ['booth','monitor']){
+   await p.selectOption(lens,name);await layout();
+   assert.equal(await p.inputValue(lens),name);
+   assert.equal(await p.inputValue(rate),'1');
+   assert.equal(Number(await p.inputValue(scrub)),4.7);
+   stats.views++;
+ }
  await press('season');await seek(0);
  assert.deepEqual(loaded.filter(f=>f.includes('shift-faces')),[atlas]);
  for(let j=1;j<=10;j++){

@@ -25,7 +25,7 @@ export function post(k,p){
  const front=side(x0,.121,0),rear=side(x0,-2.601,pi);
  const east=side(x0+1.2245,z0,pi/2),west=side(x0-1.2245,z0,-pi/2);
  // Один атлас: окисленный порошковый лак, табличка, переговорное устройство,
- // монитор, бирка кондиционера. Крепёж, отливы и выступающие рёбра объёмные.
+ // бирка кондиционера. Крепёж, отливы и выступающие рёбра объёмные.
  const size=lite?256:512;
  const atlas=texture(size,size,(c,w)=>{
    c.scale(w/512,w/512);
@@ -59,15 +59,6 @@ export function post(k,p){
    fill('#295b61',394,159,102,4);
    for(let i=0;i<11;i++)fill('#445660',394,178+8*i,97-rand()*53,3);
    for(let i=0;i<38;i++)fill('#19252d',395+2.6*i,286,rand()*2,26);
-   fill('#0c2937',0,336,512,176);text('КПП   /   01',14,366,21);
-   for(let i=0;i<4;i++){
-     const a=12+i*124;
-     fill(winter?'#8babbf':'#9aab96',a,380,116,77);
-     fill('#4d6170',a,406,116,30);
-     for(let j=0;j<7;j++)fill('#efdcb4',a+17*j,421,9,2);
-     fill('#273a4d',a+(i%2?60:4),396,53,28);fill('#b0c7ca',a+(i%2?74:18),402,21,10);
-     fill('#6bcfc3',a,471,87,3);fill('#bdd7e5',a,482,37,2);
-   }
  });
  const print=mat(0xffffff,.18,.51,{map:atlas});
  function plate(h,x,y,z,w,d,u,v,a,b){
@@ -241,7 +232,7 @@ export function post(k,p){
    }
    g.computeVertexNormals();mesh(root,g,snow,x0,2.995,z0);
  }
- if(lite)return;
+ if(!lite){
  // Отвод воды по задней кромке и муфты стояка.
  box(rear,iron,0,2.829,.111,2.532,.07,.111);
  box(rear,zinc,0,2.866,.163,2.56,.017,.026);
@@ -250,14 +241,36 @@ export function post(k,p){
    cyl(rear,steel,1.142,h,.108,.051,.034,.051,12);
    box(rear,paint,1.142,h,.041,.118,.046,.083);screw(rear,1.203,h,.081,.011);
  }
+ }
  // Рабочее место. Дисплей обращён к креслу, а не наружу.
- const display=group(root,-1.79,1.678,-.405);display.rotation.y=pi-.18;
- plate(display,0,.012,.032,.617,.338,6,341,500,165);
+ const station=p.station;
+ const display=group(station,-1.79,1.678,-.405);display.rotation.y=pi-.18;
+ // Четыре стоп-кадра из этой же модели. Отдельная карта исключает
+ // растяжение шрифта в атласе. Без сети на дисплее остаётся код поста.
+ const screen=texture(lite?768:1280,lite?442:736,(c,w,h)=>{
+   c.scale(w/256,h/144);
+   c.fillStyle='#0a2939';c.fillRect(0,0,256,144);
+   c.font='bold 47px Arial';c.fillStyle='#a5ffe9';c.fillText('КПП  01',34,88);
+ });
+ screen.anisotropy=lite?2:6;
+ const panel=mesh(display,new T.PlaneGeometry(.631,.358),new T.MeshBasicMaterial({map:screen,toneMapped:false}),0,.007,.032);
+ panel.castShadow=false;
+ const still=new Image();
+ still.decoding='async';
+ const detach=()=>{still.onload=null;screen.removeEventListener('dispose',detach);};
+ screen.addEventListener('dispose',detach);
+ still.onload=()=>{
+   detach();
+   const ctx=screen.image.getContext('2d');
+   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(still,0,0);
+   screen.needsUpdate=true;k.invalidate?.();
+ };
+ still.src=new URL('./art/post-stills-'+(winter?'w':'s')+(lite?'-lite':'')+'.webp',import.meta.url).href;
  box(display,glow,-.278,-.18,.032,.021,.005,.003);
- box(root,iron,-1.78,1.309,-.578,.506,.031,.133);
- for(let j=0;j<3;j++)for(let i=0;i<12;i++)
-   box(root,light,-2+j*.009+i*.038,1.329,-.609+j*.032,.031,.009,.023);
- const mug=group(root,-.541,1.288,-.523);
+ box(station,iron,-1.78,1.309,-.578,.506,.031,.133);
+ if(!lite)for(let j=0;j<3;j++)for(let i=0;i<12;i++)
+   box(station,light,-2+j*.009+i*.038,1.329,-.609+j*.032,.031,.009,.023);
+ const mug=group(station,-.541,1.288,-.523);
  const glaze=mat(winter?0x064951:0xe9ebdd,.075,.246);
  const nMug=lite?16:42;
  cyl(mug,glaze,0,.063,0,.054,.126,.046,nMug);
@@ -278,7 +291,7 @@ export function post(k,p){
  box(root,paint,-1.359,2.504,-1.569,1.447,.101,.281);
  box(root,glow,-1.359,2.447,-1.569,1.377,.021,.231);
  for(const x of [-2.204,-.472]){
-   box(root,iron,x,1.193,-.447,.052,.072,.401);
-   box(root,zinc,x,1.189,-.325,.044,.034,.547).rotation.x=-.156;
+   box(station,iron,x,1.193,-.447,.052,.072,.401);
+   box(station,zinc,x,1.189,-.325,.044,.034,.547).rotation.x=-.156;
  }
 }

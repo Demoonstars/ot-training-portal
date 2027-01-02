@@ -1,0 +1,131 @@
+/* Изолированные стили витрины ОТ. Без фреймового цикла и фонового видео. */
+body[data-course=directory] .directory{position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;isolation:isolate;overflow:hidden;border-radius:26px;background:#0b2437;color:white;box-shadow:0 12px 32px -21px #0f2c46a1}
+.ot-backdrop,.ot-backdrop:after{position:absolute;inset:0;pointer-events:none}
+.ot-backdrop{z-index:-1;background:linear-gradient(112deg,#0d2b37,#183052)}
+.ot-backdrop img{display:block;width:65%;height:100%;margin-left:auto;object-fit:cover;object-position:58% top}
+.ot-backdrop img[hidden]{display:none}
+.ot-backdrop:after{z-index:2;content:"";background:linear-gradient(90deg,#092536 0%,#0d2c40 35%,#0d2c40e8 41%,#0d2c4061 57%,transparent 73%),linear-gradient(0deg,#071d304d,transparent 35%)}
+.ot-lead{padding:clamp(23px,3vw,41px);width:59%}
+.ot-lead h1{color:#fff;font-size:clamp(2.45rem,4.35vw,4.2rem);line-height:1.04}
+.ot-lead .overline,.sb-tag{font-size:.76rem;text-transform:uppercase;letter-spacing:.105em;font-weight:720;color:#86efd1;line-height:1.45}
+.directory .ot-lead p{color:#e1eff8;font-size:1.02rem;max-width:45ch;line-height:1.54}
+.ot-go,.sb-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.directory .ot-go .btn{margin:0;min-height:47px;max-width:100%;text-align:left;white-space:normal}
+.directory .ot-lead p a{font-weight:680;color:#a3f7de;text-decoration:underline;text-underline-offset:.2em}
+.ot-go .btn svg,.sb-actions svg,.sb-outcome svg{flex:none}
+.ot-go .btn.primary,#practice .sb-next{background:linear-gradient(#a0f7df,#70e5c4);color:#08283a;border:1px solid #afffe5;box-shadow:0 3px #308471,0 6px 12px #0317273d}
+.ot-go .ot-open{background:#102e41dc;border:1px solid #94bcc7;color:#fff;box-shadow:inset 0 1px #ffffff12}
+.ot-go .ot-open svg{color:#9df6de}
+.ot-jump{margin:-7px 0 14px;padding:0;color:var(--sub);font-size:.87rem}
+.ot-jump summary{font-weight:600;cursor:pointer;width:fit-content;padding:9px 0;min-height:41px}
+.ot-jump .other{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:8px;margin:6px 0 20px}
+.ot-jump .plain{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:10px 14px;justify-content:space-between;color:var(--ink)}
+.ot-jump .plain svg{flex:none}
+#programs,#practice,.ot-jump{scroll-margin-top:94px}
+#programs .subject .actions{margin-bottom:6px}
+#programs .pt-access{margin-top:5px;border-top:1px solid var(--line);padding:11px 0 3px;font-size:.88rem}
+#programs .pt-access svg{flex:none}
+#programs .subject-text{padding-bottom:17px}
+#programs .archive{margin-top:4px}
+#programs .archive summary{min-height:34px}
+@media(min-width:1001px){
+ #programs .subject-text:not(:has(.archive)){padding-bottom:55px}
+}
+#practice{background:radial-gradient(ellipse at 87% -15%,#255369,transparent 57%),#0c2437;color:#f6fafb;border-radius:26px;box-shadow:0 15px 32px -20px #14264485;margin:32px 0 20px;padding:clamp(20px,3.2vw,40px);overflow:hidden}
+#practice :is(h2,h3,h4,b){color:inherit}
+#practice :is(button,a,span,p,h3,h4){overflow-wrap:anywhere;white-space:normal}
+#practice h2{font-size:clamp(1.7rem,2.7vw,2.5rem);margin:7px 0 0}
+#practice :is(h3,h4):focus{outline:none}
+#practice a{color:#9df6df;text-decoration-line:underline;text-underline-offset:.2em}
+#practice p{font-size:1rem;line-height:1.55;color:#e0eaf3;margin-top:10px}
+#practice button{box-shadow:none}
+#practice :is(a,button):focus-visible,.directory a:focus-visible{outline:3px solid #ffdc84;outline-offset:3px}
+.sb-head,.sb-count{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.sb-count{font-size:.92rem;font-weight:650;font-variant-numeric:tabular-nums;color:#cde7f7}
+.sb-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:24px 0}
+#practice .sb-track button{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px;text-align:left;background:#193648ad;color:#e7f2ff;min-height:70px;border:1px solid #507286;padding:10px 15px}
+.sb-track button span{font-weight:530;font-size:.8rem;letter-spacing:.07em;color:#bed3e0;font-variant-numeric:tabular-nums}
+.sb-track button b{grid-column:1;line-height:1.3}
+#practice .sb-track button[aria-pressed=true]{color:#fff;background:#1a514f;border-color:#86efd1;box-shadow:inset 0 -3px #86efd1}
+.sb-track button[aria-pressed=true] span{color:#b0fbe4}
+.sb-track i{grid-column:2;grid-row:1/3;align-self:center;display:grid;place-items:center;min-width:24px;color:#ffdd93;font-style:normal;font-size:1.25rem}
+.sb-track i:empty{border:2px solid #98b3bf;width:11px;min-width:0;height:11px;border-radius:99px;margin-inline:6px}
+.sb-track [aria-pressed=true] i:empty{background:#95ffda;border-color:#95ffda;box-shadow:0 0 0 5px #93fed91a}
+.sb-track svg{color:#8bf8d7}
+.sb-view{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.sb-photo{position:relative;width:100%;aspect-ratio:640/425;overflow:hidden}
+.sb-shot{position:relative;isolation:isolate;border-radius:18px;background:linear-gradient(135deg,#223749,#132034);overflow:hidden;--x:47%;--y:63%;aspect-ratio:640/425;box-shadow:0 12px 22px -10px #001828a6}
+.sb-shot[data-place="1"]{--x:47%;--y:51%}
+.sb-shot[data-place="2"]{--x:77%;--y:43%}
+.sb-shot[data-place="3"]{--x:41%;--y:40%}
+.sb-shot img{width:100%;height:100%;display:block;object-fit:cover;transform-origin:var(--x) var(--y)}
+.sb-shot.zoom img{transform:scale(1.56)}
+.sb-pin{position:absolute;z-index:1;left:var(--x);top:var(--y);width:21%;aspect-ratio:1;border:2px solid #ffdb7c;border-radius:50%;box-shadow:0 0 0 5px #2c210551,0 0 0 650px #0015294f;transform:translate(-50%,-50%);opacity:0;pointer-events:none}
+.sb-shot.zoom .sb-pin{opacity:1}
+#practice .sb-lens{position:absolute;top:11px;left:11px;min-height:42px;font-size:.85rem;padding:8px 12px;border:1px solid #e8fff973;background:#071e32ee;color:#fff;z-index:2}
+#practice .sb-lens[aria-expanded=true]{background:#d6fff1;color:#052927}
+#practice #sb-hint{position:absolute;bottom:0;inset-inline:0;padding:13px 15px;color:#fff;background:#051b2bf5;line-height:1.35;font-size:.94rem;z-index:3}
+.sb-shot.no-photo img{visibility:hidden}
+.sb-shot.no-photo .sb-pin{display:none}
+.sb-shot.no-photo:after{content:'Иллюстрация недоступна. Условия есть в задании.';position:absolute;inset:35% 9% auto;font-size:.89rem}
+#practice .sb-body h3,#practice .sb-outcome h3{margin-top:6px;font-size:clamp(1.49rem,2vw,1.8rem)}
+#practice .sb-body>p{margin-bottom:18px}
+#practice .sb-choice{display:flex;width:100%;justify-content:flex-start;text-align:left;gap:12px;padding:13px 15px;border-color:#59778b;color:#f6fbff;background:#18384c;line-height:1.39;font-size:1rem;font-weight:570;margin-top:10px}
+.sb-choice span{display:grid;place-items:center;flex:none;width:30px;height:30px;background:#b1d8fd17;border-radius:9px;color:#b9e8ff;font-size:.89rem}
+.sb-feedback{padding:18px;border-radius:14px;background:#143a42;border-left:4px solid #8cebc8}
+.sb-feedback[data-ok=false]{background:#393331;border-color:#f6c876}
+.sb-feedback h4{margin:0;font-size:1.1rem}
+#practice .sb-feedback a{display:inline-flex;align-items:center;min-height:34px;margin-top:7px;font-size:.85rem}
+.sb-actions a,.sb-outcome a{display:flex;gap:8px;align-items:center;font-size:.94rem;font-weight:630;min-height:44px}
+.sb-outcome{grid-column:1/-1}
+.sb-outcome>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin:18px 0}
+.sb-outcome a{padding:12px 14px;border:1px solid #53718a;border-radius:12px}
+.sb-outcome a svg:last-child{margin-left:auto}
+@media(hover:hover){
+ #practice :is(.sb-track button,.sb-choice,.sb-lens,.sb-outcome a):hover,.ot-go .ot-open:hover{border-color:#9df9db;background:#215362;color:white}
+ #practice .sb-next:hover,.ot-go .btn.primary:hover{background:#b4ffed;color:#092332}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.lite,[data-still=yes]) :is(.sb-shot img,.sb-pin,.sb-track button,.sb-choice){transition:transform .39s cubic-bezier(.18,.67,.23,.99),opacity .3s,background .22s}
+ html:not(.lite,[data-still=yes]) .sb-body,html:not(.lite,[data-still=yes]) .sb-outcome{animation:sb-appear .26s ease-out}
+ html:not(.lite,[data-still=yes]) .ot-backdrop img{animation:sb-pan 3.8s ease-out}
+ html[data-winter=yes]:not(.lite,[data-still=yes]) .ot-backdrop:before{z-index:1;content:"";position:absolute;inset:-20% 0 0 39%;background:radial-gradient(circle,#fff 0 1px,transparent 1.8px) 5px 13px/81px 113px,radial-gradient(circle,#fff9 0 1px,transparent 2.8px) 36px 26px/173px 125px;opacity:0;animation:sb-snow 4.7s ease-out}
+}
+@keyframes sb-pan{from{transform:scale(1.045)}}
+@keyframes sb-appear{from{opacity:.55;transform:translateY(4px)}}
+@keyframes sb-snow{0%{opacity:0}22%,76%{opacity:.62}100%{opacity:0;transform:translate(-14px,18%)}}
+@media(max-width:900px){
+ .ot-lead{width:66%}
+ .ot-backdrop:after{background:linear-gradient(90deg,#092536 0%,#0d2c40 35%,#0d2c40d6 51%,transparent 87%)}
+ .sb-view{grid-template-columns:1fr}
+ .sb-shot{width:100%;max-width:640px;margin:auto}
+ #practice .sb-track button{padding:9px}
+}
+@media(max-width:700px){
+ .ot-lead{padding:clamp(16px,5vw,25px);width:100%;margin-top:clamp(113px,39vw,225px)}
+ .ot-lead h1{font-size:clamp(2rem,7.8vw,3rem)}
+ .directory .ot-lead p{font-size:.97rem}
+ .ot-go{margin-top:15px;gap:9px}
+ .ot-backdrop img{width:100%;height:auto;object-position:50% 30%}
+ .ot-backdrop{bottom:auto;aspect-ratio:2.021;mask-image:linear-gradient(black 63%,transparent);background:none}
+ .directory .ot-go .btn{flex:1 1 11rem}
+ .ot-backdrop:after{display:none}
+ .ot-lead .overline,.sb-tag{font-size:.72rem}
+ #practice{padding:17px;margin-top:20px}
+ .sb-track{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
+ #practice .sb-track button{font-size:.86rem;min-height:58px}
+ #practice .sb-track i:empty{margin-inline:2px}
+ .sb-shot{overflow:hidden;aspect-ratio:auto}
+ .sb-shot img{aspect-ratio:640/425;height:auto}
+ #practice #sb-hint{position:relative;margin:0}
+
+ .sb-shot.zoom img{transform:scale(1.34)}
+ #practice .sb-lens{min-height:39px;font-size:.8rem;top:8px;left:8px}
+ .sb-actions{margin-top:15px}
+ #practice .sb-choice{padding:10px}
+ .sb-track i{min-width:14px}
+}
+@media(max-width:440px){
+ .directory .ot-go .btn{width:100%;justify-content:space-between}
+ #practice .sb-head{gap:7px}
+}

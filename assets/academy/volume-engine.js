@@ -64,10 +64,16 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(showingShift&&activeMotion)for(const fn of pack.callbacks)fn(clock,0);
    if(!lite)renderer.shadowMap.needsUpdate=true;
  }
+ // Для внутренних ракурсов меняем угол объектива, не вынося камеру за стену.
+ function lens(fov=36){
+   if(camera.fov===fov)return;
+   camera.fov=fov;camera.updateProjectionMatrix();
+ }
  function watch(snap=false){
    const c=preset.cycle;
    const q=showingShift?c.camera(clock,shiftCamera,reduce.matches,camera.aspect):portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
      :closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
+   lens(q.fov);
    const [x,y,z]=q.target;
    // При перемотке не накапливаем округление азимута от предыдущего кадра.
    const a=showingShift||snap||closeup||portrait?q.azimuth
@@ -206,6 +212,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(clock>=0&&n===-1){
      track=closeup=portrait=false;syncCycle();
    }else{endCycle();select(n);}
+   lens();
    if(n===-1&&showingShift){
      const q=shift.camera(clock,'wide',true,camera.aspect);
      Object.assign(goal,{a:q.azimuth,e:q.elevation,x:q.target[0],y:q.target[1],z:q.target[2],d:q.distance*Math.max(1,q.width/camera.aspect)});
@@ -213,7 +220,11 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    }
    const q=n===4?lessonView:n===3?preset.detail:n<0?preset:preset.points[n];
    const p=q.target||q.center;
-   const distance=n<0?overview(q,false):q.distance*Math.max(1,(incident?1.12:1.37)/camera.aspect);
+   if(q.indoor){
+     lens(q.indoor==='display'?2*Math.atan(Math.max(.346,.46/camera.aspect))*180/Math.PI:camera.aspect<.9?68:74);
+     snap=true;
+   }
+   const distance=n<0?overview(q,false):q.indoor?q.distance:q.distance*Math.max(1,(incident?1.12:1.37)/camera.aspect);
    const a=pose.a+Math.atan2(Math.sin(q.azimuth-pose.a),Math.cos(q.azimuth-pose.a));
    Object.assign(goal,{a,e:q.elevation,x:p[0],y:p[1],z:p[2],d:distance});
    if(snap)Object.assign(pose,goal);
