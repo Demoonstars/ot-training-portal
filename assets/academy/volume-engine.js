@@ -40,6 +40,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
        layer.traverse(o=>{
          if(o.material?.map)maps.add(o.material.map);
        });
+       preset.monitor?.prepare?.(renderer,scene,camera);
        renderer.compile(scene,camera);
        for(const map of maps)if(map.image)renderer.initTexture(map);
        layer.visible=false;

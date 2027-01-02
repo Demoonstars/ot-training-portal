@@ -2,7 +2,7 @@ import {horizon} from './entry-sky.js?v=1';
 import {grove} from './entry-grove.js?v=1';
 import {paving,landscape} from './entry-yard.js?v=2';
 import {post as postHouse} from './entry-post.js?v=5';
-import {relay} from './entry-relay.js?v=1';
+import {relay} from './entry-relay.js?v=2';
 import {instruments} from './entry-instruments.js?v=1';
 import {texture,random} from './volume-kit.js?v=3';
 export function build(k){

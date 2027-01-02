@@ -174,5 +174,21 @@ export function relay({T,lite},panel){
      if(renderer.getRenderTarget()!==prev)renderer.setRenderTarget(prev);
    }
  }
- return {paint,panel,pick:uv=>'cam'+(1+tile(uv))};
+ // Внутренние камеры используют другое цветовое пространство WebGL.
+ // Отправляем их варианты шейдеров на компиляцию заранее, до запуска
+ // часов смены, без дополнительного кадра и второй текстуры экрана.
+ function prepare(renderer,scene,camera){
+   if(broken)return;
+   const prev=renderer.getRenderTarget();
+   try{
+     if(!hub)hub=create();
+     renderer.setRenderTarget(hub.target);
+     renderer.compile(scene,camera);
+   }catch{
+     // При нехватке памяти оставляем обычную попытку запуска в paint().
+   }finally{
+     if(renderer.getRenderTarget()!==prev)renderer.setRenderTarget(prev);
+   }
+ }
+ return {paint,prepare,panel,pick:uv=>'cam'+(1+tile(uv))};
 }

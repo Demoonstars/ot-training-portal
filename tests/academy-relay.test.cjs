@@ -63,7 +63,20 @@ test('КПП · кадры используют одну цель, восста�
      }};
    const paint=(time=0,name='monitor')=>monitor.paint(renderer,scene,camera,time,false,true,name,60,1,0);
    aim(-1);paint();aim(10);paint();assert.equal(views.size,0);
+   // Прогрев не рисует кадры и оставляет первый показ синхронным даже
+   // при отказе компиляции. Активная до прогрева цель восстанавливается.
+   const before=buffer={},compiled=[];
+   renderer.compile=(world,lens)=>{
+     compiled.push([world,lens,buffer]);
+     if(lite)throw Error('прогрев недоступен');
+   };
+   monitor.prepare(renderer,scene,camera);
+   assert.equal(buffer,before);assert.equal(compiled.length,1);
+   assert.equal(compiled[0][0],scene);assert.equal(compiled[0][1],camera);
+   assert.ok(compiled[0][2]?.isWebGLRenderTarget);
+   assert.equal(views.size,0);buffer=null;
    aim(.8);paint();assert.equal(views.size,4);assert.equal(targets.size,1);
+   assert.ok(targets.has(compiled[0][2]));
    const w=lite?320:640,h=w*9/16;
    assert.deepEqual(areas,[[0,h,w,h],[w,h,w,h],[0,0,w,h],[w,0,w,h]]);
    assert.equal(buffer,null);assert.ok(scene.matrixWorldAutoUpdate&&panel.visible);
