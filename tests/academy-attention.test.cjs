@@ -4,10 +4,17 @@ const assert=require('node:assert/strict');
 
 test('КПП · камера из кресла в сюжете, при ручном выборе и при снижении движения',async()=>{
  const {camera}=await import('../assets/academy/entry-timing.js');
- for(const ar of [.41,.86,1.52,2.1])for(const time of [0,2.15,8.78,8.79,9.12,9.57,9.58,15.77,18]){
+ for(const ar of [.41,.86,1.52,2.1])for(const time of [0,2.15,4.19,4.2,5.5,5.51,8.78,8.79,9.12,9.57,9.58,12.2,12.21,13.65,13.66,15.77,18]){
    const view=camera(time,'eyes',false,ar);
    assert.ok(view.eyes&&view.fov>=58&&view.fov<=96);
-   assert.equal(!!camera(time,'story',false,ar).eyes,time>=8.79&&time<9.58);
+   const shot=camera(time,'story',false,ar);
+   const name=time>=4.2&&time<5.51?'walk':time>=12.21&&time<13.66?'drive':time>=8.79&&time<9.58?'eyes':null;
+   assert.equal(!!shot.eyes,!!name);
+   if(name)assert.deepEqual(shot,camera(time,name,false,ar));
+   for(const role of ['walk','drive']){
+     const opt=camera(time,role,false,ar);
+     assert.ok(opt.eyes&&opt.viewer===role&&opt.fov>=49&&opt.fov<=104);
+   }
    assert.deepEqual(camera(time,'story',true,ar),camera(time,'wide',true,ar));
    assert.deepEqual(camera(time,'eyes',true,ar),view);
  }
@@ -42,6 +49,9 @@ test('КПП · дежурный сопровождает реальные ли�
    walk(time);drive(time,z,speed,braking);pose(time);
    return [...s.point.toArray(),...s.eye.toArray(),s.yaw,s.pitch,...s.head.quaternion.toArray()];
  }
+ const {viewpoints}=await import('../assets/academy/entry-first-person.js');
+ const from=viewpoints(T,heads,s);
+ assert.equal(from('eyes',0,false),s);
  const snapshots=[];
  const last=v();
  for(let i=0;i<=1080;i++){
@@ -55,6 +65,24 @@ test('КПП · дежурный сопровождает реальные ли�
    snapshots.push(snap);last.copy(s.eye);
  }
  for(let i=1080;i>=0;i-=13)assert.deepEqual(sample(i/60),snapshots[i]);
+ for(const key of ['walk','drive'])for(const quiet of [true,false]){
+   const frames=[];
+   const at=time=>{
+     sample(time);
+     const {eye,yaw,pitch}=from(key,time,quiet);
+     const dir=v(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+     if(key==='walk'&&time>=4.55&&time<=5.2)assert.ok(dir.angleTo(v(-3.813,1.333,.242).sub(eye))<.122);
+     if(key==='drive'&&time>=10&&time<12.2)assert.ok(dir.angleTo(s.eye.clone().sub(eye))<.12);
+     return [...eye.toArray(),yaw,pitch];
+   };
+   for(let i=0;i<=1080;i++){
+     const now=at(i/60);
+     assert.ok(now.every(Number.isFinite));
+     if(i)for(let j=0;j<5;j++)assert.ok(Math.abs(now[j]-frames[i-1][j])<.08,key+' '+i+' / '+j);
+     frames.push(now);
+   }
+   for(let i=1080;i>=0;i-=11)assert.deepEqual(at(i/60),frames[i]);
+ }
  for(const [time,role] of [[2.24,'walker'],[5.61,'walker'],[9.2,'driver'],[11.98,'driver'],[15.33,'driver']]){
    sample(time);
    assert.equal(s.focus,role);

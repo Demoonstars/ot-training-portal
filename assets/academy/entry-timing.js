@@ -52,6 +52,15 @@ export function camera(t,key,reduced,aspect){
  // экране камера в салоне остаётся перед пассажирским креслом.
  const narrow=1-curve((aspect-.6)/.44);
  const cab=view([1.636,1.171,z+.12-.051*narrow],.689,-.965,.059,Math.min(.674,aspect*1.39));
+ const worker=key==='walk'||(key==='story'&&t>=4.2&&t<5.51);
+ const driver=key==='drive'||(key==='story'&&t>=12.21&&t<13.66);
+ if(worker||driver){
+   const focus=reduced?0:ramp(t,2.88,4.52)-ramp(t,5.24,6.52);
+   const visit=reduced?0:ramp(t,9.3,10.38)-ramp(t,12.33,13.43);
+   const fov=worker?67-17*focus:78-23*visit;
+   return {eyes:true,viewer:worker?'walk':'drive',...view(worker?[-3.3,1.4,door]:[1.65,1.17,z],.93,0,.24,.01),
+     fov:Math.max(fov,Math.min(104,2*Math.atan((worker?.63-.238*focus:.63-.253*visit)/aspect)*180/Math.PI))};
+ }
  if(key==='eyes'||(key==='story'&&t>=8.79&&t<9.58))return {eyes:true,...view([-1.38,1.42,-.45],.93,2.4,.15,.01),fov:Math.max(58,Math.min(96,2*Math.atan(.52/aspect)*180/Math.PI))};
  if(key==='cab')return cab;
  if(key==='driver')return view([1.651,1.168,z+.074],1.28,-.171,.053,.755);

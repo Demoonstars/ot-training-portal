@@ -350,8 +350,40 @@ export function vehicle(k,p){
  for(const x of [-.329,.039,.334])box(body,iron,x,.971,.731,.179,.008,.031);
  if(!lite)for(const x of [-.331,.348])box(body,rubber,x,.979,.717,.149,.007,.013);
  box(body,iron,0,.884,.483,.315,.157,.117);
- box(body,ink,0,1.357,.319,.221,.067,.048);
- box(body,alloy,0,1.357,.293,.19,.055,.006);
+ // Малое салонное зеркало. Блик, обогрев заднего стекла и силуэты
+ // подголовников на одной карте, без второго прохода рендерера.
+ const rearView=group(body,0,1.357,.319);
+ rearView.rotation.set(-.03,-.335,0,'YXZ');
+ box(rearView,ink,0,0,0,.225,.073,.034,lite?.006:.012);
+ box(rearView,rubber,0,-.038,-.004,.041,.007,.015);
+ cord(body,ink,[[0,1.357,.323],[0,1.408,.384],[0,1.429,.378]],.009,6);
+ blob(body,ink,0,1.422,.38,.032,.018,.019);
+ const reflection=texture(lite?128:256,lite?40:80,(c,w,h)=>{
+   c.scale(w/256,h/80);
+   const sky=c.createLinearGradient(0,0,0,80);
+   sky.addColorStop(0,'#142234');sky.addColorStop(.46,winter?'#6785a6':'#a2bdcc');
+   sky.addColorStop(.54,winter?'#adbfcd':'#7b866d');sky.addColorStop(1,'#243649');
+   c.fillStyle=sky;c.fillRect(0,0,256,80);
+   c.fillStyle='#374961';c.beginPath();c.moveTo(119,39);c.lineTo(141,39);
+   c.lineTo(204,80);c.lineTo(53,80);c.fill();
+   c.fillStyle='#ffe1a6';
+   for(let j=0;j<4;j++)for(const d of [-1,1]){
+     c.fillRect(128+d*(22+14*j),36-j*2,2+j,1+j*.6);
+   }
+   c.fillStyle='#1422316e';
+   for(let row=8;row<75;row+=10)c.fillRect(0,row,256,.82);
+   c.strokeStyle='#101e30';c.lineWidth=28;c.beginPath();c.ellipse(130,53,117,59,0,0,Math.PI*2);c.stroke();
+   for(const x of [23,207]){
+     c.fillStyle='#172536';c.fillRect(x-19,54,49,26);c.beginPath();
+     c.ellipse(x+5,53,25,11,0,0,Math.PI*2);c.fill();
+   }
+   const glint=c.createLinearGradient(0,0,255,36);
+   glint.addColorStop(0,'#c7e9ff3a');glint.addColorStop(.38,'#b2d8ff09');glint.addColorStop(1,'#a8c9fb47');
+   c.fillStyle=glint;c.fillRect(0,0,256,80);
+ });
+ reflection.repeat.set(.934,.924);
+ const mirrorPane=mesh(rearView,new T.PlaneGeometry(.204,.057),new T.MeshBasicMaterial({map:reflection,toneMapped:false}),0,0,-.0175);
+ mirrorPane.rotation.y=pi;
  for(const s of sides){
    const seat=group(body,s*.344,.771,-.209);
    seat.rotation.x=-.114;
@@ -403,7 +435,7 @@ export function vehicle(k,p){
      ctx.putImageData(a,0,0);
    });
    rib.wrapS=T.RepeatWrapping;rib.repeat.x=3;
-   Object.assign(wool,{map:rib,bumpMap:rib,bumpScale:.0018});
+   Object.assign(wool,{map:rib,bumpMap:rib,bumpScale:.00079});
  }
  {
    // Кисть и фаланги имеют разную развёртку. Ногтевая пластинка лежит
@@ -495,7 +527,7 @@ export function vehicle(k,p){
    });
    weave.wrapS=weave.wrapT=T.RepeatWrapping;
    weave.repeat.set(3,2);
-   Object.assign(fabric,{map:weave,bumpMap:weave,bumpScale:.00125});
+   Object.assign(fabric,{map:weave,bumpMap:weave,bumpScale:.00058,vertexColors:true});
    // Износ боковой поддержки, кант и строчки на кожаных подголовниках.
    for(const s of sides){
      const x=.344*s;
@@ -511,38 +543,94 @@ export function vehicle(k,p){
      box(body,knit,s*.322,1.425,.212,.405,.036,.16,.012);
    }
    box(body,pad,0,1.419,.28,.036,.108,.028);
-   const dial=texture(512,192,(ctx,w,h)=>{
-     ctx.fillStyle='#0b131e';ctx.fillRect(0,0,w,h);
-     ctx.scale(2,2);
-     ctx.font='7px sans-serif';ctx.textAlign='center';
-     for(const x of [51,205]){
-       ctx.save();ctx.translate(x,49);
-       for(const radius of [44,46]){
-         ctx.beginPath();ctx.arc(0,0,radius,0,2*pi);
-         ctx.strokeStyle=radius===44?'#7391a6':'#28374a';ctx.stroke();
-       }
-       ctx.fillStyle='#bfdbed';ctx.fillText(x===51?'×1000':'км/ч',0,24);
-       for(let i=0;i<=30;i++){
-         const a=(i/30-.5)*4.72;ctx.save();ctx.rotate(a);
-         ctx.fillStyle=i>26?'#e98d48':'#9ae6ff';ctx.fillRect(-.9,-41,1.8,i%5?3:8);
-         ctx.restore();
-         if(i%5===0)ctx.fillText(String(x===51?i/5:i*6),28*Math.sin(a),2.6-28*Math.cos(a));
-       }
-       ctx.rotate(x===51?-1.77:-2.36);
-       ctx.fillStyle='#e99c43';ctx.fillRect(-1.1,-34,2.2,39);ctx.restore();
-       ctx.fillStyle='#d9e3eb';ctx.beginPath();ctx.arc(x,49,3.1,0,2*pi);ctx.fill();
+ }
+ // Приборы видны из глаз водителя. Статичная карта шкал и цифр общая
+ // для всех скоростей. На каждом шаге меняются только три числа.
+ const gauges=group(man,0,.962,.463);
+ gauges.rotation.x=.398;
+ const dial=texture(lite?512:1024,lite?256:512,(ctx,w,h)=>{
+   ctx.scale(w/256,h/128);
+   const surround=ctx.createLinearGradient(0,0,0,96);
+   surround.addColorStop(0,'#1c303e');surround.addColorStop(.51,'#07101b');surround.addColorStop(1,'#111f28');
+   ctx.fillStyle=surround;ctx.fillRect(0,0,256,128);
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   for(const x of [49,207]){
+     const gauge=ctx.createRadialGradient(x,48,3,x,48,47);
+     gauge.addColorStop(0,'#142433');gauge.addColorStop(.68,'#09131d');gauge.addColorStop(.9,'#122434');gauge.addColorStop(1,'#030912');
+     ctx.fillStyle=gauge;ctx.beginPath();ctx.arc(x,48,47,0,pi*2);ctx.fill();
+     for(const [r,color,stroke] of [[45,'#243444',1.8],[44.3,'#628194',.5],[39.7,'#89dfed',.45]]){
+       ctx.strokeStyle=color;ctx.lineWidth=stroke;
+       ctx.beginPath();ctx.arc(x,48,r,pi*.755,pi*2.245);ctx.stroke();
      }
-     ctx.fillStyle='#b1e6f4';ctx.font='bold 17px sans-serif';ctx.textAlign='center';
-     ctx.fillText('D',128,46);
-     ctx.fillStyle='#418ca6';ctx.fillRect(108,59,40,4);
-   });
-   const face=mat(0xffffff,.1,.34,{map:dial,emissiveMap:dial,emissive:0x9fe5ff,emissiveIntensity:.8});
-   mesh(man,new T.PlaneGeometry(.252,.092),face,0,.949,.483).rotation.y=pi;
-   // Козырёк, рамка комбинации приборов и направляющие дефлекторов.
-   box(man,ink,0,.948,.527,.305,.125,.082,.021);
-   box(man,pad,0,.949,.49,.274,.108,.012,.005);
-   box(man,knit,0,1.005,.487,.287,.02,.08,.009);
-   cord(man,lining,[[-.128,.996,.449],[0,.998,.449],[.128,.996,.449]],.0018);
+     ctx.fillStyle='#9ac3d7';ctx.font='bold 5px sans-serif';ctx.fillText(x===49?'×1000':'км/ч',x,65);
+     const count=x===49?40:45;
+     for(let i=0;i<=count;i++){
+       const a=(i/count-.5)*4.72,major=i%5===0,red=x===49&&i>=32;
+       ctx.save();ctx.translate(x,48);ctx.rotate(a);
+       ctx.fillStyle=red?'#ff8b67':major?'#d9f9ff':'#83bfd9';
+       ctx.fillRect(major?-.57:-.32,-42.7,major?1.14:.64,major?6.6:2.7);ctx.restore();
+       if(major){
+         ctx.font='bold 6.8px sans-serif';ctx.fillStyle=red?'#ff9973':'#d4f1ff';
+         ctx.fillText(String(x===49?i/5:i*4),x+29*Math.sin(a),48-29*Math.cos(a));
+       }
+     }
+   }
+   ctx.fillStyle='#90cec9';ctx.font='bold 8px sans-serif';ctx.fillText('КМ/Ч',128,61);
+   ctx.fillStyle='#8de4ef';ctx.fillRect(104,69,48,.6);
+   ctx.fillStyle='#d3f0ff';ctx.font='bold 13px sans-serif';ctx.fillText('D',128,80);
+   ctx.fillStyle='#3facbd';ctx.fillRect(102,79,16,.68);ctx.fillRect(138,79,16,.68);
+   // Указатели уровня топлива и прогрева, без мигающих предупреждений.
+   for(const x of [49,207]){
+     ctx.font='bold 5px sans-serif';ctx.fillStyle='#97ccde';
+     ctx.fillText(x===49?'C':'E',x-17,80);ctx.fillText(x===49?'H':'F',x+17,80);
+     for(let j=0;j<10;j++){
+       ctx.fillStyle=j<(x===49?5:7)?'#6fc8d7':'#24394a';ctx.fillRect(x-13+2.7*j,78,1.9,4);
+     }
+   }
+   ctx.fillStyle='#1a2e3d';ctx.fillRect(0,96,256,32);
+   ctx.fillStyle='#f3ffff';ctx.font='bold 30px sans-serif';
+   for(let j=0;j<10;j++)ctx.fillText(String(j),12+j*24,113);
+ });
+ const readings=new T.Vector3(-2.36+4.72*.78/8,-2.36,0);
+ const face=new T.ShaderMaterial({toneMapped:false,uniforms:{dial:{value:dial},readings:{value:readings}},
+   vertexShader:`
+    varying vec2 p;
+    void main(){
+      p=vec2(uv.x*256.,(1.-uv.y)*96.);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+   fragmentShader:`
+    uniform sampler2D dial;
+    uniform vec3 readings;
+    varying vec2 p;
+    void main(){
+      vec2 tex=p;
+      vec2 digit=p-vec2(116.,20.);
+      if(abs(digit.x-12.)<11.9&&abs(digit.y-16.)<15.9)tex=digit+vec2(readings.z*24.,96.);
+      vec3 rgb=texture2D(dial,vec2(tex.x/256.,1.-tex.y/128.)).rgb;
+      float angle=p.x<128.?readings.x:readings.y;
+      vec2 axis=vec2(sin(angle),-cos(angle));
+      vec2 from=p-vec2(p.x<128.?49.:207.,48.);
+      float along=dot(from,axis);
+      float side=abs(dot(from,vec2(axis.y,-axis.x)));
+      float mask=(1.-smoothstep(.72,1.51,side+.008*along))*smoothstep(-7.,-6.,along)*(1.-smoothstep(37.,38.,along));
+      rgb=mix(rgb,vec3(1.,.29,.043),mask);
+      float hub=length(from);
+      rgb=mix(rgb,vec3(.44,.67,.8),1.-smoothstep(3.,3.8,hub));
+      rgb=mix(rgb,vec3(.015,.031,.046),1.-smoothstep(2.,2.8,hub));
+      gl_FragColor=vec4(rgb,1.);
+      #include <colorspace_fragment>
+    }`});
+ face.addEventListener('dispose',()=>dial.dispose());
+ const screen=mesh(gauges,new T.PlaneGeometry(.266,.1),face,0,0,0);
+ screen.rotation.y=pi;screen.castShadow=false;screen.receiveShadow=false;
+ // Заглублённая окантовка и мягкий козырёк не перекрывают цифры.
+ box(gauges,ink,0,0,.044,.298,.128,.081,lite?0:.016);
+ box(gauges,knit,0,.059,-.012,.291,.014,.052,lite?0:.006);
+ box(gauges,pad,0,-.055,0,.284,.01,.024,lite?0:.004);
+ for(const side of sides)box(gauges,pad,side*.138,0,0,.01,.11,.016,lite?0:.004);
+ if(!lite){
+   cord(gauges,lining,[[-.128,.053,-.037],[0,.053,-.037],[.128,.053,-.037]],.00125);
    box(body,ink,0,.93,.423,.372,.099,.063,.012);
    for(const x of [-.093,.093]){
      box(body,zinc,x,.93,.398,.156,.072,.022,.009);
@@ -633,7 +721,8 @@ export function vehicle(k,p){
    // линию складок. На слабом устройстве сохраняются только опорные.
    const sections=cloth&&!lite?new T.CatmullRomCurve3(rows.map(([y,x,z=x])=>v(y,x,z)))
      .getPoints((rows.length-1)*2).map(p=>p.toArray()):rows;
-   return loft(owner,m,sections.map(([y,rx,rz=rx,z=0],j)=>Array.from({length:n+1},(_,i)=>{
+   const tones=[];
+   const shell=loft(owner,m,sections.map(([y,rx,rz=rx,z=0],j)=>Array.from({length:n+1},(_,i)=>{
      const a=pi*2*i/n,phase=j/(sections.length-1);
      let fold=wrinkle*Math.sin(a*3+phase*12)*Math.sin(pi*phase);
      if(cloth&&!lite){
@@ -642,10 +731,17 @@ export function vehicle(k,p){
        const t=(y+bias)*(torso?93:126)+Math.sin(a*3+phase*2);
        const crease=1.04*Math.sin(t)+.38*Math.cos(2*t+.45)+.29*Math.sin(a*8-t*.57);
        fold+=wrinkle*weight*crease*Math.sin(phase*pi);
+       // Локальное затенение в глубине сборки, включая внутренний сгиб локтя.
+       const elbow=cuff?Math.exp(-((y-.033)**2)*302):0;
+       const shade=.97+.124*Math.tanh(fold*315)-elbow*Math.max(0,-Math.cos(a))*.18;
+       tones.push(shade,shade,shade+.013);
      }
-     if(cuff&&y>.198)fold*=Math.max(0,(.214-y)/.016);
-     return [Math.sin(a)*(rx+fold),y+fold*.36,z+Math.cos(a)*(rz+fold)];
+     if(cuff&&cloth&&y>.198)fold*=Math.max(0,(.214-y)/.016);
+     const roll=cuff&&m===wool?.00174*Math.sin(2*a+.94)*Math.max(0,(y-.218)/.052):0;
+     return [Math.sin(a)*(rx+fold),y+fold*.36+roll,z+Math.cos(a)*(rz+fold)];
    })));
+   if(tones.length)shell.geometry.setAttribute('color',new T.Float32BufferAttribute(tones,3));
+   return shell;
  }
  const chest=joint(man,0,.759,0);
  const head=joint(chest,0,.444,.031);
@@ -809,7 +905,7 @@ export function vehicle(k,p){
  });
  leather.wrapS=T.RepeatWrapping;leather.repeat.x=10;
  const leatherGrip=mat(0xffffff,.025,.584,{map:leather,...(lite?{}:{bumpMap:leather,bumpScale:.0013})});
- mesh(steer,new T.TorusGeometry(radius,.0167,lite?8:13,lite?36:68),leatherGrip);
+ mesh(steer,new T.TorusGeometry(radius,.0167,lite?10:16,lite?48:96),leatherGrip);
  cyl(hub,pad,0,0,.105,.039,.181,.045,12).rotation.x=pi*.5;
  blob(steer,ink,0,-.004,0,.071,.061,.041,lite?9:17);
  ring(steer,alloy,0,0,-.041,.019,.004,12);
@@ -820,15 +916,33 @@ export function vehicle(k,p){
    box(steer,ink,s*.028,-.091,0,.024,.135,.022).rotation.z=s*.094;
    if(!lite){
      cord(steer,alloy,[[s*.127,-.025,-.014],[s*.066,-.03,-.021],[s*.039,-.049,-.015],[s*.033,-.136,-.013]],.0033);
-     for(const j of [0,1,2])box(steer,pad,s*(.079+j*.015),-.007,-.017,.012,.014,.006);
-
+     // Клавиши на спицах поворачиваются с рулём, подрулевые рычаги
+     // закреплены на неподвижном кожухе колонки.
+     for(const j of [0,1,2]){
+       const x=s*(.079+j*.015),y=-.008+j*.0015;
+       box(steer,pad,x,y,-.017,.0125,.015,.006);
+       if(j===1){
+         box(steer,lining,x,y,-.0205,.0055,.0012,.001);
+         if(s>0)box(steer,lining,x,y,-.0205,.0012,.0055,.001);
+       }else{
+         const tip=s*(j-1)*.0015;
+         cord(steer,lining,[[x-tip,y+.0025,-.0205],[x+tip,y,-.0205],[x-tip,y-.0025,-.0205]],.00065,4);
+       }
+     }
+     cord(hub,ink,[[s*.026,-.012,.086],[s*.089,-.005,.087],[s*.128,.014,.08],[s*.181,.021,.079]],.008,8);
+     const lever=group(hub,s*.169,.02,.079);lever.rotation.z=s*.117;
+     cyl(lever,pad,0,0,0,.014,.061,.012,16).rotation.z=pi/2;
+     for(const u of [-.013,.014])cyl(lever,ink,s*u,0,0,.0144,.002,.0144,16).rotation.z=pi/2;
+     box(lever,seam,s*.004,0,-.013,.007,.0015,.001);
    }
  }
  // Каждая кисть следует за рулём, локти вычисляются из геометрии плеча и предплечья.
  const arms=[];
  for(const s of sides){
-   const grip=lite?group(steer):joint(steer);grip.rotation.z=s*.301;
-   const hand=group(grip,s*radius,0,0);
+   const grip=group(steer);grip.rotation.z=s*.301;
+   // Граница объединения геометрии проходит по кисти. Иначе при
+   // повороте запястья пальцы запекаются на ободе и отрываются от ладони.
+   const hand=lite?group(grip,s*radius,0,0):joint(grip,s*radius,0,0);
    // Непрерывная поверхность запястья, пясти и костяшек. Сечение
    // у манжеты наклонено к предплечью и сужается к основаниям пальцев.
    const palm=[
@@ -986,18 +1100,28 @@ export function vehicle(k,p){
      loft(upper,coat,band);
      cord(upper,lining,band[0],.0011,3);
    }
-   sleeve(fore,fabric,[[-.033,.033],[-.014,.06],[.01,.066],[.04,.071],[.055,.064],[.076,.071],
+   const shell=sleeve(fore,fabric,[[-.033,.033],[-.014,.06],[.01,.066],[.04,.071],[.055,.064],[.076,.071],
      [.087,.063],[.097,.068],[.148,.06],[.175,.063],[.188,.056],[.202,.061],[.216,.056],[.218,.044]],lite?12:24,.0032,true);
-   sleeve(fore,wool,[[.208,.051],[.218,.055],[.223,.049],[.24,.046],[.252,.0435],[.261,.041],[.264,.0418],
-     [.267,.04],[.268,.037],[.268,.027],[.263,.021],[.255,0]],lite?12:28,.00075);
+   sleeve(fore,wool,[[.208,.051],[.218,.055],[.223,.049],[.232,.0465],[.244,.045],[.253,.0415],[.26,.0394],
+     [.263,.0403],[.266,.0405],[.269,.039],[.27,.036],[.269,.032],[.267,.027],[.263,.02],[.255,0]],lite?14:36,.00066,true);
    if(!lite){
      sleeve(fore,seam,[[.216,.0563],[.218,.0555]],24);
-     sleeve(fore,lining,[[.225,.049],[.226,.049]],24);
+     sleeve(fore,lining,[[.224,.0495],[.2255,.0491]],36);
      const patch=group(upper,s*.078,.107,0);
      box(patch,knit,0,0,0,.011,.047,.055,.003);
      box(patch,lining,s*.006,0,-.006,.003,.01,.028);
      box(patch,seam,s*.006,.011,-.006,.003,.005,.028);
-     cord(fore,seam,[[.069,.061,0],[.061,.129,0],[.061,.174,0],[.055,.212,0]],.0015);
+     // Двойная отстрочка следует поверхности даже на гребне складки.
+     const {position,normal}=shell.geometry.attributes;
+     for(const offset of [0,.16]){
+       const strip=[];
+       for(let j=4;j<=24;j++){
+         const i=j*25+(s>0?9:15);
+         const sample=a=>v().fromBufferAttribute(a,i).lerp(v().fromBufferAttribute(a,i+s),offset);
+         strip.push(sample(position).addScaledVector(sample(normal),.00042).toArray());
+       }
+       cord(fore,offset?lining:knit,strip,offset?.00071:.00114,4);
+     }
    }
    const wristLocal=v(s*.024,-.033,-.071);
    arms.push({s,upper,fore,wristLocal,grip,hand});
@@ -1031,6 +1155,10 @@ export function vehicle(k,p){
      upper.quaternion.setFromUnitVectors(yAxis,line.subVectors(elbow,shoulder).normalize());
      fore.position.copy(elbow);
      fore.quaternion.setFromUnitVectors(yAxis,line.subVectors(wrist,elbow).normalize());
+     // Ткань закручивается вместе с предплечьем. Поворот вокруг оси
+     // локоть–запястье сохраняет вычисленную выше точку хвата.
+     fore.rotateY(s*(.087*release-.043*brace)+.097*rolling+.024*reach);
+     upper.rotateY(s*(.039*release-.026*brace)+.044*reach);
    }
  }
  // Поддерживаем только один слой прозрачного стекла снаружи.
@@ -1225,6 +1353,10 @@ export function vehicle(k,p){
    const release=hold(9.43,9.615,9.665,10.031)+.53*hold(17.66,17.796,17.81,18.12);
    const pedal=hold(7.074,7.526,13.245,13.656)+hold(15.393,15.886,18.1,18.5);
    const gas=hold(5.18,5.59,6.52,7.013)+.58*hold(13.646,14.058,14.646,15.33);
+   // Тахометр иллюстрирует нагрузку мотора. Спидометр и цифровое окно
+   // привязаны к фактической скорости модели на этой отметке.
+   const kmh=Math.max(0,speed*3.6),rpm=.78+.093*speed+.37*gas;
+   readings.set(-2.36+4.72*rpm/8,-2.36+4.72*kmh/180,Math.min(9,Math.round(kmh)));
    pedalWork(braking,gas,pedal,decel-push,body.position.y-.018);
    const rebound=nose-rear;
    steer.rotation.z=.123*hold(5.312,6.315,6.482,7.517)-.082*hold(7.21,7.952,8.094,9.225)
@@ -1261,6 +1393,7 @@ export function vehicle(k,p){
      +.37*hold(15.186,15.504,16.57,16.876)+.049*Math.sin(3.627*t);
    const lookY=-.54*glance-.476*mirror+.073*acquire+.66*nod+.29*lift-.15*check+.034*Math.cos(2.93*t);
    express(t,{blink,lookX,lookY,smile:.64*smile,brow:.28*visit+.175*mirror-.15*glance-.22*check});
+   reflection.offset.set(.023+.022*visit+.012*mirror,.032+.024*nod-.019*glance+.01*decel);
    gripWheel(roll,brace,breath,relax,recover,lean,lag,t);
  }
  const move=(t,z,speed,braking)=>{

@@ -1,8 +1,10 @@
 // Подгружается только для смены. Отдельная группа исключается из обычного осмотра.
-import {guard} from './entry-guard.js?v=7';
-import {walker} from './entry-walker.js?v=7';
-import {vehicle} from './entry-car.js?v=7';
-import {movement,camera,duration,stages} from './entry-timing.js?v=6';
+import {campus} from './entry-campus.js?v=1';
+import {viewpoints} from './entry-first-person.js?v=1';
+import {guard} from './entry-guard.js?v=8';
+import {walker} from './entry-walker.js?v=8';
+import {vehicle} from './entry-car.js?v=8';
+import {movement,camera,duration,stages} from './entry-timing.js?v=7';
 
 export {prepareFaces} from './entry-portrait.js?v=6';
 
@@ -90,7 +92,7 @@ export function buildShift(k,setup){
  const actors={...k,onHead:(role,node)=>{heads[role]=node;}};
  const door=access(k,p),post=guard({...actors,heads,display:setup.displaySurface,root:k.group(k.root,0,setup.offset,0)},p);
  const pedestrian=walker(actors,p),car=vehicle(actors,p);
- return {shift:true,duration,stages,camera,sight:post.sight,
+ return {shift:true,duration,stages,camera,campus:campus(k,p),sight:post.sight,from:viewpoints(k.T,heads,post.sight),
    toggle(visible){
      k.root.visible=visible;setup.enter(visible);
    },

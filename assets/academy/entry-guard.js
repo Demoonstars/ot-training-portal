@@ -15,18 +15,20 @@ export function guard(k){
  if(!lite){
    const grain=random(347);
    // Шахматное переплетение нитей и армирующая сетка в одной текстуре.
-   const fabric=texture(192,192,(c,w,h)=>{
+   const fabric=texture(256,256,(c,w,h)=>{
      const image=c.createImageData(w,h),p=image.data;
      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-       const q=(i+j*w)*4,twill=Math.sin((i+2*j)*pi/3),warp=Math.cos((i-j)*pi/2);
-       const line=(i%48<2||j%48<2)?-14:(i%48===2||j%48===2)?8:0;
-       const v=228+line+11*twill+6*warp+25*(grain()-.5);
+       const q=(i+j*w)*4,x=i%32,y=j%32;
+       const twill=Math.sin((i+2*j)*pi/4),warp=Math.cos((i-j)*pi/2);
+       const line=(x===0||y===0)?-21:(x===1||y===1)?11:0;
+       const nap=grain()<(winter?.026:.012)?32:0;
+       const v=230+line+14*twill+9*warp+nap+31*(grain()-.5);
        p[q]=v-2;p[q+1]=v;p[q+2]=v+2;p[q+3]=255;
      }
      c.putImageData(image,0,0);
    });
-   fabric.wrapS=fabric.wrapT=T.RepeatWrapping;fabric.repeat.set(3.75,1.9);
-   cloth.map=fabric;cloth.bumpMap=fabric;cloth.bumpScale=.00027;
+   fabric.wrapS=fabric.wrapT=T.RepeatWrapping;fabric.repeat.set(3.45,1.7);
+   cloth.map=fabric;cloth.bumpMap=fabric;cloth.bumpScale=.00041;
  }
  const navy=winter?0x233d55:0x355774,blue=winter?0x35546a:0x597c92;
  const dark=0x142536,black=0x101a24,teal=0x5bbbad,stone=0xb9c6c8;
@@ -227,8 +229,56 @@ export function guard(k){
    }
    smoothSeam(tunic);
  }
+ // Мягкая кокетка опирается на плечевой скат. Наружный край поднимается
+ // вместе с плечом, внутренний остаётся прихвачен у воротника.
+ const yokes={};
+ function shoulder(d){
+   const ep=lite?group(chest,d*.104,.515,.044):joint(chest,d*.104,.515,.044);
+   yokes[d]=ep;
+   ep.rotation.z=d*(lite?.056:-.074);
+   const cushion=group(ep,d*.053,-.007,0);
+   form(cushion,navy,[
+     [.015,.027,.042],[.011,.052,.059],[.001,.069,.074],[-.016,.082,.086],
+     [-.03,.089,.092],[-.059,.093,.092],[-.082,.071,.061],[-.11,0,0]
+   ],lite?10:24,.85);
+   const curve=(u,v)=>.011+.004*Math.sin(pi*u)-.007*v*v-.008*u**4;
+   // Полукруглый кончик планки, подогнутый кант и утопленная латунная кнопка.
+   const point=(u,v,dy=0)=>[
+     d*(.004+.103*u+.009*(1-u)**5*v*v-.005*u**5*v**4),
+     curve(u,v)+dy,.037*v*(.9+.1*u)
+   ];
+   const nx=lite?6:14,nz=lite?4:10;
+   const fabric=new T.PlaneGeometry(1,1,nx,nz);
+   piece(ep,fabric,blue);
+   const {position,color,uv}=fabric.attributes;
+   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+     const ix=j*(nx+1)+i,u=d>0?i/nx:1-i/nx,v=2*j/nz-1;
+     const rim=j===0||j===nz||i===0||i===nx;
+     const shade=rim?.54:1+.105*Math.cos(21*u+v)-.24*(1-u)**3;
+     position.setXYZ(ix,...point(u,v,rim?-.002:0));
+     color.setXYZ(ix,color.getX(ix)*shade,color.getY(ix)*shade,color.getZ(ix)*shade);
+     uv.setXY(ix,u*.24,v*.16);
+   }
+   fabric.computeVertexNormals();
+   const stud=group(ep,...point(.16,0,.001));
+   coin(stud,dark,0,0,0,.0095,.003,lite?9:24);
+   coin(stud,stone,0,.0018,0,.0073,.002,lite?8:24);
+   if(lite)return;
+   coin(stud,blue,0,.0029,0,.0055,.0004,20);
+   coin(stud,0xc1b599,0,.0034,0,.0044,.0014,20);
+   for(const v of sides){
+     const ribbon=Array.from({length:10},(_,i)=>point(i/9,v,-.0025));
+     thread(ep,dark,ribbon,.0028,13);
+     for(let i=0;i<10;i++){
+       const u=i*.094+.034;
+       thread(ep,0x8293a8,[point(u,v*.835,.00027),point(u+.043,v*.835,.00027)],.00044,1);
+     }
+     thread(ep,0x58999a,[point(.72+v*.013,-.97,.00016),point(.72+v*.013,0,.00016),point(.72+v*.013,.97,.00016)],.00125,12);
+   }
+   for(const u of [0,1])thread(ep,dark,Array.from({length:9},(_,i)=>point(u,i*.25-1,-.002)),.0024,14);
+ }
  for(const d of sides){
-   // Бёдра остаются у сиденья, когда корпус поворачивается к окну.
+   shoulder(d);
    const patch=group(chest,d*.107,.353,.177);
    patch.rotation.y=.27*d;
    form(patch,blue,[[.017,0,0],[.016,.065,.01],[-.054,.067,.009],[-.073,.063,.01],[-.085,.024,.009],[-.086,0,0]],lite?9:16,.42);
@@ -240,17 +290,6 @@ export function guard(k){
      coin(patch,stone,0,.008,.026,.0047,.002,12).rotation.x=pi/2;
      thread(patch,navy,[[-.058,-.009,.008],[-.057,-.063,.008],[0,-.08,.009],[.057,-.063,.008],[.058,-.009,.008]],.00135,8);
      for(const u of sides)for(let i=0;i<6;i++)fac(patch,0x80949e,u*(.004+i*.01),.003+i*.0016,.024-.001*i,.004,.0011,.0013);
-     const ep=group(chest,d*.16,.502,.041);ep.rotation.z=-.233*d;
-     fac(ep,dark,0,0,0,.119,.021,.093);
-     fac(ep,blue,0,.011,0,.108,.004,.076);
-     fac(ep,teal,d*.023,.014,0,.004,.003,.077);
-     for(const side of sides){
-       thread(ep,black,[[-.052,.007,.044*side],[0,.011,.044*side],[.052,.007,.044*side]],.0027,6);
-       for(let j=0;j<7;j++)fac(ep,0x8c979d,.044-.014*j,.014,.034*side,.007,.0008,.001);
-     }
-     coin(ep,black,-d*.035,.015,0,.01,.004,12);
-     coin(ep,stone,-d*.035,.018,0,.0078,.004,12);
-     fac(ep,blue,-d*.035,.02,0,.008,.001,.0017);
      if(d>0){
        for(let i=0;i<2;i++){
          const pen=group(patch,.03+.013*i,-.041,.014);
@@ -268,13 +307,17 @@ export function guard(k){
  }
  // Рельеф гортани и косых мышц шеи. Затемнение под челюстью и у стойки воротника.
  const neckSegments=lite?22:48;
- const neck=form(chest,skin,[
+ const throat=joint(chest,0,.549,.049);
+ const neckPiece=form(throat,skin,[
    [.715,.057,.062,.07],[.671,.059,.067,.066],[.629,.061,.064,.061],[.611,.058,.063,.059],
    [.599,.057,.062,.058],[.591,.057,.061,.057],[.585,.057,.061,.056],[.578,.057,.062,.055],
    [.57,.059,.064,.054],[.562,.062,.067,.053],[.558,.064,.068,.052],[.553,.066,.071,.051],
    [.544,.071,.076,.049],[.522,.078,.081,.045],[.489,.083,.086,.04]
- ],neckSegments).geometry;
- const tone=new T.Color(0xba8667),pNeck=neck.attributes.position,neckColor=neck.attributes.color;
+ ],neckSegments);
+ neckPiece.position.set(0,-.549,-.049);
+ const neck=neckPiece.geometry;
+ const tone=new T.Color(0xb07d63),pNeck=neck.attributes.position,neckColor=neck.attributes.color;
+ const neckTurn=new T.Euler(0,0,0,'YXZ');
  for(let i=0;i<pNeck.count;i++){
    const a=pi*(2*(i%(neckSegments+1))/neckSegments-1),y=pNeck.getY(i);
    const rise=wave(.524,.649,y),chin=wave(.558,.621,y);
@@ -283,12 +326,33 @@ export function guard(k){
    const fold=Math.exp(-((y-.557-.003*Math.cos(3*a))**2)/.000008);
    pNeck.setZ(i,pNeck.getZ(i)+.004*tendon+.006*throat-.001*fold);
    pNeck.setX(i,pNeck.getX(i)+Math.sin(a)*tendon*.003);
-   const wrinkle=.037*Math.sin(540*y+1.93*Math.sin(a*2)+a)+.022*Math.cos(217*y-1.42*Math.cos(3*a));
+   const wrinkle=.042*Math.sin(540*y+1.93*Math.sin(a*2)+a)+.022*Math.cos(217*y-1.42*Math.cos(3*a));
+   // Поры лежат на той же карте, что у кистей, но на своём участке.
+   neck.attributes.uv.setXY(i,1.86*a/pi,.038+1.39*(y-.489));
    const hairline=wave(.595,.65,y)*wave(1.09,2.52,Math.abs(a));
    const shade=.94-.48*chin-.33*(1-wave(.546,.564,y))+.11*tendon+.062*throat-.117*fold+wrinkle-.14*hairline;
    neckColor.setXYZ(i,tone.r*shade,tone.g*shade,tone.b*shade);
  }
  smoothSeam(neck);
+ // Трикотажная подкладка. На морозе стойка выше, у затылка гуще,
+ // край немного прогибается к молнии на груди.
+ const collarN=lite?28:96;
+ const insert=form(chest,winter?0x354352:0x28465b,[
+   [.547,.064,.071,.051],[.557,.064,.070,.051],[.559,.068,.074,.051],
+   [.557,.072,.077,.051],[.55,.077,.081,.051],[.545,.083,.086,.051]
+ ],collarN).geometry;
+ {
+   const {position:p,color:c}=insert.attributes;
+   for(let i=0;i<p.count;i++){
+     const a=2*pi*(i%(collarN+1))/collarN;
+     const ridge=lite?0:Math.cos(48*a);
+     const f=wave(.545,.559,p.getY(i)),edge=.81+f*.23+.184*ridge;
+     p.setXYZ(i,p.getX(i)*(1+.007*ridge),p.getY(i)+f*((winter?.008:.002)+.003*Math.cos(a)+.001*Math.sin(4*a)),
+       p.getZ(i)+.00031*ridge*Math.cos(a));
+     c.setXYZ(i,c.getX(i)*edge,c.getY(i)*edge,c.getZ(i)*edge);
+   }
+   smoothSeam(insert);
+ }
  form(chest,dark,[[.535,.058,.068,.05],[.549,.068,.073,.05],[.551,.077,.081,.05],[.547,.094,.1,.049],[.54,.097,.103,.049],[.531,.093,.106,.049],[.507,.103,.116,.043],[.49,.129,.114,.048],[.468,.131,.105,.054]],lite?16:28);
  form(chest,blue,[[.547,.0946,.1009,.049],[.542,.0976,.104,.049]],lite?16:28);
  if(!lite){
@@ -305,10 +369,21 @@ export function guard(k){
    // Отвороты и мягкая лента по краю молнии.
    const lapel=group(chest,.062*d,.508,.144);
    lapel.rotation.set(-.34,.545*d,-.58*d);
-   form(lapel,navy,[
+   const lining=form(lapel,navy,[
      [.039,0,0],[.037,.018,.007],[.031,.032,.011],[.022,.042,.013],[.003,.044,.014],
      [-.012,.041,.014],[-.03,.026,.012],[-.039,.014,.009],[-.046,0,0]
-   ],lite?8:18,.58);
+   ],lite?10:24,.58).geometry;
+   {
+     const {position:p,color:c}=lining.attributes;
+     for(let i=0;i<p.count;i++){
+       const x=p.getX(i)*d,y=p.getY(i);
+       const seam=Math.sin(137*y+109*x+.51*Math.sin(y*43));
+       const light=.84+.26*wave(-.04,.015,y)+.084*seam;
+       p.setZ(i,p.getZ(i)+.0015*seam+.044*y);
+       c.setXYZ(i,c.getX(i)*light,c.getY(i)*light,c.getZ(i)*light);
+     }
+     smoothSeam(lining);
+   }
    if(!lite){
      thread(lapel,dark,[[-.015*d,.033,.01],[-.036*d,.017,.011],[-.031*d,-.013,.012],[-.012*d,-.035,.01]],.00137,11);
      coin(lapel,black,0,.001,.012,.007,.003,12).rotation.x=.5*pi;
@@ -469,6 +544,21 @@ export function guard(k){
        blend.fromBufferAttribute(n,i).lerp(radial.normalize(),.95*weight).normalize();
        n.setXYZ(i,blend.x,blend.y,blend.z);
      }
+     if(lite||arm)return;
+     // На согнутом предплечье ткань собирается за локтем. Один ключ
+     // изгиба передаётся на GPU, деформация не затрагивает края манжеты.
+     const wrinkled=g.clone(),pos=wrinkled.attributes.position;
+     for(let i=0;i<pos.count;i++){
+       const y=pos.getY(i),a=2*pi*uv.getX(i);
+       const band=wave(-.244,-.183,y)*wave(-.046,-.091,y);
+       const trough=151*y+2.25*Math.sin(a+.74*s)+.76*Math.cos(3*a+1);
+       const radial=band*(.048*Math.sin(trough)+.023*Math.cos(2*trough-1.6)+.012);
+       pos.setXYZ(i,pos.getX(i)*(1+radial),y+.003*band*Math.cos(trough),pos.getZ(i)*(1+radial));
+     }
+     smoothSeam(wrinkled);
+     g.morphAttributes.position=[pos];g.morphAttributes.normal=[wrinkled.attributes.normal];
+     sleeve.updateMorphTargets();sleeve.userData.dynamic=true;
+     return sleeve;
    }
    drape(form(upper,navy,[
      [.061,0,0],[.054,.029,.036],[.034,.058,.069],[.018,.072,.077],[-.008,.079,.081],[-.046,.082,.088],
@@ -482,11 +572,11 @@ export function guard(k){
    bead(sleeve,0xe3b564,0,0,.002,.039,.043,.005,10);
    bead(sleeve,dark,0,0,.005,.033,.036,.004,10);
    if(!lite)thread(sleeve,teal,[[-.017,.008,.01],[-.001,-.012,.011],[.018,.017,.01]],.004,6);
-   drape(form(forearm,navy,[
+   const crease=drape(form(forearm,navy,[
      [.062,0,0],[.052,.035,.035],[.033,.053,.053],[0,.063,.063],[-.024,.066,.069],[-.05,.069,.074],[-.119,.061,.064],
      [-.15,.064,.061],[-.168,.057,.055],[-.187,.058,.054],[-.214,.051,.056],
      [-.238,.057,.054],[-.251,.045,.045],[-.262,.04,.038],[-.268,0,0]
-   ],lite?11:24),false);
+   ],lite?11:32),false);
    form(forearm,dark,[[-.24,.052,.053],[-.251,.055,.054],[-.276,.045,.044],[-.278,0,0]],lite?16:32);
    form(forearm,blue,[[-.252,.056,.055],[-.258,.054,.053]],lite?16:32);
    // У запястья сначала виден пояс манжеты, затем сухожилия и пястные кости.
@@ -552,7 +642,8 @@ export function guard(k){
      for(let i=0;i<position.count;i++){
        const z=position.getY(i);
        const joint=Math.exp(-((z-.053)**2)/.000012),base=1-wave(.014,.041,z);
-       const shade=1-.175*base-.128*joint+.064*wave(.06,.081,z);
+       const valley=wave(.062,.066,z)*wave(.08,.075,z)*wave(.001,-.002,position.getZ(i));
+       const shade=1-.175*base-.154*joint+.047*wave(.06,.081,z)-.135*valley;
        color.setXYZ(i,color.getX(i)*(shade+.076*joint),color.getY(i)*shade,color.getZ(i)*shade);
      }
      const cols=lite?5:10,rows=lite?4:8;
@@ -733,7 +824,11 @@ export function guard(k){
          const tendon=Math.cos(4*pi*nx+.29*Math.sin(39*dz));
          const sinew=(1-tendon)*Math.exp(-((dz-.034)**2)/.0011);
          const fold=Math.exp(-((dz-.008-.004*nx**2)**2)/.000016);
-         const bump=up>0?.00192*knuckle+.00087*sinew:.0075*thumb+.002*u*u;
+         // При вытягивании пальца разгибатель заметнее под кожей.
+         const line=u+.76-.23*wave(.065,.007,dz);
+         const tension=mode===1?Math.exp(-(line**2)/.019):mode===2?.37:0;
+         const bump=up>0?.00171*knuckle+.00079*sinew+.00132*tension*wave(.014,.051,dz):
+           .0075*thumb+.002*u*u;
          const y=(up*(depth*round+bump-.0011*fold)+.001-.0016*thumb)*inside;
          const px=(nx*width-s*.0068*thumb-.0037*nx*up*up)*inside;
          const channel=nx-.38-u*.11-.142*Math.sin(dz*66);
@@ -781,6 +876,7 @@ export function guard(k){
    }
    const sh=V(),el=V(),wrist=palm.position;
    const h=V(),bend=V(),normal=V();
+   const localElbow=V(),inverse=new T.Quaternion(),twist=new T.Quaternion(),axis=V(0,1,0);
    const vector=(obj,from,to,len)=>{
      obj.position.copy(from);
      h.subVectors(to,from);
@@ -832,6 +928,16 @@ export function guard(k){
      const along=(d*d+.302**2-.28**2)/(2*d);
      el.copy(sh).addScaledVector(h,along).addScaledVector(bend,Math.sqrt(Math.max(.002,.302**2-along**2)));
      vector(upper,sh,el,.287);vector(forearm,el,wrist,.277);
+     // Пронация начинается с предплечья. Часы и манжета следуют за
+     // поворотом кисти, сохраняя ось локоть — запястье и контакт с кнопкой.
+     const roll=s>0?.182*salute-.134*press+.036*cta+.006*beat(t,7):-.094*cta+.009*beat(t,5);
+     forearm.quaternion.multiply(twist.setFromAxisAngle(axis,roll));
+     if(crease)crease.morphTargetInfluences[0]=wave(.496,.219,d);
+     if(!lite){
+       localElbow.subVectors(el,chest.position).applyQuaternion(inverse.copy(chest.quaternion).invert());
+       const lift=wave(.203,.54,localElbow.y);
+       yokes[s].rotation.z=s*(-.074+.277*lift);
+     }
    };
  }
  // Схема поста на верхнем листе совпадает с расположением турникетов и проезда.
@@ -900,6 +1006,8 @@ export function guard(k){
    chest.updateMatrix();
    head.position.set(.007*car-.005*staff,.65+.002*straight-.0025*nod,.07+.004*check-.006*car);
    watch.track(t,expression,nod,-.018+.042*staff-.04*car+.014*button+.008*beat(t,4));
+   neckTurn.setFromQuaternion(head.quaternion,'YXZ');
+   throat.rotation.set(.16*neckTurn.x,.49*neckTurn.y,.23*neckTurn.z,'YXZ');
    let blink=0;
    for(const a of blinks)blink+=hold(a-.065,a,a+.012,a+.132);
    const ack=hold(4.96,5.64,6.18,7.3);

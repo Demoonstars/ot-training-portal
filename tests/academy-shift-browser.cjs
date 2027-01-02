@@ -69,7 +69,8 @@ async function session(b,width){
    await layout();await press('endfilm');
    assert.equal(await clip.count(),0);stats.clips++;
  };
- const direct=base+'academy.html?course=ot-intro&view=eyes#shift';
+ const initial=phone?'walk':'drive';
+ const direct=base+'academy.html?course=ot-intro&view='+initial+'#shift';
  stage=width+' макет';
  await p.goto(base+'academy.html?course=ot-intro#3d',{waitUntil:'domcontentloaded'});
  await wait('dialog.volume[data-ready='+(poor?'error':'yes')+']');
@@ -78,7 +79,7 @@ async function session(b,width){
  if(poor){await video();await press('exit');await ctx.close();stats.routes++;return;}
  if(await p.getAttribute(v('season'),'aria-pressed')!=='true')await press('season');
  await press('shift');await wait('.showing-shift');
- for(const id of ['timing','guard','walker','car','shift','portrait'])assert.ok(loaded.includes('assets/academy/entry-'+id+'.js'),id);
+ for(const id of ['timing','first-person','campus','guard','walker','car','shift','portrait'])assert.ok(loaded.includes('assets/academy/entry-'+id+'.js'),id);
  await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.18);
  await press('play');assert.equal(await p.getAttribute(scrub,'max'),'18');
  assert.equal(loaded.some(s=>s.includes('.mp4')),false);
@@ -86,7 +87,7 @@ async function session(b,width){
  assert.deepEqual(loaded.filter(f=>f.includes('shift-faces')),[atlas]);
  await screen('w');
  stage=width+' ракурсы';
- for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16],['arrival',.25],['officer',8.02],['driver',9.7],['cab',11.63],['badge',4.85],['switch',10.32],['grip',9.7],['booth',9.7],['eyes',2.1],['eyes',9.34],['eyes',13.92],['monitor',9.7]]){
+ for(const [name,t] of [['person',2.24],['pass',4.85],['guard',10.3],['axle',6.5],['car',8.62],['wide',12],['story',15.16],['arrival',.25],['officer',8.02],['driver',9.7],['cab',11.63],['badge',4.85],['switch',10.32],['grip',9.7],['booth',9.7],['walk',4.85],['walk',9.7],['drive',8],['drive',11.38],['eyes',2.1],['eyes',9.34],['eyes',13.92],['monitor',9.7]]){
    const detail=['badge','switch','grip'].includes(name);
    if(detail)await press('play');
    await p.selectOption(lens,name);
@@ -94,7 +95,7 @@ async function session(b,width){
      assert.equal(await p.getAttribute(v('play'),'data-state'),'play');
      await p.waitForTimeout(140);assert.equal(Number(await p.inputValue(scrub)),t);
    }else await seek(t);
-   if(name==='eyes'&&t===9.34){
+   if(name==='eyes'&&t===9.34||name==='walk'&&t===4.85||name==='drive'&&t===8){
      const surface=p.locator('.vol-space canvas');
      const take=async()=>{await p.waitForTimeout(170);return surface.screenshot();};
      const front=await take();
@@ -102,7 +103,7 @@ async function session(b,width){
      const closer=await take();assert.ok(!closer.equals(front));
      await surface.press('ArrowRight');assert.ok(!(await take()).equals(closer));
      assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'true');
-     await surface.press('Home');assert.equal(await p.inputValue(lens),'eyes');
+     await surface.press('Home');assert.equal(await p.inputValue(lens),name);
      await press('follow');assert.equal(Number(await p.inputValue(scrub)),t);
    }
    await layout();assert.equal(await p.inputValue(lens),name);stats.views++;
@@ -183,7 +184,7 @@ async function session(b,width){
  await press('macro');assert.equal((await p.textContent(v('show'))).trim(),'Шлагбаум');
  await press('shift');await wait('.showing-shift');assert.equal(await p.inputValue(rate),'1');await press('show');assert.equal(await p.isVisible(rate),false);await press('exit');
  stage=width+' ссылка';await p.goto(direct);await wait('.showing-shift');
- await p.waitForFunction(()=>document.querySelector('.vol-lens select')?.value==='eyes');
+ await p.waitForFunction(name=>document.querySelector('.vol-lens select')?.value===name,initial);
  if(phone){assert.equal(await p.getAttribute(v('play'),'data-state'),'play');await p.waitForTimeout(160);assert.equal(await p.inputValue(scrub),'0');}
  else await p.waitForFunction(()=>+document.querySelector('.vol-scrub input').value>.2);
  await p.keyboard.press('Escape');await p.waitForSelector('dialog.volume',{state:'detached'});

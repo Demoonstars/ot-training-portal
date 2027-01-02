@@ -309,6 +309,7 @@ dialog.volume[open]{display:grid;grid-template-rows:auto minmax(240px,1fr) auto}
  .volume .vol-lens select{min-width:0;max-width:100%}
 }
 @media(max-width:389px){
+ .volume.showing-shift .vol-start [data-vol=show]{white-space:nowrap;padding-inline:5px;font-size:.73rem}
  .volume .vol-rate{padding:4px 1px 4px 7px}
  .volume .vol-lens svg{display:none}
  .volume .vol-lens select{padding-inline:6px}

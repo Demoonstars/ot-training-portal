@@ -366,8 +366,10 @@ export function walker(k,p){
    }
  }else for(let i=-1;i<=1;i++)pad(head,ink,.009*i,.125,patch-.003,.004,.012,.0015).rotation.z=-.42;
  // Пропуск без ФИО и номера. На время касания плоскость карты параллельна датчику.
- const cardMap=texture(lite?160:256,lite?240:384,(c,w,h)=>{
+ const cardMap=texture(lite?160:384,lite?240:576,(c,w,h)=>{
    c.scale(w/192,h/288);
+   // Текст читается владельцем поверх считывателя. Плоскость захвата не поворачиваем.
+   c.save();c.translate(192,288);c.rotate(pi);
    const gradient=(x,y,x1,y1,...colors)=>{
      const g=c.createLinearGradient(x,y,x1,y1);
      colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
@@ -387,7 +389,14 @@ export function walker(k,p){
      c.beginPath();c.moveTo(15+j*10,17);c.lineTo(22+j*10,17);
      c.lineTo(29+j*10,34);c.lineTo(22+j*10,34);c.fill();
    }
-   c.fillStyle='#fff';c.font='bold 31px Arial';c.fillText('ПРОПУСК',14,88,164);
+   c.fillStyle='#fff';c.font='bold 31px Arial';c.fillText('ПРОПУСК',14,86,164);
+   // Розетка из двух видов штрихов на металлизированной полосе.
+   c.save();c.translate(161,27);c.lineWidth=.85;
+   c.strokeStyle=gradient(-14,-14,12,16,'#ffe9b8','#74d0cb','#f9fdeb','#92cddd');
+   for(let i=0;i<12;i++){
+     c.rotate(pi/12);c.beginPath();c.ellipse(0,0,6,17,0,0,2*pi);c.stroke();
+   }
+   c.beginPath();c.arc(0,0,4,0,pi*2);c.stroke();c.restore();
    c.fillStyle='#fcad38';c.fillRect(0,101,192,5);
    // Силуэт сотрудника в каске и обозначение бесконтактного считывания.
    c.fillStyle='#c1dadb';c.fillRect(15,122,80,87);
@@ -407,11 +416,16 @@ export function walker(k,p){
      c.beginPath();c.moveTo(88+j*16,252);c.lineTo(104+j*16,252);
      c.lineTo(88+j*16,288);c.lineTo(72+j*16,288);c.fill();
    }
+   c.restore();
+   c.lineWidth=1.6;c.strokeStyle='#ffffff82';c.strokeRect(2,2,188,284);
    // Пятно контакта и рассеянный блик ламината. Хват относительно карты неподвижен.
    c.fillStyle=gradient(0,0,184,129,'#ffffff00','#ffffff18','#ffffff00');c.fillRect(0,0,192,288);
    const shade=c.createRadialGradient(113,28,8,113,28,48);
    shade.addColorStop(0,'rgba(4,17,26,.76)');shade.addColorStop(1,'rgba(4,17,26,0)');
    c.fillStyle=shade;c.fillRect(0,0,192,104);
+   const contact=c.createRadialGradient(102,131,12,102,131,44);
+   contact.addColorStop(0,'#06131ebe');contact.addColorStop(1,'#06131e00');
+   c.fillStyle=contact;c.fillRect(51,80,100,100);
  });
  const cardPrint=mat(0xffffff,.025,.5,{map:cardMap});
  function badge(pass){
@@ -421,8 +435,10 @@ export function walker(k,p){
    rim.lineTo(w,h-r);rim.quadraticCurveTo(w,h,w-r,h);rim.lineTo(-w+r,h);
    rim.quadraticCurveTo(-w,h,-w,h-r);rim.lineTo(-w,-h+r);rim.quadraticCurveTo(-w,-h,-w+r,-h);
    const seg=lite?2:4;
-   const body=new T.ExtrudeGeometry(rim,{curveSegments:seg,depth:.003,bevelEnabled:false});
-   piece(pass,body,light,-.032,-.176+grip,-.0015);
+   const bevel=lite?0:.00031;
+   const body=new T.ExtrudeGeometry(rim,{curveSegments:seg,depth:.003-2*bevel,
+     bevelEnabled:!lite,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2});
+   piece(pass,body,light,-.032,-.176+grip,-.0015+bevel);
    const face=new T.ShapeGeometry(rim,seg),uv=face.attributes.uv;
    for(let i=0;i<uv.count;i++)uv.setXY(i,.5+.5*uv.getX(i)/w,.5+.5*uv.getY(i)/h);
    const print=mesh(pass,face,cardPrint,-.032,-.176+grip,-.00165);print.rotation.y=pi;
@@ -467,6 +483,11 @@ export function walker(k,p){
      const vein=(Math.exp(-path*path)+.62*Math.exp(-branch*branch)*smooth((y+.05)/.016))
        *back*pulse(y,-.082,-.056,-.029,-.006);
      color.r*=1-.2*vein;color.g*=1-.054*vein;color.b*=1+.042*vein;
+     // Более тёплый бок ладони, тонкие прохладные ответвления к костяшкам.
+     const edge=smooth((Math.abs(w)-.019)/.023)*pulse(y,-.107,-.077,-.047,-.021);
+     const veinlet=(w-.007+.22*(y+.038)+.0032*sin(98*y+1))/.0022;
+     const blue=Math.exp(-veinlet*veinlet)*back*pulse(y,-.076,-.069,-.054,-.036);
+     color.r*=1+.065*edge-.122*blue;color.g*=1-.032*edge;color.b*=1-.059*edge+.053*blue;
    }
    // Костяшки, сухожилия и возвышение большого пальца влияют одновременно
    // на контур, нормали и цвет. Изнанка ладони остаётся мягче тыльной стороны.
@@ -533,7 +554,10 @@ export function walker(k,p){
          const x=u.x*rx+v.x*rz,y=u.y*rx+v.y*rz,z=u.z*rx+v.z*rz;
          const seam=winter?Math.exp(-((rz/.205)**2))*(1-distal)*(1-bury):0;
          const crease=Math.exp(-(((section-foldAt-.08*rx)/.17)**2))+.85*Math.exp(-(((section-6+.11*rx)/.17)**2));
-         const r=point[3]*(1+.027*seam+.024*bend-.041*crease);
+         // Защитное покрытие собирается в короткие поперечные складки
+         // только с внутренней стороны сустава. Кончик у карты остаётся гладким.
+         const rib=winter?(1-distal)*(1-bury)*clamp(rz*1.6)*sin(11*section+.62*rx):0;
+         const r=point[3]*(1+.027*seam+.024*bend-.041*crease+.014*rib);
          let px=point[0]+x*r,py=point[1]+y*r,pz=point[2]+z*r;
          if(grasp&&section>6){
            // Мягкое уплощение прижима относительно плоскости пластика.
@@ -569,7 +593,7 @@ export function walker(k,p){
            color.b*=1-.14*bend+.042*distal;
          }
          toneHand(px,py,pz);
-         color.multiplyScalar((1-.11*crease-.045*bend)*(1-.115*rx*rx*(1-distal)*(1-common))*(1-.08*common));
+         color.multiplyScalar((1-.11*crease-.045*bend+.105*rib)*(1-.115*rx*rx*(1-distal)*(1-common))*(1-.08*common));
          rgb.push(color.r,color.g,color.b);
          if(j>0&&i<n){
            const k=(n+1)*j+i;
@@ -666,10 +690,60 @@ export function walker(k,p){
            for(const d of sides)braid(hand,navy,line.map(([x,y,z])=>[x+d*.0028,y,z]),.00058,4);
          }
        }
+       // Боковая вставка повторяет уже изогнутый контур перчатки.
+       // Обе строчки уходят под резинку манжеты.
+       for(const offset of [0,1]){
+         const line=[];
+         for(let j=3;j<=9;j++){
+           const row=(count+1)*j,idx=row+Math.round(.148*count)+offset;
+           const p=-side>0?idx:2*row+count-idx;
+           line.push([xyz.getX(p),xyz.getY(p),xyz.getZ(p)+(j===3||j===9?.0015:0)]);
+         }
+         braid(hand,offset?ink:trim,line,offset?.0012:.00078,lite?4:5);
+       }
      }
    }
    if(!winter)hand.traverse(o=>{if(o.isMesh&&o.material===cloth)o.material=tissue;});
    return fold;
+ }
+ // Манжета подворачивается за кистью. Язычок, кнопка, подкладка и отстрочка
+ // образуют один пакет. На слабом устройстве он вшит в сам рукав.
+ function jacketCuff(sleeve,s){
+   const cuff=lite?sleeve:joint(sleeve),close=s<0;
+   const n=lite?(close?16:10):(close?32:22);
+   cut(cuff,y=>y<-.008?ink:y<-.004?graphite:y>.022?coal:navy,[
+     [-.014,.027,.022],[-.013,.039,.034],[-.008,.046,.039],[-.004,.05,.044],
+     [.018,.059,.054],[.022,.059,.055],[.026,.057,.053],[.027,.049,.043]],n,.011);
+   // Трикотажная вставка закрывает щель с внутренней стороны сгиба.
+   cut(cuff,(y,a)=>y<-.023?ink:cos(a*n*.25)>.1?coal:graphite,[
+     [-.025,.027,.019],[-.023,.035,.025],[-.012,.041,.032],[.002,.04,.033]],n);
+   // На поднесённой руке застёжка обращена в сторону владельца.
+   const tab=group(cuff);tab.rotation.y=s*1.28;
+   cut(tab,y=>y<-.001||y>.018?dark:graphite,[
+     [-.005,.014,.003,-.047],[-.001,.023,.006,-.047],[.004,.029,.008,-.048],
+     [.015,.029,.008,-.053],[.018,.027,.007,-.055],[.022,.016,.005,-.056]],lite?10:20);
+   const rivet=group(tab,.010,.008,-.057);
+   rivet.rotation.set(-.42,-.134,0,'YXZ');
+   oval(rivet,ink,0,0,0,.0084,.0084,.0028,lite?8:14);
+   oval(rivet,0xacc4c7,0,0,-.0012,.0071,.0071,.0024,lite?8:14);
+   oval(rivet,graphite,0,0,-.0025,.0049,.0049,.0015,lite?6:12);
+   if(!lite)oval(rivet,trim,0,0,-.0033,.0035,.0035,.0011,10);
+   const loop=group(tab,-.011,.008,-.056);
+   loop.rotation.set(-.42,.155,0,'YXZ');
+   pad(loop,orange,0,0,0,.007,.018,.0025);
+   if(!lite){
+     for(const d of sides){
+       pad(loop,warm,.002*d,0,-.0013,.0007,.017,.00045);
+       for(let j=0;j<7;j++){
+         const x=.006*j-.017,y=.008+.0087*d;
+         pad(tab,trim,x,y,-.0576-.44*(y-.008)+5*x*x,.0039,.00082,.0011).rotation.y=-10*x;
+       }
+     }
+     // Укреплённые края язычка.
+     for(const d of sides)braid(tab,d<0?ink:blue,[
+       [.021*d,-.002,-.052],[.023*d,.008,-.0555],[.022*d,.017,-.059]],.00079,4);
+   }
+   return lite?null:cuff;
  }
  const parts=sides.map(s=>{
    const thigh=joint(root),calf=joint(root),boot=joint(root);
@@ -698,12 +772,15 @@ export function walker(k,p){
    }
    cut(upper,(y,a)=>y<.111?navy:y<.153?light:y<.166?navy:y>.208&&y<.279&&s*sin(a)>.94?(y>.234&&y<.246?light:navy):orange,[[-.056,.03,.021],[-.031,.066,.07],[.038,.073,.081],[.111,.079,.089],
      [.153,.086,.095],[.166,.084,.096],[.208,.088,.101],[.234,.091,.1],[.246,.091,.1],[.279,.088,.098],[.328,.079,.086],[.352,.068,.075],[.37,.056,.059],[.384,.038,.042],[.389,.02,.023],[.39,0,0]],lite?10:20,.016);
-   cut(sleeve,y=>y<.055?blue:y>.075&&y<.097?light:navy,[[-.01,.036,.035],[.013,.051,.046],[.055,.064,.061],[.075,.064,.065],[.097,.064,.065],[.116,.061,.065],[.168,.064,.071],[.209,.067,.078],[.277,.064,.074],[.307,.057,.063],[.334,.004,.009]],lite?(s<0?14:10):22,.025);
-   cut(sleeve,y=>y<-.004?graphite:y>.019?coal:navy,[[-.013,.029,.024],[-.012,.041,.036],[-.004,.049,.043],[.019,.059,.054],[.028,.056,.053]],lite?(s<0?16:10):22,.013);
-   cut(sleeve,graphite,[[.002,0,0,-.043],[.004,.027,.008,-.045],[.017,.026,.008,-.05],[.02,0,0,-.05]],lite?8:16);
-   oval(sleeve,trim,.009,.012,-.056,.0057,.0057,.0019,lite?6:10);
-   pad(sleeve,orange,-.013,.011,-.056,.004,.012,.003);
-   if(!lite)oval(sleeve,ink,.009,.012,-.0578,.0026,.0026,.00055,8);
+   // Обтачка кармана и сборка у локтя в той же оболочке, что и полоса.
+   const pleats=lite?[]:[[.15,.064,.069],[.164,.061,.068],[.177,.066,.073],[.19,.065,.074]];
+   const elbow=lite?[]:[[.222,.063,.071],[.233,.068,.078],[.249,.063,.074],[.26,.067,.076]];
+   cut(sleeve,(y,a)=>y<.055?blue:y>.075&&y<.097?light:
+     y>.116&&y<.222&&s*cos(a+.48)>.77?coal:navy,[
+     [-.01,.036,.035],[.013,.051,.046],[.055,.064,.061],[.075,.064,.065],[.097,.064,.065],
+     [.116,.061,.065],...pleats,[.209,.067,.078],...elbow,[.277,.064,.074],[.307,.057,.063],
+     [.334,.004,.009]],lite?(s<0?14:10):s<0?32:22,.025);
+   const cuff=jacketCuff(sleeve,s);
    if(!lite){
      for(let i=0;i<8;i++)pad(thigh,blue,s*(.101+.065*(.06-i*.014)),.178+i*.014,-.046,.008,.008,.003);
    }
@@ -713,7 +790,7 @@ export function walker(k,p){
      pass.rotation.x=pitch;
      badge(pass);
    }
-   return {s,thigh,calf,boot,upper,sleeve,fist,shoeShadow,flex};
+   return {s,thigh,calf,boot,upper,sleeve,fist,shoeShadow,flex,cuff};
  });
  const bodyShadow=shadow(root,0,.115,0,1.28,1.03,.59);bodyShadow.userData.dynamic=true;
  // Два выдоха, когда сотрудник остановился. Исходная точка во рту, частицы
@@ -750,7 +827,7 @@ export function walker(k,p){
  const exit=[[.72,.84],[.72,.16],[-.41,.16],[-.41,-1.02],[-1.61,-1.02],[-1.61,-2.18],[-2.72,-2.18],[-2.72,-2.62]];
  const centre=pair=>(pair[0]+pair[1])*.5;
  const up=new T.Vector3(0,1,0),temp=new T.Vector3(),v=new T.Vector3(),pivot=new T.Vector3(),pole=new T.Vector3();
- const hip=new T.Vector3(),ankle=new T.Vector3(),shoulder=new T.Vector3();
+ const hip=new T.Vector3(),ankle=new T.Vector3(),shoulder=new T.Vector3(),inverse=new T.Quaternion();
  // Аналитическое решение двух звеньев, полюс фиксирует сторону сгиба.
  // Все векторы переиспользуются. Ни шага интегрирования, ни накопленных углов.
  function bone(j,from,to,nominal){
@@ -811,7 +888,7 @@ export function walker(k,p){
    if(vapor)vapor(t);
    bodyShadow.position.set(x,.12,z);
    for(let i=0;i<2;i++){
-     const {s,thigh,calf,boot,upper,sleeve,fist,shoeShadow,flex}=parts[i];
+     const {s,thigh,calf,boot,upper,sleeve,fist,shoeShadow,flex,cuff}=parts[i];
      const dz=b[i]-a[i],stride=Math.min(1,Math.abs(dz)*1.32);
      // Толчок с носка и посадка на пятку. Поворот вокруг края подошвы
      // смещает голеностоп, пока сам край сохраняет точку опоры.
@@ -826,6 +903,11 @@ export function walker(k,p){
      hip.set(x+s*.092,y+.009*s*sway,z+.023*s*pelvis);
      pole.set(s*(.087+.049*air),0,-1);
      solve(thigh,calf,hip,ankle,.445,.443);
+     // Объём ткани перераспределяется поперёк сустава при сгибе.
+     // Продольные размеры остаются за решателем и не сдвигают стопу.
+     const knee=smooth((.881-hip.distanceTo(ankle))/.114);
+     thigh.scale.x=1+.016*knee;thigh.scale.z=1-.009*knee;
+     calf.scale.x=1+.018*knee;calf.scale.z=1-.012*knee;
      boot.position.copy(ankle);boot.rotation.set(roll,-s*(.083+.032*air),.031*s*air,'YXZ');
      shoeShadow.position.set(ankle.x,.121,ankle.z-.063);
      shoeShadow.scale.set(.293-rise,.421-rise,1);
@@ -858,6 +940,18 @@ export function walker(k,p){
        mix(-s*(1.14+.089*forward),.225,turn),s*(.17+.038*swing-.041*trail)*(1-turn),'YXZ');
      pole.set(s*(.235-.115*gait+swipe*.64+.315*arc),-.48+.54*swipe+.30*arc,1-.38*swipe);
      solve(upper,sleeve,shoulder,wrist,.32,.282);
+     const bend=smooth((.594-shoulder.distanceTo(wrist))/.311);
+     upper.scale.x=1+.025*bend;upper.scale.z=1-.016*bend;
+     sleeve.scale.x=1+.022*bend;sleeve.scale.z=1-.018*bend;
+     if(cuff){
+       // Направление кисти в системе предплечья. Манжета следует только
+       // за частью поворота, не скручивается вместе с пропуском.
+       temp.copy(up).applyQuaternion(fist.quaternion).applyQuaternion(inverse.copy(sleeve.quaternion).invert());
+       const fold=clamp(1-temp.y);
+       cuff.quaternion.setFromUnitVectors(up,temp.lerp(up,.812).normalize());
+       cuff.scale.y=1-.096*fold;
+       cuff.scale.x=1+.032*fold;
+     }
    }
  }
  pose(0);

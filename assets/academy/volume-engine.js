@@ -25,7 +25,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  const pointers=new Map(),ray=new T.Raycaster();
  let exhibit,changed=false,reconstruction,replayAt=-1,replayFactory=incident?.replay;
  // Отдельный сценарий строим при первом запуске. При перемотке меняется только поза.
- let shiftSpeed=1,shiftFactory,shift,showingShift=false,program,shiftCamera='story',firstPerson=false;
+ let shiftSpeed=1,shiftFactory,shift,showingShift=false,program,shiftCamera='story',firstPerson=false,viewer='eyes';
  function loadShift(){
    if(!shift){
      const layer=pack.group(pack.root);
@@ -33,6 +33,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
      try{
        shift=shiftFactory({...pack,root:layer},preset.shiftSetup);
        batch(layer);
+       shift.campus.visible=false;
        // Заранее готовим материалы всех ракурсов. Иначе при первом появлении
        // машины драйвер на долю секунды задерживает кадр у неровности.
        const maps=new Set();
@@ -57,7 +58,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  // Механика запускается только по команде. Осмотр, пауза и повтор используют один рендерер.
  let closeup=false,portrait=false,clock=-1,playing=false,needsSample=false,track=false,returnTo=-1;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- // В кресле меняем угол объектива, не перемещая камеру за лицо или за стекло.
+ // От первого лица меняем угол объектива, не перемещая камеру за лицо или за стекло.
  let eyeZoom=1,sideLook=0,verticalLook=0;
  const inSeat=()=>showingShift&&track&&firstPerson;
  function resetEyes(){eyeZoom=1;sideLook=verticalLook=0;}
@@ -83,7 +84,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    const c=preset.cycle;
    const q=showingShift?c.camera(clock,/^cam[1-4]$/.test(shiftCamera)?'monitor':shiftCamera,reduce.matches,camera.aspect):portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
      :closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
-   firstPerson=!!q.eyes;
+   firstPerson=!!q.eyes;viewer=q.viewer||'eyes';
    if(!firstPerson)resetEyes();
    lens(firstPerson&&eyeZoom!==1?360/PI*Math.atan(Math.tan(q.fov*PI/360)/eyeZoom):q.fov);
    const [x,y,z]=q.target;
@@ -126,7 +127,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  function viewpoint(){
    // Камера от первого лица строится после sample(). Так поза, изображение
    // на дисплее и направление взгляда относятся к одному моменту смены.
-   const eyes=inSeat()&&shift.sight;
+   const eyes=inSeat()&&shift.from(viewer,clock,reduce.matches);
    const near=eyes ? .119 : .05;
    if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}
    if(eyes){
@@ -158,7 +159,12 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(preset.monitor&&!incident){
      preset.monitor.paint(renderer,scene,camera,clock,playing,showingShift,shiftCamera,fps,showingShift?shiftSpeed:1,time);
    }
-   renderer.render(scene,camera);
+   // Расширенная площадка нужна только при взгляде с уровня земли.
+   // Общий план и видеонаблюдение показывают исходный настольный макет.
+   if(inSeat()){
+     shift.campus.visible=true;
+     try{renderer.render(scene,camera);}finally{shift.campus.visible=false;}
+   }else renderer.render(scene,camera);
  }
  function draw(){
    sample();if(!showingShift||!activeMotion)for(const fn of pack.callbacks)fn(time,0);
