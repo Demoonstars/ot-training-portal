@@ -245,8 +245,7 @@ export function post(k,p){
  // Рабочее место. Дисплей обращён к креслу, а не наружу.
  const station=p.station;
  const display=group(station,-1.79,1.678,-.405);display.rotation.y=pi-.18;
- // Четыре стоп-кадра из этой же модели. Отдельная карта исключает
- // растяжение шрифта в атласе. Без сети на дисплее остаётся код поста.
+ // Резервный режим для старого кэша и осмотра в расследовании.
  const screen=texture(lite?768:1280,lite?442:736,(c,w,h)=>{
    c.scale(w/256,h/144);
    c.fillStyle='#0a2939';c.fillRect(0,0,256,144);
@@ -254,7 +253,7 @@ export function post(k,p){
  });
  screen.anisotropy=lite?2:6;
  const panel=mesh(display,new T.PlaneGeometry(.631,.358),new T.MeshBasicMaterial({map:screen,toneMapped:false}),0,.007,.032);
- panel.castShadow=false;
+ panel.castShadow=false;panel.userData.dynamic=true;
  const still=new Image();
  still.decoding='async';
  const detach=()=>{still.onload=null;screen.removeEventListener('dispose',detach);};
@@ -294,4 +293,5 @@ export function post(k,p){
    box(station,iron,x,1.193,-.447,.052,.072,.401);
    box(station,zinc,x,1.189,-.325,.044,.034,.547).rotation.x=-.156;
  }
+ return panel;
 }

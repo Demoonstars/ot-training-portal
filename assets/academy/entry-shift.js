@@ -1,10 +1,10 @@
 // Подгружается только для смены. Отдельная группа исключается из обычного осмотра.
-import {guard} from './entry-guard.js?v=5';
-import {walker} from './entry-walker.js?v=5';
-import {vehicle} from './entry-car.js?v=5';
-import {movement,camera,duration,stages} from './entry-timing.js?v=4';
+import {guard} from './entry-guard.js?v=6';
+import {walker} from './entry-walker.js?v=6';
+import {vehicle} from './entry-car.js?v=6';
+import {movement,camera,duration,stages} from './entry-timing.js?v=5';
 
-export {prepareFaces} from './entry-portrait.js?v=4';
+export {prepareFaces} from './entry-portrait.js?v=5';
 
 function approach(k,p){
  const {root,box,mesh,cyl,T,winter,lite,mat}=k;

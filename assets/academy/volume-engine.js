@@ -1,7 +1,7 @@
 import {T,kit,batch,studio,release} from './volume-kit.js?v=3';
 import {base} from './volume-base.js?v=4';
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),PI=Math.PI;
-export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,incident,onCycle=()=>{}}){
+export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,incident,onCycle=()=>{},onMonitor=()=>{}}){
  const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:!lite});
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.shadowMap.enabled=!lite;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -71,7 +71,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  }
  function watch(snap=false){
    const c=preset.cycle;
-   const q=showingShift?c.camera(clock,shiftCamera,reduce.matches,camera.aspect):portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
+   const q=showingShift?c.camera(clock,/^cam[1-4]$/.test(shiftCamera)?'monitor':shiftCamera,reduce.matches,camera.aspect):portrait&&c.driverPortrait?c.driverPortrait(clock,reduce.matches)
      :closeup&&c.driverView?c.driverView(clock,reduce.matches):c.viewAt&&!reduce.matches?c.viewAt(clock):c.view;
    lens(q.fov);
    const [x,y,z]=q.target;
@@ -98,7 +98,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    playing=needsSample=true;previous=next=0;syncCycle();later();
  }
  function pause(){
-   playing=false;previous=next=0;syncCycle();
+   playing=false;previous=next=0;syncCycle();if(preset.monitor)later();
  }
  function seek(t){
    if(clock<0||!Number.isFinite(t))return;
@@ -129,9 +129,16 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
      beam.angle=camera.aspect<.94?.111:.162;
    }
  }
+ function paint(){
+   viewpoint();
+   if(preset.monitor&&!incident){
+     preset.monitor.paint(renderer,scene,camera,clock,playing,showingShift,shiftCamera,fps,showingShift?shiftSpeed:1,time);
+   }
+   renderer.render(scene,camera);
+ }
  function draw(){
    sample();if(!showingShift||!activeMotion)for(const fn of pack.callbacks)fn(time,0);
-   viewpoint();renderer.render(scene,camera);
+   paint();
  }
  function later(){
    if(!tickId&&!dead&&!document.hidden&&pack)tickId=requestAnimationFrame(frame);
@@ -179,7 +186,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    if(animating)time+=dt;
    try{
      sample();if(animating&&!showingShift)for(const fn of pack.callbacks)fn(time,dt);
-     viewpoint();renderer.render(scene,camera);
+     paint();
    }catch{fail();return;}
    if((activeMotion||playing)&&delta>0&&delta<.35){
      expensive=clamp(expensive+(performance.now()-start>(id==='entry'&&fps===60?16:23)||delta>(id==='entry'&&fps===60&&playing?.035:.088)?2:-.38),0,26);
@@ -296,7 +303,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    Object.assign(goal,{x,y,z,a:q.azimuth,e:q.elevation,d:q.distance*Math.max(1,1.35/camera.aspect)});
    Object.assign(pose,goal);
    if(!lite)renderer.shadowMap.needsUpdate=true;
-   viewpoint();renderer.render(scene,camera);
+   paint();
    return true;
  }
  function motion(on){
@@ -348,9 +355,19 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
    else{goal.a-=dx*5/Math.max(400,w);goal.e+=dy*2.7/Math.max(h,360);}
    p.x=e.clientX;p.y=e.clientY;commit();
  });
+ function monitorTap(p){
+   if(!showingShift||!track||!preset.monitor||!/^(monitor|cam[1-4])$/.test(shiftCamera))return false;
+   const r=canvas.getBoundingClientRect();
+   ray.setFromCamera({x:(p.x-r.left)*2/r.width-1,y:1-(p.y-r.top)*2/r.height},camera);
+   const hit=ray.intersectObject(preset.monitor.panel,false)[0];
+   if(!hit?.uv)return false;
+   onMonitor(shiftCamera==='monitor'?preset.monitor.pick(hit.uv):'monitor');
+   return true;
+ }
  function end(e){
    const p=pointers.get(e.pointerId);
-   if(e.type==='pointerup'&&p&&p.travel<6&&e.pointerType==='touch'){
+   if(e.type==='pointerup'&&p&&p.travel<6&&!p.pan&&monitorTap(p)){touchAt=0;}
+   else if(e.type==='pointerup'&&p&&p.travel<6&&e.pointerType==='touch'){
      if(performance.now()-touchAt<360&&Math.hypot(lastX-p.x,lastY-p.y)<32){zoomAt(p.x,p.y);touchAt=0;}
      else{touchAt=performance.now();lastX=p.x;lastY=p.y;}
    }
@@ -359,7 +376,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,type,end);
  listen(canvas,'pointerleave',()=>{if(lit){cursor.set(0,0);if(!activeMotion)aim.copy(cursor);later();}});
  listen(canvas,'contextmenu',e=>e.preventDefault());
- listen(canvas,'dblclick',e=>{if(!e.sourceCapabilities?.firesTouchEvents)zoomAt(e.clientX,e.clientY);});
+ listen(canvas,'dblclick',e=>{if(!(showingShift&&track&&/^(monitor|cam[1-4])$/.test(shiftCamera))&&!e.sourceCapabilities?.firesTouchEvents)zoomAt(e.clientX,e.clientY);});
  listen(canvas,'wheel',e=>{
    if(e.ctrlKey||e.metaKey)return;
    e.preventDefault();scale(Math.exp(clamp(e.deltaY*(e.deltaMode?16:1)*.00115,-.44,.44)));
@@ -413,6 +430,7 @@ export function create({id,canvas,gl,lite,build,select,moving,fail,lessonView,in
  },
  leaveCycle:()=>{endCycle();focus(returnTo);},
  detailName:()=>preset.detail.name,
+ detailRoom:()=>preset.detail.indoor,
  macroCount:()=>preset.album?.length||1,
  macroStep(step){
    if(!preset.album)return;

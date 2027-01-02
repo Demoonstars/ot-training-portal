@@ -2,6 +2,21 @@ dialog.volume{
  color:#f6fbff;background:#0b1524;border:1px solid #526079;border-radius:22px;box-shadow:0 40px 130px #000b;padding:0;
  width:min(1550px,96vw);height:min(1100px,94vh);height:min(1100px,94dvh);max-width:100%;max-height:100%;margin:auto;overflow:auto;overscroll-behavior:contain;
 }
+/* Подсказка остаётся вне поверхности монитора и не перехватывает жесты. */
+.vol-camera-tip{display:none}
+@media(min-height:620px){
+ .volume.showing-shift:not(.in-cinema):has([data-vol=follow][aria-pressed=true]) .vol-camera-tip:not([hidden]){
+   position:absolute;display:block;pointer-events:none;left:50%;bottom:12px;
+   transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;
+   font-size:.85rem;line-height:1.28;padding:7px 14px;border:1px solid #90f2d955;
+   color:#e4fffa;background:#081926ef;border-radius:12px
+ }
+}
+@media(max-width:760px) and (min-height:620px){
+ .volume.showing-shift:not(.in-cinema):has([data-vol=follow][aria-pressed=true]) .vol-camera-tip:not([hidden]){
+   top:64px;bottom:auto;font-size:.77rem;max-width:94%
+ }
+}
 /* В демонстрации панель ракурсов уступает место шкале времени. */
 .volume .vol-start{display:flex;align-items:center;gap:8px;position:absolute;z-index:1;left:15px;top:15px;max-width:calc(100% - 30px)}
 .volume .vol-start .vol-macro{position:static;transform:none;max-width:unset}

@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=4';
+import {portrait} from './entry-portrait.js?v=5';
 import {random,texture} from './volume-kit.js?v=3';
 
 // Смена на проходной. Координаты головы в миллиметрах, остальные размеры в метрах.
@@ -38,7 +38,7 @@ export function guard(k){
      for(let i=0;i<buf.data.length;i+=4){
        const x=i/4%w,y=Math.floor(i/(4*w));
        const tone=2.3*Math.sin(.356*x+.18*y)+1.78*Math.cos(.215*y-.127*x);
-       const n=239+13*(scatter()+scatter()-1)-(scatter()<.019?24:0);
+       const n=239+17*(scatter()+scatter()-1)-(scatter()<.019?33:0);
        buf.data[i]=n+6+tone;buf.data[i+1]=n-tone*.32;buf.data[i+2]=n-2-tone*.58;buf.data[i+3]=255;
      }
      ctx.putImageData(buf,0,0);
@@ -98,6 +98,17 @@ export function guard(k){
    const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
    return piece(o,new T.TubeGeometry(path,lite?Math.ceil(n/2):n,r,lite?3:5),c);
  }
+ // Сшиваем освещение на границе развёртки, оставляя UV по обе стороны шва.
+ function smoothSeam(g){
+   g.computeVertexNormals();
+   const stride=g.parameters.widthSegments+1,normals=g.attributes.normal;
+   const dir=new T.Vector3(),end=new T.Vector3();
+   for(let i=0;i<normals.count;i+=stride){
+     const last=i+stride-1;
+     dir.fromBufferAttribute(normals,i).add(end.fromBufferAttribute(normals,last)).normalize();
+     normals.setXYZ(i,dir.x,dir.y,dir.z);normals.setXYZ(last,dir.x,dir.y,dir.z);
+   }
+ }
  // Кольца идут от макушки к основанию. Дополнительный сдвиг меняет посадку ткани.
  function form(o,c,rows,n=lite?9:18,power=1){
    const g=new T.PlaneGeometry(1,1,n,rows.length-1),p=g.attributes.position;
@@ -108,7 +119,7 @@ export function guard(k){
        p.setXYZ(i+(n+1)*j,x+width*shape(Math.sin(a)),y,z+depth*shape(Math.cos(a)));
      }
    });
-   g.computeVertexNormals();
+   smoothSeam(g);
    const out=piece(o,g,c);
    if(c===navy||c===blue||c===dark){
      const rgb=g.attributes.color,uv=g.attributes.uv;
@@ -140,12 +151,32 @@ export function guard(k){
  ],lite?11:22,.79);
  const chest=joint(root,-1.1,1.110,-1.149);
  // Полы утеплённой куртки собираются поперёк живота, у плеч толще.
- form(chest,navy,[
+ const tunic=form(chest,navy,[
    [.525,.077,.085,.047],[.505,.139,.118,.043],[.484,.202,.123,.039],
-   [.436,.225,.132,.034],[.385,.219,.146,.039],[.327,.203,.151,.031],
+   [.46,.218,.127,.036],[.436,.225,.132,.034],[.413,.223,.139,.036],[.385,.219,.146,.039],
+   [.366,.214,.149,.036],[.344,.209,.15,.033],[.327,.203,.151,.031],[.303,.2,.146,.03],
+   [.282,.201,.141,.029],
    [.264,.202,.138,.027],[.249,.201,.137,.025],[.22,.202,.142,.017],[.215,.191,.136,.013],[.203,.204,.149,.011],[.19,.205,.135,.009],
    [.157,.201,.145,-.004],[.091,.204,.149],[.032,.211,.144],[-.046,.201,.148],[-.07,0,0]
- ],lite?11:24,.83);
+ ],lite?14:32,.83).geometry;
+ // Диагональные заломы между лопаткой и проймой. Лёгкая тень от
+ // спинки кресла и у шеи остаётся на ткани и при отключённых тенях.
+ {
+   const {position:p,color:c}=tunic.attributes;
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=Math.abs(x);
+     const back=wave(.049,-.051,z),armpit=wave(.128,.206,w)*wave(.46,.382,y)*wave(.219,.314,y);
+     const shoulder=back*wave(.524,.458,y)*wave(.213,.346,y);
+     const flute=Math.sin(71*y+16*x+24*w+1.2*Math.cos(21*x))+.42*Math.sin(144*y-23*w);
+     const ripple=shoulder*flute+.65*armpit*Math.cos(101*y+.46*Math.sin(w*88));
+     const rim=back*Math.exp(-((y-.417-.71*w*w)**2)/.000052);
+     const occlusion=.22*back*wave(.38,.244,y)+.36*armpit+.23*wave(.142,.073,w)*wave(.457,.508,y);
+     p.setZ(i,z-.0051*ripple+.002*rim);
+     const ao=1+.104*ripple-.25*rim-occlusion;
+     c.setXYZ(i,c.getX(i)*ao,c.getY(i)*ao,c.getZ(i)*ao);
+   }
+   smoothSeam(tunic);
+ }
  for(const d of sides){
    // Бёдра остаются у сиденья, когда корпус поворачивается к окну.
    const patch=group(chest,d*.107,.353,.177);
@@ -203,12 +234,23 @@ export function guard(k){
    pNeck.setZ(i,pNeck.getZ(i)+.004*tendon+.006*throat-.001*fold);
    pNeck.setX(i,pNeck.getX(i)+Math.sin(a)*tendon*.003);
    const wrinkle=.037*Math.sin(540*y+1.93*Math.sin(a*2)+a)+.022*Math.cos(217*y-1.42*Math.cos(3*a));
-   const shade=.96-.5*chin-.19*(1-wave(.54,.56,y))+.072*tendon+.052*throat-.081*fold+wrinkle;
+   const hairline=wave(.595,.65,y)*wave(1.09,2.52,Math.abs(a));
+   const shade=.94-.48*chin-.33*(1-wave(.546,.564,y))+.11*tendon+.062*throat-.117*fold+wrinkle-.14*hairline;
    neckColor.setXYZ(i,tone.r*shade,tone.g*shade,tone.b*shade);
  }
- neck.computeVertexNormals();
- form(chest,dark,[[.535,.058,.068,.05],[.549,.068,.073,.05],[.551,.077,.081,.05],[.547,.094,.1,.049],[.54,.097,.103,.049],[.531,.093,.106,.049],[.507,.103,.116,.043],[.49,.129,.124,.038],[.468,.131,.126,.041]],lite?12:28);
- form(chest,blue,[[.547,.0946,.1009,.049],[.542,.0976,.104,.049]],lite?12:28);
+ smoothSeam(neck);
+ form(chest,dark,[[.535,.058,.068,.05],[.549,.068,.073,.05],[.551,.077,.081,.05],[.547,.094,.1,.049],[.54,.097,.103,.049],[.531,.093,.106,.049],[.507,.103,.116,.043],[.49,.129,.114,.048],[.468,.131,.105,.054]],lite?16:28);
+ form(chest,blue,[[.547,.0946,.1009,.049],[.542,.0976,.104,.049]],lite?16:28);
+ if(!lite){
+   // Шнурок в стойке воротника и пара рядов мелкой строчки.
+   const arc=(a,y,w,h)=>[w*Math.sin(a),y,.049+h*Math.cos(a)];
+   const edge=Array.from({length:25},(_,i)=>arc(i*pi/12,.55,.084,.089));
+   thread(chest,navy,edge,.00168,40);
+   for(let j=0;j<68;j++){
+     const a=j*pi/34;
+     thread(chest,0x6b8999,[arc(a,.545,.0964,.1028),arc(a+.048,.545,.0964,.1028)],.00052,1);
+   }
+ }
  for(const d of sides){
    // Отвороты и мягкая лента по краю молнии.
    const lapel=group(chest,.062*d,.508,.144);
@@ -270,8 +312,10 @@ export function guard(k){
    [32,91.7,113,-1],[17,93,115],[6,92,115],[2,89,111]];
  form(hat,navy,crown,lite?16:48);
  form(hat,dark,[[14,93.4,116],[11,94,116.8],[5,93.7,116.4],[2,92.6,115.5],[-2,89,110]],lite?16:48);
+ // Мягкая внутренняя лента закрывает зазор между козырьком и висками.
+ form(hat,black,[[6,91,114],[-1,90,112],[-4,86,109],[-5,79,98],[-1,74,90]],lite?16:40);
  coin(hat,dark,0,88,-12,7,5);
- const brim=(x,f)=>[x*(85+8*f),11-x*x*16-14*f-3*f*f,108*Math.sqrt(1-.823*x*x)+f*(21+40*(1-x*x))];
+ const brim=(x,f)=>[x*(85+8*f-7*f**5),11-x*x*(16+5*f)-12*f-4*f*f,108*Math.sqrt(1-.823*x*x)+f*(21+40*(1-x*x))];
  const n=lite?10:24;
  const visor=new T.PlaneGeometry(1,1,n,4);
  for(let j=0;j<=4;j++)for(let i=0;i<=n;i++){
@@ -363,12 +407,24 @@ export function guard(k){
        const light=1+.19*cord-.071*area;
        color.setXYZ(i,color.getX(i)*light,color.getY(i)*light,color.getZ(i)*light);
      }
-     g.computeVertexNormals();
+     smoothSeam(g);
+     // Рукав состоит из двух подвижных частей. Общая сфера нормалей вокруг
+     // локтя сглаживает стык при поворотах, не требует пересборки в кадре.
+     const n=g.attributes.normal,radial=V(),blend=V();
+     for(let i=0;i<position.count;i++){
+       radial.fromBufferAttribute(position,i);
+       if(arm)radial.y+=.287;
+       const weight=wave(.121,.065,radial.length());
+       if(!weight)continue;
+       blend.fromBufferAttribute(n,i).lerp(radial.normalize(),.95*weight).normalize();
+       n.setXYZ(i,blend.x,blend.y,blend.z);
+     }
    }
    drape(form(upper,navy,[
      [.061,0,0],[.054,.029,.036],[.034,.058,.069],[.018,.072,.077],[-.008,.079,.081],[-.046,.082,.088],
      [-.101,.079,.084],[-.144,.079,.077],[-.158,.074,.073,.003],[-.172,.076,.074],[-.189,.068,.071],[-.208,.073,.074,.004],[-.228,.062,.07,.009],
-     [-.251,.071,.07],[-.285,.058,.065],[-.312,.032,.031],[-.324,0,0]
+     [-.251,.069,.07],[-.274,.067,.067],[-.287,.066,.066],[-.311,.062,.062],
+     [-.331,.049,.049],[-.345,.031,.031],[-.351,.014,.014],[-.353,0,0]
    ],lite?9:24),true);
    form(upper,blue,[[-.067,.084,.089],[-.079,.083,.088]],lite?8:16);
    const sleeve=group(upper,.076*s,-.133,0);sleeve.rotation.y=s*pi/2;
@@ -377,14 +433,25 @@ export function guard(k){
    bead(sleeve,dark,0,0,.005,.033,.036,.004,10);
    if(!lite)thread(sleeve,teal,[[-.017,.008,.01],[-.001,-.012,.011],[.018,.017,.01]],.004,6);
    drape(form(forearm,navy,[
-     [.051,0,0],[.033,.046,.048],[0,.061,.064],[-.05,.069,.074],[-.119,.061,.064],
+     [.062,0,0],[.052,.035,.035],[.033,.053,.053],[0,.063,.063],[-.024,.066,.069],[-.05,.069,.074],[-.119,.061,.064],
      [-.15,.064,.061],[-.168,.057,.055],[-.187,.058,.054],[-.214,.051,.056],
      [-.238,.057,.054],[-.251,.045,.045],[-.262,.04,.038],[-.268,0,0]
    ],lite?11:24),false);
    form(forearm,dark,[[-.24,.052,.053],[-.251,.055,.054],[-.276,.045,.044],[-.278,0,0]],lite?16:32);
    form(forearm,blue,[[-.252,.056,.055],[-.258,.054,.053]],lite?16:32);
    // У запястья сначала виден пояс манжеты, затем сухожилия и пястные кости.
-   form(forearm,black,[[-.267,.046,.048],[-.284,.041,.039],[-.286,.033,.026],[-.286,0,0]],lite?15:32);
+   const cuff=form(forearm,black,[[-.267,.046,.048],[-.276,.046,.047],[-.282,.044,.042],
+     [-.285,.041,.039],[-.286,.034,.029],[-.283,.028,.022],[-.279,0,0]],lite?16:48).geometry;
+   if(!lite){
+     const {position:p,color:c}=cuff.attributes;
+     for(let i=0;i<p.count;i++){
+       const ridge=i%49%2===0,stretch=ridge?1.014:.982;
+       p.setXYZ(i,p.getX(i)*stretch,p.getY(i),p.getZ(i)*stretch);
+       const shade=ridge?1.74:.76;
+       c.setXYZ(i,c.getX(i)*shade,c.getY(i)*shade,c.getZ(i)*shade);
+     }
+     smoothSeam(cuff);
+   }
    if(!lite){
      for(const side of sides){
        thread(upper,blue,[[side*.036,.046,.023],[side*.068,.007,.036],[side*.074,-.048,.039],[side*.074,-.092,.027]],.00145,10);
@@ -435,7 +502,7 @@ export function guard(k){
      for(let i=0;i<position.count;i++){
        const z=position.getY(i);
        const joint=Math.exp(-((z-.053)**2)/.000012),base=1-wave(.014,.041,z);
-       const shade=1-.112*base-.128*joint+.064*wave(.06,.081,z);
+       const shade=1-.175*base-.128*joint+.064*wave(.06,.081,z);
        color.setXYZ(i,color.getX(i)*(shade+.076*joint),color.getY(i)*shade,color.getZ(i)*shade);
      }
      const cols=lite?5:10,rows=lite?4:8;
@@ -619,11 +686,13 @@ export function guard(k){
          const bump=up>0?.00192*knuckle+.00087*sinew:.0075*thumb+.002*u*u;
          const y=(up*(depth*round+bump-.0011*fold)+.001-.0016*thumb)*inside;
          const px=(nx*width-s*.0068*thumb-.0037*nx*up*up)*inside;
-         const vein=Math.exp(-((nx-.38-u*.11-.142*Math.sin(dz*66))**2)/.016)*up*wave(.008,.04,dz);
-         const shade=.96-.25*wrist-.06*Math.abs(nx)-.052*thumb+.033*sinew-.091*fold;
-         add(px,y,dz,hand,shade);
-         C[C.length-3]*=1+.085*knuckle-.053*vein;
-         C[C.length-2]*=1-.046*knuckle;
+         const channel=nx-.38-u*.11-.142*Math.sin(dz*66);
+         const vein=(Math.exp(-(channel**2)/.013)+.77*Math.exp(-((channel+14*(dz-.029))**2)/.012)*wave(.024,.043,dz))
+           *Math.max(0,up)*wave(.002,.021,dz)*wave(.071,.058,dz);
+         const shade=.96-.36*wave(.026,-.004,z)-.06*Math.abs(nx)-.052*thumb+.041*sinew-.091*fold;
+         add(px,y+.00062*vein,dz,hand,shade);
+         C[C.length-3]*=1+.085*knuckle-.172*vein;
+         C[C.length-2]*=1-.046*knuckle-.047*vein;
          C[C.length-1]*=1-.02*knuckle+.078*sinew+.04*vein;
          if(up<-.1){
            uv[uv.length-2]=.50+s*px*9;
@@ -703,7 +772,7 @@ export function guard(k){
      h.subVectors(wrist,sh);
      const d=h.length();h.normalize();
      // Поворот плеча наружу удерживает локоть над кромкой стола.
-     normal.set(s>0?1.475-.72*salute-.243*press:-.592,-1,-.732);
+     normal.set(s>0?1.655-.90*salute-.423*press:-.592,-1,-.732);
      bend.copy(normal).addScaledVector(h,-normal.dot(h)).normalize();
      const along=(d*d+.302**2-.28**2)/(2*d);
      el.copy(sh).addScaledVector(h,along).addScaledVector(bend,Math.sqrt(Math.max(.002,.302**2-along**2)));

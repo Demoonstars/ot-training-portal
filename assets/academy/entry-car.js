@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=4';
+import {portrait} from './entry-portrait.js?v=5';
 import {texture,random} from './volume-kit.js?v=3';
 
 // Служебный хэтчбек. Размеры в метрах, продольная ось +Z. Кузов и колёса
@@ -334,7 +334,7 @@ export function vehicle(k,p){
  ring(body,steel,-.426,.217,-1.818,.052,.108);
  ring(body,rubber,-.426,.217,-1.873,.042,.006);
  // Полуоткрытая приборная панель и руль, ремни, подголовники.
- const cushion=mat(0x414951,.02,.883),skin=mat(0xc38362,.014,.654),coat=mat(0x325264,.072,.689);
+ const cushion=mat(0x414951,.02,.883),skin=mat(0xc08364,.014,.654),coat=mat(0x325264,.072,.689);
  box(body,cushion,0,.858,.662,1.365,.218,.348,lite?0:.048);
  box(body,ink,0,.764,-1.326,1.364,.406,.588);
  box(body,cushion,0,.738,-1.013,1.328,.491,.162,lite?0:.06);
@@ -364,7 +364,8 @@ export function vehicle(k,p){
  const man=group(body,.344,0,0),fabric=mat(winter?0x315675:0x5686a0,.012,.852);
  const knit=mat(0x1c2a38,.014,.868),seam=mat(0x7193a5,.012,.74);
  const lining=mat(winter?0x536e80:0x92b4bd,.023,.82);
- const flesh=mat(0xad6d50,.017,.693),digit=mat(0xc38362,.01,.59);
+ const digit=mat(0xbe8060,.01,.59);
+ const satin=mat(0xffffff,.083,.614,{vertexColors:true});
  const pad=mat(0x232e36,.016,.791);
  const wool=mat(0x233d55,.013,.89);
  if(lite){
@@ -385,12 +386,19 @@ export function vehicle(k,p){
    swatch.wrapS=T.RepeatWrapping;swatch.repeat.x=3;
    softCloth=mat(0xffffff,.018,.88,{map:swatch});
  }else{
-   const rib=texture(256,96,(ctx,w,h)=>{
-     const rnd=random(825);
+   const rib=texture(384,144,(ctx,w,h)=>{
+     // Обе дужки петли в рубчике наклонены в разные стороны.
+     // Канавки и светлая нить делят одну карту на шапке, манжетах и вороте.
+     const rnd=random(825),a=ctx.createImageData(w,h);
      for(let i=0;i<w;i++)for(let j=0;j<h;j++){
-       const q=Math.floor(194+27*Math.cos(i*.79+.21*Math.sin(j)) +43*rnd());
-       ctx.fillStyle='rgb('+q+','+q+','+q+')';ctx.fillRect(i,j,1,1);
+       const x=pi*i/6+.19*Math.sin(j*pi/18),y=pi*j/4;
+       const loop=Math.cos(2*x-.63*Math.sin(y)-.24*Math.cos(2*y));
+       const ridge=Math.cos(x+.28*Math.sin(y));
+       const q=197+28*ridge+18*loop+9*Math.sin(y)*Math.cos(x)+39*rnd();
+       const p=(j*w+i)*4;
+       a.data[p]=q-2;a.data[p+1]=q;a.data[p+2]=q+2;a.data[p+3]=255;
      }
+     ctx.putImageData(a,0,0);
    });
    rib.wrapS=T.RepeatWrapping;rib.repeat.x=3;
    Object.assign(wool,{map:rib,bumpMap:rib,bumpScale:.0018});
@@ -407,25 +415,48 @@ export function vehicle(k,p){
          const x=u+.006*Math.sin(y*18);
          const bone=Math.pow(Math.cos(x*pi),4);
          const pore=226+23*rnd()+4*Math.sin(91*x+6*Math.cos(23*y));
-         let vein=0,flush=0;
+         let vein=0,flush=0,blue=0;
          if(fingers){
            for(const c of [.32,.59]){
              const d=(y-c)+.027*Math.cos(x*16)+.004*Math.sin(x*77);
              flush+=bone*Math.exp(-d*d*245);
              vein+=bone*Math.exp(-d*d*1200)*(15+19*Math.cos(d*330));
            }
-           vein+=25*(1-bone);
+           // Тень между пальцами и розоватая зона на подушечке.
+           vein+=(23+9*(1-y))*(1-bone);
+           flush+=.63*(1-bone)*Math.exp(-((y-.82)**2)*72);
          }else{
-           vein=6*Math.sin(x*26+Math.sin(y*10))+11*Math.pow(Math.cos(x*34+y*2),28);
-           flush=.64*Math.pow(y,3);
+           const dorsum=Math.exp(-((u+.25)**2)*35);
+           const trunk=u+.28+.04*Math.sin(5.4*y-.62)+.0065*Math.sin(16*y);
+           const fork=trunk+.185*(y-.52);
+           blue=(Math.exp(-trunk*trunk*3160)+Math.exp(-fork*fork*6590)*Math.max(0,2*y-1))
+             *Math.sin(y*pi);
+           const tendon=4.2*pi*Math.cos(2*pi*u)+.36*Math.sin(5*y);
+           vein=3*Math.sin(u*8*pi+Math.sin(y*10))+dorsum*(7*Math.cos(tendon)*y+9*blue)
+             +40*Math.max(0,1-y*3.1);
+           flush=dorsum*Math.pow(y,3)*(.72+.6*Math.cos(tendon));
          }
          const n=(j*w+i)*4;
-         a.data[n]=pore-vein*.61;
+         a.data[n]=pore-vein*.61-16*blue;
          a.data[n+1]=pore-vein-14*flush;
-         a.data[n+2]=pore-vein*.79-8*flush;
+         a.data[n+2]=pore-vein*.79-8*flush+4*blue;
          a.data[n+3]=255;
        }
        ctx.putImageData(a,0,0);
+       if(!fingers){
+         // Короткий пушок на тыле кисти, несколько веснушек у запястья.
+         for(let q=0;q<136;q++){
+           const x=13+rnd()*54,y=55+rnd()*142;
+           ctx.lineWidth=.34+rnd()*.44;
+           ctx.strokeStyle=q%7?'#512c192f':'#78331b4d';
+           ctx.beginPath();ctx.moveTo(x,y);
+           ctx.quadraticCurveTo(x+2,y-2,x+rnd()*4,y-2-rnd()*8);ctx.stroke();
+         }
+         for(let q=0;q<16;q++){
+           ctx.fillStyle='#80402d4a';ctx.beginPath();
+           ctx.ellipse(20+rnd()*33,41+rnd()*103,.5+rnd()*.69,.7+rnd()*1.5,0,0,2*pi);ctx.fill();
+         }
+       }
        if(fingers){
          if(lite)ctx.scale(.5,.5);
          const film=ctx.createLinearGradient(0,7,0,52);
@@ -554,8 +585,32 @@ export function vehicle(k,p){
  sleeve(chest,fabric,[[-.072,.174,.098],[-.036,.189,.111],[.042,.193,.125],[.053,.183,.126],
    [.075,.183,.116],[.097,.193,.123],[.175,.213,.137],[.237,.219,.124],[.267,.2,.11],
    [.289,.167,.086],[.304,.083,.061],[.31,.048,.045]],lite?12:36,.0034);
- sleeve(chest,flesh,[[.274,.072,.062,.007],[.305,.061,.058,.009],[.362,.055,.061,.013],[.398,.064,.068,.017]],lite?16:32);
- sleeve(chest,wool,[[.256,.089,.092,.008],[.292,.078,.073,.008],[.32,.074,.074,.012],[.326,.061,.058,.015]],lite?20:38);
+ // Переход от затылка к ключицам. Грудинно-ключично-сосцевидная
+ // мышца идёт от уха вперёд и внутрь, кадык смещён к переднему краю.
+ // Тени от подбородка и ворота уже в цвете вершин.
+ {
+   const n=lite?16:36,m=lite?5:15,rgb=[],c=new T.Color(),rnd=random(9361);
+   const falloff=t=>Math.exp(-t*t);
+   const rings=Array.from({length:m+1},(_,j)=>{
+     const t=j/m,h=.293+t*.123;
+     return Array.from({length:n+1},(_,i)=>{
+       const a=2*pi*(i%n)/n,s=Math.sin(a),z=Math.cos(a);
+       const throat=falloff((h-.349)/.012)*falloff((z-1)/.062);
+       const cord=falloff((Math.acos(z)-(.083+t*1.67))/.212)*Math.sin(t*pi);
+       const front=Math.max(0,z),fold=falloff((h-.341-.004*s)/.0038)*front;
+       const neck=.056+.009*Math.cos(t*2*pi)+.0035*cord+.003*throat-.001*fold;
+       const shade=.91+.115*cord-.13*fold+.068*throat+.035*rnd()
+         -.37*falloff((h-.322)/.01)-(.35+.26*front)*falloff((h-.384)/.035);
+       c.set(0xb47d60).multiplyScalar(shade);
+       rgb.push(c.r,c.g,c.b);
+       return [s*neck,h,.008+.005*t+z*(neck+.007)];
+     });
+   });
+   const neck=loft(chest,satin,rings);
+   neck.geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ }
+ sleeve(chest,wool,[[.256,.089,.092,.008],[.292,.078,.073,.008],[.316,.074,.074,.012],
+   [.324,.071,.071,.014],[.327,.067,.067,.014],[.327,.061,.061,.014],[.322,.058,.055,.014]],lite?20:38,.001);
  for(const s of sides){
    const contour=points=>new T.CatmullRomCurve3(points.map(q=>v(...q))).getPoints(lite?8:15).map(q=>q.toArray());
    const flap=contour([[.005,.217,.151],[.06,.273,.13],[.088,.321,.068],[.077,.327,-.047],[0,.325,-.077]]);
@@ -589,37 +644,68 @@ export function vehicle(k,p){
  box(man,ink,.244,1.235,-.394,.097,.083,.061,lite?0:.011);
  box(man,knit,.244,1.23,-.361,.093,.017,.007);
  if(!lite)box(man,alloy,.241,1.212,-.358,.084,.005,.006);
- const strap=[[.216,.468,-.408],[.223,.369,-.208],[.212,.331,-.084],[.196,.325,.003],[.165,.295,.073],[.137,.263,.107],
+ const strap=[[.216,.468,-.408],[.223,.369,-.208],[.212,.31,-.084],[.191,.298,.003],[.165,.279,.073],[.137,.25,.107],
    [.098,.215,.139],[.037,.156,.154],[-.058,.083,.14],[-.129,.039,.114],[-.209,-.016,.04],[-.236,-.07,-.016]];
- loft(chest,ink,strap.map(([x,y,z])=>[[x+.016,y-.018,z],[x-.016,y+.018,z]]));
- for(const s of sides)cord(chest,pad,strap.map(([x,y,z])=>[x+s*.017,y-s*.018,z+.001]),.0024,4);
- if(!lite)cord(chest,seam,strap.map(([x,y,z])=>[x-.014,y+.015,z+.002]),.0009,3);
+ // Ремень огибает плечо всей шириной, а к стойке почти горизонтален.
+ const web=strap.map(([x,y,z],i)=>{
+   const a=[0,.03,.096,.29,.51,.73,.77,.84,.83,.62,.3,.04][i];
+   return sides.map(s=>[x-s*.023*Math.cos(a),y+s*.023*Math.sin(a),z+.001]);
+ });
+ loft(chest,ink,web);
+ for(let i=0;i<2;i++){
+   const edge=web.map(row=>row[i]);
+   cord(chest,pad,edge,.0017,4);
+   if(!lite)cord(chest,seam,edge.map(([x,y,z],j)=>[x*.948+.052*strap[j][0],
+     y*.948+.052*strap[j][1]+.0007,z+.0008]),.00048,3);
+ }
  box(man,iron,-.232,.721,0,.043,.071,.061);
  box(man,bead,-.232,.759,.007,.036,.008,.043);
  // Вязаная шапка со вторым слоем на отвороте. Волосы и лицо строятся общим модулем.
  if(winter){
-   sleeve(head,wool,[[.047,.098,.111,-.009],[.089,.102,.113,-.009],[.107,.088,.098,-.012],
-     [.126,.064,.074,-.021],[.14,.017,.019,-.029],[.14,0,0,-.029]],lite?20:36,.002);
-   sleeve(head,wool,[[.042,.096,.112,-.009],[.046,.106,.12,-.009],[.079,.106,.119,-.009],[.083,.097,.113,-.009]],lite?24:40);
+   // Край приподнят над бровями, уходит за уши. Четыре клина
+   // стягиваются к макушке. У всех деталей одна и та же линия посадки.
+   const cap=(a,y,rx,rz)=> {
+     const t=Math.max(0,(y-.078)/.065),off=Math.sin(a*2+.8)*.0019;
+     const tuck=Math.pow(Math.cos(2*a+.78+t*.17),22)*Math.sin(t*pi);
+     const fold=(.0014*Math.sin(5*a+44*y)+off-.0048*tuck)*Math.min(1,rx/.017);
+     return [(rx+fold)*Math.sin(a)-.011*t*t,
+       y+(.0061*(Math.cos(a)-1)+.0027*Math.sin(a)+off-.0014)*(1-t)-.002*tuck,
+       (rz+fold)*Math.cos(a)-.009-.021*t*t];
+   };
+   const knitCap=(rows,n)=>loft(head,wool,rows.map(row=>
+     Array.from({length:n+1},(_,i)=>cap(i*2*pi/n,...row))));
+   knitCap([[.047,.098,.111],[.078,.101,.114],[.09,.098,.111],[.104,.088,.101],
+     [.12,.071,.084],[.132,.05,.06],[.14,.026,.031],[.143,.007,.008],[.143,0,0]],lite?20:42);
+   knitCap([[.041,.09,.104],[.042,.099,.111],[.046,.104,.116],[.053,.105,.118],
+     [.069,.104,.117],[.076,.103,.116],[.081,.099,.112],[.082,.094,.106]],lite?20:42);
    if(!lite){
      for(let i=0;i<96;i++){
-       const a=pi*2*i/96,x=.106*Math.sin(a),z=.12*Math.cos(a)-.009;
-       cord(head,i%3?knit:coat,[[x,.046,z],[x*1.003,.064,z],[x,.078,z-.001]],.0013,3);
+       const a=pi*2*i/96;
+       cord(head,i%3?knit:coat,[cap(a-.003,.046,.104,.116),
+         cap(a+.002,.059,.105,.118),cap(a,.076,.103,.116)],.00085,3);
      }
-     for(const end of [.049,.076]){
-       cord(head,knit,Array.from({length:29},(_,i)=>[.106*Math.sin(pi*i/14),end,.12*Math.cos(pi*i/14)-.009]),.00185,4);
+     for(const edge of [[.046,.104,.116],[.076,.103,.116]]){
+       cord(head,knit,Array.from({length:35},(_,i)=>cap(pi*i/17,...edge)),.00125,4);
      }
    }
-   box(head,pad,0,.063,.112,.033,.026,.004);
-   for(const x of [-.007,0,.007])box(head,bead,x,.064,.114,.003,.012,.002).rotation.z=-.49;
+   const patch=group(head,0,.061,.109);
+   patch.rotation.z=.034;
+   box(patch,pad,0,0,0,.033,.024,.004);
+   for(const x of [-.007,0,.007])box(patch,bead,x,.001,.002,.003,.012,.002).rotation.z=-.49;
+   if(!lite)for(const y of [-.009,.009])box(patch,seam,0,y,.002,.028,.00054,.00084);
  }
  // Тонкая дужка и литой мост. Прозрачная зона линз оставляет глаза читаемыми.
  for(const s of sides){
-   const frame=mesh(head,new T.TorusGeometry(.0265,.00175,lite?3:5,lite?14:30),ink,s*.035,-.001,.099);
+   const frame=mesh(head,new T.TorusGeometry(.0265,.00149,lite?4:6,lite?18:40),ink,s*.035,-.001,.099);
    frame.scale.y=.74;frame.rotation.y=.176*s;
    cord(head,ink,[[s*.061,.003,.094],[s*.077,.004,.052],[s*.09,.007,.006],[s*.09,.001,-.017]],.0019,4);
    if(!lite){
      box(head,zinc,s*.062,.004,.094,.007,.003,.003);
+     // Фаска на заушнике и светлая головка винта у шарнира.
+     cord(head,zinc,[[s*.063,.005,.089],[s*.066,.005,.082],[s*.068,.005,.077]],.00067,4);
+     blob(head,alloy,s*.063,.004,.0955,.00089,.00089,.00029,7);
+     cord(head,zinc,[[s*.009,-.005,.104],[s*.011,-.008,.101],[s*.011,-.012,.098]],.00068,4);
+     blob(head,ink,s*.011,-.012,.098,.0013,.0033,.0018,9).rotation.z=.34*s;
      cord(head,zinc,[[s*.02,.015,.103],[s*.032,.0187,.101],[s*.041,.0172,.1]],.0006,3);
    }
  }
@@ -748,6 +834,10 @@ export function vehicle(k,p){
      // Ладонь и фаланги используют общий атлас без добавочного вызова отрисовки.
      const uv=palmGeo.attributes.uv;
      for(let i=0;i<uv.count;i++)uv.setXY(i,.23+.54*uv.getX(i),.01+.235*uv.getY(i));
+   }else if(s<0){
+     // Небольшой сдвиг поверхностного рисунка на второй руке.
+     const uv=palmGeo.attributes.uv;
+     for(let i=0;i<uv.count;i++)uv.setXY(i,.044+.903*uv.getX(i),.021+.97*uv.getY(i));
    }
    // Большой палец входит с тыла. Остальные четыре обхватывают обод
    // спереди. Сечения уплощаются у руля и расходятся над суставами.
@@ -756,9 +846,14 @@ export function vehicle(k,p){
      const edge=loop||socket.map(([row,col])=>contour[row][col]);
      const track=new T.CatmullRomCurve3(pts.map(([x,y,z])=>v(x,y,z)));
      const steps=thumb?(lite?11:19):(lite?16:23),n=edge.length,dir=thumb?-1:1;
-     const rings=[];
+     const rings=[],axisT=[];
      for(let j=0;j<=steps;j++){
-       const t=j/steps,pos=track.getPointAt(t),axis=track.getTangentAt(t);
+       // Плотнее распределяем те же кольца по дуге подушечки.
+       // Координаты текстуры следуют за дугой, чтобы ноготь не тянулся к торцу.
+       const u=j/steps,f=Math.max(0,(u-.72)/.28);
+       const t=u+.27*f*f*(1-f);
+       axisT.push(t);
+       const pos=track.getPointAt(t),axis=track.getTangentAt(t);
        const outer=v(dir*axis.z,0,-dir*axis.x).normalize();
        const across=v().crossVectors(axis,outer).normalize();
        const bulge=1.11-.219*t+.093*Math.exp(-((t-.302)**2)*604)
@@ -784,9 +879,9 @@ export function vehicle(k,p){
        const [row,col]=socket[i];
        meet(edge[i],palmGeo.attributes.normal,row*(slices+1)+col);
      }
-     for(let j=0;j<steps*.36;j++)for(let i=0;i<=n;i++){
-       const blend=j/(steps*.36);
-       attrs.uv.setXY(j*(n+1)+i,.5+(i/n-.5)*(.35+.65*blend),j/steps);
+     for(let j=0;j<=steps;j++)for(let i=0;i<=n;i++){
+       const blend=Math.min(1,axisT[j]/.36);
+       attrs.uv.setXY(j*(n+1)+i,.5+(i/n-.5)*(.35+.65*blend),axisT[j]);
      }
      const tangent=track.getTangent(1);
      for(let i=steps*(n+1);i<tip.count;i++)tip.setXYZ(i,s*tangent.x,tangent.y,tangent.z);
@@ -826,7 +921,8 @@ export function vehicle(k,p){
    }
    sleeve(fore,fabric,[[-.033,.033],[-.014,.06],[.01,.066],[.04,.071],[.055,.064],[.076,.071],
      [.087,.063],[.097,.068],[.148,.06],[.175,.063],[.188,.056],[.202,.061],[.216,.056],[.218,.044]],lite?12:24,.0032,true);
-   sleeve(fore,wool,[[.208,.051],[.218,.055],[.223,.049],[.251,.044],[.264,.04],[.268,.038],[.268,.021],[.255,0]],lite?12:24);
+   sleeve(fore,wool,[[.208,.051],[.218,.055],[.223,.049],[.24,.046],[.252,.0435],[.261,.041],[.264,.0418],
+     [.267,.04],[.268,.037],[.268,.027],[.263,.021],[.255,0]],lite?12:28,.00075);
    if(!lite){
      sleeve(fore,seam,[[.216,.0563],[.218,.0555]],24);
      sleeve(fore,lining,[[.225,.049],[.226,.049]],24);
@@ -986,13 +1082,13 @@ export function vehicle(k,p){
  };
  // Повторно используем одинаковую геометрию с запечённым цветом.
  // Это позволяет kit.batch объединить детали разной окраски в один вызов.
- const satin=mat(0xffffff,.083,.614,{vertexColors:true});
  const lacquer=mat(0xffffff,.313,.239,{vertexColors:true});
  const spun=mat(0xffffff,lite?.37:.69,.284,{vertexColors:true});
  const colors=new Map();
  base.traverse(o=>{
    if(!o.isMesh)return;
    const src=o.material;
+   if(src===satin)return;
    if(src.transparent||src.map||src.emissive?.getHex()||!src.color)return;
    const key=o.geometry.id+'-'+src.id;
    let g=colors.get(key);
@@ -1003,7 +1099,7 @@ export function vehicle(k,p){
      g.setAttribute('color',new T.BufferAttribute(rgb,3));colors.set(key,g);
    }
    o.geometry=g;
-   o.material=o.parent===head?satin:src===alloy||src===rim||src===steel||src===zinc?spun:
+   o.material=o.parent===head||o.parent.parent===head?satin:src===alloy||src===rim||src===steel||src===zinc?spun:
      src===paint||src===blue||src===amber||src===bead?lacquer:satin;
  });
  colors.clear();

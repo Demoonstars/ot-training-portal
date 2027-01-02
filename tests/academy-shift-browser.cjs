@@ -96,6 +96,29 @@ async function session(b,width){
    }else await seek(t);
    await layout();assert.equal(await p.inputValue(lens),name);stats.views++;
  }
+ // Четыре прямоугольника монитора. Сравниваем только изображение,
+ // без часов, индикаторов, подписей и остальных элементов интерфейса.
+ const bounds=await p.locator('.vol-space canvas').boundingBox();
+ const shots=async (t)=>{
+   await seek(t);await p.waitForTimeout(140);
+   return Promise.all(Array.from({length:4},async(_,i)=>{
+     const x=Math.floor(bounds.x+bounds.width*(.5+(i%2?1:-1)*.153));
+     const y=Math.floor(bounds.y+bounds.height*(.5+(i<2?-1:1)*(phone?.081:.158)));
+     const r=phone?24:60;
+     return {x,y,pixels:await p.screenshot({clip:{x:x-r,y:y-r,width:r*2,height:r*2}})};
+   }));
+ };
+ const early=await shots(4.85),late=await shots(16.22);
+ for(const [i,tile] of early.entries()){
+   assert.ok(!tile.pixels.equals(late[i].pixels),'статичная камера '+(i+1));
+   const click=async()=>phone?p.touchscreen.tap(tile.x,tile.y):p.mouse.click(tile.x,tile.y);
+   await click();await p.waitForTimeout(85);
+   assert.equal(await p.inputValue(lens),'cam'+(i+1));await layout();
+   assert.equal(Number(await p.inputValue(scrub)),16.22);
+   await click();await p.waitForTimeout(85);
+   assert.equal(await p.inputValue(lens),'monitor');stats.views++;
+ }
+ await seek(9.7);
  // Изменение скорости сохраняет стоп-кадр. После продолжения проверяем ход часов.
  const rate='.vol-rate';
  assert.equal(await p.inputValue(rate),'1');
@@ -111,9 +134,11 @@ async function session(b,width){
  }
  await press('closer');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'false');
  await press('follow');assert.equal(await p.getAttribute(v('follow'),'aria-pressed'),'true');
+ await p.selectOption(lens,'cam2');
  const beforeSummer=frames.length;
  await press('season');await seek(4.7);assert.equal(await p.getAttribute(v('season'),'aria-pressed'),'false');
  await screen('s',beforeSummer);
+ assert.equal(await p.inputValue(lens),'cam2');
  for(const name of ['booth','monitor']){
    await p.selectOption(lens,name);await layout();
    assert.equal(await p.inputValue(lens),name);
@@ -140,6 +165,11 @@ async function session(b,width){
  await p.selectOption(rate,'0.5');await seek(8.22);await video();assert.equal(await p.inputValue(rate),'0.5');assert.equal(await p.inputValue(scrub),'8.22');
  await press('show');assert.equal(await p.isVisible(scrub),false);
  await press('show');await wait(scrub);assert.equal(await p.getAttribute(scrub,'max'),'11');await press('show');
+ await press('macro');await press('prevDetail');
+ assert.equal((await p.textContent(v('show'))).trim(),'В эфир');
+ await press('show');await wait('.showing-shift');assert.equal(await p.inputValue(lens),'monitor');
+ await press('show');await wait('.viewing-detail');assert.equal((await p.textContent(v('show'))).trim(),'В эфир');
+ await press('macro');assert.equal((await p.textContent(v('show'))).trim(),'Шлагбаум');
  await press('shift');await wait('.showing-shift');assert.equal(await p.inputValue(rate),'1');await press('show');assert.equal(await p.isVisible(rate),false);await press('exit');
  stage=width+' ссылка';await p.goto(direct);await wait('.showing-shift');
  if(phone){assert.equal(await p.getAttribute(v('play'),'data-state'),'play');await p.waitForTimeout(160);assert.equal(await p.inputValue(scrub),'0');}

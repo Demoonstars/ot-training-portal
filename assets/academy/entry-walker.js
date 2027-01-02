@@ -1,4 +1,4 @@
-import {portrait} from './entry-portrait.js?v=4';
+import {portrait} from './entry-portrait.js?v=5';
 import {texture,random} from './volume-kit.js?v=3';
 
 // Система проходной, метры. Вперёд — отрицательная Z. Время задаёт общая шкала сцены.
@@ -28,20 +28,21 @@ export function walker(k,p){
    const a=c.createImageData(w,h),noise=random(63892);
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
      const n=(j*w+i)*4,v=noise()+noise()+noise()-1.5;
-     const freckles=noise()<.011?noise()*34:0;
-     const hue=1.5*cos(8*pi*i/w+sin(j*12*pi/h))+1.8*cos((i+j)*14*pi/w);
-     a.data[n]=247+v*9-freckles*.58+hue;
-     a.data[n+1]=246+v*12-freckles-.9*hue;
-     a.data[n+2]=245+v*13-freckles-.7*hue;
+     const freckles=noise()<.018?noise()*46:0;
+     const hue=2.8*cos(8*pi*i/w+sin(j*12*pi/h))+2.7*cos((i+j)*14*pi/w);
+     a.data[n]=241+v*15-freckles*.58+hue;
+     a.data[n+1]=237+v*17-freckles-.9*hue;
+     a.data[n+2]=235+v*19-freckles-.7*hue;
      a.data[n+3]=255;
    }
    c.putImageData(a,0,0);
  });
  pores.wrapS=pores.wrapT=T.RepeatWrapping;
- const tissue=mat(0xfffcfa,0,.68,{vertexColors:true,map:pores,emissive:0x9d4732,emissiveIntensity:.065});
+ const tissue=mat(0xfffcfa,0,.62,{vertexColors:true,map:pores,emissive:0x9d4732,emissiveIntensity:.048,
+   ...(lite?{}:{bumpMap:pores,bumpScale:.00012})});
  const navy=0x203749,dark=0x112230,blue=0x415e71,ink=0x111823,sole=0x282b30;
  const trim=0x607a88,warm=0x9e421e,coal=0x2a4152,thread=0xebad65,graphite=0x162936;
- const orange=winter?0xf37928:0xf29a1a,light=0xd9e8e4,skin=0xc88e6b,glove=winter?0x345f78:skin;
+ const orange=winter?0xf37928:0xf29a1a,light=0xd9e8e4,skin=0xbc8668,glove=winter?0x345f78:skin;
  const color=new T.Color();
  function piece(parent,g,tint,x=0,y=0,z=0){
    const a=g.attributes.position,arr=new Float32Array(a.count*3);
@@ -95,9 +96,12 @@ export function walker(k,p){
        const fabric=drape?pulse(y,.10,.155,.458,.516)*angular:0;
        const bend=fabric*(lite?.7:1)*(.024*sin(61*y+8*angular+1.4*sin(5*a))
          +.011*cos(106*y+7*angular-2.7*cos(2*a)));
-       const d=1+crease*gathers+bend;
+       // У проймы ткань расходится лучами от места втачивания рукава.
+       const pull=drape?pulse(y,.36,.404,.497,.518)*pulse(angular,.09,.38,.9,1)
+         *sin(91*(y-.421)+8*angular+1.6*sin(a*3+1)):0;
+       const d=1+crease*gathers+bend+.021*pull;
        const underarm=drape?-.24*smooth((angular-.74)/.26)*pulse(y,.24,.31,.405,.47):0;
-       ao.push(marks?1+crease*(3.25*gathers-.87*angular)+bend*3.35+underarm:1);
+       ao.push(marks?1+crease*(3.25*gathers-.87*angular)+bend*3.35+underarm+.19*pull:1);
        xyz.push(x+rx*sin(a)*d,y+crease*Math.min(.06,rx)*cos(a*3+phase*.9)+.068*bend,z-rz*cos(a)*d);
        uv.push(drape?i*4/n:i/n,y*3);
        const q=j*(n+1)+i;
@@ -181,9 +185,13 @@ export function walker(k,p){
      }
    }
  }
- pad(core,trim,0,.465,-.153,.014,.026,.008).rotation.x=.135;
- pad(core,ink,0,.445,-.16,.009,.027,.006).rotation.x=.19;
- pad(core,orange,0,.435,-.163,.009,.005,.006);
+ // Корпус бегунка и свободная петля с плоской резиновой накладкой.
+ cut(core,y=>y<.459?blue:trim,[[.453,.005,.002,-.155],[.459,.008,.004,-.154],
+   [.469,.007,.004,-.153],[.476,.005,.003,-.152],[.477,0,0,-.152]],lite?6:14);
+ braid(core,trim,[[-.004,.468,-.156],[-.004,.463,-.16],[.001,.45,-.164],
+   [.007,.451,-.163],[.005,.461,-.16],[.004,.468,-.156]],.00155,4);
+ const pull=group(core,.005,.441,-.164);pull.rotation.set(.195,.08,.23);
+ cut(pull,y=>y<-.006?orange:ink,[[-.012,0,0],[-.011,.005,.002],[-.006,.005,.0025],[.009,.004,.002],[.01,0,0]],lite?6:10);
  if(!lite)for(const d of sides)braid(core,graphite,[[d*.009,.472,-.149],[d*.01,.36,-.155],[d*.01,.232,-.149],[d*.011,.142,-.142]],.0015);
  // На спине маркировка без персональных данных и съёмный зимний капюшон.
  pad(core,navy,0,.394,.153,.143,.062,.015);
@@ -197,8 +205,9 @@ export function walker(k,p){
  }
  // Грудино-ключично-сосцевидные мышцы обозначены рельефом по бокам шеи.
  // Тон и затенение переходят от края воротника к основанию челюсти.
- const neck=cut(trunk,skin,[[.51,.075,.07],[.551,.069,.061],[.563,.064,.057],[.579,.059,.055,-.002],
-   [.597,.057,.055,-.004],[.612,.056,.055,-.006],[.638,.056,.058,-.009],[.67,.061,.061,-.012]],lite?20:42);
+ const neck=cut(trunk,skin,[[.51,.075,.07],[.551,.069,.061],[.563,.064,.057],[.57,.062,.056,-.001],[.579,.059,.055,-.002],
+   [.585,.058,.055,-.003],[.591,.057,.055,-.004],[.597,.057,.055,-.004],[.604,.057,.055,-.005],
+   [.612,.056,.055,-.006],[.622,.056,.056,-.008],[.638,.056,.058,-.009],[.67,.061,.061,-.012]],lite?20:42);
  neck.material=tissue;
  const geom=neck.geometry,verts=geom.attributes.position,tones=geom.attributes.color;
  for(let i=0;i<verts.count;i++){
@@ -206,15 +215,30 @@ export function walker(k,p){
    geom.attributes.uv.setXY(i,2*geom.attributes.uv.getX(i),5*y);
    const cords=Math.exp(-(((Math.abs(x)-(.014+.044*u))/.01)**2))*clamp(-25*z);
    const throat=Math.exp(-((x/.014)**2+((y-.585)/.013)**2))*clamp(-25*z);
-   verts.setXYZ(i,x,y,z-.0038*cords-.0045*throat);
-   color.set(0xc38c70).multiplyScalar(.73+.24*sin(pi*u)+.1*cords-.19*u-.12*clamp(-25*z));
+   const line=Math.exp(-(((y-.569-.004*sin(x*57)-.0018*cos(z*128))/.0029)**2));
+   const shadow=1-smooth((y-(winter?.568:.549))/.024),jaw=clamp(-28*z)*smooth((y-.579)/.041);
+   verts.setXYZ(i,x*(1+.033*cords),y,z-.0051*cords-.0045*throat+.0009*line);
+   color.set(0xc38c70).multiplyScalar(.77+.21*sin(pi*u)+.13*cords-.14*u-.11*line-.24*shadow-.29*jaw);
    tones.setXYZ(i,color.r,color.g,color.b);
  }
  shadeRings(geom,lite?20:42);
  const collar=winter?.561:.552;
- cut(trunk,y=>y<collar-.012?navy:y<collar-.008?blue:y<collar-.003?graphite:dark,[
+ const collarBand=cut(trunk,y=>y<collar-.012?navy:y<collar-.008?blue:y<collar-.003?graphite:dark,[
    [.518,.156,.114],[.536,.128,.108],[collar-.012,.116,.104],[collar-.008,.111,.099],
-   [collar-.003,.104,.092],[collar,.094,.084],[collar+.002,.08,.074],[collar,.058,.052]],lite?16:36,.014);
+   [collar-.003,.104,.092],[collar,.094,.084],[collar+.002,.08,.074],[collar+.004,.073,.068],
+   [collar+.003,.066,.059],[collar,.058,.052]],lite?18:40,.014).geometry;
+ {
+   const {position:p,color:c}=collarBand.attributes;
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i),z=p.getZ(i),a=Math.atan2(x,-z),edge=clamp((p.getY(i)-collar+.011)/.012);
+     const fold=.0018*sin(5*a+.82)+.00125*sin(8*a+.33);
+     const ao=1+57*fold-.21*edge;
+     p.setY(i,p.getY(i)+edge*(fold+.001+.0025*sin(a)*sin(a)));
+     c.setXYZ(i,c.getX(i)*ao,c.getY(i)*ao,c.getZ(i)*ao);
+   }
+   // Оставляем сглаженные нормали колец. На развёрнутой ткани
+   // пересчёт дал бы плоскую грань на каждом стежке.
+ }
  // Два язычка у основания ворота переходят к бегунку молнии.
  if(!lite)for(const d of sides){
    braid(trunk,graphite,[[d*.009,.517,-.129],[d*.011,.535,-.11],[d*.015,collar-.007,-.098],[d*.02,collar,-.082]],.0033);
@@ -254,7 +278,7 @@ export function walker(k,p){
    trimRing.material=wool;
    if(!lite){
      const u=trimRing.geometry.attributes.uv;
-     for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*13,u.getY(i)*1.5);
+     for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*7,u.getY(i)*1.5);
    }
    const crown=woven(cut(head,navy,[[.104,.094,.108,.007],[.148,.099,.113,.009],[.158,.101,.116,.01],[.172,.098,.113,.012],[.184,.088,.098,.013],[.194,.072,.086,.016],[.2,.055,.066,.018],[.204,.031,.042,.02],[.206,0,0,.021]],lite?16:40,.012));
    if(!lite){
@@ -284,8 +308,26 @@ export function walker(k,p){
    }
  }else{
    cut(head,navy,[[.103,.091,.106,.001],[.126,.097,.116,.005],[.143,.099,.119,.005],[.165,.096,.114,.006],[.185,.089,.103,.008],[.197,.078,.088,.011],[.204,.067,.071,.013],[.209,.033,.036,.011],[.211,.002,.002,.009]],lite?14:24);
-   oval(head,orange,0,.104,-.098,.097,.008,.076,lite?9:16).rotation.x=-.11;
-   oval(head,navy,0,.108,-.098,.098,.007,.076,lite?9:16).rotation.x=-.11;
+   // Козырёк прилегает к околышу. Окантовка и строчки ложатся на ту же дугу.
+   const visor=(u,v)=>[u*(.083+v*.007-.006*v**4),.112-.009*u*u-.013*v-.004*v*v,
+     -.098*Math.sqrt(1-.8*u*u)-v*(.077-.045*u*u)];
+   const seg=lite?12:26;
+   for(const top of [true,false]){
+     const g=new T.PlaneGeometry(1,1,seg,4);
+     for(let j=0;j<=4;j++)for(let i=0;i<=seg;i++){
+       const [x,y,z]=visor((i*2/seg-1)*(top?-1:1),j/4);
+       g.attributes.position.setXYZ(j*(seg+1)+i,x,y-(top?0:.0035),z);
+     }
+     g.computeVertexNormals();piece(head,g,top?navy:dark);
+   }
+   const arc=(v,h)=>Array.from({length:15},(_,i)=>{
+     const [x,y,z]=visor(i/7-1,v);return [x,y+h,z];
+   });
+   braid(head,orange,arc(1,-.00175),.0025);
+   for(const side of sides)braid(head,navy,Array.from({length:6},(_,i)=>{
+     const [x,y,z]=visor(side,i/5);return [x,y-.00175,z];
+   }),.0024);
+   if(!lite)for(const v of [.75,.88])braid(head,blue,arc(v,.00033),.00057);
    oval(head,blue,0,.211,.009,.012,.005,.011,7);
    if(!lite)for(let i=0;i<6;i++){
      const a=2*pi*i/6+pi/6;
@@ -294,6 +336,16 @@ export function walker(k,p){
        [.068*sin(a),.204,.013-.072*cos(a)],[.033*sin(a),.209,.011-.036*cos(a)],[0,.211,.009]],.00154);
    }
  }
+ // Подкладка замыкает просвет вокруг висков. Нижний край уходит вниз к затылку.
+ const bandCount=lite?20:44;
+ const lining=cut(head,ink,[[.106,.077,.091,.004],[.103,.084,.098,.005],
+   [.105,.092,.107,.005],[.116,.094,.11,.006],[.121,.087,.104,.005]],bandCount);
+ const rim=lining.geometry.attributes.position;
+ for(let i=0;i<rim.count;i++){
+   const a=2*pi*(i%(bandCount+1))/bandCount,t=.5-.5*cos(a);
+   rim.setY(i,rim.getY(i)-(.004+.012*t)*clamp((.121-rim.getY(i))/.016));
+ }
+ shadeRings(lining.geometry,bandCount);
  const patch=winter?-.114:-.1136;
  pad(head,orange,0,.125,patch,.035,.023,.005);
  if(winter){
@@ -394,7 +446,22 @@ export function walker(k,p){
    const weave=winter?(lite?13:8.7):(lite?11:9);
    function sharedNormal(x,y,z){
      const u=x/.047;
-     bridge.set(.68*u*u*u,-.81*smooth((-.069-y)/.038),z/.02).normalize();
+     const bundle=sin(2*pi*(x/(.016+.005*smooth((-y-.014)/.072))+.5))*pulse(y,-.095,-.074,-.04,-.011)*clamp(-z*72);
+     bridge.set(.68*u*u*u+.123*bundle,-.81*smooth((-.069-y)/.038),z/.02).normalize();
+   }
+   // Цвет и полутень у краёв манжет и вдоль вен не должны обрываться
+   // на границе между большим пальцем и тыльной поверхностью кисти.
+   function toneHand(x,y,z){
+     const w=side*x,back=clamp(-z*70);
+     const cuff=1-.31*smooth((y+(winter?.048:.032))/.026);
+     const fold=back*Math.exp(-(((y+.012+.003*sin(x*143))/.0026)**2));
+     color.multiplyScalar(cuff-.11*fold);
+     if(winter)return;
+     const path=(w+.014+.005*sin(y*76)-.002*sin(y*163))/.0025;
+     const branch=(w+.013+.005*sin(y*76)+.61*(y+.047))/.0021;
+     const vein=(Math.exp(-path*path)+.62*Math.exp(-branch*branch)*smooth((y+.05)/.016))
+       *back*pulse(y,-.082,-.056,-.029,-.006);
+     color.r*=1-.2*vein;color.g*=1-.054*vein;color.b*=1+.042*vein;
    }
    // Костяшки, сухожилия и возвышение большого пальца влияют одновременно
    // на контур, нормали и цвет. Изнанка ладони остаётся мягче тыльной стороны.
@@ -411,10 +478,8 @@ export function walker(k,p){
      xyz.setXYZ(i,x+side*root*.008,y+.007*clamp(-w*27)*f-.0013*knuckle+arch,z-rise);
      pg.attributes.uv.setXY(i,.5+weave*(x+.47*z),.5+weave*(y-.52*z));
      color.set(fabric).multiplyScalar(1-.11*inner+.085*tendon*d-.055*root-.08*f+.12*knuckle);
-     if(!winter){
-       const vein=Math.exp(-(((w+.015+.004*sin(y*92))/.0032)**2))*d*pulse(y,-.073,-.05,-.035,-.009);
-       color.r*=1-.14*vein;color.g*=1-.11*knuckle;color.b*=1-.098*knuckle;
-     }
+     if(!winter){color.g*=1-.16*knuckle;color.b*=1-.154*knuckle;}
+     toneHand(x,y,z);
      cols.setXYZ(i,color.r,color.g,color.b);
    }
    shadeRings(pg,count);
@@ -462,7 +527,8 @@ export function walker(k,p){
          const a=i*2*pi/n,rx=cos(a),rz=sin(a);
          const x=u.x*rx+v.x*rz,y=u.y*rx+v.y*rz,z=u.z*rx+v.z*rz;
          const seam=winter?Math.exp(-((rz/.205)**2))*(1-distal)*(1-bury):0;
-         const r=point[3]*(1+.027*seam-.024*bend);
+         const crease=Math.exp(-(((section-foldAt-.08*rx)/.17)**2))+.85*Math.exp(-(((section-6+.11*rx)/.17)**2));
+         const r=point[3]*(1+.027*seam+.024*bend-.041*crease);
          let px=point[0]+x*r,py=point[1]+y*r,pz=point[2]+z*r;
          if(grasp&&section>6){
            // Мягкое уплощение прижима относительно плоскости пластика.
@@ -494,10 +560,11 @@ export function walker(k,p){
            color.r*=1+.34*seam-.69*panel;color.g*=1+.24*seam-.71*panel;color.b*=1+.19*seam-.69*panel;
          }else{
            color.r*=1+.085*distal;
-           color.g*=1-.16*bend+.10*distal;
-           color.b*=1-.14*bend+.09*distal;
+           color.g*=1-.16*bend+.05*distal;
+           color.b*=1-.14*bend+.042*distal;
          }
-         color.multiplyScalar((1-.1*bend)*(1-.105*rx*rx*(1-distal)*(1-common))*(1-.08*common));
+         toneHand(px,py,pz);
+         color.multiplyScalar((1-.11*crease-.045*bend)*(1-.115*rx*rx*(1-distal)*(1-common))*(1-.08*common));
          rgb.push(color.r,color.g,color.b);
          if(j>0&&i<n){
            const k=(n+1)*j+i;
@@ -527,8 +594,8 @@ export function walker(k,p){
            sample(obj,data,t,a);sample(nn,norm,t,a).normalize();
            obj.addScaledVector(nn,(lite?.00049:.00028)+.00021*(1-edge));
            data.push(obj.x,obj.y,obj.z);norm.push(nn.x,nn.y,nn.z);uv.push(.03*b,.03*j);
-           color.set(j===0?0xbd7e6a:j===h?0xe5c7ae:0xdea795);
-           color.multiplyScalar(1-.09*edge);rgb.push(color.r,color.g,color.b);
+           color.set(j===0?0x995f4d:j===h?0xe1c6b3:f<.31-.16*edge?0xe3b7a7:0xd49786);
+           color.multiplyScalar(1-.16*edge+.031*cos(b*5.2));rgb.push(color.r,color.g,color.b);
            if(j&&b<m){const k=start+j*(m+1)+b;ids.push(k-m-1,k-m,k,k-m,k+1,k);}
          }
        }
@@ -589,6 +656,10 @@ export function walker(k,p){
            line.push([xyz.getX(k),xyz.getY(k),xyz.getZ(k)+d]);
          }
          braid(hand,0x7394a6,line,.0022,lite?4:6);
+         if(pinch&&!lite){
+           // Двойная отстрочка тянется за формой подушечки.
+           for(const d of sides)braid(hand,navy,line.map(([x,y,z])=>[x+d*.0028,y,z]),.00058,4);
+         }
        }
      }
    }

@@ -127,7 +127,7 @@ test('КПП · внутри поста и у монитора камера не
    }
  }
 });
-test('КПП · монитор использует четыре разных статичных WebP двух сезонов и разрешений',()=>{
+test('КПП · резервные кадры для монитора двух сезонов и разрешений',()=>{
  const art=path.join(src,'art');
  const files=fs.readdirSync(art).filter(f=>/^post-stills-.*\.webp$/.test(f));
  assert.equal(files.length,4);

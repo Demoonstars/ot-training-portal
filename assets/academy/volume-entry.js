@@ -1,7 +1,8 @@
 import {horizon} from './entry-sky.js?v=1';
 import {grove} from './entry-grove.js?v=1';
 import {paving,landscape} from './entry-yard.js?v=2';
-import {post as postHouse} from './entry-post.js?v=3';
+import {post as postHouse} from './entry-post.js?v=4';
+import {relay} from './entry-relay.js?v=1';
 import {instruments} from './entry-instruments.js?v=1';
 import {texture,random} from './volume-kit.js?v=3';
 export function build(k){
@@ -343,7 +344,7 @@ export function build(k){
    }
    tube(root,iron,path,.006);
  }
- postHouse(k,{...finishes,clock,x0,z0,station});
+ const displaySurface=postHouse(k,{...finishes,clock,x0,z0,station});
  // Козырёк, считыватели, поворотные штанги и камеры.
  for(const x of [-4.94,-2.676]){
    box(root,paint,x,1.231,-.207,.099,2.25,.134);
@@ -849,7 +850,7 @@ export function build(k){
      if(active)desk.position.set(-1.0,2.24,-.405);else desk.position.set(-1.22,2.185,-.869);
    }
  },barrier:cycle.sample};
- return {cycle,shiftSetup,center:[0,1.14,0],azimuth:.172,elevation:.471,
+ return {cycle,shiftSetup,monitor:k.backdrop?relay(k,displaySurface):null,center:[0,1.14,0],azimuth:.172,elevation:.471,
    detail,album,points:[
    {target:[-3.772,1.09,.169],distance:4.584,azimuth:.178,elevation:.223},
    {target:[1.49,.19,1.448],distance:6.115,azimuth:-.388,elevation:1.021},

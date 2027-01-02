@@ -67,7 +67,7 @@ export function camera(t,key,reduced,aspect){
  if(key==='switch')return t<9.31||t>11.32?post:view([-.787,1.323,-.657],.561,-.53,.506,Math.min(.805,aspect*1.24));
  if(key==='grip')return view([1.544,.995,z+.341],.597,-2.085,.33,Math.min(.808,aspect*1.456));
  if(key==='booth')return {...view([-1.287,1.133,-.988],1.558,-2.36,.239,.01),fov:phone?68:74};
- if(key==='monitor')return {...view([-1.784,1.498,-.437],.764,Math.PI-.18,.051,.01),fov:2*Math.atan(Math.max(.346,.46/aspect))*180/Math.PI};
+ if(key==='monitor'||(key==='story'&&t>=6.53&&t<7.84))return {...view([-1.784,1.498,-.437],.764,Math.PI-.18,.051,.01),fov:2*Math.atan(Math.max(.346,.46/aspect))*180/Math.PI};
  if(key==='guard')return post;
  if(key==='person')return employee;
  if(key==='pass')return check;
